@@ -1,0 +1,14 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Swann/NHD-876__B07-10/image/5_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  6,
+  9,
+  14,
+  15,
+  21
+ ],
+ "title": "Unicorn: vendor ut_fwimg_verify_image_file() / ut_fwimg_check_image_file() on an SD-card Flash.img - forged image accepted with the attacker's digest and with no Flash.md5",
+ "code": "$ python3 -I poc/emu_fwimg_check.py <rtthread.bin> <Flash_NHD-876_...img>      (Unicorn 2.x, ARM, iotverify env)\n; /sd/upgrade/Flash.img and Flash.md5 are served to the vendor's fopen/fread; full output: poc/evidence/emu_fwimg_check.txt\n== SD-card path: ut_fwimg_verify_image_file(\"/sd/upgrade/Flash.img\", <Flash.md5 text>) @0xA0164FB0 - what\n   apl_sd_upgrade() runs (0xA010A8DC)\nSD card: /sd/upgrade/Flash.img = forged full-flash image (8388608 bytes), /sd/upgrade/Flash.md5 = attacker's text\n=> forged image + Flash.md5 = MD5(forged): ut_fwimg_verify_image_file() returned 0\n=> forged image + Flash.md5 = MD5(forged): ut_fwimg_check_image_file() returned 0, *flag=0x00055555 (vendor 'upgrade\n   flag' written through the 2nd argument)\n=> forged image, NO Flash.md5 on the card (empty text): ut_fwimg_verify_image_file() returned 1\n=> forged image, NO Flash.md5 on the card (empty text): ut_fwimg_check_image_file() returned 0, *flag=0x00055555\n   (vendor 'upgrade flag' written through the 2nd argument)\n    | [ut_fwimg_verify_image_file, line:123] WARNING: verify md5 fail: 405b076c692d202290e88f20c0a492fe !=\n       f0757e1246c2af51f3ef0a5d17550668\n=> forged image + Flash.md5 left as the vendor's (stock) digest: ut_fwimg_verify_image_file() returned -1\n=> control: STOCK image + its own digest: ut_fwimg_verify_image_file() returned 0\n=> control: STOCK image + its own digest: ut_fwimg_check_image_file() returned 0, *flag=0x00055555 (vendor 'upgrade\n   flag' written through the 2nd argument)\n=> control: random 0x1000 bytes + its own digest: ut_fwimg_verify_image_file() returned -1\n=> control: random 0x1000 bytes + its own digest: ut_fwimg_check_image_file() returned -1, *flag=0x00000000 (vendor\n   'upgrade flag' written through the 2nd argument)\nsummary (ut_fwimg_verify_image_file return values): forged+own md5=0, forged+no md5 file=1, forged+stock md5=-1,\n   stock=0, garbage=-1   [negative = rejected]\n"
+}

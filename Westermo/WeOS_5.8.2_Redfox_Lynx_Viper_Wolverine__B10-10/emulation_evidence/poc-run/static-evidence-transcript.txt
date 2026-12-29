@@ -1,0 +1,52 @@
+# WeOS 5.8.2, Dagger image: sha256(WeOS-dagger-5.8.2.bin) =
+#   34f50c32c7405973d4de7d9261b82a6381c4e4ad9028c7059d085a1900878767   (unsquashfs -> $D)
+
+$ strings -t x -n 3 $D/bin/upgrade | grep -E "no-checks|dpkg -i|pkg-filter >/|Failed FTP"
+   281d  -n, --no-checks               Disable image validation, CRC calculation etc.
+   2ec0 pkg-filter >/upgrade/download
+   2ee0 Failed FTP download, trying TFTP ...
+   2f08 Failed FTP download, trying TFTP ...
+   31e8 dpkg -i %s
+   3420 no-checks
+
+$ strings -t x -n 2 $D/lib/libsys.so.0 | grep -E " (-n|-f|-q|Boot Loader|Cannot bypass|task \[39\])"
+  1cea8 -q
+  1ceac -f
+  1ceb0 -n
+  1ced8 Boot Loader
+  1cee4 Cannot bypass signature check for boot loader.
+  1d028 task [39] /bin/upgrade %s %s %s -L %s -R %s %s %s -- Upgrading
+  1e038 rm -fr %s
+  1e044 cp -frp %s %s
+  1e584 -nodes -nokeys -cacerts
+  1e610 -nodes -nokeys -clcerts
+  1e6b0 -nodes -nocerts
+  1ea20 -noout
+  1ea28 -nameopt
+  1ea84 -new
+
+$ strings -t x -n 6 $D/bin/clish | grep -E "bypass the image signature|Image signature will not"
+  ada4f 	The "force" keyword can be used to bypass the image signature check.
+  adfde [0mImage signature will not be verified!
+
+$ for f in family product; do printf "%s=%s " $f "$(cat $D/boot/signature/$f)"; done; echo
+family=Dagger product=Standard 
+
+# update-chain binaries: readelf --dyn-syms | grep -oE "UND (RSA_|EVP_|PEM_|X509|crypto_|HMAC|EC_|DSA_)[A-Za-z0-9_]*"
+  bin/upgrade                (no RSA_/EVP_/PEM_/X509/crypto_ import)
+  bin/pkg-filter             (no RSA_/EVP_/PEM_/X509/crypto_ import)
+  bin/chkimg                 (no RSA_/EVP_/PEM_/X509/crypto_ import)
+  bin/mtd-chksum             (no RSA_/EVP_/PEM_/X509/crypto_ import)
+  lib/libmtdhelper.so.0      crypto_sha1 
+  lib/libboot.so.0           crypto_sha1 
+  lib/libsys.so.0            (no RSA_/EVP_/PEM_/X509/crypto_ import)
+  bin/clish                  crypto_decrypt_string crypto_default_key 
+  www/index.cgi              (no RSA_/EVP_/PEM_/X509/crypto_ import)
+
+# all ELF files in bin/ sbin/ lib/ www/: the ones importing RSA_/EVP_/PEM_/X509 symbols
+inadyn libnetsnmp.so.35.0.0 libssl.so.44.0.1 libtls.so.16.0.1 openssl openvpn ssl-get 
+#   (228 ELF files scanned; hits are TLS/VPN/DNS tools, none is part of the upgrader)
+
+$ sed -n "80p;113p" <control.tar.gz of WeOS-5.8.2.pkg>:/postinst
+source /var/run/upgraderc || (echo "ERROR: unable to source upgraderc"; exit 1)
+exec upgrade -P $nofail $debug $quiet -r $mtd_device $image

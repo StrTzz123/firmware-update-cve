@@ -1,0 +1,105 @@
+
+--- /lib/systemd/system/lighttpd.service ---
+[Unit]
+Description=Lightning Fast Webserver With Light System Requirements
+; After=network.target
+After=mobile.target
+
+[Service]
+ExecStartPre=/usr/sbin/lighttpd -t -f /etc/lighttpd.conf
+ExecStart=/usr/sbin/lighttpd -D -f /etc/lighttpd.conf
+ExecReload=/bin/kill -HUP $MAINPID
+
+[Install]
+WantedBy=multi-user.target
+
+
+--- /lib/systemd/system/upgradefw.service ---
+Description=Upgrade firmware monitor for LTE57X.
+DefaultDependencies=no
+After=gpiomanager.service
+
+[Service]
+Restart=no
+Type=simple
+ExecStart=/etc/custscripts/firmup_mon.sh
+
+[Install]
+WantedBy=multi-user.target
+
+--- /lib/systemd/system/ipstack.service ---
+[Unit]
+Description=Lightspeed serial to IP.
+DefaultDependencies=no
+After=prepdevice.service
+
+[Service]
+Restart=always
+Type=simple
+ExecStart=/usr/bin/ipstack
+
+[Install]
+WantedBy=multi-user.target
+
+--- /lib/systemd/system/gpiomanager.service ---
+[Unit]
+Description=GPIO control for LTE57X.
+DefaultDependencies=no
+After=prepdevice.service
+
+[Service]
+Restart=always
+Type=simple
+ExecStart=/usr/bin/gpioman
+
+[Install]
+WantedBy=multi-user.target
+
+
+--- /lib/systemd/system/prepdevice.service ---
+[Unit]
+Description=Initialize device
+DefaultDependencies=no
+After=systemd-random-seed.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/mobile.sh
+
+[Install]
+WantedBy=multi-user.target
+
+--- /lib/systemd/system/galileo-sketch-reset.service ---
+[Unit]
+Description=Galileo Arduino Sketch Reset
+
+[Service]
+Type=simple
+ExecStart=/opt/cln/galileo/galileo_sketch_reset
+
+[Install]
+WantedBy=multi-user.target
+
+--- /etc/custscripts/firmup_mon.sh, 13-17 ---
+    13	while [ 1 ]; do
+    14		COUNT_GIGA=`df -h | grep realroot | awk -F"G" '{print NF-1}'`
+    15		COUNT_GIGA=`expr ${COUNT_GIGA} + 1`
+    16		STORAGE_USE=`df -h | grep realroot | cut -f${COUNT_GIGA} -dG | cut -f1 -d% | sed -e "s/ //g"`
+    17		if [ ${STORAGE_USE} -gt 80 ]
+
+--- /etc/custscripts/ethernet_config.sh, interface selection ---
+6:BRIDGE_INTFACE=br0
+7:ETHER_WAN_INTERFACE=eth0
+8:ETHER_LAN_INTERFACE=eth1
+66:	echo "Name=eth*" >> ${LAN_NETWORK}
+69:	echo "Name=${ETHER_LAN_INTERFACE}" >> ${LAN_NETWORK}
+71:	echo "Name=eth0" >> ${WAN_NETWORK}
+100:echo "Bridge=${BRIDGE_INTFACE}" >> ${LAN_NETWORK}
+
+--- /usr/sbin/mobile.sh, last two lines ---
+echo 1 > /sys/class/gpio/gpio8/value
+echo 1 > /sys/class/gpio/gpio10/value
+
+--- /etc/init.d/xl2tpd, start ---
+36:	start-stop-daemon --start --quiet --pidfile $PIDFILE \
+60:	start-stop-daemon --start --quiet --pidfile \

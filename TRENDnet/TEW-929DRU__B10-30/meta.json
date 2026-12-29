@@ -1,0 +1,40 @@
+{
+  "id": "B10-30",
+  "vendor": "TRENDnet",
+  "product": "TEW-929DRU",
+  "title": "Firmware update chain has no signature verification: CRC-32-only header lets an attacker-built image (persistent root backdoor) pass every vendor check, deliverable via the plaintext-HTTP online upgrade",
+  "cwe": "CWE-347: Improper Verification of Cryptographic Signature (secondary CWE-319)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "FW_TEW-929DRU_v1(1.0.0.15).zip",
+    "image": "TEW-929DRU_v1.0.0.15.bin",
+    "version": "1.0.0.15",
+    "sha256_zip": "2fa160acd33b8e39ec0e61f60a3c87dd818b5430a7ff796c476aa38c9b0876fd",
+    "sha256_bin": "feb238223c843414ecb428b6b68baa1a70edccd57bb481f917d76dd454c67ae9"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "aarch64",
+    "command": "poc/reproduce.sh TEW-929DRU_v1.0.0.15.bin  (bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --uid 0 --gid 0 --ro-bind <jail> / --tmpfs /tmp -- /xh /bin/busybox sh /poc_case.sh <label> <image>; xh execs qemu-aarch64 -L / on the vendor um_handle_header / sysupgrade / dumpimage)",
+    "observed": "forged image (backdoored /etc/rc.local, header UR_C01350165a4d89e): um_handle_header -> 'crc = 65a4d89e' rc=0, header stripped; sysupgrade -T -> rc=0 (Image check passed); dumpimage -c -> rc=0 after the two fuse-gated lookups fail. Transcript identical to the vendor original apart from md5/header/CRC lines. Negative control (forged payload, vendor CRC digits): 'CRC can't match!!', /tmp/image_result=3, image deleted, sysupgrade -T rc=1.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level-1 harness has no aarch64 kernel (emu_boot_probe.py: UnsupportedArch); vendor kernel 4.4.60 does not boot on QEMU virt, so the vendor update chain itself was run with qemu-aarch64 in a bwrap jail. Full-system run from emulation_evidence/ (vendor userland on QEMU virt aarch64 with Debian 6.1 kernel: LuCI login reachable, HTTP 200/403) is supporting evidence only; the forged image was not flashed or booted (no MTD in the jail, real device not used).",
+    "full_system": {
+      "status": "partially_confirmed",
+      "note": "Codex run emulation_evidence/verified: procd init complete, uhttpd on 192.168.10.1:80/443, GET / 200, GET /cgi-bin/luci 403 login form; upgrade endpoint not exercised"
+    }
+  },
+  "notes": "Static analysis re-verified against the real firmware (FIT: 11 crc32 hash nodes, 0 signature nodes; um_handle_header checks magic 0x401170 / board id 0x4011d0 / CRC-32/MPEG-2 0x401268,0x4012b0; dumpimage auth_image 0x10878 fail-open; platform.sh:438-505; sysupgrade:128,187-197; system.lua:226,233,448,451-481,727-733; agent_assist:1281-1346). Original report confirmed; the fuse state of retail units (dumpimage -c fail-open) is inferred, not read from hardware; corrections/additions: platform_check_image is 438-505 (not 438-504); um_handle_header exits 0 even on rejection and deletes a rejected image; header CRC is CRC-32/MPEG-2 while FIT hashes are standard CRC-32; kernel config (IKCONFIG) shows CONFIG_SQUASHFS_XZ=y, CONFIG_XZ_DEC_BCJ=y, CONFIG_XZ_DEC_ARM=y. Attacker model for CVSS: on-path attacker intercepting the plain-HTTP online update (AV:N/AC:H) plus an administrator using it (UI:R); web upload and CLI paths need admin/root and are not counted. The rebuilt SquashFS is not byte-reproducible, so hashes of a re-run PoC differ from those in poc/evidence/sha256.txt. Jail stand-ins: um_art replaced by a script printing 0x013501, /tmp/sysinfo/board_name set to AP-MP03.5-C1_256M16_DDR3."
+}

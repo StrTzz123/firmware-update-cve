@@ -1,0 +1,53 @@
+{
+  "id": "B16-10",
+  "vendor": "Uniview",
+  "product": "IPC2325LBR3-SPZ28-D (IPC_D1202-B0007P72D1904C82, DIPCV100R002B02D007SP72C82)",
+  "title": "Uniview IPC2325LBR3-SPZ28-D firmware IPC_D1202-B0007P72D1904C82: the updater /program/bin/update_move verifies no signature - its only integrity gate is an MD5 of uimage.bin/program.bin compared with a digest string taken from VERSION, a plain-text file inside the same update package - so an attacker-supplied package (Web upgrade, or the forced plaintext-HTTP cloud command 'update -tftp 0.0.0.0 all -f -nf') flashes an arbitrary rootfs and runs code as root at boot (CWE-494, CWE-319); confirmed in full-system QEMU",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); also CWE-319 (Cleartext Transmission of Information)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_16/uniview/IPC_D1202-B0007P72D1904C82.zip",
+  "sha256": "4e4cc399bbc5ccd5be60725573ffc85819c74570b2069b893c41b5710394eafa",
+  "file_url": "https://ftp.asm.cz/Uniview/IPC2325LBR3-SPZ28-D/firmware/IPC_D1202-B0007P72D1904C82.zip",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (ARM EABI5, VFP args, uClibc, /lib/ld-uClibc.so.0; vendor kernel Linux 3.18.30 MStar Infinity3) under qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a7 -smp 2 -accel tcg,thread=multi -m 768M, Debian vmlinuz-6.1.0-50-armmp, vendor rootfs as initramfs",
+    "command": "bash poc/emu/run_all.sh  ==  python3 -I poc/forge_b16_10.py ... ; python3 -I poc/emu/make_initramfs.py <rootfs> adds.json virt_poc.cpio.gz ; unshare -Urn sh poc/emu/netns_run.sh <report_dir> <initramfs> <docroot> <out> 400  [starts poc/emu/fake_cloud.py on 127.0.0.1:80 and] python3 -I poc/emu/run_vm.py <initramfs> <out> 400 --net  ==  qemu-system-arm -M virt,highmem=off -cpu cortex-a7 -smp 2 -accel tcg,thread=multi -m 768M -nodefaults -display none -monitor none -no-reboot -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd virt_poc.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/lab/init rootfstype=ramfs panic=-1 loglevel=4' -serial stdio -netdev user,id=lan,restrict=off,net=192.168.0.0/24,host=192.168.0.2,dhcpstart=192.168.0.15 -device virtio-net-device,netdev=lan,mac=52:54:00:16:10:01 ; guest (vendor /sbin/init -> rcS -> init.sh, then /lab/poc.sh): update -tftp 0.0.0.0 all -f -nf on original / tampered / forged packages; /program/bin/update_http http://ezcloud.uniview.com/B16-10/update_http.zip /tmp/update/update_http.zip ; unzip -o ... ; update -tftp 0.0.0.0 all -f -nf 1>>/var/log/update.log 2>&1 ; update -http http://ezcloud.uniview.com/B16-10/update_stale.zip all -f ; second VM: initramfs built from the rootfs re-extracted from the accepted Program.tampered.bin",
+    "observed": "[A] vendor package: 'Program.bin chkSum OK' x2 -> 'flashwrite /tmp/update/uimage.bin /dev/mtd_kernel ...' (no MTD in the VM). [B] tampered program.bin (md5 b92044588402c7ce076cd710c6a5c8df) + vendor VERSION: 'Program.bin chkSum Fail', 'program checksum fail', 'Update failed, system will reboot right now', exit 1. [C] same image + VERSION with re-stamped MD5: 'Program.bin chkSum OK' x2, 'Check:Version Match', 'Start update uimage Mode:0', flashwrite invoked, exit 0. [D] program.bin only: 'flashwrite /tmp/update/program.bin /dev/mtd_program >/dev/null 2>>/var/log/update.log'. [F] update_http: 'GET /B16-10/update_http.zip HTTP/1.1', 'Host: ezcloud.uniview.com' logged by the stand-in server, 'RecvDataLenAct is [15076853]', 'gstHttpUpdateInfo check is ok'; verbatim sdk_update command: exit 0, chkSum OK, flash stage. [G] update -http with stale VERSION: no chkSum line, 'Start update uimage Mode:1', 'flashwrite /tmp/update/update_http.zip /dev/mtd_kernel 13033945 2042720'. Boot #2: '[RCS]: /etc/init.d/S99b1610poc.sh', 'B16-10-POC-HOOK: running as uid 0 (0 = root)'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Core claim dynamically confirmed with the unmodified vendor updater: the accept/reject decision depends only on the MD5 listed in the package's own VERSION (B rejected, C accepted with the same bytes), the accepted image reaches the flash stage and boots with a root hook. Not verified: the flash write itself (harness kernel has no MTD map driver), the Web upgrade page and live EzCloud polling (mwareserver exits without its board driver, see emulation_evidence/), the EzCloud notification format, IPL/U-Boot authentication strength, default password.",
+    "limitations": [
+      "flashwrite is invoked but cannot write: /dev/mtd_program and /dev/mtd_kernel do not exist in the VM ('Is a directory')",
+      "the cloud's new-version answer was replaced by serving the zip directly; the unpack step in test F used the image's BusyBox unzip",
+      "lab additions in the guest: /lab scripts, one inittab line, /etc/hosts mapping ezcloud.uniview.com to the stand-in (firmware has no /etc/hosts), a reboot shim first in PATH of the driver",
+      "tools/emu/emu_boot_probe.py returns NoWebDaemon for this rootfs (recorded in emulation_evidence/boot.json); the vendor 3.18.30 kernel gives no serial output on -M virt, so the Debian armmp kernel is used"
+    ]
+  },
+  "evidence": {
+    "static": "poc/emu/evidence/static_evidence.txt (poc/static_evidence.sh)",
+    "emulation": [
+      "poc/emu/evidence/updater_console.txt",
+      "poc/emu/evidence/cloud_requests.log",
+      "poc/emu/evidence/forged_boot_console.txt",
+      "poc/emu/evidence/forge_result.json",
+      "poc/emu/evidence/qemu_argv_updater.txt",
+      "poc/emu/evidence/qemu_argv_boot.txt",
+      "poc/emu/evidence/result_updater.json",
+      "poc/emu/evidence/result_boot.json"
+    ],
+    "codex_record": "emulation_evidence/ (README_run.md: vendor userland boots, mwareserver exits with 'Open /dev/manuparse failed' / 'DRV_Load Base fail'; no Web page obtained)",
+    "key_offsets_update_move": "VERSION parse 'VER_COMP %64s VER_NEW %64s %32s' @0x2c880 (calls 0x13a52, 0x13a8a); md5 routine 0x13b60 ('md5sum %s | awk ...' @0x2c8f8, system 0x13c18, strncmp 0x13d44); callers 0x14514 (uimage), 0x145cc (program), 0x14636 (mimage); 'flashwrite /tmp/update/program.bin /dev/mtd_program' @0x2c67c issued at 0x1353a; -f -> ctx+0x1f90 (0x12cb0); -nf -> ctx+0x1fac never read (0x12d4c); checksum-skip guard ctx+0x1c98 set by -http (0x11ecc) and -z (0x11f1c); DecodeProgramImage stubs 0x14db0/0x14dc8 return 1"
+  },
+  "notes": "Re-verified from the firmware on the server (capstone, strings, two QEMU runs on 2026-12-29). Corrections to analysis_batch_16/runs/B16-10/report.md: (1) the strcmp at 0x13f9a prints 'chkSum OK' and returns 0 when md5.out equals '<file>: OK' - the report has OK/Fail inverted; that routine (0x13d78, md5sum -c md5.in) moreover has no caller inside update_move, the flash call sites use the routine at 0x13b60. (2) '-nf' is not related to the checksum-skip guard: it only clears ctx+0x1fac, which nothing reads; the guard ctx+0x1c98 is set by the '-http' and '-z' protocols (new finding: in those modes no digest is checked at all, test G). Test B shows that '-f -nf' still enforces the MD5. (3) /tmp/bin/update is cited with init.sh:49, which is the no-electronic-label branch; the regular boot uses mware_init.sh:9 and :134. (4) The u-boot.bin MD5 lives in VERSION_uboot, not VERSION, and none of the three checksum calls covers u-boot.bin. (5) Unchanged: no signature material in the package, DecodeProgramImage stubs return 1, -f forces the update. (6) The kernel was only checked for strings (no IKCONFIG; no dm-verity strings; plain squashfs/jffs2 root). The default password admin/123456 quoted by the report is an unverified string observation. ssh Tsinghua is not configured on this host (it is the server); all work was done directly on the local filesystem."
+}

@@ -1,0 +1,33 @@
+{
+  "id": "B13-27",
+  "vendor": "Upvel",
+  "product": "UR-825AC",
+  "title": "Upvel UR-825AC 12.07.16: firmware update chain has no cryptographic signature verification (4-byte magic + forgeable additive checksum / same-channel MD5 only); sclient cloud client accepts any TLS certificate and system()s server commands",
+  "cwe": "CWE-494 (primary); related in the same image: CWE-295 / CWE-78 (bin/sclient)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": "fw-UR_825AC_UPVEL-12.07.16.bin",
+  "sha256": "d677f04d03b98b1382ee2be9c43c17afd3e462efebe6d76768e572a0e2d15560",
+  "file_url": "ftp://ftp.ufanet.ru/pub/firmware/Upvel/UR-825AC/fw-UR_825AC_UPVEL-12.07.16.bin",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipseb (MIPS32 big-endian, uClibc 0.9.30.3, Realtek RTL819xD SDK userland) on qemu-system-mips 10.2.1 -M malta -cpu 24Kf -m 256 with substitute kernel vmlinux-4.19.0-21-4kc-malta; vendor rootfs as initramfs (init, rcS, boa 0.94.14rc21, image_upgrade unmodified)",
+    "command": "bash poc/build_evil_image.sh <vendor.bin> <workdir>; bash poc/emu/run_l1.sh <vendor.bin> <workdir> <outdir>   # = qemu-system-mips -M malta -cpu 24Kf -m 256 -accel tcg -nographic -kernel ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd malta.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/pre-init.sh rootfstype=ramfs' -nic user,restrict=on,model=pcnet,hostfwd=tcp:127.0.0.1:<p>-192.168.0.1:80 ; guest: image_upgrade /lab/poc_evil.bin 0 ; image_upgrade /lab/poc_bad.bin 0 ; image_upgrade /lab/vendor.bin 1",
+    "observed": "image_upgrade /lab/poc_evil.bin 0 -> 'Linux CheckSum Complete,Get Image Right' / 'Rootfs CheckSum Complete,Get Image Right' / 'burn kernel done' / 'burn rootfs done' / 'Rtk firmware update ok', rc=0; /dev/mtdblock1 md5 710e58de3bafbb1ae7f5613fd92654f5 == md5 of the attacker rootfs section, kernel area @0x14000 md5 77caa2fd809a74ca47bb7fa28425da13 == kernel section. Negative control (byte 1500000 inverted, checksum not recomputed): 'Rootfs checksum ERROR' / 'Rtk firmware update fail', rc=1, partition hashes unchanged. Genuine image into bank 1: 'Rtk firmware update ok', /dev/mtdblock5 md5 36134f9dfa1e879e3e8d8c68093dedec == vendor rootfs section. md5sum -c with attacker-supplied fw.md5: 'fw.bin: OK'. Forged image md5 92d64d6b1453eaaf4bdb3b3559689c8f (sha256 847fc43858e9633382e5d7aaf8705c0a9b22a2392f7026c5575191a2fa5a2674).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Full-system QEMU: the vendor updater itself accepted an image whose rootfs was replaced by an attacker-modified one and wrote it to the flash partitions (RAM-backed stand-ins for /dev/mtdblock0/1/4/5). Second VM (poc/emu/run_l1_web.sh): factory-default device reports Router.updatetimeenable=null with no crond (scheduled auto-update is opt-in) and serves the real /upload.htm only with the vendor default admin:adminupvel. Not verified dynamically: the web upload (POST /boafrm/formUpload with a full-size body -> 400 Bad Request / 'POST to non-script disallowed.' in every request shape tried; handler reached with a 346-byte body; cause unresolved), the sclient wire protocol, TR-069, libeva, a real boot from the flashed image (vendor boot loader/SoC kernel cannot run in QEMU; forged rootfs packed with xz). The generic emu_boot_probe.py harness returns BootFail for this rootfs (boa started without startweb); the Malta boot recorded by the Codex run (emulation_evidence/README_run.md) was reused. Raw logs: emulation_evidence/glm_cli_* and glm_web_*."
+  },
+  "notes": "Primary issue (verdict NO_VERIFY) re-verified on the real firmware: image_upgrade (sha256 7fddaeb0...) verify loop 0x401d8c-0x401fb4 = magic memcmp (cs6c/cr6c/w6cg/r6cr) + 16-bit/8-bit additive checksum + len<0x800001, burn at 0x400e0c to /dev/mtdblock0|4 (kernel, offset from header +8) and /dev/mtdblock1|5 (rootfs, offset 0); no crypto imports. Vendor image = two sections (cr6c @0 len 1350658, r6cr @0x149c12 len 5623810), both checksums 0. Other paths: boa fmmgmt.c strings (no sys signature at ! @0x6e6f4, Image checksum mismatched! @0x66d54), autoupdate.sh:10-13 (fw.md5 from the same plain-HTTP URL), upvelconfig update_firmware (@0x2388: wget http://trendwiki.ru/firmware/ur-825ac/fw.bin ... && image_upgrade ... && reboot), libeva.so (wget http://trendwiki.ru/%s ... -> raw write /dev/mtdblock4|1, no check), cwmpClient (same magics, Image Checksum Failed!). sclient (sha256 90296b32...): 76 dynsyms, no SSL_CTX_set_verify/SSL_get_verify_result; handler 0x401810-0x40191c: system(pkg+0x30) @0x401860 (PLT 0x402260 = dynsym[70] system), sprintf \"echo '%s|%s' > /tmp/needupdate\" @0x4018f8 + system @0x401914. CORRECTIONS vs the original analysis: (1) /etc/inittab getty line is line 6, not 8; (2) boa string offsets are 0x5ff7c (updatefirmwareinternet), 0x5ffd0 (upvelconfig update_firmware) and 0x66d54 (Image checksum mismatched!), not 0x5FFFC/0x460050/0x46d54; (3) web wiring that the original left unknown is resolved: boa URL handler updatefirmwareinternet (hidden link web/upload.htm:173) runs 'upvelconfig update_firmware'; boa also runs autoupdate.sh (string @0x6e548, page update.htm) and autoupdatetime.sh (string @0x6e430, form boafrm/UploadFirmwareShedule, web/upload.htm:121); (4) Router.updatetimeenable defaults to null on a factory-default device (original: unknown) -> unattended cron path requires a user opt-in, hence UI:R; (5) /bin/upImage:11 calls 'image_upgrade fw.bin' without the boot-bank argument, image_upgrade needs argc>=3 ('please enter filename and bootbanks', rc=1, confirmed with qemu-mips) -> serial path non-functional in this build; (6) LZMA kernel expands to 4559780 bytes (original 4559787); the image has no w6cg section. NOT re-verified: cwmpClient string 'CPE does not support SSL' (not found by grep), console root password, firstload default-credential derivation (only the admin/adminupvel web login was confirmed dynamically), sclient package framing. CVSS: UI:R because the scheduled auto-update is off by default and the cloud-announced update is installed from the web page; AC:H for the required on-path/DNS position. Operational: the ssh Tsinghua alias does not exist on this host (the workspace is the analysis server), so all work was done locally in report_dir."
+}

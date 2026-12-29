@@ -1,0 +1,49 @@
+{
+  "id": "B02-08",
+  "vendor": "Victron",
+  "product": "Cerbo GX (Venus OS v2.94)",
+  "title": "Victron Energy Cerbo GX (Venus OS v2.94) - Unauthenticated removable-media update: /etc/init.d/update-data.sh runs rc/pre-hook.sh and rc/post-hook.sh of a venus-data.tar.gz found on automounted USB/SD media as root and unpacks the archive over /data; the SWUpdate firmware path (swupdate v2016.10.0 build without signature support, unsigned sw-description) installs any .swu",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (primary); CWE-345 Insufficient Verification of Data Authenticity",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "venus-swu-cerbosgx-20230412212730-v2.94.swu (96776640 bytes, Venus OS v2.94, build 20230412212730)",
+  "sha256": "1b6ea34bfd676958f1e070dbf2965c4c1eb2a95cb01a046df09454d64de9eedc",
+  "file_url": "https://updates.victronenergy.com/feeds/venus/release/images/cerbosgx/venus-swu-cerbosgx-20230412212730-v2.94.swu",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_swupdate_emulation.png",
+    "image/5.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (ARMv7 Cortex-A7, glibc, hard-float): qemu-system-arm 10.2.1 -M orangepi-pc (TCG) with the vendor kernel zImage-5.10.109-venus-8, the vendor rootfs image in both A/B slots and the vendor /sbin/init, udev rules and init scripts; finding 2 additionally under qemu-arm (user mode) with the vendor usr/bin/swupdate",
+    "command": "bash <report_dir>/poc/emu/run.sh <scratch dir> /path/venus-swu-cerbosgx-20230412212730-v2.94.swu (full system: qemu-system-arm -M orangepi-pc -m 1024M -accel tcg,thread=single -kernel boot/zImage-5.10.109-venus-8 -dtb h3-poc.dtb -drive file=card.img,format=raw,if=sd,snapshot=on -drive file=usb.img,format=raw,if=none,id=usbstick,snapshot=on -device usb-storage,bus=usb-bus.0,drive=usbstick -append 'console=ttyS0,115200 root=/dev/mmcblk1p2 ro rootwait rootfstype=ext4 loglevel=7 maxcpus=1 panic=-1' -serial stdio -serial file:guest.log -no-reboot; user mode: qemu-arm -L <rootfs> <rootfs>/usr/bin/swupdate -v -i poc.swu -e stable,copy1)",
+    "observed": "Full system (run 2026-12-29 02:45:38 +08:00, 153 s, QEMU exit 0, 3 boots with the same result): vendor udev loads usb-storage/sd_mod and automounts the emulated USB stick; console prints 'Updating /data with /media/sda/venus-data.tar.gz'; rc/pre-hook.sh runs as id=0(root) gid=0(root) (argv0 /tmp/tmp.wu55eA/rc/pre-hook.sh, parent /bin/sh /etc/init.d/rc 5, uptime 37.13 s) and sees /dev/sda on /run/media/sda; the archive content is unpacked into /data; rc/post-hook.sh runs as root; /data/initscript planted by the pre-hook is executed by the vendor init (S99custom-rc-late.sh), creating PERSISTENT-BACKDOOR-RAN-initscript. User mode: the vendor swupdate v2016.10.0 installs a hand-built unsigned poc.swu ('checksum 0x46a6 VERIFIED', 'Software updated successfully', 'SWUPDATE successful !', exit 0) and writes the gunzipped attacker payload to the stand-in for /dev/mmcblk1p2 (first 7900 bytes identical, sha256 cbcbaff261283178b865df7d9d21b44a6604932b2faa137e157d5506399c9e34); control with one flipped payload byte: 'Checksum verification failed for attacker-rootfs.ext4.gz: 120f6 != 121d6', exit 1.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_swupdate_emulation.png"
+    ],
+    "reason": "tools/emu/emu_boot_probe.py returns NoWebDaemon for this image (Hiawatha is not in the harness web-daemon list), so the PoC boots the vendor kernel and init directly on the QEMU orangepi-pc model with a hand-built device tree (recipe of emulation_evidence/README_run.md, which only booted the system). Lab adaptations: emulated eMMC/USB instead of the Cerbo GX hardware, -kernel boot without SPL/U-Boot, a read-only observer in /data, ext4 on the stick, and for finding 2 a regular file instead of /dev/mmcblk1p2 (no reboot into the forged image). TLS handling of the downloader and the GUI offline-update prompt were not exercised."
+  },
+  "findings": [
+    {
+      "id": 1,
+      "type": "missing signature verification / unauthenticated update",
+      "location": "/etc/init.d/update-data.sh:22-81 (rc5.d/S30update-data.sh)",
+      "evidence": "update_data() takes the first /media/*/venus-data.{tar.gz,tgz,zip}; unpack() runs 'sh $tmp/rc/pre-hook.sh' (line 48) and 'sh $tmp/rc/post-hook.sh' (line 54) as root and unpacks the archive over /data (line 51); no check of any kind. Media are automounted by /etc/udev/rules.d/automount.rules:17 -> /etc/udev/scripts/mount.sh:24,31.",
+      "emulation": "full_system, confirmed"
+    },
+    {
+      "id": 2,
+      "type": "NO_VERIFY",
+      "location": "/usr/bin/swupdate, /opt/victronenergy/swupdate-scripts/{machine.sh:17-20,check-updates.sh:277-290}, sw-description",
+      "evidence": "sw-description has no sha256 property and the archive has no sw-description.sig; swupdate v2016.10.0 links only libpthread/libcurl/libconfig/libz/libc and imports no crypto function, its usage has no key option; do_swupdate() calls 'swupdate \"$@\"' without -k. The only value checked is the 070702 cpio check field = sum of the file bytes stored in the archive.",
+      "emulation": "user_mode, confirmed"
+    }
+  ],
+  "notes": "Corrections to analysis_batch_02/runs/B02-08/report.md: (1) the per-entry check of the .swu is not a CRC32 but the byte sum stored in the 070702 cpio check field (vendor sw-description 0xe7c4 = sum of its bytes; the vendor swupdate reports it as 'checksum ... VERIFIED'); attacker-controlled either way. (2) The bootloader section of sw-description is never selected by the vendor flow (-e stable,copy<N> only), so check-updates.sh does not rewrite U-Boot. (3) update-data.sh is not triggered by inserting a medium at run time: it runs once per boot (rc5.d/S30) and waits at most 30 s for a medium being mounted. (4) The U-Boot 'no verified boot' statement was not re-verified. The queue entry's first_hit (data partition update path) is the primary finding of the report, the verdict's NO_VERIFY is finding 2. The existing emulation_evidence/ (Codex baseline boot, 20/20 checks, HTTP 200) was verified by re-deriving the same boot recipe but did not exercise the update paths; the evidence in poc/emu/evidence/ comes from the shipped poc/emu/run.sh (full-system run 02:45:38-02:48:11 +08:00 and the swupdate transcript). All line numbers were re-read from the extracted image; sha256 of the extracted files: update-data.sh 44a26fd6a7b20dd219db990c3a4f16a54edeac0d68517b8ae31d91778548d487, sw-description 428b44a4041d8fa0bc39a6a5b6c96be88abdca021d35fe9f18c726be9ecf70ea, swupdate d29184be73b16c0e818eeb9e278dde5818889252fa2dad5d4d72e9543ff2f912, zImage 33b37cef27e9c453c57639337c7d66f55a8073e04db5b599f284d705d3703396, venus-image-cerbosgx.ext4 da55a912a1a029dc0729e329a52334caea22e425585423c377915cc67da68bb7."
+}

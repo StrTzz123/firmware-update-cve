@@ -1,0 +1,136 @@
+=== B02-15 PoC: SRM base + sample overlay + /smallupd@te staging dir ===
+Linux SynologyRouter 6.8.0-31-generic #31-Ubuntu SMP PREEMPT_DYNAMIC Sat Apr 20 02:32:42 UTC 2024 aarch64 GNU/Linux
+majorversion="5"
+minorversion="2"
+buildphase="hotfix"
+buildnumber="9366"
+productversion="1.3.2"
+smallfixnumber="0"
+builddate="2026/01/21"
+buildtime="09:12:56"
+displaymajor="1"
+displayminor="3"
+unique="synology_cypress_rt6600ax"
+overlay files OK: 103
+=== /smallupd@te as staged (what the device updater would have extracted) ===
+total 9012
+drwx------    2 root     root           180 Dec 31 16:00 .
+drwxrwxrwt   23 root     root           520 Dec 31 16:00 ..
+-rwxr-xr-x    1 root     root       1588392 Dec 31 16:00 configupdate
+-rw-r--r--    1 root     root           794 Dec 31 16:00 evil-cypress-bin_5.2-9366-s3_all.deb
+-rw-r--r--    1 root     root           798 Dec 31 16:00 poc-cypress-bin_5.2-0001-s3_all.deb
+-rw-r--r--    1 root     root          2092 Dec 31 16:00 selfcheck-cu1_5.2-9366-s1_all.deb
+-rw-r--r--    1 root     root          1450 Dec 31 16:00 selfcheck-cu2_5.2-9366-s2_all.deb
+-rw-r--r--    1 root     root          5580 Dec 31 16:00 selfcheck-cu3_5.2-9366-s3_all.deb
+-rwxr-xr-x    1 root     root       7613384 Dec 31 16:00 smallupd@ter
+=== starting vendor SRM PID 1 ===
+Loading configuration from //etc/init.conf
+Loading configuration from //etc/init
+==================== start udevd ====================
+=== [1] vendor Upstart job 'smallupdate' at boot: waited 1 x5s; /tmp/nano_update_notify=yes; /smallupd@te exists=no ===
+=== [1a] /var/log/upstart/smallupdate.log (job console output) ===
+Thr Jan 1 00:00:33 UTC 1970 start config update
+Thr Jan  1 00:00:34 UTC 1970
+dpkg: warning: ignoring request to remove smallupdate which isn't installed
+=== [1b] /var/log/dpkg_upgrade.log (dpkg stdout/stderr, redirected by smallupd@ter) ===
+cat: can't open '/var/log/dpkg_upgrade.log': No such file or directory
+=== [1c] /var/log/dpkg.log ===
+1969-12-31 16:00:34 startup packages remove
+=== [1d] dpkg -l ===
+=== [1e] POC marker files in /tmp after the vendor boot-time install: 0 ===
+--- [2] /usr/bin/debsig-verify -v /lab/pocdebs/selfcheck-cu3_5.2-9366-s3_all.deb
+debsig: Starting verification for: /lab/pocdebs/selfcheck-cu3_5.2-9366-s3_all.deb
+debsig: Using policy directory: /etc/debsig/policies/C42CCD870EBD11E7
+debsig:   Parsing policy file: /etc/debsig/policies/C42CCD870EBD11E7/smallupdate.pol
+debsig:     Checking Selection group(s).
+debsig:       Processing `origin' key...
+debsig:     Selection group(s) passed, policy is usable.
+debsig: Using policy file: /etc/debsig/policies/C42CCD870EBD11E7/smallupdate.pol
+debsig:     Checking Verification group(s).
+debsig:       Processing `origin' key...
+debsig:     Verification group(s) passed, deb is validated.
+debsig: Verified package from `Small patch from Synology Inc.' (Synology Inc.)
+debsig-verify exit=0
+--- [2] /usr/bin/debsig-verify -v /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb
+debsig: Starting verification for: /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb
+debsig: Using policy directory: /etc/debsig/policies/C42CCD870EBD11E7
+debsig:   Parsing policy file: /etc/debsig/policies/C42CCD870EBD11E7/smallupdate.pol
+debsig:     Checking Selection group(s).
+debsig:       Processing `origin' key...
+debsig:     Selection group(s) passed, policy is usable.
+debsig: Using policy file: /etc/debsig/policies/C42CCD870EBD11E7/smallupdate.pol
+debsig:     Checking Verification group(s).
+===== trigger device plug event =====
+debsig:       Processing `origin' key...
+debsig:     Verification group failed checks.
+debsig: Failed verification for /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb.
+debsig-verify exit=13
+--- [2] /usr/bin/debsig-verify -v /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb
+debsig: Starting verification for: /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb
+debsig: Origin Signature check failed. This deb might not be signed.
+
+debsig-verify exit=10
+--- [2] /usr/bin/debsig-verify -v /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb
+debsig: Starting verification for: /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb
+debsig: Origin Signature check failed. This deb might not be signed.
+
+debsig-verify exit=10
+--- [2] /usr/bin/debsig-verify -v /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb
+debsig: Starting verification for: /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb
+debsig: Origin Signature check failed. This deb might not be signed.
+
+debsig-verify exit=10
+--- [3] /usr/bin/dpkg -i /lab/pocdebs/selfcheck-cu3_5.2-9366-s3_all.deb
+Authenticating /lab/pocdebs/selfcheck-cu3_5.2-9366-s3_all.deb ...
+passed
+Selecting previously unselected package selfcheck-cu3.
+(Reading database ... (Reading database ... 100%(Reading database ... 0 files and directories currently installed.)
+Unpacking selfcheck-cu3 (from .../selfcheck-cu3_5.2-9366-s3_all.deb) ...
+Setting up selfcheck-cu3 (5.2-9366-s3) ...
+dpkg -i exit=0
+--- [3] /usr/bin/dpkg -i /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb
+Authenticating /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb ...
+debsig: Failed verification for /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb.
+dpkg: error processing /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb (--install):
+ verification on package /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb failed!
+Errors were encountered while processing:
+ /lab/pocdebs/selfcheck-cu1_5.2-9366-s1_all.deb
+dpkg -i exit=1
+--- [3] /usr/bin/dpkg -i /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb
+Authenticating /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb ...
+debsig: Origin Signature check failed. This deb might not be signed.
+
+dpkg: error processing /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb (--install):
+ verification on package /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb failed!
+Errors were encountered while processing:
+ /lab/pocdebs/selfcheck-cu2_5.2-9366-s2_all.deb
+dpkg -i exit=1
+--- [3] /usr/bin/dpkg -i /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb
+Authenticating /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb ...
+debsig: Origin Signature check failed. This deb might not be signed.
+
+dpkg: error processing /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb (--install):
+ verification on package /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb failed!
+Errors were encountered while processing:
+ /lab/pocdebs/evil-cypress-bin_5.2-9366-s3_all.deb
+dpkg -i exit=1
+--- [3] /usr/bin/dpkg -i /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb
+Authenticating /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb ...
+debsig: Origin Signature check failed. This deb might not be signed.
+
+dpkg: error processing /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb (--install):
+ verification on package /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb failed!
+Errors were encountered while processing:
+ /lab/pocdebs/poc-cypress-bin_5.2-0001-s3_all.deb
+dpkg -i exit=1
+=== [3-sum] POC marker files in /tmp: 0 ===
+--- /tmp/POC_MARKER_*
+cat: can't open '/tmp/POC_MARKER_*': No such file or directory
+=== [3-sum] dpkg -l ===
+||/ Name           Version      Architecture Description
+ii  selfcheck-cu3  5.2-9366-s3  all          Synology small patch library
+=== [3-sum] /usr/syno/selfcheck/listorder ===
+dsm.full.3.list
+dsm.factoryDefault.3.list
+<<<POCDONE>>>
+[   48.864249] reboot: Power down

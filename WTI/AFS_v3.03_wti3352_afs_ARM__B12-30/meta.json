@@ -1,0 +1,29 @@
+{
+  "id": "B12-30",
+  "vendor": "WTI",
+  "product": "AFS v3.03 (wti3352_afs, ARM)",
+  "title": "Firmware update chain has no signature verification (self-embedded MD5 is the only check); ZTP downloads firmware and configuration from a DHCP-supplied URL with curl -k",
+  "cwe": "CWE-494 (CWE-295 for the ZTP download)",
+  "cvss31": "7.5 CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARMv7, glibc 2.16 vendor rootfs from the uImage ext2 ramdisk; qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512, kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp)",
+    "command": "cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python <report_dir>/poc/drive.py <rootfs> /tmp/b12_30_emu <forge_dir> <out.json>",
+    "observed": "Vendor /bin/brmd5 on an attacker-built image (valid uImage header, marker payload, self-computed MD5 trailer, unit-type line copied from /etc/WTI.unit, wildcard version trailer): rc=0 and /tmp/parseOK.txt created; a copy with one MD5 byte flipped: rc=1 /tmp/parseFAIL.txt; a copy with a normal v3.03 version trailer: rc=93. DoZTP's exact curl command (curl <url> --output /tmp/ramdisk1/name.binary --verbose --retry 5 --retry-delay 5 --connect-timeout 30 -s -f -k) against an HTTPS server with a self-signed certificate for another name: rc=0, 'SSL certificate verify result: self-signed certificate (18), continuing anyway', HTTP 200, 262369 bytes, brmd5 on the downloaded file rc=0; the same curl without -k: rc=60. curl -k of an attacker config.xml followed by cp -arf /tmp/config.xml /flash/wti_config.xml installs it as the device configuration. Writefirmdotsh(0) (called through an LD_PRELOAD constructor) rewrites /etc/firm.sh from the 13-byte stub to 1820 bytes: flash_erase /dev/mtd8 0 0, nandwrite -q -b 1 -m /dev/mtd8 -p /tmp/ramdisk1/image.binary1, fw_setenv bootcmd 'nand read 90000000 ...; bootm 0x90000000', init 6; /etc/crontab runs it every minute as root.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Full-system boot of the vendor rootfs with the harness kernel. Deviations: 7z drops symlinks (293 restored); LD_LIBRARY_PATH=/lib:/usr/lib passed on the kernel command line because the vendor loader only searches /usr/local/lib and /usr/local/etc/ld.so.cache; /etc/WTI.unit bind-mounted writable (brmd5 opens it O_RDWR), /etc remounted rw, /flash replaced by tmpfs; Writefirmdotsh reached through a freestanding LD_PRELOAD constructor that stores 1 in the global 0x4766ce (as main() does) and calls Writefirmdotsh(0), the server main loop was not started. Not exercised: the MTD write (no /dev/mtd8 in the guest), DoZTP as a function (its shell commands were run verbatim), the web/CLI menu and the TFTP service (harness outcome BootFail: lt-httpd does not start)."
+  },
+  "notes": "Re-verified against the firmware (sha256 c2f1d84e...f84dd5). Corrections vs analysis_batch_12/runs/B12-30: (1) in /bin/server vaddr = file offset + 0x8000, not equal; (2) in brmd5 the last 16 bytes of the file are the unit-type tag and the MD5 is the 16 bytes before it (the report has the order reversed); (3) the manual FTP/SFTP/TFTP upload path does run brmd5 - in the WTI-modified vsftpd, sftp-server and tftpd-hpa when /tmp/uf_mode_md5_firmware_flag_dir exists - so 'does not even run brmd5' is wrong; which TFTP binary /bin/tftpd points to during the upload window was not determined; (4) with the shipped /etc/WTI.unit ('TSM Version 6.59') the version lock never passes (rc=93) unless the image carries the vendor wildcard vX.XX*********** or /tmp/versionBYPASS.txt exists; (5) the generated /etc/firm.sh contains the NAND commands (flash_erase/nandwrite on /dev/mtd8) but not the NOR strings (eraseall /dev/mtd0, cp ... /dev/mtd0), whose buffer is never written (0x3275a0-0x3275b8). Not verified: real hardware, default credentials, DoZTP trigger conditions, TFTP window length."
+}

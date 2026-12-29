@@ -1,0 +1,117 @@
+0045462c  0d001c3c  lui      $gp, 0xd                       
+00454630  54f89c27  addiu    $gp, $gp, -0x7ac               
+00454634  21e09903  addu     $gp, $gp, $t9                  
+00454638  c0ffbd27  addiu    $sp, $sp, -0x40                
+0045463c  3800bfaf  sw       $ra, 0x38($sp)                 
+00454640  3400b3af  sw       $s3, 0x34($sp)                 
+00454644  3000b2af  sw       $s2, 0x30($sp)                 
+00454648  2c00b1af  sw       $s1, 0x2c($sp)                 
+0045464c  2800b0af  sw       $s0, 0x28($sp)                 
+00454650  1000bcaf  sw       $gp, 0x10($sp)                 
+00454654  4087998f  lw       $t9, -0x78c0($gp)               ; GOT[0x51c5c0]=gethostbyname
+00454658  2180a000  move     $s0, $a1                       
+0045465c  2188c000  move     $s1, $a2                       
+00454660  09f82003  jalr     $t9                            
+00454664  2190e000  move     $s2, $a3                       
+00454668  21204000  move     $a0, $v0                       
+0045466c  1000bc8f  lw       $gp, 0x10($sp)                 
+00454670  21980000  move     $s3, $zero                     
+00454674  43008010  beqz     $a0, 0x454784                   ; loc_454784
+00454678  ffff0224  addiu    $v0, $zero, -1                 
+0045467c  ffff0326  addiu    $v1, $s0, -1                   
+00454680  fdff0234  ori      $v0, $zero, 0xfffd             
+00454684  2b104300  sltu     $v0, $v0, $v1                  
+00454688  45004014  bnez     $v0, 0x4547a0                   ; loc_4547a0
+0045468c  00000000  nop                                     
+00454690  ffff0332  andi     $v1, $s0, 0xffff               
+00454694  ff006230  andi     $v0, $v1, 0xff                 
+00454698  00120200  sll      $v0, $v0, 8                    
+0045469c  021a0300  srl      $v1, $v1, 8                    
+004546a0  25186200  or       $v1, $v1, $v0                  
+004546a4  02000224  addiu    $v0, $zero, 2                  
+004546a8  1800a0af  sw       $zero, 0x18($sp)               
+004546ac  1c00a0af  sw       $zero, 0x1c($sp)               
+004546b0  1800a2a7  sh       $v0, 0x18($sp)                 
+004546b4  1a00a3a7  sh       $v1, 0x1a($sp)                 
+004546b8  2000a0af  sw       $zero, 0x20($sp)               
+004546bc  2400a0af  sw       $zero, 0x24($sp)               
+004546c0  1000828c  lw       $v0, 0x10($a0)                 
+004546c4  0092998f  lw       $t9, -0x6e00($gp)               ; GOT[0x51d080]=socket
+004546c8  0000438c  lw       $v1, ($v0)                     
+004546cc  02000424  addiu    $a0, $zero, 2                  
+004546d0  0000628c  lw       $v0, ($v1)                     
+004546d4  02000524  addiu    $a1, $zero, 2                  
+004546d8  1c00a2af  sw       $v0, 0x1c($sp)                 
+004546dc  09f82003  jalr     $t9                            
+004546e0  21300000  move     $a2, $zero                     
+004546e4  1000bc8f  lw       $gp, 0x10($sp)                 
+004546e8  3a004004  bltz     $v0, 0x4547d4                   ; loc_4547d4
+004546ec  21804000  move     $s0, $v0                       
+004546f0  e496998f  lw       $t9, -0x691c($gp)               ; GOT[0x51d564]=connect
+004546f4  21204000  move     $a0, $v0                       
+004546f8  1800a527  addiu    $a1, $sp, 0x18                 
+004546fc  09f82003  jalr     $t9                            
+00454700  10000624  addiu    $a2, $zero, 0x10               
+00454704  1000bc8f  lw       $gp, 0x10($sp)                 
+00454708  27004004  bltz     $v0, 0x4547a8                   ; loc_4547a8
+0045470c  00000000  nop                                     
+00454710  7c82998f  lw       $t9, -0x7d84($gp)               ; GOT[0x51c0fc]=strlen
+00454714  00000000  nop                                     
+00454718  09f82003  jalr     $t9                            
+0045471c  21202002  move     $a0, $s1                       
+00454720  1000bc8f  lw       $gp, 0x10($sp)                 
+00454724  21200002  move     $a0, $s0                       
+00454728  e896998f  lw       $t9, -0x6918($gp)               ; GOT[0x51d568]=esndt_socket_write
+0045472c  21282002  move     $a1, $s1                       
+00454730  09f82003  jalr     $t9                            
+00454734  21304000  move     $a2, $v0                       
+00454738  1000bc8f  lw       $gp, 0x10($sp)                 
+0045473c  0b004018  blez     $v0, 0x45476c                   ; loc_45476c
+00454740  00000000  nop                                     
+00454744  0f004012  beqz     $s2, 0x454784                   ; loc_454784
+00454748  21100002  move     $v0, $s0                       
+0045474c  a88e998f  lw       $t9, -0x7158($gp)               ; GOT[0x51cd28]=esndt_socket_read
+00454750  5000a68f  lw       $a2, 0x50($sp)                 
+00454754  21284002  move     $a1, $s2                       
+00454758  21200002  move     $a0, $s0                       
+0045475c  09f82003  jalr     $t9                            
+00454760  983a0724  addiu    $a3, $zero, 0x3a98             
+00454764  1000bc8f  lw       $gp, 0x10($sp)                 
+00454768  21984000  move     $s3, $v0                       
+0045476c  fc80998f  lw       $t9, -0x7f04($gp)               ; GOT[0x51bf7c]=close
+00454770  00000000  nop                                     
+00454774  09f82003  jalr     $t9                            
+00454778  21200002  move     $a0, $s0                       
+0045477c  1000bc8f  lw       $gp, 0x10($sp)                 
+00454780  21106002  move     $v0, $s3                       
+00454784  3800bf8f  lw       $ra, 0x38($sp)                 
+00454788  3400b38f  lw       $s3, 0x34($sp)                 
+0045478c  3000b28f  lw       $s2, 0x30($sp)                 
+00454790  2c00b18f  lw       $s1, 0x2c($sp)                 
+00454794  2800b08f  lw       $s0, 0x28($sp)                 
+00454798  0800e003  jr       $ra                            
+0045479c  4000bd27  addiu    $sp, $sp, 0x40                 
+004547a0  bbff0010  b        0x454690                        ; loc_454690
+004547a4  50001024  addiu    $s0, $zero, 0x50               
+004547a8  03000016  bnez     $s0, 0x4547b8                   ; loc_4547b8
+004547ac  00000000  nop                                     
+004547b0  f4ff0010  b        0x454784                        ; loc_454784
+004547b4  ffff0224  addiu    $v0, $zero, -1                 
+004547b8  fc80998f  lw       $t9, -0x7f04($gp)               ; GOT[0x51bf7c]=close
+004547bc  00000000  nop                                     
+004547c0  09f82003  jalr     $t9                            
+004547c4  21200002  move     $a0, $s0                       
+004547c8  1000bc8f  lw       $gp, 0x10($sp)                 
+004547cc  edff0010  b        0x454784                        ; loc_454784
+004547d0  ffff0224  addiu    $v0, $zero, -1                 
+004547d4  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+004547d8  2880878f  lw       $a3, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+004547dc  8886998f  lw       $t9, -0x7978($gp)               ; GOT[0x51c508]=error
+004547e0  a0958424  addiu    $a0, $a0, -0x6a60               ; a0=0x4c95a0 "esndt_upgrade.c"
+004547e4  b095e724  addiu    $a3, $a3, -0x6a50               ; a3=0x4c95b0 "open socket error"
+004547e8  7d020524  addiu    $a1, $zero, 0x27d              
+004547ec  09f82003  jalr     $t9                            
+004547f0  02000624  addiu    $a2, $zero, 2                  
+004547f4  1000bc8f  lw       $gp, 0x10($sp)                 
+004547f8  e2ff0010  b        0x454784                        ; loc_454784
+004547fc  ffff0224  addiu    $v0, $zero, -1                 

@@ -1,0 +1,11 @@
+2026-12-28T18:07:56+08:00 run native max seconds 100 guest->host {80: 40527, 443: 39891} qemu-system-aarch64 -machine virt,gic-version=2 -cpu cortex-a53 -m 768M -smp 2 -accel tcg,thread=multi -kernel /home/tangzhizhuo/lab_runs/B16-30/_work/Image-virt -initrd /home/tangzhizhuo/lab_runs/B16-30/_work/initrd.gz -append 'console=ttyAMA0,115200 earlycon=pl011,0x9000000 rdinit=/init loglevel=7 panic=0' -display none -monitor none -no-reboot -serial file:/home/tangzhizhuo/lab_runs/B16-30/out/native/console.log -serial file:/home/tangzhizhuo/lab_runs/B16-30/out/native/observer.log -netdev user,id=nic,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:40527-10.0.2.15:80,hostfwd=tcp:127.0.0.1:39891-10.0.2.15:443 -device virtio-net-pci,netdev=nic -device virtio-rng-pci
+2026-12-28T18:07:56+08:00 pid 2568703
+2026-12-28T18:09:14+08:00 http-root curl -q -i --raw -sS --noproxy '*' --http1.1 --connect-timeout 3 --max-time 7 -H 'Host: tplinkdeco.net' -H 'Connection: close' http://127.0.0.1:40527/
+2026-12-28T18:09:14+08:00 http-root curl rc 0 b'HTTP/1.1 200 OK\r\nConnection: close\r\nETag: "b6c-110-64a620e7"\r\nLast-Modified: Thu, 06 Jul 2'
+2026-12-28T18:09:14+08:00 http-index curl -q -i --raw -sS --noproxy '*' --http1.1 --connect-timeout 3 --max-time 7 -H 'Host: tplinkdeco.net' -H 'Connection: close' http://127.0.0.1:40527/webpages/index.html
+2026-12-28T18:09:14+08:00 http-index curl rc 0 b'HTTP/1.1 200 OK\r\nConnection: close\r\nETag: "b9c-698-64a634c6"\r\nLast-Modified: Thu, 06 Jul 2'
+2026-12-28T18:09:14+08:00 https-root curl -q -i --raw -sS --noproxy '*' --http1.1 --connect-timeout 3 --max-time 7 -H 'Host: tplinkdeco.net' -H 'Connection: close' -k https://127.0.0.1:39891/
+2026-12-28T18:09:14+08:00 https-root curl rc 0 b'HTTP/1.1 200 OK\r\nConnection: close\r\nETag: "b6c-110-64a620e7"\r\nLast-Modified: Thu, 06 Jul 2'
+2026-12-28T18:09:14+08:00 https-index curl -q -i --raw -sS --noproxy '*' --http1.1 --connect-timeout 3 --max-time 7 -H 'Host: tplinkdeco.net' -H 'Connection: close' -k https://127.0.0.1:39891/webpages/index.html
+2026-12-28T18:09:14+08:00 https-index curl rc 0 b'HTTP/1.1 200 OK\r\nConnection: close\r\nETag: "b9c-698-64a634c6"\r\nLast-Modified: Thu, 06 Jul 2'
+2026-12-28T18:09:36+08:00 end 0 elapsed 100.1 terminated by runner True

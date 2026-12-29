@@ -1,0 +1,29 @@
+{
+  "id": "B12-27",
+  "vendor": "TRENDnet",
+  "product": "TEG-7124WS",
+  "title": "Firmware update chain performs no signature verification: data.cgi and Mercury.snos accept any .imag with magic 0x09600001 and two unkeyed CRC-32 values (CreateImage check_file_crc32), while the nsgsig RSA verify branch in data.cgi is skipped unless SERIES_NAME starts with 'SCS' and its script is absent, allowing an authenticated admin (or MITM on plaintext TFTP/HTTP upgrade) to stage arbitrary firmware for /dev/mtd5 or /dev/mtd6",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipseb (MIPS32r2 big-endian, uClibc 0.9.33; qemu-system-mips -M malta -cpu 24Kf -m 512, Debian 4.19 mipseb malta kernel) + qemu-user (qemu-mips) for the vendor CreateImage",
+    "command": "cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu_web_poc.py --rootfs <rootfs> --work <report_dir>/_work/emu --forged <report_dir>/_work/forged/forged.imag --vendor-imag <vendor .imag> --log <report_dir>/_work/evidence/level1_run   [IotAgentQemu FamilyLiveRuntime: qemu-system-mips -M malta -cpu 24Kf -m 512 -nographic -kernel ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd <vendor rootfs + harness init> -append 'console=ttyS0 rdinit=/init rootfstype=ramfs' -nic user,model=pcnet,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:46469-192.168.0.1:8000; daemons /bin/ubusd and /bin/uhttpd -p 8000 -h /www -u /api -a b -X d (rootfs/etc/rc:250-258)]   Level 2: qemu-mips -L rootfs rootfs/bin/CreateImage -g 09600001 -d forged.imag -o out",
+    "observed": "Boot ReachOK (GET / -> 200). Unauthenticated POST /cgi-bin/data.cgi?image_upload and ?image_check -> 401 Unauthorized (uhttpd JWT gate). Running the real /www/cgi-bin/data.cgi in the guest: forged image (backdoored initramfs, only filesize + 2 CRC-32 recomputed) -> image_upload errCode 0, image_check {\"cgi_res\":{\"errCode\": 0,\"message\":\"1.00.02\"}}, /bin/cgi_upgrade_handle.sh started, /tmp/upgrade/image/series_vmlinux.bix md5 15a1d3736c010fb2c67f4056cbce2588 = attacker's .bix, iss_imagecheck.sh 0x60520003 -> 0, /etc/sophos absent; same image with one payload byte flipped -> errCode 4, nothing staged; genuine vendor image -> identical success response (errCode 0, 1.00.02). qemu-mips CreateImage: forged image exit=0, byte-flipped exit=1 'strerror:Invalid argument'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Final flash write (Mercury.snos upgrade task -> nandwrite /dev/mtd5/6) and boot of the forged image not emulated (Malta guest has no MTD, Mercury.snos not started); CLI/TFTP and SNMP paths static only; CGI invoked directly because uhttpd requires a Bearer JWT (see emulation_evidence/notes.md for the fixtures)."
+  },
+  "notes": "Re-verified against the shipped firmware (sha256 matches). Corrections/refinements vs analysis_batch_12/runs/B12-27/report.md: (1) 'sophos' does occur in www/static/css/main.ac63532b.chunk.css as the font family 'sophosSans' (unrelated; nsgsig script/conf still absent); (2) iss_imagecheck.sh result IS enforced (strtol == 1 at data.cgi 0x404a64 aborts), but it is a grep against the attacker-supplied supportlist.txt; (3) .imag 0x18 = payload CRC-32 (0x14 is the tail of the 8-byte 'senao' string), 0x04 = header CRC-32, both reflected CRC-32 poly 0xEDB88320 with init 0 and no final XOR (recomputed: 0xb130867c / 0x8fb9c61e); (4) data.cgi has no authentication at all, uhttpd (uhttpd_jwt build) enforces Bearer JWT and returns 401 without one; (5) new minor: image_check returns success when /tmp/Firmware.img is missing (0x404850 -> 0x404650); (6) new separate issue, static only: uhttpd HS256 key is hard-coded ('0123456789012345678901234567890X', symbol key256 at 0x41c1f0), impact not determined (token check also consults an in-memory session table), should be assessed separately (CWE-321). PoC: poc/make_forged_image.py, poc/emu_web_poc.py; raw logs: emulation_evidence/."
+}

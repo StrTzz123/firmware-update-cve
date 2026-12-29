@@ -1,0 +1,174 @@
+HTTP/1.1 401 Unauthorized
+Cache-Control: no-cache, no-store, must-revalidate
+Pragma: no-cache
+WWW-Authenticate: Basic realm="Password protected area"
+Content-Type: text/html
+Content-Length: 4118
+Connection: close
+Date: Mon, 28 Dec 2026 12:36:08 GMT
+Server: Lightspeed
+
+<html>
+<head>
+<meta http-equiv="Server" content="USR3515" />
+<meta http-equiv="Content-Type" content="text/html" />
+<link rel="stylesheet" type="text/css" href="/scripts/default.css">
+<script type="text/javascript" src="/scripts/common.js"> </script>
+<!--[if lt IE 9]>
+<script src="/scripts/html5.js"></script>
+<! [endif]-->
+<script type="text/javascript" src="/scripts/jquery-3.2.1.js"> </script>
+<script type="text/javascript">
+var login_timeout=600000; // 10 minutes
+var login_pass = 0;
+function InactivityTimer(path, delay) {
+
+	// private instance var
+	var timeout;
+
+	function logout() {
+		jQuery.ajax({
+			type: "get",
+			url: "/config/reboot.html",
+			async: false,
+			username: "wronguser",
+			password: "wrongpass",
+			headers: {"Authorization": "Basic xxx"}
+		})
+		.done(function () {
+		console.log("********** Success ***********");
+		})
+		.fail(function () {
+		console.log("********** Failed ***********");
+		window.location.href = path || "/";
+		});
+		return false;
+	}
+
+	function reset() {
+		stop();
+		start();
+	}
+
+	function start() {
+		if (!timeout) {
+			timeout = setTimeout(logout, delay || 60000);
+		}
+	}
+
+	function stop() {
+		if (timeout) {
+			clearTimeout(timeout);
+			timeout = null;
+		}
+	}
+
+	// export public api
+	this.start = start;
+	this.stop  = stop;
+	this.reset = reset;
+
+	// init
+	document.addEventListener("mousemove", reset);
+	document.addEventListener("keypress",  reset);
+	document.addEventListener("click",  reset);
+}
+
+function TimedRefresh( t )
+{
+	setTimeout("location.reload(true);", t * 1000);
+}
+
+function LogOutManual()
+{
+	jQuery.ajax({
+		type: "get",
+		url: "/config/reboot.html",
+		async: false,
+		username: "wronguser",
+		password: "wrongpass",
+		headers: {"Authorization": "Basic xxx"}
+		})
+	.done(function () {
+		console.log("********** Success ***********");
+		})
+	.fail(function () {
+		console.log("********** Failed ***********");
+		window.location.href = "/config/index.shtml" || "/";
+		});
+	return false;
+}
+</script>
+</head>
+<body topmargin=4 leftmargin=0 valign=center onload="loadPage();">
+<table width=1024 border=0 cellspacing=0 cellpadding=0 align=center>
+<tr>
+	<td>
+	<table width=1024 border=0 cellspacing=0 cellpadding=0 align=center>
+	<tr>
+		<td bgcolor=#e60012>
+		<nav id="main-nav">
+			<ul id="nav-primary">
+				<li><a href="/config/index.shtml" >Status</a></li>
+				<li><a href="#">Network</a>
+					<ul class="subnav">
+						<li><a href="/config/wan.shtml">WAN</a></li>
+						<li><a href="/config/lan.shtml">LAN</a></li>
+						<li><a href="/config/dhcp.shtml">DHCP</a></li>
+						<li><a href="/config/dhcplist.shtml">DHCP Client List</a></li>
+						<li><a href="/config/firewall.shtml">Firewall</a></li>
+					</ul>
+				</li>
+				<li><a href="#">Advanced Setup</a>
+					<ul class="subnav">
+						<li><a href="/config/serial.shtml">Serial</a></li>
+						<li><a href="/config/ipsec.shtml">IPSec</a></li>
+						<li><a href="/config/openvpn.shtml">Openvpn</a></li>
+					</ul>
+				</li>
+				<li><a href="#">Administrator</a>
+					<ul class="subnav">
+						<li><a href="/config/syslog.shtml">Logs</a></li>
+						<li><a href="/config/time.shtml">Time</a></li>
+						<li><a href="/config/upgrade.shtml">F/W Upgrade</a></li>
+						<li><a href="/config/password.shtml">Password</a></li>
+						<li><a href="/config/factory.shtml">Factory Reset</a></li>
+						<li><a href="/config/saverestore.shtml">Save/Restore Setting</a></li>
+						<li><a href="javascript:;" onclick="LogOutManual();">Log out</a></li>
+						<li><a href="/config/reboot.shtml">Reboot</a></li>
+						<!-- <li>General</li> -->
+					</ul>
+				</li>
+			</ul>
+		</nav>
+		</td>
+	</tr>
+	</table>
+	<table width=1024 height=560 border=0 cellspacing=0 cellpadding=0 align=center>
+	<tr>
+		<td width=2% height=1>&nbsp;</td>
+		<td width=96%></td>
+		<td width=2%></td>
+	</tr>
+	<tr valign=top>
+		<td></td>
+		<td>
+<script>
+function loadPage()
+{
+}
+</script>
+<h1>401 - Unauthorized</h1>
+		</td>
+		<td></td>
+	</tr>
+	</table>
+	<table width=1024 border=0 cellspacing=0 cellpadding=0 align=center>
+	<tr>
+		<td align=right bgcolor=white height=30>
+		<img src="/image/clogo.gif" border=0>
+		</td>
+	</tr>
+	</table>
+</body>
+</html>

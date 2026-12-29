@@ -1,0 +1,98 @@
+; CmFWImgDecryptHandler  [0x19c499c..0x19c4b20]  $gp = 0x216900c
+019c499c:  3c1c007a  lui $gp, 0x7a                  ; gp = 0x7a0000 + $t9
+019c49a0:  279c4670  addiu $gp, $gp, 0x4670         ; $gp = 0x7a4670 -> _DYNAMIC_LINKING+0x7a466f
+019c49a4:  0399e021  addu $gp, $gp, $t9             
+019c49a8:  27bdff88  addiu $sp, $sp, -0x78          
+019c49ac:  afbf0070  sw $ra, 0x70($sp)              
+019c49b0:  afb3006c  sw $s3, 0x6c($sp)              
+019c49b4:  afb20068  sw $s2, 0x68($sp)              
+019c49b8:  afb10064  sw $s1, 0x64($sp)              
+019c49bc:  afb00060  sw $s0, 0x60($sp)              
+019c49c0:  afbc0018  sw $gp, 0x18($sp)              
+019c49c4:  8f828138  lw $v0, -0x7ec8($gp)           ; GOT[-0x7ec8] -> gau1DhcpCMagicCookie+0x88f80
+019c49c8:  27b20030  addiu $s2, $sp, 0x30           
+019c49cc:  244341fc  addiu $v1, $v0, 0x41fc         ; $v1 = 0x1c241fc -> 'TRENDNET'
+019c49d0:  8c4641fc  lw $a2, 0x41fc($v0)            
+019c49d4:  8f828164  lw $v0, -0x7e9c($gp)           ; GOT[-0x7e9c] -> crc32_table+0x95f0
+019c49d8:  8c670004  lw $a3, 4($v1)                 
+019c49dc:  90680008  lbu $t0, 8($v1)                
+019c49e0:  2449b3c8  addiu $t1, $v0, -0x4c38        ; $t1 = 0x1d6b3c8 -> '65c59757231387f3e37f587f09464619'
+019c49e4:  afa60020  sw $a2, 0x20($sp)              
+019c49e8:  afa70024  sw $a3, 0x24($sp)              
+019c49ec:  a3a80028  sb $t0, 0x28($sp)              
+019c49f0:  00809821  move $s3, $a0                  
+019c49f4:  00a08821  move $s1, $a1                  
+019c49f8:  02403021  move $a2, $s2                  
+019c49fc:  25270020  addiu $a3, $t1, 0x20           ; $a3 = 0x1d6b3e8 -> crc32_table+0x49d8
+019c4a00:  8d220000  lw $v0, ($t1)                  
+019c4a04:  8d230004  lw $v1, 4($t1)                 
+019c4a08:  8d240008  lw $a0, 8($t1)                 
+019c4a0c:  8d25000c  lw $a1, 0xc($t1)               
+019c4a10:  25290010  addiu $t1, $t1, 0x10           ; $t1 = 0x1d6b3d8 -> 'e37f587f09464619'
+019c4a14:  acc20000  sw $v0, ($a2)                  
+019c4a18:  acc30004  sw $v1, 4($a2)                 
+019c4a1c:  acc40008  sw $a0, 8($a2)                 
+019c4a20:  acc5000c  sw $a1, 0xc($a2)               
+019c4a24:  1527fff6  bne $t1, $a3, 0x19c4a00        
+019c4a28:  24c60010  addiu $a2, $a2, 0x10           
+019c4a2c:  91220000  lbu $v0, ($t1)                 
+019c4a30:  8e240000  lw $a0, ($s1)                  
+019c4a34:  8f99ba84  lw $t9, -0x457c($gp)           ; GOT[-0x457c] -> (reloc) malloc
+019c4a38:  a0c20000  sb $v0, ($a2)                  
+019c4a3c:  0320f809  jalr $t9                       
+019c4a40:  afa00058  sw $zero, 0x58($sp)            
+019c4a44:  00408021  move $s0, $v0                  
+019c4a48:  8fbc0018  lw $gp, 0x18($sp)              
+019c4a4c:  12000020  beqz $s0, 0x19c4ad0            
+019c4a50:  00001021  move $v0, $zero                
+019c4a54:  8f9911bc  lw $t9, 0x11bc($gp)            ; GOT[0x11bc] -> (reloc) memset
+019c4a58:  8e260000  lw $a2, ($s1)                  
+019c4a5c:  02002021  move $a0, $s0                  
+019c4a60:  0320f809  jalr $t9                       
+019c4a64:  00002821  move $a1, $zero                
+019c4a68:  8fbc0018  lw $gp, 0x18($sp)              
+019c4a6c:  8e260000  lw $a2, ($s1)                  
+019c4a70:  8f9932c8  lw $t9, 0x32c8($gp)            ; GOT[0x32c8] -> decrypt_stream
+019c4a74:  24020020  addiu $v0, $zero, 0x20         
+019c4a78:  27a30058  addiu $v1, $sp, 0x58           
+019c4a7c:  afa20010  sw $v0, 0x10($sp)              
+019c4a80:  afa30014  sw $v1, 0x14($sp)              
+019c4a84:  02403821  move $a3, $s2                  
+019c4a88:  02602021  move $a0, $s3                  
+019c4a8c:  0320f809  jalr $t9                       ; call decrypt_stream
+019c4a90:  02002821  move $a1, $s0                  
+019c4a94:  8fbc0018  lw $gp, 0x18($sp)              
+019c4a98:  14400014  bnez $v0, 0x19c4aec            
+019c4a9c:  02602021  move $a0, $s3                  
+019c4aa0:  8f99a198  lw $t9, -0x5e68($gp)           ; GOT[-0x5e68] -> (reloc) memcpy
+019c4aa4:  8fa60058  lw $a2, 0x58($sp)              
+019c4aa8:  0320f809  jalr $t9                       
+019c4aac:  02002821  move $a1, $s0                  
+019c4ab0:  8fbc0018  lw $gp, 0x18($sp)              
+019c4ab4:  8fa20058  lw $v0, 0x58($sp)              
+019c4ab8:  8f9941c8  lw $t9, 0x41c8($gp)            ; GOT[0x41c8] -> (reloc) free
+019c4abc:  ae220000  sw $v0, ($s1)                  
+019c4ac0:  0320f809  jalr $t9                       
+019c4ac4:  02002021  move $a0, $s0                  
+019c4ac8:  8fbc0018  lw $gp, 0x18($sp)              
+019c4acc:  24020001  addiu $v0, $zero, 1            
+019c4ad0:  8fbf0070  lw $ra, 0x70($sp)              
+019c4ad4:  8fb3006c  lw $s3, 0x6c($sp)              
+019c4ad8:  8fb20068  lw $s2, 0x68($sp)              
+019c4adc:  8fb10064  lw $s1, 0x64($sp)              
+019c4ae0:  8fb00060  lw $s0, 0x60($sp)              
+019c4ae4:  03e00008  jr $ra                           <return>
+019c4ae8:  27bd0078  addiu $sp, $sp, 0x78           
+019c4aec:  8f9941c8  lw $t9, 0x41c8($gp)            ; GOT[0x41c8] -> (reloc) free
+019c4af0:  00000000  nop                            
+019c4af4:  0320f809  jalr $t9                       
+019c4af8:  02002021  move $a0, $s0                  
+019c4afc:  8fbc0018  lw $gp, 0x18($sp)              
+019c4b00:  8fbf0070  lw $ra, 0x70($sp)              
+019c4b04:  8fb3006c  lw $s3, 0x6c($sp)              
+019c4b08:  8fb20068  lw $s2, 0x68($sp)              
+019c4b0c:  8fb10064  lw $s1, 0x64($sp)              
+019c4b10:  8fb00060  lw $s0, 0x60($sp)              
+019c4b14:  00001021  move $v0, $zero                
+019c4b18:  03e00008  jr $ra                           <return>
+019c4b1c:  27bd0078  addiu $sp, $sp, 0x78           

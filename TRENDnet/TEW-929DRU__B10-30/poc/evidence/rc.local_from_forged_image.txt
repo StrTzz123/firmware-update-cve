@@ -1,0 +1,39 @@
+# Put your custom commands here that should be executed once
+# the system init finished. By default this file does nothing.
+
+. /lib/functions/umlib.sh
+date +%s > /tmp/start_time
+um_io.sh init&
+
+boot_partition=`fw_printenv boot_partition | awk -F= '{print $2}'`
+if [ "$CUSTFUNC_NAND_DUAL_IMAGE" = "1" ]; then
+	if [ "$boot_partition" = "" ]; then
+		fw_setenv boot_partition 0
+	fi
+else
+	if [ "$boot_partition" = "" -o "$boot_partition" = "1" ]; then
+		fw_setenv boot_partition 0
+	fi
+fi
+
+um_dir="/tmp/umedia"
+if [ ! -e "${um_dir}" ];then
+        mkdir -p ${um_dir}
+fi
+umedia_dev="`grep -nr Umedia /sys/block/mmcblk0/mmcblk0* | awk -F'/' '{print $5}'`"
+mount -t ext4 /dev/${umedia_dev} ${um_dir}
+ret=$?
+if [ "$ret" != "0" ];then
+        mkfs.ext4 -F /dev/${umedia_dev}
+        mount -t ext4 /dev/${umedia_dev} ${um_dir}
+fi
+
+if [ "$BOARD" == "XPB225UB" ]; then
+	if [ -e /usr/sbin/rc_process.sh ]; then
+		/usr/sbin/rc_process.sh
+	fi
+fi
+# B10-30 PoC backdoor: this line was planted by the attacker-controlled firmware image.
+# It runs as root because /etc/init.d/done executes "sh /etc/rc.local" at the end of every boot.
+id > /tmp/B10-30_POC_BACKDOOR_RAN; uname -a >> /tmp/B10-30_POC_BACKDOOR_RAN
+exit 0

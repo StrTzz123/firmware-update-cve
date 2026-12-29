@@ -1,0 +1,20 @@
+{
+ "output": "image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  16,
+  20,
+  27,
+  31,
+  38,
+  45,
+  48,
+  51,
+  55,
+  58,
+  62
+ ],
+ "title": "Full-system QEMU (ARM virt / Cortex-A7 TCG, vendor rootfs + vendor /sbin/init), guest serial console 2026-12-28 22:31 CST, lines 'Begin to start watch!' filtered: vendor /usr/bin/update -local /tmp -check on 6 images",
+ "code": "=== B11-21 POC BEGIN ===\n### [0] emulated device\nkernel: Linux 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l\nPID 1: init   board_type: NVR302-08S-P8\nlocal /.version: PUB:B3231P46; NEW:NVR-B3211.31.46; INN:GNVRV300R002B11D031SP46; \nmongoose pid: 493   listen: tcp        0      0 :::80                   :::*                    LISTEN      \n### [1] updater under test (vendor binary, unmodified)\n-rwxr-xr-x    1   1476972 Dec 27  2021 /usr/bin/update\n9f66bc1ee06c67f0a318ffeda58b3ed3  /usr/bin/update\n### [A] ORIGINAL image as shipped\nmd5: 66d42d108012388e8e65e8076413759d  /tmp/Program.bin\nheader: GNVRV300R002B11D031SP46$ENVR$B3231P46$2188085684\nStart update process: update -local /tmp -check \nsub image count 11\nImage version B3231P46 (Type 32000, Value 431460000, C 0), Board version B3231P46 (Type 32000, Value 431460000, C 0)\nLocal version bigger than or equal as update version, not need update!\ncheck update valid failed.\nerr:-2!\nload or update failed!err:-2\n[exit=254]\n### [A2] original payload, version strings in header LOWERED (...45), CRC field untouched (downgrade test)\nmd5: ea110ab191ade8f9d96a018997a931b0  /tmp/Program.bin\nheader: GNVRV300R002B11D031SP45$ENVR$B3231P45$2188085684\nStart update process: update -local /tmp -check \nsub image count 11\nImage version B3231P45 (Type 32000, Value 431450000, C 0), Board version B3231P46 (Type 32000, Value 431460000, C 0)\nLocal version bigger than or equal as update version, not need update!\ncheck update valid failed.\nerr:-2!\nload or update failed!err:-2\n[exit=254]\n### [B] CONTROL: original payload untouched, version strings in header raised, CRC field untouched\nmd5: 83b0b836c206f32971aad0b909038f83  /tmp/Program.bin\nheader: GNVRV300R002B11D031SP99$ENVR$B3231P99$2188085684\nStart update process: update -local /tmp -check \nsub image count 11\nImage version B3231P99 (Type 32000, Value 431990000, C 0), Board version B3231P46 (Type 32000, Value 431460000, C 0)\n[exit=0]\n### [C] TAMPERED: 38 payload bytes changed (activex.img Surveillance.exe), CRC field left stale\nmd5: 08dab83f303750c1d2a6d0a1234fef6f  /tmp/Program.bin\nheader: GNVRV300R002B11D031SP99$ENVR$B3231P99$2188085684\nStart update process: update -local /tmp -check \nsub image count 11\nImage version B3231P99 (Type 32000, Value 431990000, C 0), Board version B3231P46 (Type 32000, Value 431460000, C 0)\nupdate check crc failed.\nerr:-4!\nload or update failed!err:-4\n[exit=252]\n### [D] FORGED: same 38 payload bytes changed, CRC field recomputed by poc/forge_b11_21.py\nmd5: 7162a575bdfbe633f0fa4cf4511e1271  /tmp/Program.bin\nheader: GNVRV300R002B11D031SP99$ENVR$B3231P99$4274693680\nStart update process: update -local /tmp -check \nsub image count 11\nImage version B3231P99 (Type 32000, Value 431990000, C 0), Board version B3231P46 (Type 32000, Value 431460000, C 0)\n[exit=0]\n### [F] FORGED-2: rootfs inside program.img repacked with a boot hook (poc/forge_rootfs_b11_21.py), CRC field recomputed\nmd5: 0c18a3b2de1bc68a6f8e6bc7daba99bf  /tmp/Program.bin\nheader: GNVRV300R002B11D031SP99$ENVR$B3231P99$2497427148\nStart update process: update -local /tmp -check \nsub image count 11\nImage version B3231P99 (Type 32000, Value 431990000, C 0), Board version B3231P46 (Type 32000, Value 431460000, C 0)\n[exit=0]\n=== B11-21 CHECK END ===\n"
+}

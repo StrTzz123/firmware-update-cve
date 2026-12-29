@@ -1,0 +1,34 @@
+{
+  "id": "B16-23",
+  "vendor": "TRENDnet",
+  "product": "TEG-30102WS (image header product string: TPE-30102WS), firmware 1.00.21, HW v1.0R",
+  "title": "Firmware update signature algorithm is image-selected and unkeyed MD5 (type 1) is accepted everywhere: tampered .mfi passes the vendor firmware_check() without cryptographic authentication",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); also CWE-347, CWE-328, CWE-757",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "affected_firmware": "FW_TEG-30102WS_v1(1.00.21).zip -> 1.00.21.mfi",
+  "sha256": {
+    "zip": "34668b843c5dccc90f3f8b4901616583ca648ad034b15d6577945045ef06a598",
+    "mfi": "df6a0bf8095f00ba1eaf478cfecdf01fad05503a67f96d5edac335d3d3453bd0",
+    "switch_app": "e3834bc81fc9c0bee53bdb1e5322360139e54b6d6558a0b550018c8a01959e9d"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel (MIPS32r2 LE, o32, vendor glibc 2.24 userland) on qemu-system-mipsel -M malta with Debian vmlinux-4.19.0-21-4kc-malta",
+    "command": "python3 -I poc/emu/run_fullsystem.py _work/emu/system.cpio.gz _work/emu/run1 --timeout 150  (qemu-system-mipsel -M malta -cpu 24Kf -m 768 -accel tcg -serial stdio -no-reboot -nic none -kernel vmlinux-4.19.0-21-4kc-malta -initrd system.cpio.gz -append 'console=ttyS0,115200 rdinit=/init ...'); guest: LD_PRELOAD=/b16/fwcheck_$t.so /usr/bin/switch_app (poc/fwcheck_preload.c calls firmware_check @0x62d720 in the unmodified vendor binary)",
+    "observed": "serial console: official 1.00.21.mfi -> firmware_check rc=0x00000000 (ACCEPTED), exit 42; forged.mfi (kernel-region stage-1 TLV type=2 replaced with patched SquashFS, signed_end updated 0x1d87c4->0x6637c4, 16-byte MD5 re-stamped at 0x68..0x78 with poc/mfi_tool.py, stage-2 chain unchanged) -> firmware_check rc=0x00000000 (ACCEPTED), mscc_vimage_validate=1, 4 stage-2 TLVs valid, exit 42; forged_nostamp.mfi (same replacement, original MD5 kept) -> firmware_check rc=0xffe30017 (REJECTED), exit 43. (Note: the 'B16-23 PoC: tampered firmware running' line on the harness console comes from mkinitramfs.py --add=/etc/init.d/rcS in the test initramfs rather than booting forged.mfi through stage2-loader.) Raw log: emulation_evidence/fwcheck_fullsystem.console.log",
+    "screenshots": [
+      "image/5_emulation.png"
+    ],
+    "reason": "Baseline Codex pass only booted to a login prompt (switch_app exits in init_modules: 'Mtd open(conf) fails'), so the live Web/CLI upgrade endpoints could not be driven. The vendor verifier was therefore invoked directly inside the full-system guest via an LD_PRELOAD constructor. Not performed: flash write, live POST /config/firmware, physical device; qemu-user (Level 2) was not usable because stage-2 TLV offsets are unaligned and qemu-user raises SIGBUS instead of the kernel's unaligned-load fix-up."
+  },
+  "notes": "Verified against the real firmware: zip/.mfi sha256, TLV and stage-2 offsets, all five official digests are unkeyed MD5 and match byte-exact; switch_app disassembly (poc/disasm/). Corrections vs analysis_batch_16/runs/B16-23/report.md: no 'FwDl::check' symbol exists - the gate is FirmwareDownload::check() @0x629654 and 0x62f068 is its call site in firmware_update_async; mscc_vimage_stage2_check_tlv is at 0x632860 (report typo 0x62860); mscc_vimage_validate and mscc_vimage_stage2_check_tlv return booleans (1 = valid) while firmware_check() returns mesa_rc (0 = accepted, 0xFFE30017 on digest mismatch); md5_hash_fn/do_sha_validate_n/load_auth_key are analysis labels for stripped local functions (0x630c50/0x630f50/0x630d5c). Attacker model: needs permission to start a firmware update (authenticated web/CLI session); the default-credential question raised in the original report stays unverified (root:: in /etc/shadow with a serial getty is present but dropbear behaviour was not tested). Static note on bootloader simg path: firmware_check_bootloader_simg (0x62e8a8) only runs simage_parse, while firmware_update_stage2_bootloader first calls mscc_vimage_stage2_check_tlv at +0x104 (0x62edbc), which accepts the same unkeyed sig_type==1 MD5. CVSS assumes PR:H; PR:L would give 8.8."
+}

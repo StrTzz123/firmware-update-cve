@@ -1,0 +1,235 @@
+=== etc/venus/machine ===
+cerbosgx
+=== opt/victronenergy/version ===
+v2.94
+Victron Energy
+20230412212730
+=== etc/inittab ===
+# /etc/inittab: init(8) configuration.
+# $Id: inittab,v 1.91 2002/01/25 13:35:21 miquels Exp $
+
+# The default runlevel.
+id:5:initdefault:
+
+# Boot-time system configuration/initialization script.
+# This is run first except when booting in emergency (-b) mode.
+si::sysinit:/etc/init.d/rcS
+
+# What to do in single-user mode.
+~~:S:wait:/sbin/sh
+
+# /etc/init.d executes the S and K scripts upon change
+# of runlevel.
+#
+# Runlevel 0 is halt.
+# Runlevel 1 is single-user.
+# Runlevels 2-5 are multi-user.
+# Runlevel 6 is reboot.
+
+l0:0:wait:/etc/init.d/rc 0
+l1:1:wait:/etc/init.d/rc 1
+l2:2:wait:/etc/init.d/rc 2
+l3:3:wait:/etc/init.d/rc 3
+l4:4:wait:/etc/init.d/rc 4
+l5:5:wait:/etc/init.d/rc 5
+l6:6:wait:/etc/init.d/rc 6
+# Normally not reached, but fallthrough in case of emergency.
+z6:6:respawn:/sbin/sulogin
+
+# SIGINT or ctrl-alt-delete pressed
+ca:12345:ctrlaltdel:/sbin/shutdown -r now
+S0:12345:respawn:/sbin/getty -L -l /sbin/autologin -n 115200 ttyS0 vt102
+=== etc/fstab ===
+/dev/root            /                    auto       ro              0  0
+proc                 /proc                proc       defaults              0  0
+devpts               /dev/pts             devpts     mode=0620,gid=5       0  0
+tmpfs                /run                 tmpfs      mode=0755,nodev,nosuid,strictatime 0  0
+tmpfs                /var/volatile        tmpfs      defaults              0  0
+/dev/mmcblk1p5       /data                ext4       noatime               0  0
+=== etc/init.d/custom-rc-early.sh ===
+#!/bin/sh
+if test -x /data/rcS.local; then
+    /data/rcS.local
+fi
+
+exit 0
+=== etc/init.d/custom-rc-late.sh ===
+#!/bin/sh
+
+# only called when starting
+if [ "$1" = "start" ]; then
+	test -x /data/rc.local && /data/rc.local
+fi
+
+# alternative, passing the argument
+if test -x /data/initscript; then
+	/data/initscript "$1"
+fi
+
+exit 0
+=== etc/init.d/swupdate ===
+# empty on purpose (no www)
+=== etc/init.d/scan-versions.sh ===
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:           scan-versions
+# Required-Start:     volatile
+# Required-Stop:
+# Default-Start:      S
+# Default-Stop:
+# Short-Description:  Check available software versions
+### END INIT INFO
+
+echo "Checking available software versions..."
+
+/opt/victronenergy/swupdate-scripts/scan-versions.sh
+=== opt/victronenergy/swupdate-scripts/machine.sh ===
+rootfstype=ext4
+
+# print the number of the current rootfs
+get_rootfs() {
+    dev=$(stat -c %d /)
+    case $((dev & 7)) in
+        2) echo 1 ;;
+        3) echo 2 ;;
+    esac
+}
+
+# print device name of specified rootfs number
+get_rootdev() {
+    echo /dev/mmcblk1p$(($1 + 1))
+}
+
+do_swupdate() {
+    unlock_env
+    swupdate "$@"
+}
+
+unlock_env() {
+    : # nothing to do
+}
+=== opt/victronenergy/swupdate-scripts/scan-versions.sh ===
+#! /bin/sh
+
+. $(dirname $0)/functions.sh
+
+version=/opt/victronenergy/version
+altroot=/mnt
+
+echo "Active rootfs:" $(get_rootfs)
+
+get_version $version | tee /var/run/versions | sed 's/^/Active version: /'
+
+other=$(get_altrootfs)
+
+if [ -z "$other" ]; then
+    echo "Unable to determine backup rootfs"
+    exit 1
+fi
+
+lock || exit
+trap unlock EXIT
+
+altdev=$(get_rootdev $other)
+
+case $rootfstype in
+    ext*)
+        if ! e2fsck -nf $altdev >/dev/null 2>&1; then
+            echo "Filesystem errors detected on backup rootfs"
+            exit 1
+        fi
+    ;;
+esac
+
+if mount -r -t $rootfstype $altdev $altroot; then
+    get_version $altroot/$version | tee -a /var/run/versions |
+        sed 's/^/Backup version: /'
+    umount $altroot
+fi
+=== Active Hiawatha settings ===
+ConnectionsTotal = 150
+ConnectionsPerIP = 10
+SystemLogfile = /var/volatile/log/hiawatha/system.log
+GarbageLogfile = /var/volatile/log/hiawatha/garbage.log
+ExploitLogfile = /var/volatile/log/hiawatha/exploit.log
+Binding {
+	Port = 80
+	maxRequestSize = 512
+}
+FastCGIserver {
+        FastCGIid = PHP5
+        ConnectTo = /var/run/php5-fpm.socket
+        Extension = php
+}
+UseFastCGI = PHP5
+ExecuteCGI = yes
+Hostname = 127.0.0.1
+WebsiteRoot = /var/www/venus
+StartFile = index.html
+AccessLogfile = none
+ErrorLogfile = /var/volatile/log/hiawatha/error.log
+include /etc/hiawatha/sites-enabled
+# per-directory StartFile doesn't work
+# use a rewrite rule instead to make index.php the default in the root dir
+
+UrlToolkit {
+    ToolkitID = codeigniter
+    Match ^/$ Rewrite /index.php
+}
+
+UseToolkit = codeigniter
+UseFastCGI = PHP5
+TimeForCGI = 60
+etc/rc5.d:
+total 0
+lrwxrwxrwx 1 tangzhizhuo users 20 Dec 28 22:23 S01networking -> ../init.d/networking
+lrwxrwxrwx 1 tangzhizhuo users 16 Dec 28 22:23 S02dbus-1 -> ../init.d/dbus-1
+lrwxrwxrwx 1 tangzhizhuo users 17 Dec 28 22:23 S09haveged -> ../init.d/haveged
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 22:23 S15mountnfs.sh -> ../init.d/mountnfs.sh
+lrwxrwxrwx 1 tangzhizhuo users 19 Dec 28 22:23 S20bluetooth -> ../init.d/bluetooth
+lrwxrwxrwx 1 tangzhizhuo users 17 Dec 28 22:23 S20dnsmasq -> ../init.d/dnsmasq
+lrwxrwxrwx 1 tangzhizhuo users 20 Dec 28 22:23 S20dnsmasq.ap -> ../init.d/dnsmasq.ap
+lrwxrwxrwx 1 tangzhizhuo users 20 Dec 28 22:23 S20hwclock.sh -> ../init.d/hwclock.sh
+lrwxrwxrwx 1 tangzhizhuo users 16 Dec 28 22:23 S20syslog -> ../init.d/syslog
+lrwxrwxrwx 1 tangzhizhuo users 22 Dec 28 22:23 S21avahi-daemon -> ../init.d/avahi-daemon
+lrwxrwxrwx 1 tangzhizhuo users 24 Dec 28 22:23 S30update-data.sh -> ../init.d/update-data.sh
+lrwxrwxrwx 1 tangzhizhuo users 17 Dec 28 22:23 S60php-fpm -> ../init.d/php-fpm
+lrwxrwxrwx 1 tangzhizhuo users 17 Dec 28 22:23 S70connman -> ../init.d/connman
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S70hiawatha -> ../init.d/hiawatha
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S70swupdate -> ../init.d/swupdate
+lrwxrwxrwx 1 tangzhizhuo users 23 Dec 28 22:23 S75avahi-autoipd -> ../init.d/avahi-autoipd
+lrwxrwxrwx 1 tangzhizhuo users 22 Dec 28 22:23 S80resolv-watch -> ../init.d/resolv-watch
+lrwxrwxrwx 1 tangzhizhuo users 32 Dec 28 22:23 S82report-data-failure.sh -> ../init.d/report-data-failure.sh
+lrwxrwxrwx 1 tangzhizhuo users 15 Dec 28 22:23 S90crond -> ../init.d/crond
+lrwxrwxrwx 1 tangzhizhuo users 23 Dec 28 22:23 S95svscanboot.sh -> ../init.d/svscanboot.sh
+lrwxrwxrwx 1 tangzhizhuo users 26 Dec 28 22:23 S98scan-versions.sh -> ../init.d/scan-versions.sh
+lrwxrwxrwx 1 tangzhizhuo users 26 Dec 28 22:23 S99check-updates.sh -> ../init.d/check-updates.sh
+lrwxrwxrwx 1 tangzhizhuo users 27 Dec 28 22:23 S99custom-rc-late.sh -> ../init.d/custom-rc-late.sh
+lrwxrwxrwx 1 tangzhizhuo users 22 Dec 28 22:23 S99rmnologin.sh -> ../init.d/rmnologin.sh
+lrwxrwxrwx 1 tangzhizhuo users 23 Dec 28 22:23 S99stop-bootlogd -> ../init.d/stop-bootlogd
+
+etc/rcS.d:
+total 0
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S02sysfs.sh -> ../init.d/sysfs.sh
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 22:23 S03mountall.sh -> ../init.d/mountall.sh
+lrwxrwxrwx 1 tangzhizhuo users 32 Dec 28 22:23 S03test-data-partition.sh -> ../init.d/test-data-partition.sh
+lrwxrwxrwx 1 tangzhizhuo users 14 Dec 28 22:23 S04udev -> ../init.d/udev
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 22:23 S05modutils.sh -> ../init.d/modutils.sh
+lrwxrwxrwx 1 tangzhizhuo users 22 Dec 28 22:23 S06alignment.sh -> ../init.d/alignment.sh
+lrwxrwxrwx 1 tangzhizhuo users 22 Dec 28 22:23 S06checkroot.sh -> ../init.d/checkroot.sh
+lrwxrwxrwx 1 tangzhizhuo users 19 Dec 28 22:23 S06devpts.sh -> ../init.d/devpts.sh
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S07bootlogd -> ../init.d/bootlogd
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 22:23 S10overlays.sh -> ../init.d/overlays.sh
+lrwxrwxrwx 1 tangzhizhuo users 25 Dec 28 22:23 S20static-nodes.sh -> ../init.d/static-nodes.sh
+lrwxrwxrwx 1 tangzhizhuo users 34 Dec 28 22:23 S29read-only-rootfs-hook.sh -> ../init.d/read-only-rootfs-hook.sh
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 22:23 S36bootmisc.sh -> ../init.d/bootmisc.sh
+lrwxrwxrwx 1 tangzhizhuo users 30 Dec 28 22:23 S37populate-volatile.sh -> ../init.d/populate-volatile.sh
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S38dmesg.sh -> ../init.d/dmesg.sh
+lrwxrwxrwx 1 tangzhizhuo users 17 Dec 28 22:23 S38urandom -> ../init.d/urandom
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 22:23 S39hostname.sh -> ../init.d/hostname.sh
+lrwxrwxrwx 1 tangzhizhuo users 24 Dec 28 22:23 S40read-eeprom.sh -> ../init.d/read-eeprom.sh
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S50iptables -> ../init.d/iptables
+lrwxrwxrwx 1 tangzhizhuo users 18 Dec 28 22:23 S80watchdog -> ../init.d/watchdog
+lrwxrwxrwx 1 tangzhizhuo users 22 Dec 28 22:23 S90gpio_pins.sh -> ../init.d/gpio_pins.sh
+lrwxrwxrwx 1 tangzhizhuo users 25 Dec 28 22:23 S90machine-conf.sh -> ../init.d/machine-conf.sh
+lrwxrwxrwx 1 tangzhizhuo users 28 Dec 28 22:23 S99custom-rc-early.sh -> ../init.d/custom-rc-early.sh

@@ -1,0 +1,140 @@
+/* Small TCG observer for qemu-system-arm on this host. Hook memory accesses
+ * to the guest's RAM-backed peripheral range. All firmware bytes are unmodified. */
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+typedef uint64_t id_tcg;
+typedef uint32_t info_tcg;
+typedef void (*mcb)(unsigned, info_tcg, uint64_t, void*);
+extern size_t qemu_plugin_tb_n_insns(const void *);
+extern void *qemu_plugin_tb_get_insn(const void *, size_t);
+extern uint64_t qemu_plugin_insn_vaddr(const void *);
+extern void qemu_plugin_register_vcpu_tb_trans_cb(id_tcg, void (*)(id_tcg,void*));
+extern void qemu_plugin_register_vcpu_mem_cb(void*,mcb,int,int,void*);
+extern bool qemu_plugin_mem_is_store(info_tcg);
+int qemu_plugin_version=5;
+static FILE *tx,*io;
+static volatile uint8_t *mem;
+static unsigned limit;
+#define REG(a) (*(volatile uint32_t *)(mem+(a)))
+/* Partial DW-style FIFO/SSI + read-only W25Q64-compatible flash, 8 MiB.
+ * Use the actual dump for data reads. No programming or erase is committed. */
+#define SSI 0xf0500000U
+#define S(i) REG(SSI+(i))
+static uint8_t flash[1<<23];
+static const uint8_t jedec[]={0xef,0x40,0x17};
+static unsigned ncmd,op,offset,rxpos,left,requests;
+static uint8_t nextbyte(void) {
+    unsigned pos=rxpos++;
+    switch(op) {
+        case 0x9f:return pos<sizeof(jedec)?jedec[pos]:0xff;
+        case 0x05: case 0x35: case 0x15:return 0;
+        case 0x03: case 0x0b: case 0x3b: case 0x6b: case 0xbb: case 0xeb:
+             return flash[(offset+pos)&0x7fffff];
+        default:return 0xff;
+    }
+}
+static void fill_rx(void) {
+    S(0x24)=left>32?32:left;
+    S(0x28)=6|(left?8:0);
+    if(left){
+        uint32_t data=nextbyte();
+        if((S(0)&15)==15)data=(data<<8)|nextbyte();
+        S(0x60)=data;
+    }
+}
+static void spi(unsigned reg,bool w,uint32_t v) {
+    unsigned mode=(S(0)>>8)&3;
+    if(w && (reg==0x18||reg==0x1c) && v>=32) S(reg)=31;
+    if(w && reg==0 && mode==1) ncmd=0;
+    if(reg!=0x60)return;
+    if(!w) {
+        if(left){left--;fill_rx();}
+    } else if(mode==1) {
+        if(!ncmd){op=v&255;offset=rxpos=0;}
+        else if(ncmd<=3)offset=(offset<<8)|(v&255);
+        ++ncmd;
+    } else if(mode==2) {
+        left=(S(4)&65535)+1;
+        if(requests++<250) fprintf(io,"RX op=%02x addr=%06x pos=%u count=%u width=%u\n",op,offset,rxpos,left,(S(0)&15)+1);
+        fill_rx();
+    }
+}
+/* Model the observed paired SSI DMA transfers. No access to real hardware. */
+#define DM(i) REG(0xe0300000U+(i))
+#define IRQ REG(0xe0200030U)
+#define BITDMA (1U<<23)
+static unsigned dmas,enabled;
+static int ram_ok(uint32_t a,unsigned n) {
+    return a>=0xa0000000U && a<0xa8000000U && n<=0xa8000000U-a && !(a&3);
+}
+static void dma(uint32_t a,uint32_t v) {
+    if(a==0xe03003a0) {
+        unsigned mask=(v>>8)&255;
+        enabled=(enabled&~mask)|(v&mask);
+        DM(0x3a0)=enabled;
+    }
+    if(a==0xe0300338) {
+        DM(0x2c0)&=~v;DM(0x2e8)&=~v;
+        if(!DM(0x2e8)){DM(0x360)=0;IRQ&=~BITDMA;}
+    }
+    if(a!=SSI+0x4c || (v&3)!=3 || (enabled&3)!=3)return;
+    unsigned desc=DM(0x10);
+    if(!ram_ok(desc,20))return;
+    unsigned src=REG(desc),dst=REG(desc+4),n=REG(desc+16)&0xfff;
+    if(dmas++<180)fprintf(io,"DMA op=%02x addr=%06x pos=%u src=%08x dst=%08x n=%u llp=%08x\n",op,offset,rxpos,src,dst,n,REG(desc+8));
+    if(src!=SSI+0x60 || !ram_ok(dst,n) || REG(desc+8)!=0 || !n)return;
+    for(unsigned i=0;i<n;i++)mem[dst+i]=nextbyte();
+    enabled&=~3;DM(0x3a0)=enabled;
+    DM(0x2c0)=3; DM(0x2e8)=3; DM(0x360)=1;
+    IRQ|=BITDMA;
+}
+static void access_mmio(unsigned cpu,info_tcg info,uint64_t va,void *pcptr) {
+    if(va<0xe0000000UL || va>0xfffffffcUL || (va&3))return;
+    uint32_t a=va,pc=(uintptr_t)pcptr,v=REG(a);
+    bool w=qemu_plugin_mem_is_store(info);
+    if(w)dma(a,v);
+    if(w && a==0xf0000040 && v==0xfffbffff) {
+        fprintf(io,"reset pulse %08x at PC=%08x, modeled release to ffffffff\n",v,pc);
+        REG(a)=0xffffffff;
+    }
+    if(!w && a==0xe0200030) IRQ&=~8U;
+    if(w && a==0xf0700000 && pc==0xa001a5cc) {fputc(v&255,tx);return;}
+    if(a>=0xf0500000 && a<0xf0500100) {
+        spi(a-SSI,w,v);
+        if(limit<120 && (a-SSI!=0x18 && a-SSI!=0x1c) && (w || (a!=0xf0500024 && a!=0xf0500028 && a!=0xf0500060))) {
+            fprintf(io,"%08x %c %08x %08x\n",pc,w?'W':'R',a,v); limit++;
+        }
+    }
+}
+static void trans(id_tcg id,void *tb) {
+    size_t n=qemu_plugin_tb_n_insns(tb);
+    for(size_t i=0;i<n;i++) {
+        void *insn=qemu_plugin_tb_get_insn(tb,i);
+        uintptr_t pc=qemu_plugin_insn_vaddr(insn);
+        qemu_plugin_register_vcpu_mem_cb(insn,access_mmio,0,3,(void*)pc);
+    }
+}
+int qemu_plugin_install(id_tcg id,const void *info,int argc,char **argv) {
+
+    FILE *fw=fopen("sample.fw","rb");
+    if(!fw || fread(flash,1,sizeof(flash),fw)!=sizeof(flash))return 1;
+    fclose(fw);
+    int fd=open(getenv("QMEM"),O_RDWR);
+    if(fd<0)return 1;
+    mem=mmap(NULL,1ULL<<32,PROT_READ|PROT_WRITE,MAP_SHARED,fd,0);
+    close(fd);
+    if(mem==MAP_FAILED)return 1;
+    tx=fopen(getenv("QTX"),"wb");
+    io=fopen(getenv("QIO"),"w");
+    if(!tx||!io)return 1;
+    setbuf(tx,NULL);
+    setbuf(io,NULL);
+    qemu_plugin_register_vcpu_tb_trans_cb(id,trans);
+    return 0;
+}

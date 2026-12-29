@@ -1,0 +1,78 @@
+{
+ "start": "2026-12-28T20:18:32+0800",
+ "host": "manakaao",
+ "steps": [
+  {
+   "title": "plain HTTP GET / on the device (baseline)",
+   "cmd": "curl -q --noproxy '*' -sS -i --http1.1 --connect-timeout 5 --max-time 40 -H 'Connection: close' http://127.0.0.1:57415/",
+   "exit": 0,
+   "stdout_bytes": 4288,
+   "stderr": ""
+  },
+  {
+   "title": "TLS handshake with the emulated device (openssl s_client)",
+   "cmd": "/usr/bin/openssl s_client -connect 127.0.0.1:49039 -servername TEG-3102WS -showcerts",
+   "exit": 0,
+   "stdout_bytes": 3958,
+   "stderr": "Connecting to 127.0.0.1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nverify error:num=20:unable to get local issuer certificate\nverify return:1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nverify error:num=21:unable to verify the first certificate\nverify return:1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nverify error:num=10:certificate has expired\nnotAfter=May 19 23:59:59 2025 GMT\nverify return:1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nnotAfter=May 19 23:59:59 2025 GMT\nverify return:1\nDONE\n"
+  },
+  {
+   "title": "fingerprint of the certificate served by the emulated device",
+   "cmd": "/usr/bin/openssl x509 -in emulation_evidence/tls-20261228T201832/served_cert.pem -noout -subject -issuer -dates -fingerprint -sha256",
+   "exit": 0,
+   "stdout_bytes": 371,
+   "stderr": ""
+  },
+  {
+   "title": "HTTPS GET / on the emulated device",
+   "cmd": "curl -q --noproxy '*' -sS -i --http1.1 --connect-timeout 5 --max-time 40 -k -H 'Connection: close' https://127.0.0.1:49039/",
+   "exit": 0,
+   "stdout_bytes": 4288,
+   "stderr": ""
+  },
+  {
+   "title": "victim client -> attacker (MITM) HTTPS, with a session cookie in the request",
+   "cmd": "curl -q --noproxy '*' -sS -i --http1.1 --connect-timeout 5 --max-time 40 -k -H 'Connection: close' -H 'Cookie: SID=admin-session-demo-7f3a9c' https://127.0.0.1:43613/",
+   "exit": 0,
+   "stdout_bytes": 4288,
+   "stderr": ""
+  },
+  {
+   "title": "certificate a client sees from the attacker (MITM) endpoint",
+   "cmd": "/usr/bin/openssl s_client -connect 127.0.0.1:43613 -servername TEG-3102WS",
+   "exit": 0,
+   "stdout_bytes": 3525,
+   "stderr": "Connecting to 127.0.0.1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nverify error:num=20:unable to get local issuer certificate\nverify return:1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nverify error:num=21:unable to verify the first certificate\nverify return:1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nverify error:num=10:certificate has expired\nnotAfter=May 19 23:59:59 2025 GMT\nverify return:1\ndepth=0 C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com\nnotAfter=May 19 23:59:59 2025 GMT\nverify return:1\nDONE\n"
+  }
+ ],
+ "firmware_cert_sha256": "617fb95575c0cb0b6416a6cb3353233e35a3744c493cc4180520aa4dbc482762",
+ "qemu_cmd": "qemu-system-mips -name B14-18-TEG-3102WS-tls -M malta -cpu 24Kf -m 256M -smp 1 -no-reboot -display none -serial file:emulation_evidence/tls-20261228T201832/console.log -monitor stdio -kernel /home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd _work/emu/malta.cpio.gz -append 'console=ttyS0,115200 rdinit=/b14/init rootfstype=ramfs loglevel=7 panic=0' -netdev user,id=b14,restrict=on,hostfwd=tcp:127.0.0.1:57415-10.0.2.15:80,hostfwd=tcp:127.0.0.1:49039-10.0.2.15:443 -device pcnet,netdev=b14",
+ "vendor_cpio_sha256": "0d9c673b8dba7c2df742d86359450fbc8c351ab83557e330e450d78c045e2e73",
+ "kernel": "/home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta",
+ "kernel_sha256": "3803357ef7821dbf691c901105fb9b2b00382abf67fce8a4be2a0d592267dc61",
+ "port_forwards": {
+  "80": 57415,
+  "443": 49039
+ },
+ "guest_ip": "10.0.2.15",
+ "other_qemu_pids_before": [
+  745794,
+  950747
+ ],
+ "qemu_pid": 1238064,
+ "served_cert_sha256": "617fb95575c0cb0b6416a6cb3353233e35a3744c493cc4180520aa4dbc482762",
+ "served_equals_firmware_cert": true,
+ "https_body_equals_firmware_www_index": true,
+ "mitm_host_port": 43613,
+ "mitm_body_equals_firmware_www_index": true,
+ "mitm_served_cert_sha256": "617fb95575c0cb0b6416a6cb3353233e35a3744c493cc4180520aa4dbc482762",
+ "mitm_served_equals_firmware_cert": true,
+ "qemu_exit": 0,
+ "guest_ready": true,
+ "other_qemu_pids_after": [
+  745794,
+  950747,
+  1379601
+ ],
+ "end": "2026-12-28T20:19:16+0800"
+}

@@ -1,0 +1,38 @@
+00457750  0d001c3c  lui      $gp, 0xd                       
+00457754  30c79c27  addiu    $gp, $gp, -0x38d0              
+00457758  21e09903  addu     $gp, $gp, $t9                  
+0045775c  d8ffbd27  addiu    $sp, $sp, -0x28                
+00457760  2000bfaf  sw       $ra, 0x20($sp)                 
+00457764  1000bcaf  sw       $gp, 0x10($sp)                 
+00457768  048c998f  lw       $t9, -0x73fc($gp)               ; GOT[0x51ca84]=read
+0045776c  1800a527  addiu    $a1, $sp, 0x18                 
+00457770  09f82003  jalr     $t9                            
+00457774  08000624  addiu    $a2, $zero, 8                  
+00457778  0800422c  sltiu    $v0, $v0, 8                    
+0045777c  1000bc8f  lw       $gp, 0x10($sp)                 
+00457780  10004014  bnez     $v0, 0x4577c4                   ; loc_4577c4
+00457784  ffff0324  addiu    $v1, $zero, -1                 
+00457788  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+0045778c  1800a38f  lw       $v1, 0x18($sp)                 
+00457790  434d023c  lui      $v0, 0x4d43                    
+00457794  49504234  ori      $v0, $v0, 0x5049               
+00457798  4497998f  lw       $t9, -0x68bc($gp)               ; GOT[0x51d5c4]=printf
+0045779c  889f8424  addiu    $a0, $a0, -0x6078               ; a0=0x4c9f88 "Invalid Update Pack file 0x%x \n"
+004577a0  0c006214  bne      $v1, $v0, 0x4577d4              ; loc_4577d4
+004577a4  21286000  move     $a1, $v1                       
+004577a8  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+004577ac  1e00a297  lhu      $v0, 0x1e($sp)                 
+004577b0  4497998f  lw       $t9, -0x68bc($gp)               ; GOT[0x51d5c4]=printf
+004577b4  a89f8424  addiu    $a0, $a0, -0x6058               ; a0=0x4c9fa8 "Invalid Update Pack Version %d \n"
+004577b8  06004014  bnez     $v0, 0x4577d4                   ; loc_4577d4
+004577bc  21284000  move     $a1, $v0                       
+004577c0  1c00a397  lhu      $v1, 0x1c($sp)                 
+004577c4  2000bf8f  lw       $ra, 0x20($sp)                 
+004577c8  21106000  move     $v0, $v1                       
+004577cc  0800e003  jr       $ra                            
+004577d0  2800bd27  addiu    $sp, $sp, 0x28                 
+004577d4  09f82003  jalr     $t9                            
+004577d8  00000000  nop                                     
+004577dc  1000bc8f  lw       $gp, 0x10($sp)                 
+004577e0  f8ff0010  b        0x4577c4                        ; loc_4577c4
+004577e4  ffff0324  addiu    $v1, $zero, -1                 

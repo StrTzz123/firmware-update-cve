@@ -1,0 +1,69 @@
+a016495c  mov      ip, sp 
+a0164960  tst      r0, #1 
+a0164964  push     {r4, r5, fp, ip, lr, pc} 
+a0164968  sub      fp, ip, #4 
+a016496c  mov      r4, r0 
+a0164970  bne      #0xa0164a3c 
+a0164974  mov      r5, #0 
+a0164978  tst      r4, #4 
+a016497c  bne      #0xa0164a24 
+a0164980  tst      r4, #0x10 
+a0164984  bne      #0xa0164a0c 
+a0164988  tst      r4, #0x1000 
+a016498c  bne      #0xa01649f4 
+a0164990  tst      r4, #0x40 
+a0164994  bne      #0xa01649dc 
+a0164998  tst      r4, #0x100 
+a016499c  bne      #0xa01649c4 
+a01649a0  tst      r4, #0x400 
+a01649a4  beq      #0xa01649bc 
+a01649a8  ldr      r0, [pc, #0xa4]   ; [a0164a54]=a007ba70 -> "bootstrap"
+a01649ac  bl       #0xa01662e8 
+a01649b0  cmp      r0, #0 
+a01649b4  ldrne    r3, [r0, #0x28] 
+a01649b8  addne    r5, r5, r3 
+a01649bc  mov      r0, r5 
+a01649c0  ldm      sp, {r4, r5, fp, sp, pc} 
+a01649c4  ldr      r0, [pc, #0x8c]   ; [a0164a58]=a00855a0 -> "uboot-env"
+a01649c8  bl       #0xa01662e8 
+a01649cc  cmp      r0, #0 
+a01649d0  ldrne    r3, [r0, #0x28] 
+a01649d4  addne    r5, r5, r3 
+a01649d8  b        #0xa01649a0 
+a01649dc  ldr      r0, [pc, #0x78]   ; [a0164a5c]=a0096f54 -> "uboot"
+a01649e0  bl       #0xa01662e8 
+a01649e4  cmp      r0, #0 
+a01649e8  ldrne    r3, [r0, #0x28] 
+a01649ec  addne    r5, r5, r3 
+a01649f0  b        #0xa0164998 
+a01649f4  ldr      r0, [pc, #0x64]   ; [a0164a60]=a0096f5c -> "rtt-arc"
+a01649f8  bl       #0xa01662e8 
+a01649fc  cmp      r0, #0 
+a0164a00  ldrne    r3, [r0, #0x28] 
+a0164a04  addne    r5, r5, r3 
+a0164a08  b        #0xa0164990 
+a0164a0c  ldr      r0, [pc, #0x50]   ; [a0164a64]=a0096924 -> "kernel"
+a0164a10  bl       #0xa01662e8 
+a0164a14  cmp      r0, #0 
+a0164a18  ldrne    r3, [r0, #0x28] 
+a0164a1c  addne    r5, r5, r3 
+a0164a20  b        #0xa0164988 
+a0164a24  ldr      r0, [pc, #0x3c]   ; [a0164a68]=a007d584 -> "data"
+a0164a28  bl       #0xa01662e8 
+a0164a2c  cmp      r0, #0 
+a0164a30  ldrne    r3, [r0, #0x28] 
+a0164a34  addne    r5, r5, r3 
+a0164a38  b        #0xa0164980 
+a0164a3c  ldr      r0, [pc, #0x28]   ; [a0164a6c]=a007aeb0 -> "app"
+a0164a40  bl       #0xa01662e8 
+a0164a44  cmp      r0, #0 
+a0164a48  beq      #0xa0164974 
+a0164a4c  ldr      r5, [r0, #0x28] 
+a0164a50  b        #0xa0164978 
+a0164a54  andge    fp, r7, r0, ror sl 
+a0164a58  andge    r5, r8, r0, lsr #11 
+a0164a5c  andge    r6, sb, r4, asr pc 
+a0164a60  andge    r6, sb, ip, asr pc 
+a0164a64  andge    r6, sb, r4, lsr #18 
+a0164a68  andge    sp, r7, r4, lsl #11 
+a0164a6c  strhge   sl, [r7], -r0 

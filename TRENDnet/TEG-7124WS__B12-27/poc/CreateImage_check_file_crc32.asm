@@ -1,0 +1,214 @@
+=== check_file_crc32 0x403840-0x403b94
+0x403840: addiu    $sp, $sp, -0x110
+0x403844: sw       $ra, 0x10c($sp)
+0x403848: sw       $fp, 0x108($sp)
+0x40384c: move     $fp, $sp
+0x403850: sw       $a0, 0x110($fp)
+0x403854: addiu    $t8, $zero, -1
+0x403858: sw       $t8, 0x20($fp)
+0x40385c: sw       $zero, 0x24($fp)
+0x403860: lw       $a0, 0x110($fp)
+0x403864: move     $a1, $zero
+0x403868: addiu    $a2, $zero, 0x180
+0x40386c: jal      0x404ad0 <_PROCEDURE_LINKAGE_TABLE_+0x1f0> [open]
+0x403870: nop      
+0x403874: sw       $v0, 0x20($fp)
+0x403878: lw       $v0, 0x20($fp)
+0x40387c: addiu    $t8, $zero, -1
+0x403880: bne      $v0, $t8, 0x4038a4
+0x403884: nop      
+0x403888: lui      $t8, 0x40
+0x40388c: addiu    $a0, $t8, 0x47e0
+0x403890: jal      0x404990 <_PROCEDURE_LINKAGE_TABLE_+0xb0> [printf]
+0x403894: nop      
+0x403898: addiu    $t8, $zero, -5
+0x40389c: j        0x403b78 <check_file_crc32+0x338>
+0x4038a0: nop      
+0x4038a4: addiu    $t8, $fp, 0x30
+0x4038a8: lw       $a0, 0x20($fp)
+0x4038ac: move     $a1, $t8
+0x4038b0: jal      0x404a00 <_PROCEDURE_LINKAGE_TABLE_+0x120> [read]
+0x4038b4: nop      
+0x4038b8: addiu    $t8, $zero, -1
+0x4038bc: bne      $v0, $t8, 0x4038e0
+0x4038c0: nop      
+0x4038c4: lui      $t8, 0x40
+0x4038c8: addiu    $a0, $t8, 0x47e8
+0x4038cc: jal      0x404990 <_PROCEDURE_LINKAGE_TABLE_+0xb0> [printf]
+0x4038d0: nop      
+0x4038d4: addiu    $t8, $zero, -5
+0x4038d8: j        0x403b78 <check_file_crc32+0x338>
+0x4038dc: nop      
+0x4038e0: lw       $t8, 0x44($fp)
+0x4038e4: andi     $v0, $t8, 0xf000
+0x4038e8: ori      $t8, $zero, 0x8000
+0x4038ec: beq      $v0, $t8, 0x403928
+0x4038f0: nop      
+0x4038f4: lui      $t8, 0x41
+0x4038f8: lw       $v0, 0x5644($t8)
+0x4038fc: lui      $t8, 0x41
+0x403900: lw       $t8, 0x5640($t8)
+0x403904: move     $a0, $v0
+0x403908: lui      $v0, 0x40
+0x40390c: addiu    $a1, $v0, 0x47f0
+0x403910: move     $a2, $t8
+0x403914: jal      0x404a10 <_PROCEDURE_LINKAGE_TABLE_+0x130> [fprintf]
+0x403918: nop      
+0x40391c: addiu    $t8, $zero, -5
+0x403920: j        0x403b78 <check_file_crc32+0x338>
+0x403924: nop      
+0x403928: lw       $t8, 0x64($fp)
+0x40392c: lw       $v0, 0x20($fp)
+0x403930: sw       $v0, 0x10($sp)
+0x403934: sw       $zero, 0x14($sp)
+0x403938: move     $a0, $zero
+0x40393c: move     $a1, $t8
+0x403940: addiu    $a2, $zero, 1
+0x403944: addiu    $a3, $zero, 1
+0x403948: jal      0x4049c0 <_PROCEDURE_LINKAGE_TABLE_+0xe0> [malloc]
+0x40394c: nop      
+0x403950: sw       $v0, 0x24($fp)
+0x403954: lw       $v0, 0x24($fp)
+0x403958: addiu    $t8, $zero, -1
+0x40395c: bne      $v0, $t8, 0x40398c
+0x403960: nop      
+0x403964: lw       $a0, 0x20($fp)
+0x403968: jal      0x404af0 <_PROCEDURE_LINKAGE_TABLE_+0x210> [close]
+0x40396c: nop      
+0x403970: lui      $t8, 0x40
+0x403974: addiu    $a0, $t8, 0x4804
+0x403978: jal      0x404990 <_PROCEDURE_LINKAGE_TABLE_+0xb0> [printf]
+0x40397c: nop      
+0x403980: addiu    $t8, $zero, -5
+0x403984: j        0x403b78 <check_file_crc32+0x338>
+0x403988: nop      
+0x40398c: addiu    $t8, $fp, 0xc8
+0x403990: move     $a0, $t8
+0x403994: lw       $a1, 0x24($fp)
+0x403998: addiu    $a2, $zero, 0x40
+0x40399c: jal      0x404980 <_PROCEDURE_LINKAGE_TABLE_+0xa0> [memcpy?]
+0x4039a0: nop      
+0x4039a4: lw       $t8, 0xc8($fp)
+0x4039a8: move     $a0, $t8
+0x4039ac: jal      0x404a30 <_PROCEDURE_LINKAGE_TABLE_+0x150> [ntohl]
+0x4039b0: nop      
+0x4039b4: move     $t8, $v0
+0x4039b8: move     $v0, $t8
+0x4039bc: lui      $t8, 0x41
+0x4039c0: lw       $t8, 0x50b0($t8)
+0x4039c4: beq      $v0, $t8, 0x403a3c
+0x4039c8: nop      
+0x4039cc: lui      $t8, 0x41
+0x4039d0: lw       $t8, 0x5ac0($t8)
+0x4039d4: beqz     $t8, 0x403a10
+0x4039d8: nop      
+0x4039dc: lw       $t8, 0xc8($fp)
+0x4039e0: move     $a0, $t8
+0x4039e4: jal      0x404a30 <_PROCEDURE_LINKAGE_TABLE_+0x150> [ntohl]
+0x4039e8: nop      
+0x4039ec: move     $t8, $v0
+0x4039f0: lui      $v0, 0x40
+0x4039f4: addiu    $a0, $v0, 0x4814
+0x4039f8: lui      $v0, 0x40
+0x4039fc: addiu    $a1, $v0, 0x488c
+0x403a00: addiu    $a2, $zero, 0xaa
+0x403a04: move     $a3, $t8
+0x403a08: jal      0x404920 <_PROCEDURE_LINKAGE_TABLE_+0x40>
+0x403a0c: nop      
+0x403a10: lw       $t8, 0x64($fp)
+0x403a14: lw       $a0, 0x24($fp)
+0x403a18: move     $a1, $t8
+0x403a1c: jal      0x404960 <_PROCEDURE_LINKAGE_TABLE_+0x80> [fclose?]
+0x403a20: nop      
+0x403a24: lw       $a0, 0x20($fp)
+0x403a28: jal      0x404af0 <_PROCEDURE_LINKAGE_TABLE_+0x210> [close]
+0x403a2c: nop      
+0x403a30: addiu    $t8, $zero, 1
+0x403a34: j        0x403b78 <check_file_crc32+0x338>
+0x403a38: nop      
+0x403a3c: lw       $t8, 0x24($fp)
+0x403a40: addiu    $v0, $t8, 0x40
+0x403a44: lw       $t8, 0x64($fp)
+0x403a48: addiu    $t8, $t8, -0x40
+0x403a4c: move     $a0, $v0
+0x403a50: move     $a1, $t8
+0x403a54: jal      0x4035bc <update_crc32>
+0x403a58: nop      
+0x403a5c: sw       $v0, 0x28($fp)
+0x403a60: lw       $t8, 0x64($fp)
+0x403a64: lw       $a0, 0x24($fp)
+0x403a68: move     $a1, $t8
+0x403a6c: jal      0x404960 <_PROCEDURE_LINKAGE_TABLE_+0x80> [fclose?]
+0x403a70: nop      
+0x403a74: lw       $a0, 0x20($fp)
+0x403a78: jal      0x404af0 <_PROCEDURE_LINKAGE_TABLE_+0x210> [close]
+0x403a7c: nop      
+0x403a80: lw       $t8, 0xe0($fp)
+0x403a84: move     $a0, $t8
+0x403a88: jal      0x404a30 <_PROCEDURE_LINKAGE_TABLE_+0x150> [ntohl]
+0x403a8c: nop      
+0x403a90: move     $t8, $v0
+0x403a94: move     $v0, $t8
+0x403a98: lw       $t8, 0x28($fp)
+0x403a9c: beq      $v0, $t8, 0x403aec
+0x403aa0: nop      
+0x403aa4: lui      $t8, 0x41
+0x403aa8: lw       $t8, 0x5ac0($t8)
+0x403aac: beqz     $t8, 0x403ae0
+0x403ab0: nop      
+0x403ab4: lw       $t8, 0xe0($fp)
+0x403ab8: lw       $v0, 0x28($fp)
+0x403abc: sw       $v0, 0x10($sp)
+0x403ac0: lui      $v0, 0x40
+0x403ac4: addiu    $a0, $v0, 0x483c
+0x403ac8: lui      $v0, 0x40
+0x403acc: addiu    $a1, $v0, 0x488c
+0x403ad0: addiu    $a2, $zero, 0xb9
+0x403ad4: move     $a3, $t8
+0x403ad8: jal      0x404920 <_PROCEDURE_LINKAGE_TABLE_+0x40>
+0x403adc: nop      
+0x403ae0: addiu    $t8, $zero, 1
+0x403ae4: j        0x403b78 <check_file_crc32+0x338>
+0x403ae8: nop      
+0x403aec: lw       $t8, 0xcc($fp)
+0x403af0: sw       $t8, 0x2c($fp)
+0x403af4: sw       $zero, 0xcc($fp)
+0x403af8: addiu    $t8, $fp, 0xc8
+0x403afc: move     $a0, $t8
+0x403b00: addiu    $a1, $zero, 0x40
+0x403b04: jal      0x4035bc <update_crc32>
+0x403b08: nop      
+0x403b0c: sw       $v0, 0x28($fp)
+0x403b10: lw       $a0, 0x2c($fp)
+0x403b14: jal      0x404a30 <_PROCEDURE_LINKAGE_TABLE_+0x150> [ntohl]
+0x403b18: nop      
+0x403b1c: move     $t8, $v0
+0x403b20: move     $v0, $t8
+0x403b24: lw       $t8, 0x28($fp)
+0x403b28: beq      $v0, $t8, 0x403b74
+0x403b2c: nop      
+0x403b30: lui      $t8, 0x41
+0x403b34: lw       $t8, 0x5ac0($t8)
+0x403b38: beqz     $t8, 0x403b68
+0x403b3c: nop      
+0x403b40: lw       $t8, 0x28($fp)
+0x403b44: sw       $t8, 0x10($sp)
+0x403b48: lui      $t8, 0x40
+0x403b4c: addiu    $a0, $t8, 0x483c
+0x403b50: lui      $t8, 0x40
+0x403b54: addiu    $a1, $t8, 0x488c
+0x403b58: addiu    $a2, $zero, 0xc5
+0x403b5c: lw       $a3, 0x2c($fp)
+0x403b60: jal      0x404920 <_PROCEDURE_LINKAGE_TABLE_+0x40>
+0x403b64: nop      
+0x403b68: addiu    $t8, $zero, 1
+0x403b6c: j        0x403b78 <check_file_crc32+0x338>
+0x403b70: nop      
+0x403b74: move     $t8, $zero
+0x403b78: move     $v0, $t8
+0x403b7c: move     $sp, $fp
+0x403b80: lw       $ra, 0x10c($sp)
+0x403b84: lw       $fp, 0x108($sp)
+0x403b88: addiu    $sp, $sp, 0x110
+0x403b8c: jr       $ra
+0x403b90: nop      

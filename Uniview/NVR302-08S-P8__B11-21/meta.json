@@ -1,0 +1,55 @@
+{
+  "id": "B11-21",
+  "vendor": "Uniview",
+  "product": "NVR302-08S-P8 (NVR301_302P_W_General-B3211.31.46.211227, NVR-B3211.31.46)",
+  "title": "Uniview NVR302-08S-P8 firmware NVR-B3211.31.46: update images carry no signature - /usr/bin/update only compares an unkeyed CRC-32/MPEG-2 over Program.bin[0x1000:] stored as decimal text in the uncovered header before advancing to flash programming (CWE-494)",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check)",
+  "cvss31": "7.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_11/uniview/NVR302-08S-P8(02.11).zip",
+  "sha256": "25954b98919ea966ff6d4deb0e00df9873a58a0a45ba5085858118ceb11921e4",
+  "file_url": "https://ftp.asm.cz/Uniview/NVR302-08S-P8/NVR302-08S-P8(02.11).zip",
+  "program_bin": {
+    "file": "Latest version/NVR301_302P_W_General-B3211.31.46.211227.zip -> Program.bin",
+    "size": 35379742,
+    "md5": "66d42d108012388e8e65e8076413759d",
+    "sha256": "2a97ca1f8950d218fcb12106823b5bb6c61ce44b0887a56d88d1b81a040fea31",
+    "header_crc_field": "2188085684 = CRC-32/MPEG-2 of bytes 0x1000..EOF (recomputed, equal)"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARM EABI5, glibc, /lib/ld-linux.so.3; vendor kernel 3.18.20 HiSilicon Hi3536C) under qemu-system-arm 10.2.1 -M virt, Cortex-A7 TCG, Debian vmlinuz-6.1.0-50-armmp",
+    "command": "python3 -I poc/emu/make_initramfs.py <rootfs> poc/emu/guest <files> poc.cpio.gz && python3 -I poc/emu/run_vm.py poc.cpio.gz <out> == qemu-system-arm -M virt,highmem=off -cpu cortex-a7 -smp 2 -accel tcg,thread=multi -m 1024M -nodefaults -display none -monitor none -no-reboot -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd poc.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/b11/bootstrap.sh rootfstype=ramfs panic=-1 loglevel=4' -serial stdio ; in guest: update -local /tmp -check on 6 images, then update -local /tmp all -force. Second VM: make_initramfs.py <rootfs re-extracted from image F> poc/emu/guest <empty> poc5.cpio.gz boot && run_vm.py poc5.cpio.gz <out> --net (-netdev user,restrict=on,...,hostfwd=tcp:127.0.0.1:0-192.168.0.13:2323 -device virtio-net-device)",
+    "observed": "VM 1 (genuine firmware userland, PID 1 init, Mongoose on :::80): firmware's own /usr/bin/update (md5 9f66bc1ee06c67f0a318ffeda58b3ed3) ran 'update -local /tmp -check': A original -> 'Local version bigger than or equal as update version, not need update!' err:-2 exit 254; A2 lowered header version -> err:-2 exit 254; B original payload + raised version strings, CRC untouched -> exit 0; C 38 payload bytes changed, CRC string stale -> 'update check crc failed.' err:-4 exit 252; D forged (CRC 4274693680) -> exit 0; F forged, rootfs repacked with a boot hook (CRC 2497427148) -> exit 0. E 'update -local /tmp all -force' on F passed the check, printed 'update uImage......' and 'read FileName:uImage, FileLength:2738991, FileOffset: 355655, FlashOffset:13893632', then 'Launch update cmd ... failed' / 'update All.bin failed! ulRet=-1' because the emulated board has no NAND (/dev/mk_mt_cmd_dev), and rebooted. VM 2 (rootfs re-extracted from F, sha256 of rootfs.fs 21dc4880... equal to the forger output): during the vendor boot the planted hook wrote 'hook ran: Uid: 0 0 0 0 kernel=6.1.0-50-armmp', telnetd listened on :::2323; the host connected to the forwarded port 127.0.0.1:39471 without credentials and got a BusyBox ash with 'Uid: 0 0 0 0'. Earlier Codex evidence (emulation_evidence/): GET / -> HTTP/1.1 200 OK, body = /program/www/index.html (143/143 SHA256SUMS OK).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed in a full-system boot of the vendor userland: the unmodified vendor updater accepts two attacker-forged images (exit 0) and rejects them with -4 while the CRC string is stale; the rootfs re-extracted from image F boots with its planted hook running as root (Uid 0) and a credential-less root shell on :2323. Marked partially_confirmed because the last link, the physical flash write, cannot be exercised in QEMU (no MTD/NAND; the write stage fails at /dev/mk_mt_cmd_dev) and the HTTP upload path of main-cgi (administrator login, core daemon) was not driven. Guest shims, none touching a vendor ELF: inittab ttyS0->ttyAMA0, failing /sbin/modprobe stub, sh_lib.sh port guard, and a cat first in PATH answering /proc/board_type with NVR302-08S-P8 (vendor HAL module absent; without it the updater stops with 'Board type is not compatible.' -3). A qemu-user attempt failed earlier because update re-execs /tmp/memupdate (ENOEXEC without binfmt). Note on image F YAFFS2 OOB: forge_rootfs_b11_21.py overwrites only the 2048-byte page data in the 2112-byte (2048+64 OOB) program.img without recomputing 64-byte OOB NAND ECC, and VM 2 boots the host-unpacked SquashFS as an initramfs rather than mounting a YAFFS2 NAND partition."
+  },
+  "evidence": {
+    "updater": "rootfs/usr/bin/update: static ARM ELF, 1476972 bytes, md5 9f66bc1ee06c67f0a318ffeda58b3ed3; FileCrc @0x3b0c8 (lseek(fd,4096,SEEK_SET) @0x3b130-0x3b13c, read loop, CrcUpdate @0x3b030 with table @0x13e4e0 = poly 0x04C11DB7 MSB-first, init 0xFFFFFFFF, no final XOR); CheckImageCrc @0x17510 (cmp r2,r3 @0x17a90, return 0 / -1); main flow calls it @0x29564 (when the flag at [r11,-0x14] != 1, origin not traced), on failure logs 'update check crc failed.' and returns -4 (@0x29780); the -check path calls it @0x1de3c",
+    "package": "Program.bin header @0x0 'GNVRV300R002B11D031SP46$ENVR$B3231P46$2188085684$NVR-B3211.31.46$', compat list @0x100, component table @0x800 (11 x 144 bytes: name, length, file offset, flash offset): u-boot.bin@0x1000->0x2c0000, uImage@0x56D47->0xd40000, program.img@0x2F3876->0x1ec0000, activex.img@0x1EF8E76->0x1540000, logos, update@0x2053672; no signature/digest/key field",
+    "triggers": "main-cgi: 'update -local /tmp -check 1>/dev/null 2>&1' @0x17f69c, 'update check = %d' @0x17f6c8, 'Failed to update check' @0x17f6fc, 'check Program.bin success, then upgrade.' @0x17f714, 'update -local /tmp all -force 1>/dev/null 2>&1 &' @0x17f740, 'update -mycloud %s all 1>/dev/null 2>&1 &' @0x17f794, 'CGI_Qry_Update_Auth failed! Error Code is %d' @0x17f460; core: 'Failed to CRC check in SystemUpgradeProc. err is %u' @0x5e73d0, soap_call___tds__StartFirmwareUpgrade @0x1d3bb; u-boot.bin: 'Verifying Checksum ...' @0x43238, 'Bad Data CRC' @0x43253",
+    "forged_images": {
+      "D": "poc/forge_b11_21.py: 33 bytes changed vs vendor (38-byte UTF-16 string in activex.img/Surveillance.exe at file offset 32547422, version strings ...46->...99, CRC field 2188085684->4274693680), md5 7162a575bdfbe633f0fa4cf4511e1271",
+      "F": "poc/forge_rootfs_b11_21.py: rootfs.fs inside the YAFFS2 program.img replaced in place by a squashfs repack (26,300,416 of 27,000,832 bytes; adds usr/bin/b11_poc_hook.sh, usr/bin/b11_poc_shell.sh, 2 lines in sbin/rc; drops program/www/ActiveX/UwareWebPlayer.exe to fit because mksquashfs 4.7.5 cannot reach the vendor xz ratio), CRC field 2497427148, md5 0c18a3b2de1bc68a6f8e6bc7daba99bf"
+    },
+    "files": [
+      "emulation_evidence/ (Codex, earlier boot + HTTP GET /)",
+      "poc/emu/evidence/check/, poc/emu/evidence/forged_boot/ (console logs, QEMU argv, results, backdoor transcript, SHA256SUMS)",
+      "poc/forge_result.json",
+      "poc/forge_rootfs_result.json",
+      "poc/screenshots_src/"
+    ]
+  },
+  "notes": "Re-verified from the firmware on the server (the analysis intermediates no longer existed). Corrections to the analysis report: (1) its open point 7.1 is resolved - the header value is CRC-32/MPEG-2 (non-reflected, no final XOR) over bytes 0x1000..EOF; zlib's reflected CRC-32 never matches. (2) Program.bin layout: the main YAFFS2 image program.img is at 0x2F3876 (not '~0x2F8280') and the last 5 MB are activex.img (logo.png, Surveillance.exe), two boot logos and a second update ELF - not 'another YAFFS2 partition with init scripts/busybox/ELF/certificates'. (3) Addresses: the compare function starts at 0x17510 (report quotes only its tail 0x178cc-0x17ab0); the -4 return is at 0x29780 (0x2975c is the log call); 'Read head crc: %u, count file crc: %u.' is at file offset 0x129294 (strings line 181, not 294). (4) Issue 2 ('no downgrade protection because the web entry hard-codes -force') does not hold as stated: -force applies only to the second, flashing command; the preceding -check enforces the version gate and an unmodified older/equal image is refused with -2 (seen in emulation). Downgrade is still possible only because the version strings sit in the unauthenticated header, i.e. it is a consequence of this CVE. (5) The cve_note's 'version check bypassed by -force semantics' is likewise inaccurate; the header strings are simply editable (outside the CRC range). (6) The report's open 'dynamic PoC' item is closed: images D and F are accepted (exit 0) by the unmodified vendor updater in a full-system boot, and F's rootfs boots with a root hook. F keeps the vendor container size only for simplicity; the length/offset fields of the component table are unauthenticated too (growing the container was not attempted). (7) Codex's emulation evidence covered only GET /. (8) The only '-----BEGIN PUBLIC KEY-----' string in update (@0x1375ec) is PolarSSL's PEM template, not a key. Not verified: physical flash write, HTTP upload through main-cgi, vendor u-boot/kernel boot, transport of the -mycloud channel. Side observations (not part of this CVE): under qemu-user, a failing self re-exec makes update send SIGTERM to PID 1; a failed flash still ends in a reboot."
+}

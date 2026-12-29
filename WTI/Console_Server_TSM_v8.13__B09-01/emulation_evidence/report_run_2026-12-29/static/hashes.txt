@@ -1,0 +1,15 @@
+# sha256sum of the PoC images produced by run_poc.sh in this run (zlib output differs between zlib builds; the trailer MD5 of forged.bin is what the guest showed)
+0fe6b1b14bb96904b0d4d167a2457d3c000729c44f41a94503abafa80508facb  forged.bin
+efb10a1109822632ea97053e9f1f6ff92786d03da30e554bb32b17dfcfcc9439  tampered_stale_digest.bin
+42e2457c095f7e62fceb16fcc6e6a5191d8e9fc24c317124403c354eb1d3d975  forged_v6.00.bin
+244f9af41224573a300e3d6cb954bbf7dc3a64e66b6d264fadf34d698eecf79a  forged_vX.XX.bin
+65d8510d5fd3b14ed71b25a2cb576aaf072c1e0499b2a3ed056b978f783c44cf  ramdisk_forged.ext2.gz
+
+# md5sum <rootfs>/bin/brmd5 <rootfs>/bin/server
+e62421b9343269a79a5d1f806b82ca4d  unpack/rootfs/bin/brmd5
+83a033722b5715ab184e08bdc51dce44  unpack/rootfs/bin/server
+
+# /etc/crontab inside the forged ramdisk (debugfs -R 'cat /etc/crontab', last 3 lines)
+* * * * * root /etc/firm.sh
+* * * * * root touch /tmp/FORGED_FW; : 
+

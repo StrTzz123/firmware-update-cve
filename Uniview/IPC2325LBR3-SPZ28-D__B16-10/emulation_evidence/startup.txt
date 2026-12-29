@@ -1,0 +1,101 @@
+Mon Dec 28 13:10:31 UTC 2026
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+_work/zImage: Linux kernel ARM boot executable zImage (kernel >=v3.17, <v4.15) (little-endian)
+362f5fcf568356f0f89c5b21f8f2525d2ab8d98ad22e9fd36574d6482bb119cc  _work/zImage
+1ae18b60e4720ef744afac6fb51d18a1cd377521072dab55772c2fc09ed290d4  /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp
+-rwxrwxr-x 1 tangzhizhuo users  325984 Mar  9  2021 bin/busybox
+-rwxrwxr-x 1 tangzhizhuo users    3446 Mar  9  2021 etc/inittab
+-rwxr-xr-x 1 tangzhizhuo users 3285680 Mar  9  2021 program/bin/mwareserver
+-rw-rw-rw- 1 tangzhizhuo users     561 Mar  9  2021 program/www/index.htm
+lrwxrwxrwx 1 tangzhizhuo users      14 Mar  9  2021 sbin/init -> ../bin/busybox
+--- etc/inittab
+56:::sysinit:/bin/hostname -F /etc/hostname
+57:::sysinit:/etc/init.d/rcS
+78:::respawn:/sbin/getty -L ttyS0 115200 vt100 
+85:::restart:/sbin/init
+93:::once:/program/bin/init.sh 
+--- etc/init.d/rcS
+3:/bin/mount -a
+5:for initscript in /etc/init.d/S[0-9][0-9]*
+7:	if [ -x $initscript ] ;
+9:		echo "[RCS]: $initscript"
+10:		$initscript
+--- etc/init.d/S30ambrwfs
+7:PROGRAM_MTD_BLOCK=`cat /proc/mtd | grep program | sed 's/mtd/mtdblock/' | sed 's/:.*//'`
+8:CONFIG_MTD_BLOCK=`cat /proc/mtd | grep config | sed 's/mtd/mtdblock/' | sed 's/:.*//'`
+9:CALIBRATION_MTD_BLOCK=`cat /proc/mtd | grep calibration | sed 's/mtd/mtdblock/' | sed 's/:.*//'`
+11:CONFIG_MTD=`cat /proc/mtd | grep config | sed 's/:.*//'`
+12:PROGRAM_MTD=`cat /proc/mtd | grep program | sed 's/:.*//'`
+13:RUNTIME_MTD=`cat /proc/mtd | grep runtime | sed 's/:.*//'`
+14:CLIINFO_MTD=`cat /proc/mtd | grep cliinfo | sed 's/:.*//'`
+15:KERNEL_MTD=`cat /proc/mtd | grep kernel | sed 's/:.*//'`
+16:UBOOT_MTD=`cat /proc/mtd | grep boot | sed 's/:.*//'`
+17:UPDATEINFO_MTD=`cat /proc/mtd | grep update | sed 's/:.*//'`
+18:CALIBRATION_MTD=`cat /proc/mtd | grep calibration | sed 's/:.*//'`
+31:    /bin/mount -t jffs2 /dev/$CONFIG_MTD_BLOCK /config
+86:mount -o remount,ro,sync /program
+--- etc/init.d/S80network
+3:ipaddr=192.168.0.13
+8:netdev=eth0
+48:telnetd &
+--- program/bin/init.sh
+10:FIX_DEVICENAME="NULL"
+29:/program/bin/manuinfotool get LENS >/dev/null
+40:DEVICENAME=`/program/bin/manuinfotool | grep PROTOTYPE_NAME|cut -d : -f 2`
+41:if [ -z "$DEVICENAME" ]; then
+42:    #restart udhcpc & exit
+44:    echo "----------------begin to start udhcpc----------------------"
+68:    killall -9 udhcpc
+70:    udhcpc -s /usr/share/udhcpc/udhcpc.script > /dev/null &
+74:    exit 1
+80:    if [ "$DEVICENAME" = "IPC-B125-PF28" -o  "$DEVICENAME" = "IPC-B125-PF40" -o "$DEVICENAME" = "IPC-T125-PF28" -o "$DEVICENAME" = "IPC-T125-PF40" ];then
+81:        FIND=$(fw_printenv | grep $DEVICENAME)
+83:            echo "$DEVICENAME  CMA size OK"
+86:            fw_setenv bootargs 'mtdparts=NOR_FLASH:320K(boot),2048K(kernel),12544K(program),64K(cliinfo),64K(mtd_runtime),1M(config),-(calibration) root=/dev/mtdblock2 rootfstype=squashfs productname='$DEVICENAME''    
+89:            echo "$DEVICENAME set CMA SIZE,will reboot"
+96:BUILD_INFO=`/program/bin/manuinfotool | grep BUILD_INFO|cut -d : -f 2`
+97:PROTOTYPE_NAME=`/program/bin/manuinfotool | grep PROTOTYPE_NAME|cut -d : -f 2`
+103:        UV_BOARD_NAE=$(cat /proc/driver/productname)
+104:        UV_SENSOR_TYPE=$(cat /proc/driver/sensortype)
+123:    MCU_ENC=`/program/bin/manuinfotool | grep BUILD_INFO | grep ENC | awk -F "ENC-" '{print $2}' | cut -c 1-8`
+217:/program/bin/property_service &
+293:SENNAME=`cat /proc/driver/sensortype`
+294:FIX_DEVICENAME=`/program/bin/manuinfotool | grep PROTOTYPE_NAME|cut -d : -f 2 |awk -F "-" '{print $1}'`
+299:	if [ "$FIX_DEVICENAME" = "IPC2A4S" -o "$FIX_DEVICENAME" = "IPC3A4S" -o "$FIX_DEVICENAME" = "IPC324S" ]; then
+317:	if [ "$DEVICENAME" = "IPC-B125-PF28" -o  "$DEVICENAME" = "IPC-B125-PF40" -o "$DEVICENAME" = "IPC-T125-PF28" -o "$DEVICENAME" = "IPC-T125-PF40" ]; then
+403:    echo -w 64 0 > /proc/driver/gpiodev_info
+405:    echo -w 64 1 > /proc/driver/gpiodev_info
+420:/program/bin/mware_init.sh  &
+--- program/bin/mware_init.sh
+2:	UV_BOARD_NAME=$(cat /proc/driver/boardname)
+54:	comm_init
+91:	cfgtool
+103:		CPUTYPE=`cat /proc/driver/gpiodev_info | head -1 | awk -F ':' '{print $2}' | awk '{print $1}'`
+106:			mwareserver 1>>/tmp/mstar00.log 2>&1 &
+109:			mwareserver &
+112:		#数字机芯不需要启动maintain
+113:		if [ -f "/program/bin/maintain" ];then 
+114:			maintain &
+118:			daemon /program/www/daemon.cfg &		
+131:	./init.sh
+206:	comm_init
+246:	#rm & after cfgtool, makesure mwareserver can get xml file of VVD73663
+247:	cfgtool                                                                                                                    
+258:	CPUTYPE=`cat /proc/driver/gpiodev_info | head -1 | awk -F ':' '{print $2}' | awk '{print $1}'`
+261:		mwareserver 1>>/tmp/mstar00.log 2>&1 &
+264:		mwareserver &
+268:	maintain &
+271:		daemon /program/www/daemon.cfg &
+--- program/www/mongoose_http.conf
+# config mongoose WEB server
+document_root /www/
+listening_port 80
+
+--- program/www/mongoose_https.conf
+# config mongoose WEB server
+document_root /www/
+ssl_certificate /program/www/ssl_cert.pem
+listening_port 443
+--- program/www/index.htm
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Cache-Control" content="no-cache"><meta http-equiv="Expires" content="0"><script>var xmlhttp;(xmlhttp=window.XMLHttpRequest?new XMLHttpRequest:new ActiveXObject("Microsoft.XMLHTTP")).onreadystatechange=function(){4==xmlhttp.readyState&&(window.location="page/common/index_ipc.aac0cb07.htm"+window.location.search)},xmlhttp.open("GET","page/common/index_ipc.aac0cb07.htm?t="+(new Date).getTime(),!0),xmlhttp.send()</script></head><body></body></html>

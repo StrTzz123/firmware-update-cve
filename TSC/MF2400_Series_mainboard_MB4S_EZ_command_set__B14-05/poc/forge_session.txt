@@ -1,0 +1,71 @@
+# forge session on manakaao (2026-12-28T15:18Z); paths abbreviated: ORIG=MB4S_VA2.12A.1_EZD.NEW from mf2400_ezd_a2.12a.1_0.zip
+$ sha256sum mf2400_ezd_a2.12a.1_0.zip
+b1d7abf14391eb2da18a3a61c1b8783d89fc3f4598ef3351ba0575a0ca1c0107    mf2400_ezd_a2.12a.1_0.zip
+$ od -Ax -tx1z -N 64 MB4S_VA2.12A.1_EZD.NEW
+000000 46 75 73 65 4d 42 34 53 20 30 30 31 30 30 30 30  >FuseMB4S 0010000<
+000010 30 2c 30 30 32 36 30 30 30 30 2c 31 31 44 33 37  >0,00260000,11D37<
+000020 44 39 46 2c eb 79 d3 11 b6 91 25 00 54 53 30 31  >D9F,.y....%.TS01<
+000030 af 18 f0 9f e5 ee fd 00 02 00 14 fc ef f0 06 01  >................<
+000040
+$ python fuse_forge.py info MB4S_VA2.12A.1_EZD.NEW
+file          : MB4S_VA2.12A.1_EZD.NEW  (2490404 bytes)  sha256 a34df1449826507bf8a0cd59312bce1c6ea8f3bf4242ec8fcb9ed22382ccf364
+header        : b'FuseMB4S 00100000,00260000,11D37D9F,'
+Address=00100000 Length=00260000 CheckSum=11D37D9F  inner(tag+stream)=11D379EB  compressed_len=2462134
+sum8(0x24..end)        = 11D37D9F   header 11D37D9F  -> MATCH
+sum8(0x2C..0x2C+clen)  = 11D379EB   field  11D379EB  -> MATCH
+$ python fuse_forge.py forge  MB4S_VA2.12A.1_EZD.NEW forged.NEW      # patch 12 LZSS literals, recompute both sums
+decoded firmware offset of b'Print Server' : 0x495F1F (VA 0x20495F1F)
+patched 12 literal bytes at file offsets 0x238C45..0x238C51 -> b'PWNED B14-05'
+wrote forged.NEW
+file          : forged.NEW  (2490404 bytes)  sha256 482e55db7f31d1dd4e6104516786fd2ead647a0779cdbe506332d7b45da14cd2
+header        : b'FuseMB4S 00100000,00260000,11D37B04,'
+Address=00100000 Length=00260000 CheckSum=11D37B04  inner(tag+stream)=11D3781E  compressed_len=2462134
+sum8(0x24..end)        = 11D37B04   header 11D37B04  -> MATCH
+sum8(0x2C..0x2C+clen)  = 11D3781E   field  11D3781E  -> MATCH
+$ python fuse_forge.py badsum MB4S_VA2.12A.1_EZD.NEW badsum.NEW      # same patch, original sums left in place
+decoded firmware offset of b'Print Server' : 0x495F1F (VA 0x20495F1F)
+patched 12 literal bytes at file offsets 0x238C45..0x238C51 -> b'PWNED B14-05'
+wrote badsum.NEW
+file          : badsum.NEW  (2490404 bytes)  sha256 ad1ccab2c8267c7920f26151dae72970109b842415c026c69f6828b7378c0dd9
+header        : b'FuseMB4S 00100000,00260000,11D37D9F,'
+Address=00100000 Length=00260000 CheckSum=11D37D9F  inner(tag+stream)=11D379EB  compressed_len=2462134
+sum8(0x24..end)        = 11D37BD2   header 11D37D9F  -> MISMATCH
+sum8(0x2C..0x2C+clen)  = 11D3781E   field  11D379EB  -> MISMATCH
+$ cmp -l MB4S_VA2.12A.1_EZD.NEW forged.NEW        # byte position (1-based), octal old, octal new
+     33 104 102
+     34  71  60
+     35 106  64
+     37 353  36
+     38 171 170
+2329671 162 127
+2329672 151 116
+2329673 156 105
+2329674 164 104
+2329676 123 102
+2329677 145  61
+2329679 162  64
+2329680 166  55
+2329681 145  60
+2329682 162  65
+$ python fuse_forge.py decode MB4S_VA2.12A.1_EZD.NEW MB4S_orig.bin      # decompress vendor file
+decoded 5041448 bytes sha256 418173e0cd3fd63d2db8610806f5312564cb102c1e6a51a710e668188fbd82aa -> MB4S_orig.bin
+$ python fuse_forge.py decode forged.NEW MB4S_forged.bin
+decoded 5041448 bytes sha256 b58e4fbdfa1d34afed89320cbd26088e24f084cda11905073758690750f74679 -> MB4S_forged.bin
+$ cmp -l MB4S_orig.bin MB4S_forged.bin | wc -l      # bytes of the DECODED firmware (5,041,448 total) that differ
+31
+$ cmp -l MB4S_orig.bin MB4S_forged.bin | head -12    # position (1-based), octal old, octal new
+4808481 162 127
+4808482 151 116
+4808483 156 105
+4808484 164 104
+4808486 123 102
+4808487 145  61
+4808488 162  64
+4808489 166  55
+4808490 145  60
+4808491 162  65
+4808808 151 116
+4808809 156 105
+$ sha256sum MB4S_orig.bin MB4S_forged.bin
+418173e0cd3fd63d2db8610806f5312564cb102c1e6a51a710e668188fbd82aa  MB4S_orig.bin
+b58e4fbdfa1d34afed89320cbd26088e24f084cda11905073758690750f74679  MB4S_forged.bin

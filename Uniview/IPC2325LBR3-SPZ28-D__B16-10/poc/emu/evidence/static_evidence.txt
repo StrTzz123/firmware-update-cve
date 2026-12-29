@@ -1,0 +1,91 @@
+
+$ sha256sum IPC_D1202-B0007P72D1904C82.zip
+4e4cc399bbc5ccd5be60725573ffc85819c74570b2069b893c41b5710394eafa  IPC_D1202-B0007P72D1904C82.zip
+
+$ python3 -I -m zipfile -l IPC_D1202-B0007P72D1904C82.zip   (outer container, compression method=store)
+File Name                                             Modified             Size
+uimage.bin                                     2021-03-09 11:38:46      2042720
+program.bin                                    2021-03-09 11:44:16     12660736
+u-boot.bin                                     2021-03-09 11:36:20       237852
+VERSION                                        2021-03-09 11:44:20          355
+matchtable.csv                                 2021-03-09 11:44:20          241
+verinfo.ver                                    2021-03-09 11:32:32           26
+VERSION_uboot                                  2021-03-09 11:44:20          476
+customize.zip                                  2021-03-09 11:44:18      1104634
+
+$ cat VERSION            # the only 'integrity' material in the package
+SOFT_OUT_VER IPC_D1202-B0007P72D1904C82 SOFT_COMP_VER swift              SOFT_NEW_VER DIPCV100R002B02D007SP72C82 VER_TYPE IPC_D1202
+VER_COMP V1.0                   VER_NEW V1.0                   999bb2539e796fd25717fd40bdc2f3a0   uimage.bin
+VER_COMP swift                  VER_NEW DIPCV100R002B02D007SP72C82 3f1f553f39253a52476113818fd7772d   program.bin
+
+$ tail -n 1 VERSION_uboot
+VER_COMP V1.0                   VER_NEW V1.0                   8633b8f0f431cca60ed113026936cac9   u-boot.bin
+
+$ md5sum program.bin uimage.bin u-boot.bin
+3f1f553f39253a52476113818fd7772d  program.bin
+999bb2539e796fd25717fd40bdc2f3a0  uimage.bin
+8633b8f0f431cca60ed113026936cac9  u-boot.bin
+
+$ find . -iname '*.pem' -o -iname '*.sig' -o -iname '*.crt' -o -iname '*.key' -o -iname '*pub*'   (signature material?)
+(no output = none)
+
+$ strings rootfs/program/bin/update_move | grep -i -E 'rsa|ecdsa|sign|sha1|sha224|sha256|sha512|verify|certificate|public'
+Cannot assign requested address
+(the only hit is the errno text of 'assign'; no signature / public-key primitive in the updater)
+
+$ strings -t x rootfs/program/bin/update_move | grep -E 'flashwrite /tmp/update|md5sum|VER_COMP|chkSum|checksum fail'
+  1c56c flashwrite /tmp/update/uimage.bin /dev/mtd_kernel >/dev/null 2>>/var/log/update.log
+  1c67c flashwrite /tmp/update/program.bin /dev/mtd_program >/dev/null 2>>/var/log/update.log
+  1c758 flashwrite /tmp/update/u-boot.bin /dev/mtd_uboot >/dev/null 2>>/var/log/update.log
+  1c880 VER_COMP %64s VER_NEW %64s %32s
+  1c8f8 md5sum %s | awk '{print $1}' > %s/md5.out
+  1c924 mv %s/md5.out %s/md5.temp && md5sum %s/md5.temp | awk '{print $1}' > %s/md5.out
+  1c99d Program.bin chkSum OK
+  1c9b5 Program.bin chkSum Fail
+  1c9e8 md5sum -c %s/md5.in > %s/md5.out
+  1ca39 %s: chkSum OK
+  1ca49 %s: chkSum Fail
+  1cd09 kernel checksum fail
+  1cd41 program checksum fail
+  1cd59 mimage checksum fail
+
+$ strings -t x rootfs/program/bin/sdk_update | grep -E 'GET %s|Host: %s|update_http.zip|update -tftp|start cloud'
+   7040 GET %s HTTP/1.1
+   7051 Host: %s
+   7074 /tmp/update/update_http.zip
+   7090 start cloud upgrade is ok! 
+   7100 update -tftp 0.0.0.0 all u-boot.bin -f -nf 1>/dev/null 2>&1
+   713c update -tftp 0.0.0.0 all -f -nf 1>>/var/log/update.log 2>&1
+   718c start cloud upgrade is error!
+   7250 update -tftp 0.0.0.0 all -f -nf 1>/dev/null 2>&1
+
+$ strings -t x rootfs/program/bin/update_http | grep -E 'GET %s|Host: %s|Accept|^ *[0-9a-f]+ (socket|connect|send|recv)$'
+    4f2 socket
+    516 connect
+    533 send
+    586 recv
+   1534 GET %s HTTP/1.1
+   1545 Accept: */*
+   1552 Host: %s
+   15dc connect
+
+$ readelf -d rootfs/program/bin/update_http | grep NEEDED     (no TLS library)
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.0]
+
+$ strings -t x rootfs/program/bin/mwareserver | grep -E 'http://.*ezcloud|update -tftp 0.0.0.0|/tmp/update/md5.in|Check md5 Fail'
+ 231b90 update -tftp 0.0.0.0 %s 1>>%s 2>&1
+ 23ad50 /tmp/update/md5.in
+ 23ae1c Check md5 Fail, Md5In[%s], Md5Out[%s]
+ 25573c http://en.ezcloud.uniview.com
+ 25575c http://ezcloud.uniview.com
+
+$ grep -n -E 'update_move' mware_init.sh init.sh     (in rootfs/program/bin)
+mware_init.sh:9:	ln -sf /program/bin/update_move /tmp/bin/update
+mware_init.sh:134:	cp -rf /program/bin/update_move /tmp/bin/update
+init.sh:49:    cp -rf /program/bin/update_move /tmp/bin/update
+
+$ strings u-boot.bin | grep -E 'Authenticate|CRC32'
+ -Authenticate UBOOT failed!
+ -Verify UBOOT CRC32 failed!
+ -Authenticate KERNEL failed!
+ -Verify KERNEL CRC32 failed!

@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+echo "=== B10-10: Dagger flash boot ==="
+uname -a
+cat /proc/partitions
+cat /proc/mtd
+ip link
+mkdir /newroot
+mount -t squashfs -o ro /dev/mtdblock2 /newroot
+cp /lab/observe /dev/lab-observe
+mount -o move /proc /newroot/proc
+mount -o move /sys /newroot/sys
+mount -o move /dev /newroot/dev
+exec /sbin/switch_root /newroot /bin/sh -c '
+  /bin/sh /dev/lab-observe </dev/null >/dev/console 2>&1 &
+  echo "=== exec /sbin/init on read-only mtdblock2 ==="
+  exec /sbin/init
+'

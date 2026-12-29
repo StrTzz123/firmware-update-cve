@@ -1,0 +1,28 @@
+#!/bin/sh
+bb() { /lab/ld-musl-aarch64.so.1 /lab/busybox "$@"; }
+snap() {
+ echo "=== SNAP $1 uptime $(bb cat /proc/uptime) ==="
+ if [ -f /tmp/dut_bootdone ]; then
+  echo 'firmware /tmp/dut_bootdone present'
+  bb ls -l /tmp/dut_bootdone
+ else
+  echo 'firmware /tmp/dut_bootdone absent'
+ fi
+ echo '=== addr ==='
+ bb ip addr
+ bb ip route
+ echo '=== ps ==='
+ bb ps -w
+ echo '=== netstat ==='
+ bb netstat -lntup
+ echo '=== end netstat ==='
+ echo '=== runtime ==='
+ bb ls -ld /var/run/ubus* /tmp/run/ubus* /etc/profile.d/profile /etc/config/uhttpd /var/firmwares /var/upgrade
+ bb grep -E 'ubus' /proc/net/unix | bb head -n 3
+ bb grep -E ' /tmp | /tp_data| /etc/| / ' /proc/mounts
+ echo '=== end snap ==='
+}
+for t in 4 10 15 15 15 15 15 15 20 20 25 25; do
+ bb sleep "$t"
+ snap "$t"
+done

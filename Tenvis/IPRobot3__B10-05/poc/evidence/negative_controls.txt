@@ -1,0 +1,36 @@
+; Negative controls - same driver, same unmodified vendor binaries (selected lines of the three run logs).
+; mode 1 = session privilege 3 (user/user)   |   mode 2 = trailer flag word 0x46567869
+; mode 3 = well-formed trailer of type 0x1001 (config restore) instead of 0x1002
+; ----- mode 1 - privilege 3 -----
+$ qemu-arm -L / -E LD_PRELOAD=/drv.so /mnt/mtd/ipc/ipc_server   # POC_MODE=1, POC_PRE=146
+[drv] vendor ipc_server runs unmodified under qemu-arm; POC_MODE=1
+[drv] request: POST /cgi-bin/hi3510/upgrade.cgi, Content-Length=748, session privilege (conn+0x2a8)=3
+upload: access forbidden!
+[drv] qemu-arm exit status: 139
+bin/backdoor: absent
+mnt/mtd/ipc/run: -rwxr-xr-x 4983 bytes, same as shipped, sha256=f6683a0ed2f997cb...
+mnt/mtd/ipc/tmpfs/upgrade.zip: absent
+; ----- mode 2 - wrong flag word in trailer -----
+$ qemu-arm -L / -E LD_PRELOAD=/drv.so /mnt/mtd/ipc/ipc_server   # POC_MODE=2, POC_PRE=146
+[drv] vendor ipc_server runs unmodified under qemu-arm; POC_MODE=2
+[drv] request: POST /cgi-bin/hi3510/upgrade.cgi, Content-Length=748, session privilege (conn+0x2a8)=15
+upload: verify flag(0x46567869) error!
+upload: verify failed!
+[drv] qemu-arm exit status: 139
+bin/backdoor: absent
+mnt/mtd/ipc/run: -rwxr-xr-x 4983 bytes, same as shipped, sha256=f6683a0ed2f997cb...
+mnt/mtd/ipc/tmpfs/upgrade.zip: -rw-r--r-- 451 bytes, NEW (not in the shipped image),
+            sha256=52cbd00d95e9f362...
+; ----- mode 3 - trailer type 0x1001 (restore) -----
+$ qemu-arm -L / -E LD_PRELOAD=/drv.so /mnt/mtd/ipc/ipc_server   # POC_MODE=3, POC_PRE=146
+[drv] vendor ipc_server runs unmodified under qemu-arm; POC_MODE=3
+[drv] request: POST /cgi-bin/hi3510/upgrade.cgi, Content-Length=748, session privilege (conn+0x2a8)=15
+upload: verify type(4098 : 4097) error!
+upload: verify failed!
+[drv] qemu-arm exit status: 139
+bin/backdoor: absent
+mnt/mtd/ipc/run: -rwxr-xr-x 4983 bytes, same as shipped, sha256=f6683a0ed2f997cb...
+mnt/mtd/ipc/tmpfs/upgrade.zip: -rw-r--r-- 451 bytes, NEW (not in the shipped image),
+            sha256=52cbd00d95e9f362...
+; After a rejected upload the vendor code calls its HTTP error responder (ipc_server @0x43070), which reads
+; connection state only the real server thread fills in -> SIGSEGV under the driver (verdict printed before).

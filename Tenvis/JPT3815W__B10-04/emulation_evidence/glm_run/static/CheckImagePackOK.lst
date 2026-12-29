@@ -1,0 +1,86 @@
+0045840c  0d001c3c  lui      $gp, 0xd                       
+00458410  74ba9c27  addiu    $gp, $gp, -0x458c              
+00458414  21e09903  addu     $gp, $gp, $t9                  
+00458418  d0ffbd27  addiu    $sp, $sp, -0x30                
+0045841c  2800bfaf  sw       $ra, 0x28($sp)                 
+00458420  2400b3af  sw       $s3, 0x24($sp)                 
+00458424  2000b2af  sw       $s2, 0x20($sp)                 
+00458428  1c00b1af  sw       $s1, 0x1c($sp)                 
+0045842c  1800b0af  sw       $s0, 0x18($sp)                 
+00458430  1000bcaf  sw       $gp, 0x10($sp)                 
+00458434  6c82998f  lw       $t9, -0x7d94($gp)               ; GOT[0x51c0ec]=open
+00458438  2188a000  move     $s1, $a1                       
+0045843c  21280000  move     $a1, $zero                     
+00458440  2198c000  move     $s3, $a2                       
+00458444  09f82003  jalr     $t9                            
+00458448  21908000  move     $s2, $a0                       
+0045844c  1000bc8f  lw       $gp, 0x10($sp)                 
+00458450  34004004  bltz     $v0, 0x458524                   ; loc_458524
+00458454  21804000  move     $s0, $v0                       
+00458458  f890998f  lw       $t9, -0x6f08($gp)               ; GOT[0x51cf78]=lseek
+0045845c  21204000  move     $a0, $v0                       
+00458460  21282002  move     $a1, $s1                       
+00458464  09f82003  jalr     $t9                            
+00458468  21300000  move     $a2, $zero                     
+0045846c  1000bc8f  lw       $gp, 0x10($sp)                 
+00458470  24004004  bltz     $v0, 0x458504                   ; loc_458504
+00458474  21280000  move     $a1, $zero                     
+00458478  2082998f  lw       $t9, -0x7de0($gp)               ; GOT[0x51c0a0]=CheckPackCurrentCRC
+0045847c  21200002  move     $a0, $s0                       
+00458480  09f82003  jalr     $t9                            
+00458484  21306002  move     $a2, $s3                       
+00458488  1000bc8f  lw       $gp, 0x10($sp)                 
+0045848c  2c004004  bltz     $v0, 0x458540                   ; loc_458540
+00458490  21282002  move     $a1, $s1                       
+00458494  f890998f  lw       $t9, -0x6f08($gp)               ; GOT[0x51cf78]=lseek
+00458498  21200002  move     $a0, $s0                       
+0045849c  09f82003  jalr     $t9                            
+004584a0  21300000  move     $a2, $zero                     
+004584a4  1000bc8f  lw       $gp, 0x10($sp)                 
+004584a8  16004004  bltz     $v0, 0x458504                   ; loc_458504
+004584ac  00000000  nop                                     
+004584b0  6c97998f  lw       $t9, -0x6894($gp)               ; GOT[0x51d5ec]=CheckFileHead
+004584b4  00000000  nop                                     
+004584b8  09f82003  jalr     $t9                            
+004584bc  21200002  move     $a0, $s0                       
+004584c0  21884000  move     $s1, $v0                       
+004584c4  1000bc8f  lw       $gp, 0x10($sp)                 
+004584c8  0700201a  blez     $s1, 0x4584e8                   ; loc_4584e8
+004584cc  ffff0224  addiu    $v0, $zero, -1                 
+004584d0  fc80998f  lw       $t9, -0x7f04($gp)               ; GOT[0x51bf7c]=close
+004584d4  00000000  nop                                     
+004584d8  09f82003  jalr     $t9                            
+004584dc  21200002  move     $a0, $s0                       
+004584e0  1000bc8f  lw       $gp, 0x10($sp)                 
+004584e4  21102002  move     $v0, $s1                       
+004584e8  2800bf8f  lw       $ra, 0x28($sp)                 
+004584ec  2400b38f  lw       $s3, 0x24($sp)                 
+004584f0  2000b28f  lw       $s2, 0x20($sp)                 
+004584f4  1c00b18f  lw       $s1, 0x1c($sp)                 
+004584f8  1800b08f  lw       $s0, 0x18($sp)                 
+004584fc  0800e003  jr       $ra                            
+00458500  3000bd27  addiu    $sp, $sp, 0x30                 
+00458504  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+00458508  4497998f  lw       $t9, -0x68bc($gp)               ; GOT[0x51d5c4]=printf
+0045850c  e0a18424  addiu    $a0, $a0, -0x5e20               ; a0=0x4ca1e0 "Could not open Set Input file pos %d\n"
+00458510  09f82003  jalr     $t9                            
+00458514  21282002  move     $a1, $s1                       
+00458518  1000bc8f  lw       $gp, 0x10($sp)                 
+0045851c  f2ff0010  b        0x4584e8                        ; loc_4584e8
+00458520  ffff0224  addiu    $v0, $zero, -1                 
+00458524  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+00458528  4497998f  lw       $t9, -0x68bc($gp)               ; GOT[0x51d5c4]=printf
+0045852c  68a18424  addiu    $a0, $a0, -0x5e98               ; a0=0x4ca168 "Could not open Input file %s\n"
+00458530  09f82003  jalr     $t9                            
+00458534  21284002  move     $a1, $s2                       
+00458538  f7ff0010  b        0x458518                        ; loc_458518
+0045853c  00000000  nop                                     
+00458540  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+00458544  4497998f  lw       $t9, -0x68bc($gp)               ; GOT[0x51d5c4]=printf
+00458548  08a28424  addiu    $a0, $a0, -0x5df8               ; a0=0x4ca208 "File len %d, Offset %d\n"
+0045854c  21286002  move     $a1, $s3                       
+00458550  09f82003  jalr     $t9                            
+00458554  21302002  move     $a2, $s1                       
+00458558  1000bc8f  lw       $gp, 0x10($sp)                 
+0045855c  e2ff0010  b        0x4584e8                        ; loc_4584e8
+00458560  ffff0224  addiu    $v0, $zero, -1                 

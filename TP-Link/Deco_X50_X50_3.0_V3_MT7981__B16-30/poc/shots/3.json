@@ -1,0 +1,29 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/TP-Link/Deco_X50_X50_3.0_V3_MT7981__B16-30/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   37,
+   39
+  ],
+  [
+   40,
+   42
+  ],
+  [
+   61,
+   63
+  ],
+  [
+   69,
+   73
+  ],
+  [
+   78,
+   89
+  ]
+ ],
+ "title": "controller/admin/mobile_app/cloud.lua:1558-1581 - cloud_account.username / .password are passed straight to tmp_handle_string(); call sites in the other controllers",
+ "code": "-- usr/lib/lua/luci/controller/admin/mobile_app/cloud.lua (bytecode): a local function of the\n-- admin/mobile_app/cloud controller module (its index() registers forms incl. bind, unbind, account, transfer, sync)\nlocal function defined at source lines 1558-1581 (58 instructions, 1 params, 12 slots, 1 upvalues, 0 locals, 14 constants, 0 functions)\n; code @0x717f  constant pool @0x7267\n; K0  type=string @0x7270   'require'  (len 7)\n; K1  type=string @0x727d   'luci.model.accountmgnt'  (len 22)\n; K2  type=string @0x7299   'username'  (len 8)\n; K3  type=string @0x72a7   'password'  (len 8)\n; K4  type=string @0x72b5   'invalid cloud_account'  (len 21)\n; K5  type=string @0x72d0   'luci.model.tmp_decrypt'  (len 22)\n; K6  type=string @0x72ec   'tmp_handle_string'  (len 17)\n; K7  type=string @0x7303   'invalid account info'  (len 20)\n; K8  type=string @0x731d   'trim'  (len 4)\n; K9  type=string @0x7327   'bin'  (len 3)\n; K10 type=string @0x7330   'b64decode'  (len 9)\n; K11 type=string @0x733f   'compare_cloud_password'  (len 22)\n; K12 type=string @0x735b   'password is not correct'  (len 23)\n; K13 type=string @0x7378   'set_device_account_temporary'  (len 28)\n0  MOVE      1  0  0  ; R1 := R0\n1  GETGLOBAL 2  0  ; \"require\"\n2  LOADK     3  1  ; \"luci.model.accountmgnt\"\n3  CALL      2  2  2  ; R2 := R2(R3..R3)  (1 results)\n4  TEST      1  0  0  ; if not (R1 <=> false) then skip next\n5  JMP       0  6  ; to 12\n6  GETTABLE  3  1  258  ; R3 := R1[K2=\"username\"]\n7  TEST      3  0  0  ; if not (R3 <=> false) then skip next\n8  JMP       0  3  ; to 12\n9  GETTABLE  3  1  259  ; R3 := R1[K3=\"password\"]\n10  TEST      3  0  1  ; if not (R3 <=> true) then skip next\n11  JMP       0  3  ; to 15\n12  LOADBOOL  3  0  0  ; R3 := False\n13  LOADK     4  4  ; \"invalid cloud_account\"\n14  RETURN    3  3  0  ; return R3..R4\n15  GETGLOBAL 3  0  ; \"require\"\n16  LOADK     4  5  ; \"luci.model.tmp_decrypt\"\n17  CALL      3  2  2  ; R3 := R3(R4..R4)  (1 results)\n18  GETTABLE  4  3  262  ; R4 := R3[K6=\"tmp_handle_string\"]\n19  GETTABLE  5  1  258  ; R5 := R1[K2=\"username\"]\n20  CALL      4  2  2  ; R4 := R4(R5..R5)  (1 results)\n21  GETTABLE  5  3  262  ; R5 := R3[K6=\"tmp_handle_string\"]\n22  GETTABLE  6  1  259  ; R6 := R1[K3=\"password\"]\n23  CALL      5  2  2  ; R5 := R5(R6..R6)  (1 results)\n24  TEST      4  0  0  ; if not (R4 <=> false) then skip next\n25  JMP       0  2  ; to 28\n26  TEST      5  0  1  ; if not (R5 <=> true) then skip next\n27  JMP       0  3  ; to 31\n28  LOADBOOL  6  0  0  ; R6 := False\n29  LOADK     7  7  ; \"invalid account info\"\n30  RETURN    6  3  0  ; return R6..R7\n31  SELF      6  4  264  ; R6+1 := R4 ; R6 := R4[K8=\"trim\"]\n32  CALL      6  2  2  ; R6 := R6(R7..R7)  (1 results)\n33  MOVE      4  6  0  ; R4 := R6\n34  SELF      6  5  264  ; R6+1 := R5 ; R6 := R5[K8=\"trim\"]\n35  CALL      6  2  2  ; R6 := R6(R7..R7)  (1 results)\n36  MOVE      5  6  0  ; R5 := R6\n37  GETUPVAL  6  0  0  ; R6 := U0\n38  GETTABLE  6  6  265  ; R6 := R6[K9=\"bin\"]\n39  GETTABLE  6  6  266  ; R6 := R6[K10=\"b64decode\"]\n40  MOVE      7  5  0  ; R7 := R5\n41  CALL      6  2  2  ; R6 := R6(R7..R7)  (1 results)\n42  GETTABLE  7  2  267  ; R7 := R2[K11=\"compare_cloud_password\"]\n43  MOVE      8  6  0  ; R8 := R6\n44  CALL      7  2  2  ; R7 := R7(R8..R8)  (1 results)\n45  TEST      7  0  1  ; if not (R7 <=> true) then skip next\n46  JMP       0  3  ; to 50\n47  LOADBOOL  8  0  0  ; R8 := False\n48  LOADK     9  12  ; \"password is not correct\"\n49  RETURN    8  3  0  ; return R8..R9\n50  GETTABLE  8  2  269  ; R8 := R2[K13=\"set_device_account_temporary\"]\n51  MOVE      9  4  0  ; R9 := R4\n52  MOVE      10  5  0  ; R10 := R5\n53  LOADBOOL  11  1  0  ; R11 := True\n54  CALL      8  4  1  ; R8 := R8(R9..R11)  (0 results)\n55  LOADBOOL  8  1  0  ; R8 := True\n56  RETURN    8  2  0  ; return R8..R8\n57  RETURN    0  1  0  ; return no values\n\n-- other functions whose constant table references tmp_handle_string (poc/lua51_disasm.py --strings):\n  mobile_app/cloud.lua:1345-1389   cloud_account | password_base64 | tmp_handle_string | password | email_base64 | email | sync_cloudAccount\n  mobile_app/cloud.lua:1391-1428   cloud_account | password | email | tmp_handle_string | cloud_update_owner_info\n  mobile_app/cloud.lua:1558-1581   username | password | tmp_handle_string | compare_cloud_password | password is not correct | set_device_account_temporary\n  cloud.lua:1716-1739   cloud_account | password | email | tmp_handle_string | cloud_update_owner_info\n  cloud.lua:1741-1764   username | password | tmp_handle_string | compare_cloud_password | password is not correct | set_device_account_temporary\n  mobile_app/quick_setup.lua:224-275   cloud_account | username | tmp_handle_string | password | ssid\n  mobile_app/quick_setup.lua:277-664   wireless | ssid | password | cloud_account | username | tmp_handle_string\n  mobile_app/quick_setup.lua:816-882   cloud_account | username | tmp_handle_string | password | ssid\n  mobile_app/quick_setup.lua:995-1185   cloud_account | username | ssid | password | tmp_handle_string\n  mobile_app/device.lua:1983-2275   cloud_account | password | username | tmp_handle_string\n  model/iot_tapo.lua:36-41   tmp_handle_string\n"
+}

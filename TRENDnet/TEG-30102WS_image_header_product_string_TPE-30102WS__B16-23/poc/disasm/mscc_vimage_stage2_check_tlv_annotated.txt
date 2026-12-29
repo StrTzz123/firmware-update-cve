@@ -1,0 +1,32 @@
+  632a60: 14 00 b4 26  	addiu	$20, $21, 0x14
+  632a64: 40 00 b2 8f  	lw	$18, 0x40($sp)   ;# sig type = stage-2 TLV header field +0x10 (parsed into sp+0x30..0x44)
+  632a68: 02 00 02 24  	addiu	$2, $zero, 0x2
+  632a6c: 21 a0 91 02  	addu	$20, $20, $17
+  632a70: 23 88 11 02  	subu	$17, $16, $17
+  632a74: 76 00 42 12  	beq	$18, $2, 0x632c50 <mscc_vimage_stage2_check_tlv+0x3f0>
+  632a78: ec ff 33 26  	addiu	$19, $17, -0x14 
+  632a7c: 03 00 02 24  	addiu	$2, $zero, 0x3
+  632a80: 40 00 42 12  	beq	$18, $2, 0x632b84 <mscc_vimage_stage2_check_tlv+0x324>
+  632a84: 01 00 02 24  	addiu	$2, $zero, 0x1
+  632a88: 65 00 42 16  	bne	$18, $2, 0x632c20 <mscc_vimage_stage2_check_tlv+0x3c0>   ;# type 1 -> MD5 path (types 2/3 -> RSA-SHA256/512)
+  632a8c: 70 80 99 8f  	lw	$25, -0x7f90($gp)
+  632a90: 10 00 02 24  	addiu	$2, $zero, 0x10
+  632a94: 4e 00 62 16  	bne	$19, $2, 0x632bd0 <mscc_vimage_stage2_check_tlv+0x370>   ;# digest must be 16 bytes
+  632a98: 25 28 00 00  	move	$5, $zero
+  632a9c: f0 ff 10 26  	addiu	$16, $16, -0x10 
+  632aa0: 54 00 b5 af  	sw	$21, 0x54($sp)
+  632aa4: 01 00 05 24  	addiu	$5, $zero, 0x1
+  632aa8: 58 00 b0 af  	sw	$16, 0x58($sp)
+  632aac: 44 00 b0 27  	addiu	$16, $sp, 0x44
+  632ab0: 54 00 a4 27  	addiu	$4, $sp, 0x54
+  632ab4: 14 c3 18 0c  	jal	0x630c50 <vtss_appl_firmware_control_image_upload_set+0x3e4>   ;# MD5 over the whole TLV minus its last 16 bytes
+  632ab8: 25 30 00 02  	move	$6, $16
+  632abc: 08 00 40 10  	beqz	$2, 0x632ae0 <mscc_vimage_stage2_check_tlv+0x280>
+  632ac0: 28 00 bc 8f  	lw	$gp, 0x28($sp)
+  632ac4: 80 da 99 8f  	lw	$25, -0x2580($gp)   ;# memcmp(computed_md5, TLV end-16, 16)
+  632ac8: 10 00 06 24  	addiu	$6, $zero, 0x10
+  632acc: 25 28 80 02  	move	$5, $20
+  632ad0: 09 f8 20 03  	jalr	$25
+  632ad4: 25 20 00 02  	move	$4, $16
+  632ad8: 82 00 40 10  	beqz	$2, 0x632ce4 <mscc_vimage_stage2_check_tlv+0x484>   ;# equal -> logs "MD5 signature validated", returns 1 (valid)
+  632adc: 28 00 bc 8f  	lw	$gp, 0x28($sp)

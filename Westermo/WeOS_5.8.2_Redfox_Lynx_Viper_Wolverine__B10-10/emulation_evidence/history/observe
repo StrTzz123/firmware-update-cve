@@ -1,0 +1,20 @@
+#!/bin/sh
+sleep 9
+echo "=== B10-10 guest state ==="
+cat /proc/1/comm
+cat /proc/mounts | head -25
+ps
+ip addr
+initctl status
+ls -la /etc/mongoose /mnt
+if [ -f /var/log/messages ]; then tail -50 /var/log/messages; fi
+echo "=== NETSTAT BEGIN ==="
+netstat -lntup
+ss -lntup
+echo "=== NETSTAT END ==="
+echo "=== PROBE WINDOW ==="
+sleep 14
+echo "=== B10-10 final ==="
+ps
+if [ -f /var/log/messages ]; then tail -35 /var/log/messages; fi
+echo "=== DONE ==="

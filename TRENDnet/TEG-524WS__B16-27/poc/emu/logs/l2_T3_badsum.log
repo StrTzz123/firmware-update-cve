@@ -1,0 +1,12 @@
+[drv] B16-27 harness: ISS.exe v2.10.024 update gate (unmodified), ELF entry replaced
+
+[drv] image /img/T3_badsum.hex size=4160 buf=0x02ba5000
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Image checksum fail !"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 705)  CmFirmwareUpgradeSnmpTrap(0x0x00000010)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=0
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash

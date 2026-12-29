@@ -1,0 +1,58 @@
+# [1] openssl s_client -connect 127.0.0.1:49039 -servername TEG-3102WS -showcerts   (device_s_client.txt; PEM block and session-key lines omitted)
+CONNECTED(00000003)
+---
+Certificate chain
+ 0 s:C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com
+   i:C=GB, ST=Greater Manchester, L=Salford, O=Sectigo Limited, CN=Sectigo RSA Organization Validation Secure Server CA
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Apr 18 00:00:00 2024 GMT; NotAfter: May 19 23:59:59 2025 GMT
+# [leaf certificate PEM omitted here]
+---
+Server certificate
+subject=C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com
+issuer=C=GB, ST=Greater Manchester, L=Salford, O=Sectigo Limited, CN=Sectigo RSA Organization Validation Secure Server CA
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: rsa_pkcs1_sha256
+Peer Temp Key: ECDH, secp521r1, 521 bits
+---
+SSL handshake has read 2332 bytes and written 1746 bytes
+Verification error: certificate has expired
+---
+New, TLSv1.2, Cipher is ECDHE-RSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+Server public key is 2048 bit
+Secure Renegotiation IS supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-RSA-AES256-GCM-SHA384
+    Verify return code: 10 (certificate has expired)
+    Extended master secret: yes
+---
+
+# [2] openssl x509 -in served_cert.pem -noout -subject -issuer -dates -fingerprint -sha256   (served_cert_info.txt)
+subject=C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com
+issuer=C=GB, ST=Greater Manchester, L=Salford, O=Sectigo Limited, CN=Sectigo RSA Organization Validation Secure Server CA
+notBefore=Apr 18 00:00:00 2024 GMT
+notAfter=May 19 23:59:59 2025 GMT
+sha256 Fingerprint=61:7F:B9:55:75:C0:CB:0B:64:16:A6:CB:33:53:23:3E:35:A3:74:4C:49:3C:C4:18:05:20:AA:4D:BC:48:27:62
+# [3] summary.json (written by emu_tls_run.py)
+ "firmware_cert_sha256": "617fb95575c0cb0b6416a6cb3353233e35a3744c493cc4180520aa4dbc482762",
+ "served_cert_sha256": "617fb95575c0cb0b6416a6cb3353233e35a3744c493cc4180520aa4dbc482762",
+ "served_equals_firmware_cert": true,
+ "https_body_equals_firmware_www_index": true,
+ "mitm_served_equals_firmware_cert": true,
+# [4] MITM proxy on the host using ONLY rootfs/etc/ssl/certs/device.{crt,key}; victim: curl -k -H 'Cookie: SID=admin-session-demo-7f3a9c' https://127.0.0.1:43613/   (mitm_proxy.log, first transaction)
+2026-12-28T20:19:14+0800 attacker: TLS handshake with client OK, cipher=TLS_AES_256_GCM_SHA384 version=TLSv1.3
+2026-12-28T20:19:14+0800 attacker: DECRYPTED from client: GET / HTTP/1.1
+2026-12-28T20:19:14+0800 attacker: DECRYPTED from client: Host: 127.0.0.1:43613
+2026-12-28T20:19:14+0800 attacker: DECRYPTED from client: User-Agent: curl/8.18.0
+2026-12-28T20:19:14+0800 attacker: DECRYPTED from client: Accept: */*
+2026-12-28T20:19:14+0800 attacker: DECRYPTED from client: Cookie: SID=admin-session-demo-7f3a9c
+2026-12-28T20:19:14+0800 attacker: DECRYPTED from client: Connection: close
+2026-12-28T20:19:15+0800 attacker: relayed to device over a separate TLS connection (re-encrypted)
+2026-12-28T20:19:15+0800 attacker: relayed 4288 response bytes from device to client

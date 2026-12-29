@@ -1,0 +1,191 @@
+=== Vendor modules and corresponding guest version ===
+_work/image/lib/modules/3.18.30/extra/kmanuparse.ko: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), BuildID[sha1]=949c6ac91bd7b1e1e66cfca82d3fac855364f0f3, not stripped
+  [    1b]  description=Uniview manuparsedev driver
+  [    43]  parmtype=pszProductTypeName:charp
+  [    65]  parmtype=pszBuildInfo:charp
+  [    8a]  vermagic=3.18.30 preempt mod_unload ARMv7 thumb2 p2v8 
+_work/image/lib/modules/3.18.30/extra/kgpio.ko: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), BuildID[sha1]=dd817cc55f43ceee0c3b9df70999a3753212f214, not stripped
+  [    1b]  description=Uniview gpiodev driver
+  [    3e]  parmtype=gulGpioLogLevel:ulong
+  [    66]  vermagic=3.18.30 preempt mod_unload ARMv7 thumb2 p2v8 
+_work/image/lib/modules/3.18.30/extra/kruntime.ko: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), BuildID[sha1]=85f6416d583ca30c9f51d6d755721430147ff8d1, not stripped
+  [     0]  description=runtime module
+  [    3f]  vermagic=3.18.30 preempt mod_unload ARMv7 thumb2 p2v8 
+/home/tangzhizhuo/datasets/kernels/arm_virt/modules/virtio_net.ko: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), BuildID[sha1]=60de6678e6e2a5f91880a89bb61d620f5ca4e992, not stripped
+  [     c]  description=Virtio network driver
+  [    2e]  parmtype=napi_tx:bool
+  [    44]  parmtype=gso:bool
+  [    56]  parmtype=csum:bool
+  [    69]  parmtype=napi_weight:int
+  [    c9]  vermagic=6.1.0-50-armmp SMP mod_unload modversions ARMv7 p2v8 
+#单板类型需要用电子标签获得
+BUILD_INFO=`/program/bin/manuinfotool | grep BUILD_INFO|cut -d : -f 2`
+PROTOTYPE_NAME=`/program/bin/manuinfotool | grep PROTOTYPE_NAME|cut -d : -f 2`
+
+if [ -r /lib/modules/$kernel_ver/extra/kmanuparse.ko ]; then
+    insmod /lib/modules/$kernel_ver/extra/kmanuparse.ko  pszBuildInfo=$BUILD_INFO pszProductTypeName=$PROTOTYPE_NAME
+        case "$?" in
+        0)
+        UV_BOARD_NAE=$(cat /proc/driver/productname)
+        UV_SENSOR_TYPE=$(cat /proc/driver/sensortype)
+        ;;
+        *)
+        echo "odporbe kgpio failed!"
+        ;;
+    esac
+fi
+
+if [ -r /lib/modules/$kernel_ver/extra/kgpio.ko ]; then
+    insmod /lib/modules/$kernel_ver/extra/kgpio.ko
+fi
+=== Kernel identity and machine hints from uncompressed vendor kernel ===
+zImage length, start/end: 2042656 (0, 2042656)
+XZ offset / uncompressed bytes: 14477 4144880
+Linux version 3.18.30 (jenkins@w04943-OptiPlex-7020) (gcc version 4.9.4 (Buildroot 2017.08-gc7bbae9) ) #3 PREEMPT Tue Mar 9 11:38:39 CST 2021
+mstar,uart
+mstar,sdmmc
+mstar,infinity-gop
+mstar,infinity-gop1
+mstar,infinity-gop2
+mstar,hvsp1
+mstar,hvsp2
+mstar,hvsp3
+mstar,scldma1
+mstar,scldma2
+mstar,scldma3
+mstar,vip
+mstar,vhe
+mstar,mfe
+mstar,infinity-rtc
+mstar,gpio
+mstar,infinity-wdt
+mstar,infinity-sar
+mstar,infinity-ircut
+mstar,i2c
+mstar,cedric-jpe
+mstar,infinity-jpe
+mstar,infinity-aes
+mstar,infinity-cpufreq
+mstar,infinity3-pwm
+mstar,infinity3-ive
+MStar Infinity3 (Flattened Device Tree)
+mstar,infinity3
+drivers/mstar/scl/infinity3/mdrv_hvsp1_io.c
+drivers/mstar/scl/infinity3/mdrv_hvsp2_io.c
+drivers/mstar/scl/infinity3/mdrv_hvsp3_io.c
+drivers/mstar/scl/infinity3/mdrv_scldma1_io.c
+drivers/mstar/scl/infinity3/mdrv_scldma2_io.c
+drivers/mstar/scl/infinity3/mdrv_scldma3_io.c
+drivers/mstar/scl/infinity3/mdrv_vip_io.c
+MSTAR AES engine enabled.
+MSTAR AES initialization failed.
+mstar,composite-clock
+mstar,complex-clock
+mstar,piu-clockevent
+mstar,piu-clocksource
+mstar,pmsleep-intr
+!mstar,infinity3
+!mstar,infinity3-ive
+!mstar,infinity3-audio
+!mstar,infinity3-pwm
+=== qemu-system-arm machine types ===
+Supported machines are:
+ast1030-evb          Aspeed AST1030 MiniBMC (Cortex-M4)
+ast2500-evb          Aspeed AST2500 EVB (ARM1176)
+ast2600-evb          Aspeed AST2600 EVB (Cortex-A7)
+b-l475e-iot01a       B-L475E-IOT01A Discovery Kit (Cortex-M4)
+bletchley-bmc        Facebook Bletchley BMC (Cortex-A7)
+bpim2u               Bananapi M2U (Cortex-A7)
+canon-a1100          Canon PowerShot A1100 IS (ARM946)
+catalina-bmc         Facebook Catalina BMC (Cortex-A7)
+collie               Sharp SL-5500 (Collie) PDA (SA-1110)
+cubieboard           cubietech cubieboard (Cortex-A8)
+emcraft-sf2          SmartFusion2 SOM kit from Emcraft (M2S010)
+fby35-bmc            Facebook fby35 BMC (Cortex-A7)
+fby35                Meta Platforms fby35 (deprecated)
+fp5280g2-bmc         Inspur FP5280G2 BMC (ARM1176) (deprecated)
+fuji-bmc             Facebook Fuji BMC (Cortex-A7)
+g220a-bmc            Bytedance G220A BMC (ARM1176)
+gb200nvl-bmc         Nvidia GB200NVL BMC (Cortex-A7)
+highbank             Calxeda Highbank (ECX-1000) (deprecated)
+imx25-pdk            ARM i.MX25 PDK board (ARM926)
+integratorcp         ARM Integrator/CP (ARM926EJ-S)
+kudo-bmc             Kudo BMC (Cortex-A9)
+kzm                  ARM KZM Emulation Baseboard (ARM1136)
+lm3s6965evb          Stellaris LM3S6965EVB (Cortex-M3)
+lm3s811evb           Stellaris LM3S811EVB (Cortex-M3)
+max78000fthr         MAX78000FTHR Board (Cortex-M4 / (Unimplemented) RISC-V)
+mcimx6ul-evk         Freescale i.MX6UL Evaluation Kit (Cortex-A7)
+mcimx7d-sabre        Freescale i.MX7 DUAL SABRE (Cortex-A7)
+microbit             BBC micro:bit (Cortex-M0)
+midway               Calxeda Midway (ECX-2000) (deprecated)
+mori-bmc             Mori BMC (Cortex-A9)
+mps2-an385           ARM MPS2 with AN385 FPGA image for Cortex-M3
+mps2-an386           ARM MPS2 with AN386 FPGA image for Cortex-M4
+mps2-an500           ARM MPS2 with AN500 FPGA image for Cortex-M7
+mps2-an505           ARM MPS2 with AN505 FPGA image for Cortex-M33
+mps2-an511           ARM MPS2 with AN511 DesignStart FPGA image for Cortex-M3
+mps2-an521           ARM MPS2 with AN521 FPGA image for dual Cortex-M33
+mps3-an524           ARM MPS3 with AN524 FPGA image for dual Cortex-M33
+mps3-an536           ARM MPS3 with AN536 FPGA image for Cortex-R52
+mps3-an547           ARM MPS3 with AN547 FPGA image for Cortex-M55
+musca-a              ARM Musca-A board (dual Cortex-M33)
+musca-b1             ARM Musca-B1 board (dual Cortex-M33)
+musicpal             Marvell 88w8618 / MusicPal (ARM926EJ-S)
+netduino2            Netduino 2 Machine (Cortex-M3)
+netduinoplus2        Netduino Plus 2 Machine (Cortex-M4)
+none                 empty machine
+npcm750-evb          Nuvoton NPCM750 Evaluation Board (Cortex-A9)
+nuri                 Samsung NURI board (Exynos4210)
+olimex-stm32-h405    Olimex STM32-H405 (Cortex-M4)
+orangepi-pc          Orange Pi PC (Cortex-A7)
+palmetto-bmc         OpenPOWER Palmetto BMC (ARM926EJ-S)
+qcom-dc-scm-v1-bmc   Qualcomm DC-SCM V1 BMC (Cortex A7) (deprecated)
+qcom-firework-bmc    Qualcomm DC-SCM V1/Firework BMC (Cortex A7) (deprecated)
+quanta-gbs-bmc       Quanta GBS (Cortex-A9)
+quanta-gsj           Quanta GSJ (Cortex-A9)
+quanta-q71l-bmc      Quanta-Q71l BMC (ARM926EJ-S)
+rainier-bmc          IBM Rainier BMC (Cortex-A7)
+raspi0               Raspberry Pi Zero (revision 1.2)
+raspi1ap             Raspberry Pi A+ (revision 1.1)
+raspi2b              Raspberry Pi 2B (revision 1.1)
+realview-eb          ARM RealView Emulation Baseboard (ARM926EJ-S)
+realview-eb-mpcore   ARM RealView Emulation Baseboard (ARM11MPCore)
+realview-pb-a8       ARM RealView Platform Baseboard for Cortex-A8
+realview-pbx-a9      ARM RealView Platform Baseboard Explore for Cortex-A9
+romulus-bmc          OpenPOWER Romulus BMC (ARM1176)
+sabrelite            Freescale i.MX6 Quad SABRE Lite Board (Cortex-A9)
+smdkc210             Samsung SMDKC210 board (Exynos4210)
+sonorapass-bmc       OCP SonoraPass BMC (ARM1176) (deprecated)
+stm32vldiscovery     ST STM32VLDISCOVERY (Cortex-M3)
+supermicro-x11spi-bmc Supermicro X11 SPI BMC (ARM1176)
+supermicrox11-bmc    Supermicro X11 BMC (ARM926EJ-S)
+sx1                  Siemens SX1 (OMAP310) V2
+sx1-v1               Siemens SX1 (OMAP310) V1
+tiogapass-bmc        Facebook Tiogapass BMC (ARM1176)
+versatileab          ARM Versatile/AB (ARM926EJ-S)
+versatilepb          ARM Versatile/PB (ARM926EJ-S)
+vexpress-a15         ARM Versatile Express for Cortex-A15
+vexpress-a9          ARM Versatile Express for Cortex-A9
+virt-10.0            QEMU 10.0 ARM Virtual Machine
+virt-10.1            QEMU 10.1 ARM Virtual Machine
+virt                 QEMU 10.2 ARM Virtual Machine (alias of virt-10.2)
+virt-10.2            QEMU 10.2 ARM Virtual Machine
+virt-5.0             QEMU 5.0 ARM Virtual Machine (deprecated)
+virt-5.1             QEMU 5.1 ARM Virtual Machine (deprecated)
+virt-5.2             QEMU 5.2 ARM Virtual Machine (deprecated)
+virt-6.0             QEMU 6.0 ARM Virtual Machine (deprecated)
+virt-6.1             QEMU 6.1 ARM Virtual Machine (deprecated)
+virt-6.2             QEMU 6.2 ARM Virtual Machine (deprecated)
+virt-7.0             QEMU 7.0 ARM Virtual Machine (deprecated)
+virt-7.1             QEMU 7.1 ARM Virtual Machine (deprecated)
+virt-7.2             QEMU 7.2 ARM Virtual Machine (deprecated)
+virt-8.0             QEMU 8.0 ARM Virtual Machine
+virt-8.1             QEMU 8.1 ARM Virtual Machine
+virt-8.2             QEMU 8.2 ARM Virtual Machine
+virt-9.0             QEMU 9.0 ARM Virtual Machine
+virt-9.1             QEMU 9.1 ARM Virtual Machine
+virt-9.2             QEMU 9.2 ARM Virtual Machine
+witherspoon-bmc      OpenPOWER Witherspoon BMC (ARM1176)
+xilinx-zynq-a9       Xilinx Zynq 7000 Platform Baseboard for Cortex-A9
+yosemitev2-bmc       Facebook YosemiteV2 BMC (ARM1176)

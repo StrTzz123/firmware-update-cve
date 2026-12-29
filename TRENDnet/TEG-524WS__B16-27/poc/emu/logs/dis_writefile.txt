@@ -1,0 +1,54 @@
+; CmFirmwareWriteFile  [0x19c611c..0x19c61f0]  $gp = 0x216900c
+019c611c:  3c1c007a  lui $gp, 0x7a                  ; gp = 0x7a0000 + $t9
+019c6120:  279c2ef0  addiu $gp, $gp, 0x2ef0         ; $gp = 0x7a2ef0 -> _DYNAMIC_LINKING+0x7a2eef
+019c6124:  0399e021  addu $gp, $gp, $t9             
+019c6128:  27bdffe0  addiu $sp, $sp, -0x20          
+019c612c:  afbf001c  sw $ra, 0x1c($sp)              
+019c6130:  afb00018  sw $s0, 0x18($sp)              
+019c6134:  afbc0010  sw $gp, 0x10($sp)              
+019c6138:  8f99d668  lw $t9, -0x2998($gp)           ; GOT[-0x2998] -> OsixTskDelay
+019c613c:  00808021  move $s0, $a0                  
+019c6140:  0320f809  jalr $t9                       ; call OsixTskDelay
+019c6144:  240401f4  addiu $a0, $zero, 0x1f4        
+019c6148:  8fbc0010  lw $gp, 0x10($sp)              
+019c614c:  00000000  nop                            
+019c6150:  8f991a5c  lw $t9, 0x1a5c($gp)            ; GOT[0x1a5c] -> CmFirmwareVerifyChecksum
+019c6154:  00000000  nop                            
+019c6158:  0320f809  jalr $t9                       ; call CmFirmwareVerifyChecksum
+019c615c:  02002021  move $a0, $s0                  
+019c6160:  8fbc0010  lw $gp, 0x10($sp)              
+019c6164:  24030001  addiu $v1, $zero, 1            
+019c6168:  8f990664  lw $t9, 0x664($gp)             ; GOT[0x664] -> CmSetFwStatus
+019c616c:  24040003  addiu $a0, $zero, 3            
+019c6170:  03202821  move $a1, $t9                  
+019c6174:  2406000d  addiu $a2, $zero, 0xd          
+019c6178:  8f9917b4  lw $t9, 0x17b4($gp)            ; GOT[0x17b4] -> CmSysLogMsg
+019c617c:  14430011  bne $v0, $v1, 0x19c61c4        
+019c6180:  00003821  move $a3, $zero                
+019c6184:  00a0c821  move $t9, $a1                  
+019c6188:  0320f809  jalr $t9                       ; call CmSetFwStatus
+019c618c:  00000000  nop                            
+019c6190:  8fbc0010  lw $gp, 0x10($sp)              
+019c6194:  00000000  nop                            
+019c6198:  8f99d668  lw $t9, -0x2998($gp)           ; GOT[-0x2998] -> OsixTskDelay
+019c619c:  00000000  nop                            
+019c61a0:  0320f809  jalr $t9                       ; call OsixTskDelay
+019c61a4:  240401f4  addiu $a0, $zero, 0x1f4        
+019c61a8:  8fbc0010  lw $gp, 0x10($sp)              
+019c61ac:  02002021  move $a0, $s0                  
+019c61b0:  8f99d2ec  lw $t9, -0x2d14($gp)           ; GOT[-0x2d14] -> CmFirmwareWriteDataToFlash
+019c61b4:  8fbf001c  lw $ra, 0x1c($sp)              
+019c61b8:  8fb00018  lw $s0, 0x18($sp)              
+019c61bc:  03200008  jr $t9                         
+019c61c0:  27bd0020  addiu $sp, $sp, 0x20           
+019c61c4:  8f82be64  lw $v0, -0x419c($gp)           ; GOT[-0x419c] -> gi4MsrSysLogId
+019c61c8:  00000000  nop                            
+019c61cc:  8c450000  lw $a1, ($v0)                  
+019c61d0:  0320f809  jalr $t9                       ; call CmFirmwareWriteDataToFlash
+019c61d4:  24040004  addiu $a0, $zero, 4            
+019c61d8:  8fbc0010  lw $gp, 0x10($sp)              
+019c61dc:  8fbf001c  lw $ra, 0x1c($sp)              
+019c61e0:  8fb00018  lw $s0, 0x18($sp)              
+019c61e4:  2402ffff  addiu $v0, $zero, -1           ; $v0 = 0xffffffff -> _end+0xfd45c633
+019c61e8:  03e00008  jr $ra                           <return>
+019c61ec:  27bd0020  addiu $sp, $sp, 0x20           

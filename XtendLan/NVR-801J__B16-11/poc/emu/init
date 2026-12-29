@@ -1,0 +1,56 @@
+#!/bin/sh
+# B16-11 lab init: unmodified vendor rootfs + vendor busybox + unmodified /var/Sofia.
+# The generic Debian armmp kernel has no SPI-NOR controller driver, so the MTD char devices
+# of the real board do not exist here. Stand-ins (lab only, the binary is not touched):
+#   /proc/mtd            -> regular file with the board's real partition layout
+#   /dev/mtd0..6         -> sparse regular files (open/read/lseek work, MEMERASE ioctl fails)
+# procfs is mounted on /lab/proc; /proc/* are symlinks to it (so /proc/mtd stays the stand-in).
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin
+mount -t sysfs sysfs /sys 2>/dev/null
+mount -t ramfs ramfs /var 2>/dev/null
+mkdir -p /var /mnt/mtd/Config /mnt/mtd/Log /lab/proc
+mount -t proc proc /lab/proc 2>/dev/null
+for e in /lab/proc/* /lab/proc/.[0-9A-Za-z]*; do
+    n=${e##*/}
+    [ -e "/proc/$n" ] || ln -s "$e" "/proc/$n" 2>/dev/null
+done
+for i in 0 1 2 3 4 5 6; do
+    dd if=/dev/zero of=/dev/mtd$i bs=1024 count=0 seek=16384 2>/dev/null
+done
+echo "LAB_START uptime=$(cat /proc/uptime)"
+echo "--- shell uid (owner of a freshly created file) ---"
+echo probe > /var/uidprobe; ls -l /var/uidprobe; rm /var/uidprobe
+echo "--- /proc/mtd (stand-in, board layout from mtdparts=hi_sfc:512K(boot),...) ---"; cat /proc/mtd
+echo "--- /var/Sofia (as in rcS: cd /var && tar -axf /usr/bin/Sofia.tar.lzma) ---"
+cd /var && tar -axf /usr/bin/Sofia.tar.lzma && chmod 777 /var/Sofia && ls -l /var/Sofia
+echo "--- board ProductDefinition ---"; cat /mnt/custom/ProductDefinition
+echo "--- vendor usage text ---"; /var/Sofia 2>&1
+echo "--- PoC packages ---"; ls -l /lab/poc
+
+# The CLI feeds the file to the same CUpgrader::putBuffer/onUpgrade pipeline as the network
+# upload. Sofia strips the first and the last character of argv[2] (0x282c78-0x282cb4),
+# so the file name is passed in literal double quotes.
+run() {
+    name="$1"; f="$2"
+    echo; echo "LAB_TEST_BEGIN $name"
+    echo "CMD: /var/Sofia --upgrade \"$f\""
+    /var/Sofia --upgrade "\"$f\"" </dev/null &
+    pid=$!
+    ( sleep 60; kill -9 $pid 2>/dev/null ) 2>/dev/null &
+    wpid=$!
+    wait $pid; rc=$?
+    kill $wpid 2>/dev/null
+    echo "LAB_TEST_END $name rc=$rc"
+}
+run shell /lab/poc/poc_shell.zip
+echo "--- /var/b16_11_poc_rce.txt ---"; cat /var/b16_11_poc_rce.txt 2>&1
+run burn_uboot /lab/poc/poc_burn_uboot.zip
+run burnall_zero /lab/poc/poc_burnall_zero.zip
+run badcrc /lab/poc/poc_badcrc.zip
+run skipcheck /lab/poc/poc_skipcheck.zip
+run wronghw /lab/poc/poc_wronghw.zip
+echo "--- /var/b16_11_WRONG_HW.txt (must not exist) ---"; ls -l /var/b16_11_WRONG_HW.txt 2>&1
+run stock /lab/poc/stock_firmware.zip
+echo; echo "LAB_DONE"
+sleep 1
+poweroff -f

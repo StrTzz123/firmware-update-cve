@@ -1,0 +1,29 @@
+{
+  "id": "B13-30",
+  "vendor": "Tenda",
+  "product": "AC15",
+  "title": "Tenda AC15 V15.03.1.17 httpd lets GET /goform/telnet through R7WebsSecurityHandler() without authentication while g_Pass is empty (fresh boot) or equals base64(\"admin\"); the handler runs system(\"killall -9 telnetd\"); system(\"telnetd &\"), and every account in /etc_ro/passwd (admin/support/user/nobody = 1234, root = Fireitup) has UID 0, so one unauthenticated GET plus one telnet login gives a root shell on the LAN",
+  "cwe": "CWE-306 (Missing Authentication for Critical Function); CWE-798 (Use of Hard-coded Credentials)",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel",
+    "command": "cd <report_dir>/_work/emu && export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH && ~/.conda/envs/iotverify/bin/python ../scripts/vm_run.py ./rootfs ./logs login2 \"$PWD/vm\"   # web + telnet; then the same with stage inject2 for the raw-frame test (driver kept in poc/emu/vm_run.py). FamilyLiveRuntime boots qemu-system-arm -M virt,highmem=off -cpu cortex-a15 with kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp and an initramfs built from the vendor rootfs, starts /bin/httpd and forwards 127.0.0.1:<port> to 192.168.0.1:80; stage inject2 adds '-netdev socket,id=n1,listen=127.0.0.1:47311 -device virtio-net-device,netdev=n1'",
+    "observed": "boot ReachOK in 18.8 s. Control: GET /main.html and /system_upgrade.html without cookie -> 302 to /index.html. GET /goform/telnet without cookie -> body 'load telnetd success.'; ps shows telnetd, netstat shows :::23 LISTEN. telnet admin/1234 -> \"login[205]: root login on 'pts/0'\", prompt '~ #', 'Uid: 0 0 0 0'; telnet root/Fireitup -> same (login[220]); telnetd keeps listening afterwards. inject2: /proc/net/packet lists two Type-10 sockets (Proto 5151, 5252) on br0; injected type-1 frame (EtherType 0x5151) -> reply len 1116, dst 02:11:22:33:44:55, src 52:54:00:12:34:57, EtherType 0x5151, 'TENDA_UPGRADE', type 0x0003; injected type-4 frame (EtherType 0x5252) -> console 'Set All Led Blink !!!', '######## CONGRATULATIONS, UPDATED  #########', /var/image removed, daemon stays in the LED loop. With no frame injected the daemon leaves its receive loop after 10 s ('###fd failed to recv packet!###', '##### NO SERVER FOUND! #####') and removes /var/image.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 full-system boot succeeded. The harness does not run the vendor rcS, so /etc and /webroot were populated from /etc_ro and /webroot_ro (rcS:14-15), devpts was mounted (rcS:21; harness /dev remounted rw) and /bin/tendaupload was started by hand (rcS:58). The guest has no MTD/flash and no LED GPIO, so the effect of set_default=1 (cfmd -> RestoreMTD) and of set_all_led() was not observed dynamically; the kernel is 6.1.0-50-armmp, not the vendor's 2.6.36.4."
+  },
+  "notes": "Re-verified against downloads/batch_13/tenda/US_AC15V1.0BR_V15.03.1.17_multi_TD01.bin (sha256 8d6d9a61... matches the queue entry; SquashFS 4.0 xz at 0x198C94, 8700844 bytes, byte-identical to the extracted image). httpd: bypass at 0x2dd44-0x2dda8, websFormDefine at 0x409e8, TendaTelnet at 0x4b1cc confirmed as in analysis_batch_13/runs/B13-30/report.md; its open point on the default-state reachability is resolved (fresh boot is unauthenticated; default passwords confirmed by crypt() against the shipped hashes and by live telnet login), so Issue-3 goes from medium to high confidence. CORRECTION to the original report's Issue-2 (tendaupload, 'unauthenticated LAN UDP firmware flashing', high, cve_candidate=yes): not supported by this firmware. (1) It is raw Ethernet (AF_PACKET/SOCK_PACKET, EtherType 0x5151 discovery / 0x5252 data) bound to br0 by name via struct sockaddr_pkt, not UDP. (2) Received data is never written to /var/image (the binary imports no fwrite; the check_fw/upgradefw wrappers at 0x8fdc/0x8f64 are unreferenced dead code). (3) strcmp(frame+14, \"TENDA_UPGRADE\") guards the discovery reply (type 1 -> reply type 3, confirmed live) and the type-4 'upgrade finished' branch, not a firmware write. (4) The type-4 branch is an unauthenticated state change: system(\"rm -fr /var/image\"), SetValue(\"set_default\", \"1\"), CommitCfm() - the same calls as the authenticated web restore-defaults handler (httpd 0x5ee64-0x5ee80); cfmd acts on the key at its next init (0x9e84-0x9ec8, RestoreMTD(1)). So tendaupload is unauthenticated device discovery / MAC disclosure plus an unauthenticated reset / DoS primitive (about CVSS 6.3 AV:A/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:L, up to 7.6 with A:H if the factory reset completes), not arbitrary firmware flashing. The original offsets for tendaupload (magic 0x9c8c, strcmp 0x969c, rcS:58) are correct. Not re-verified: the web login code that writes g_Pass, cloud OTA (ucloud_v2/libcloud.so), alibaba_update, and anything needing real hardware. The earlier interrupted run left only _work/ (rootfs, one disassembly, one helper script); the extraction was re-verified against the firmware and reused, everything else was redone."
+}

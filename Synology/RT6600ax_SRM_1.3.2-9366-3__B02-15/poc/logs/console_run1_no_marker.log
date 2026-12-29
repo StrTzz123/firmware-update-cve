@@ -1,0 +1,61 @@
+=== B02-15 PoC: SRM base + sample overlay + /smallupd@te staging dir ===
+Linux SynologyRouter 6.8.0-31-generic #31-Ubuntu SMP PREEMPT_DYNAMIC Sat Apr 20 02:32:42 UTC 2024 aarch64 GNU/Linux
+majorversion="5"
+minorversion="2"
+buildphase="hotfix"
+buildnumber="9366"
+productversion="1.3.2"
+smallfixnumber="0"
+builddate="2026/01/21"
+buildtime="09:12:56"
+displaymajor="1"
+displayminor="3"
+unique="synology_cypress_rt6600ax"
+overlay files OK: 103
+=== /smallupd@te as staged (what the device updater would have extracted) ===
+total 9012
+drwx------    2 root     root           180 Dec 31 16:00 .
+drwxrwxrwt   23 root     root           520 Dec 31 16:00 ..
+-rwxr-xr-x    1 root     root       1588392 Dec 31 16:00 configupdate
+-rw-r--r--    1 root     root           794 Dec 31 16:00 evil-cypress-bin_5.2-9366-s3_all.deb
+-rw-r--r--    1 root     root           798 Dec 31 16:00 poc-cypress-bin_5.2-0001-s3_all.deb
+-rw-r--r--    1 root     root          2092 Dec 31 16:00 selfcheck-cu1_5.2-9366-s1_all.deb
+-rw-r--r--    1 root     root          1450 Dec 31 16:00 selfcheck-cu2_5.2-9366-s2_all.deb
+-rw-r--r--    1 root     root          5580 Dec 31 16:00 selfcheck-cu3_5.2-9366-s3_all.deb
+-rwxr-xr-x    1 root     root       7613384 Dec 31 16:00 smallupd@ter
+=== starting vendor SRM PID 1 ===
+Loading configuration from //etc/init.conf
+Loading configuration from //etc/init
+==================== start udevd ====================
+=== observer: waited 2 x 5 s; nano_update_notify=yes; /smallupd@te exists=no ===
+=== initctl list (update / rc jobs) ===
+rc start/running, process 181
+slapd-db-update stop/waiting
+report_updater stop/waiting
+update-apppriv-remote stop/waiting
+update_session_override stop/waiting
+smallupdate stop/waiting
+synomesh-stop-autoupdate stop/waiting
+dsmupdatefinish stop/waiting
+update-apppriv-local stop/waiting
+updateindexdb-adapter stop/waiting
+synofirewall-updater stop/waiting
+synoupdatemdnsresponse stop/waiting
+dsmupdate stop/waiting
+autoupdate_schedule_set stop/waiting
+updatesynohdpack-adapter stop/waiting
+=== POC marker files in /tmp ===
+--- marker count: 0
+--- /tmp/POC_MARKER_*
+cat: can't open '/tmp/POC_MARKER_*': No such file or directory
+=== dpkg -l (selfcheck | evil | poc) ===
+=== /var/log/dpkg.log ===
+1969-12-31 16:00:37 startup packages remove
+=== /usr/syno/selfcheck/listorder ===
+cat: can't open '/usr/syno/selfcheck/listorder': No such file or directory
+=== files shipped by the attacker-built packages ===
+ls: /usr/syno/etc/poc_evil_payload.txt: No such file or directory
+ls: /usr/syno/etc/poc_mismatch_payload.txt: No such file or directory
+<<<POCDONE>>>
+===== trigger device plug event =====
+[   47.312438] reboot: Power down

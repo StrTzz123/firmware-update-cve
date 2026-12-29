@@ -1,0 +1,21 @@
+# smallupd@ter (smallupdate_5.2-9366-s3_all.deb : data.tar.xz : ./smallupd@ter) main() 0x400ba0-0x401290 - llvm-objdump -d -l --no-show-raw-insn
+# = poc/disasm/smallupd@ter_disasm.txt lines 56-67 (glob loop -> CheckDebian -> collect) and 162-165 (install loop -> ExecDpkg "-i")
+
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:89
+  400cb4:  mov x3, x23
+  400cb8:  mov x0, x20
+  400cbc:  mov x2, #-0x1 // =-1
+  400cc0:  mov x1, #0xd // =13
+  400cc4:  bl 0x46f700 <_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareEmmPKc>
+  400cc8:  cbz w0, 0x400f70 <main+0x3d0>
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:94
+  400ccc:  mov x0, x20
+  400cd0:  bl 0x401d90 <_Z11CheckDebianRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE>
+  400cd4:  tst w0, #0xff
+  400cd8:  b.eq 0x40101c <main+0x47c>
+# ... (listing lines 68-161 omitted: vector push-back, sort by DebianLib::InstallDebCompare, rdtest-pre branch, install-loop setup) ...
+
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:117
+  400e1c:  mov x0, x21
+  400e20:  add x1, x1, x19
+  400e24:  bl 0x405080 <_ZN9DebianLib8ExecDpkgERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_>

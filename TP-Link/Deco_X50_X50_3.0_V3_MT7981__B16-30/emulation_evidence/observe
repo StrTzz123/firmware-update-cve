@@ -1,0 +1,19 @@
+#!/bin/sh
+bb() { /lab/ld-musl-aarch64.so.1 /lab/busybox "$@"; }
+snap() {
+ echo "=== SNAP $1 uptime $(bb cat /proc/uptime) ==="
+ echo '=== addr ==='
+ bb ip addr
+ echo '=== ps ==='
+ bb ps
+ echo '=== netstat ==='
+ bb netstat -lntup
+ echo '=== end netstat ==='
+ echo '=== config ==='
+ bb ls /etc/config /etc/profile.d
+ echo '=== end snap ==='
+}
+for t in 3 7 15 20 25 30 30; do
+ bb sleep "$t"
+ snap "$t"
+done

@@ -1,0 +1,17 @@
+other qemu-system pids before start: [745794, 950747]
+starting: qemu-system-mips -name B14-18-TEG-3102WS-tls -M malta -cpu 24Kf -m 256M -smp 1 -no-reboot -display none -serial file:emulation_evidence/tls-20261228T201832/console.log -monitor stdio -kernel /home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd _work/emu/malta.cpio.gz -append 'console=ttyS0,115200 rdinit=/b14/init rootfstype=ramfs loglevel=7 panic=0' -netdev user,id=b14,restrict=on,hostfwd=tcp:127.0.0.1:57415-10.0.2.15:80,hostfwd=tcp:127.0.0.1:49039-10.0.2.15:443 -device pcnet,netdev=b14
+guest ready marker seen: True after 38.5s
+$ curl -q --noproxy '*' -sS -i --http1.1 --connect-timeout 5 --max-time 40 -H 'Connection: close' http://127.0.0.1:57415/
+# exit 0
+$ /usr/bin/openssl s_client -connect 127.0.0.1:49039 -servername TEG-3102WS -showcerts
+# exit 0
+$ /usr/bin/openssl x509 -in emulation_evidence/tls-20261228T201832/served_cert.pem -noout -subject -issuer -dates -fingerprint -sha256
+# exit 0
+$ curl -q --noproxy '*' -sS -i --http1.1 --connect-timeout 5 --max-time 40 -k -H 'Connection: close' https://127.0.0.1:49039/
+# exit 0
+MITM proxy listening on 127.0.0.1:43613 (cert/key = firmware device.crt/device.key)
+$ curl -q --noproxy '*' -sS -i --http1.1 --connect-timeout 5 --max-time 40 -k -H 'Connection: close' -H 'Cookie: SID=admin-session-demo-7f3a9c' https://127.0.0.1:43613/
+# exit 0
+$ /usr/bin/openssl s_client -connect 127.0.0.1:43613 -servername TEG-3102WS
+# exit 0
+qemu pid 1238064 exit 0 | qemu-system pids after: [745794, 950747, 1379601]

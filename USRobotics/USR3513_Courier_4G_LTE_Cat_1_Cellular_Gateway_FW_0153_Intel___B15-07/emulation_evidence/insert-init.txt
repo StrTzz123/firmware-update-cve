@@ -1,0 +1,7 @@
+    # Place an observation unit in the guest's transient /run.
+    mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs "${ROOT_MOUNT}/run"
+    d="${ROOT_MOUNT}/run/systemd/system"
+    mkdir -p "$d/multi-user.target.wants"
+    cp /b1507-observe.sh "${ROOT_MOUNT}/run/"
+    cp /b1507-observe.service "$d/"
+    ln -s ../b1507-observe.service "$d/multi-user.target.wants/b1507-observe.service"

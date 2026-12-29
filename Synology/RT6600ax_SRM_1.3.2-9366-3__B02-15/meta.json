@@ -1,0 +1,30 @@
+{
+  "id": "B02-15",
+  "vendor": "Synology",
+  "product": "RT6600ax (SRM 1.3.2-9366-3)",
+  "title": "Claimed 'critical-update packages are never signature-verified' is refuted: the pre-installed SRM 1.3.2-9366 dpkg enforces every package's _gpgorigin signature (debsig-verify, policy C42CCD870EBD11E7/smallupdate.pol); the vendor boot-time chain installs only the vendor-signed package",
+  "cwe": "CWE-347 (claimed; not substantiated)",
+  "cvss31": "n/a",
+  "status": "not_cve",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "not_verified",
+    "outcome": "claim_refuted",
+    "arch": "aarch64 (QEMU 10.2.1 qemu-system-aarch64 -M virt -cpu cortex-a72, TCG; Ubuntu 6.8.0-31-generic arm64 kernel; vendor SRM 1.3.2-9366 userland as initramfs with this update's 23 package payloads overlaid)",
+    "command": "qemu-system-aarch64 -M virt -cpu cortex-a72 -accel tcg -smp 4 -m 2048M -nodefaults -display none -monitor none -no-reboot -kernel <Ubuntu 6.8.0-31-generic Image> -initrd <srm.cpio.gz + overlay.cpio.gz + poc.cpio.gz> -append 'console=ttyAMA0,115200 rdinit=/lab/init loglevel=4 panic=-1 net.ifnames=0' -serial file:<report_dir>/_work/emu/console.poc.log -pidfile <report_dir>/_work/emu/qemu.poc.pid   (poc/run_vm_poc.py; poc/logs/qemu_run3.log)",
+    "observed": "Run 3 (vendor boot-time flow, /smallupd@te pre-staged with smallupd@ter, configupdate, .CriticalUpdateVersion and 5 test packages): Upstart job 'smallupdate' ran /smallupd@te/smallupd@ter; it skipped poc-cypress-bin_5.2-0001-s3_all.deb ('invalid debian name [...]', 'Unexpected Debian [...], skip install.') and called dpkg -i on the other four; dpkg printed 'Authenticating <deb> ...' and refused selfcheck-cu1 (stale _gpgorigin: 'debsig: Failed verification'), selfcheck-cu2 (_gpgorigin removed) and evil-cypress-bin_5.2-9366-s3_all.deb (unsigned; both 'debsig: Origin Signature check failed. This deb might not be signed.') with 'verification on package <deb> failed!'; only the vendor-signed selfcheck-cu3 passed ('Authenticating ... passed', 'Unpacking selfcheck-cu3', 'Setting up selfcheck-cu3 (5.2-9366-s3)'). Result: POC marker files in /tmp: 0; dpkg -l shows only selfcheck-cu3; no attacker payload file. Run 2 (direct): debsig-verify -v exits 0 for the vendor original, 13 for the stale-signature package, 10 for the three unsigned ones; dpkg -i accepts only the original. Run 1 (no .CriticalUpdateVersion): installer exits without installing anything. Earlier base-boot evidence: vendor Apache on TCP 80/443/8000/8001, static asset served byte-identical to this update's file.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "The claimed vulnerability (update packages never signature-verified, attacker package accepted) could not be reproduced: the experiment succeeded, but with a negative result, so the claim is not verified. emu_boot_probe.py itself reports UnsupportedArch for aarch64 (emulation_evidence/boot.json); the full-system run used the Codex base recipe plus a PoC initramfs fragment. Not emulated: download path of the pre-installed updater (static evidence only), vendor kernel, flash, AppArmor; the guest clock was unset."
+  },
+  "notes": "Static re-verification of synology_cypress_rt6600ax.pat (sha256 61f2939e...013d08e, read-only): gzip -> tar (9,666,560 bytes) with DSM-Security.json + 23 .deb, end-of-archive marker at 9655808 followed by 10,752 zero bytes, no signature member, JSON without digest fields; 23/23 debs carry an OpenPGP v4 RSA/SHA-1 _gpgorigin member (issuer key c42ccd870ebd11e7, signer fa7c0227191830daab6e409fc42ccd870ebd11e7; signing dates 2026-04-13, 2026-05-29, 2026-09-11). Installer ./smallupd@ter (sha256 6ac1f279...fa69f8): main@0x400ba0, CheckDebian@0x401d90, ExecDpkg@0x404840 (wrapper 0x405080), execl /usr/bin/dpkg @0x404bdc, tst x0,#0x7f @0x404c10, zero verification strings - all confirmed. CORRECTIONS to the batch-02 report: (1) '_gpgorigin is never verified' is wrong - the batch-02 NO_VERIFY verdict came from analysing the incremental package alone; the pre-installed base image SRM_RT6600ax_9366.pat contains /etc/debsig/policies/C42CCD870EBD11E7/smallupdate.pol, the keyring /usr/share/debsig/keyrings/C42CCD870EBD11E7/smallupdate.gpg, /usr/bin/debsig-verify, an empty /etc/dpkg/dpkg.cfg.d (dpkg signature verification active), and its updater libsynoinstallcpp.so (SmallUpdate::InstallDeb) references /usr/bin/debsig-verify; none of the 23 packages of this update touches these files; full-system emulation shows dpkg rejecting every tampered/unsigned package in the real boot-time flow. (2) /smallupd@te/.CriticalUpdateVersion is the go-ahead marker: the installer returns -1 with 'can't find new ciritcal update version' when it is absent (the original text says the opposite). (3) Minor: 9,728 vs 10,752 trailing zero bytes (counting), signing timestamps differ per package, main() calls the two-argument ExecDpkg wrapper at 0x405080. Status not_cve: no attacker-controlled package can be installed through this chain. Emulation evidence dir emulation_evidence/ (Codex) was incomplete (snapshot of 22:56); the missing final 'steady' outputs were copied in unchanged from ~/lab_runs/B02-15/out. Deviation: this session runs on the Tsinghua server itself, so no ssh was used; work was done directly in report_dir."
+}

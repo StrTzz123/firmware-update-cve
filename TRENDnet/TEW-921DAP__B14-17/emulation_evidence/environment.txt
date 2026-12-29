@@ -1,0 +1,73 @@
+2026-12-28T18:28:40+08:00
+Original artifact and runner
+f2398e28a58594820f09cd883f179d41b73c9eae035c928bda5d5227a3b24d3b  sample.fw
+bdd2bfdd1b8ba63cc9ab66d3ac547650015564c93eb0790c300a9cfbdfe969fa  emu_boot_probe.py
+Debian & OpenWrt artifacts used for emulation only
+9d41a53f5d687ae1a33cf546d0ed8be955f72e5f9e97b2b4e45e41dff3353b97  kernel.deb
+732c9135564fc71337e0e05fb4da4d11e6c28c1834bce3e405e575afef2a52f5  bb.deb
+a932a389ce820cbaea01060b2fba07bcd38a4600aa80b72bec3a67f2ad451bdf  openwrt-22.03.7-armvirt-64-Image
+1c987d633d5898a7461358e4a82567bade164499e6a7f1500cb5717d4a301850  initrd.cpio
+ecbdfb5fe2862653882ec5133eea974d0f12069f1de7a3d3fd89ee40cab37fa6  initrd.gz
+0501f1643365706d0934c2f5a4961ee4f2d23ab05081b97c9f55f65f83acf29b  archive/TEW921DAP_FW2.17B02.bin
+69dff5059a080596bc32577f4e5c283dc7f29cb4bf9af3384e2720a0ed7e03df  volumes/flash.ubi/img-157615071_vol-kernel.ubifs
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  volumes/flash.ubi/img-157615071_vol-rootfs_data.ubifs
+77c28dc4044635dca65f2a72583ca4781cd1aa689d00d48922dd9e679db9ff37  volumes/flash.ubi/img-157615071_vol-ubi_rootfs.ubifs
+854426748cc142128982a8d496f676f966e76f182b59371bb7ddcd06734fa3f5  volumes/flash.ubi/img-157615071_vol-wifi_fw.ubifs
+/home/tangzhizhuo/.conda/envs/iotverify/bin/python
+/home/tangzhizhuo/.conda/envs/iotverify/bin/binwalk
+/home/tangzhizhuo/.conda/envs/iotverify/bin/7z
+/home/tangzhizhuo/.conda/envs/iotverify/bin/ubireader_extract_images
+/home/tangzhizhuo/.conda/envs/iotverify/bin/unsquashfs
+/usr/bin/file
+/home/tangzhizhuo/.conda/envs/iotverify/bin/readelf
+/usr/bin/qemu-system-aarch64
+/usr/bin/curl
+Python 3.11.18
+curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.10
+Release-Date: 2026-01-07, security patched: 8.18.0-1ubuntu2.8
+Protocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt pop3 pop3s rtmp rtsp scp sftp smb smbs smtp smtps telnet tftp ws wss
+Features: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTPS-proxy IDN IPv6 Kerberos Largefile libz NTLM PSL SPNEGO SSL threadsafe TLS-SRP UnixSockets zstd
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+Boot and Web entry points from the unpacked rootfs
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+export INITRAMFS=1
+exec /sbin/init
+DISTRIB_ID='OpenWrt'
+DISTRIB_RELEASE='Chaos Calmer'
+DISTRIB_REVISION='ef249d2+r49254'
+DISTRIB_CODENAME='chaos_calmer'
+DISTRIB_TARGET='ipq/ipq60xx_64'
+DISTRIB_DESCRIPTION='OpenWrt Chaos Calmer 15.05.1'
+DISTRIB_TAINTS='no-all busybox override'
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown
+ttyMSM0::askfirst:/bin/login
+14:	touch /tmp/done
+19:	killall netifd 2&> /dev/null
+28:	procd_set_param command /sbin/netifd -r /etc/resolv.conf
+43:		/etc/init.d/uhttpd restart
+2:config uhttpd 'main'
+3:	option home '/www'
+12:	option index_page 'index.html'
+13:	list listen_http '0.0.0.0:80'
+14:	list listen_http '[::]:80'
+15:	list listen_https '0.0.0.0:443'
+16:	list listen_https '[::]:443'
+32:	option lua_prefix '/json'
+33:	option lua_handler '/www/json/route.lua'
+44:config uhttpd 'icp'
+45:	option home '/www/icp'
+53:	option index_page 'index.html'
+56:	list listen_http '0.0.0.0:12250'
+57:	list listen_http '[::]:12250'
+58:	list listen_http '0.0.0.0:12250'
+59:	list listen_http '[::]:12250'
+    <iframe name="iframemain" src="/main.html" id="iframemain" marginheight="0" frameborder="0" scrolling="yes"
+ 0x0000000000000001 (NEEDED)             Shared library: [libubox.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libz.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libluajit-5.1.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]

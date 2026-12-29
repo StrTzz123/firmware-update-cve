@@ -1,0 +1,207 @@
+[    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+[    0.000000] FPU revision is: 00739300
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] Determined physical RAM map:
+[    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+[    4.722382] Problem parsing in-kernel X.509 certificate list
+init started:  BusyBox v1.00 (2019.10.16-05:37+0000) multi-call binary
+Starting pid 62, console : '/etc/rc'
+mount: Mounting /dev/mtdblock7 on /mnt failed: No such device
+[    4.955849] rtcore: version magic '2.6.19 preempt mod_unload MIPS32_R1 32BIT ' should be '4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT '
+insmod: cannot insert `drivers/net/switch/rtcore/rtcore.ko': Success (8): Success
+route: not found
+SIOCSIFADDR: No such device
+[drv] B16-27 harness: ISS.exe v2.10.024 update gate (unmodified), ELF entry replaced
+
+[lab] case T1  official 2.10.024
+
+[drv] image /lab/T1_vendor_v2.hex size=12098048 buf=0x02fe4000
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] os enc=0 size=936288 hdr.sum=0x07954c6b payload[0..7]=12 34 50 00 92 92 f2 bf
+[before] squashfs enc=0 size=11161632 hdr.sum=0x59314bdd payload[0..7]=73 71 73 68 00 00 04 a8
+[after ] os enc=0 size=936288 hdr.sum=0x07954c6b payload[0..7]=12 34 50 00 92 92 f2 bf
+[after ] squashfs enc=0 size=11161632 hdr.sum=0x59314bdd payload[0..7]=73 71 73 68 00 00 04 a8
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(11814)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=2
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x02fe4000)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer
+
+[lab] case T2  forged v2 (patched payload, recomputed byte-sum)
+
+[drv] image /lab/T2_forged_v2.hex size=12098048 buf=0x03b6db00
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] os enc=0 size=936288 hdr.sum=0x07954c98 payload[0..7]=12 34 50 00 92 92 f2 bf
+[before] squashfs enc=0 size=11161632 hdr.sum=0x59302b70 payload[0..7]=73 71 73 68 00 00 04 a8
+[after ] os enc=0 size=936288 hdr.sum=0x07954c98 payload[0..7]=12 34 50 00 92 92 f2 bf
+[after ] squashfs enc=0 size=11161632 hdr.sum=0x59302b70 payload[0..7]=73 71 73 68 00 00 04 a8
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(11814)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=2
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x03b6db00)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer
+
+[lab] case T2b forged from scratch (4 KiB attacker text)
+
+[drv] image /lab/T2b_forged_min.hex size=4160 buf=0x046f7600
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(4)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=1
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x046f7600)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer
+
+[lab] case T3  stale byte-sum (control)
+
+[drv] image /lab/T3_badsum.hex size=4160 buf=0x046f8740
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Image checksum fail !"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 705)  CmFirmwareUpgradeSnmpTrap(0x0x00000010)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=0
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash
+
+[lab] case T4  type byte 1 (control)
+
+[drv] image /lab/T4_type1.hex size=4160 buf=0x046f9880
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Customer signature error!"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 742)  CmFirmwareUpgradeSnmpTrap(0x0x00000040)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=0
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash
+
+[lab] case T5  unknown product name (control)
+
+[drv] image /lab/T5_product.hex size=4160 buf=0x046fa9c0
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "series name and model name error!"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 742)  CmFirmwareUpgradeSnmpTrap(0x0x00000040)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=0
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash
+
+[lab] case T5b unknown product, board profile without model name
+
+[drv] image /lab/T5_product.hex size=4160 buf=0x046fbb00
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(4)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=1
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x046fbb00)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer
+
+[lab] case T6  board mask 8 (control)
+
+[drv] image /lab/T6_board8.hex size=4160 buf=0x046fcc40
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Image is not for this board version!"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 742)  CmFirmwareUpgradeSnmpTrap(0x0x00000040)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=1
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash
+
+[lab] case T7  official 1.10.026 (older release)
+
+[drv] image /lab/T7_vendor_v1.hex size=10690288 buf=0x046fdd80
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] boot enc=0 size=345360 hdr.sum=0x015bcb5b payload[0..7]=10 00 00 ff 00 00 00 00
+[before] os enc=0 size=936192 hdr.sum=0x0794fb4d payload[0..7]=12 34 50 00 3d af 6f 46
+[before] squashfs enc=0 size=9408544 hdr.sum=0x4b77cce6 payload[0..7]=73 71 73 68 00 00 03 86
+[after ] boot enc=0 size=345360 hdr.sum=0x015bcb5b payload[0..7]=10 00 00 ff 00 00 00 00
+[after ] os enc=0 size=936192 hdr.sum=0x0794fb4d payload[0..7]=12 34 50 00 3d af 6f 46
+[after ] squashfs enc=0 size=9408544 hdr.sum=0x4b77cce6 payload[0..7]=73 71 73 68 00 00 03 86
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(10439)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=3
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x046fdd80)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer
+
+[lab] case T7c official 1.10.026, gu1FwUpgradeImageId=0
+
+[drv] image /lab/T7_vendor_v1.hex size=10690288 buf=0x0512fd70
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=0, model name="TEG-524WS")
+[before] boot enc=0 size=345360 hdr.sum=0x015bcb5b payload[0..7]=10 00 00 ff 00 00 00 00
+[before] os enc=0 size=936192 hdr.sum=0x0794fb4d payload[0..7]=12 34 50 00 3d af 6f 46
+[before] squashfs enc=0 size=9408544 hdr.sum=0x4b77cce6 payload[0..7]=73 71 73 68 00 00 03 86
+[after ] boot enc=0 size=345360 hdr.sum=0x015bcb5b payload[0..7]=10 00 00 ff 00 00 00 00
+[after ] os enc=0 size=936192 hdr.sum=0x0794fb4d payload[0..7]=12 34 50 00 3d af 6f 46
+[after ] squashfs enc=0 size=9408544 hdr.sum=0x4b77cce6 payload[0..7]=73 71 73 68 00 00 03 86
+[vendor trace] MSR: "series name and model name error!"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 742)  CmFirmwareUpgradeSnmpTrap(0x0x00000040)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=0
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash
+
+[lab] case T8  official 3.01.012 (AES Crypt chunks)
+
+[drv] image /lab/T8_vendor_v3.hex size=11959352 buf=0x05b61d60
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=0, model name="TEG-524WS")
+[before] os enc=1 size=936564 hdr.sum=0x071f2e24 payload[0..7]=41 45 53 02 00 00 18 43
+[before] squashfs enc=1 size=11022660 hdr.sum=0x53c4a17b payload[0..7]=41 45 53 02 00 00 18 43
+[after ] os enc=1 size=936564 hdr.sum=0x071f2e24 payload[0..7]=12 34 50 00 e1 03 80 77
+[after ] squashfs enc=1 size=11022660 hdr.sum=0x53c4a17b payload[0..7]=73 71 73 68 00 00 03 6f
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(11678)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=2
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x05b61d60)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer
+
+[full-system summary]
+  T1  official 2.10.024
+      -> ACCEPTED (flash writer reached)
+  T2  forged v2 (patched payload, recomputed byte-sum)
+      -> ACCEPTED (flash writer reached)
+  T2b forged from scratch (4 KiB attacker text)
+      -> ACCEPTED (flash writer reached)
+  T3  stale byte-sum (control)
+      -> REJECTED
+  T4  type byte 1 (control)
+      -> REJECTED
+  T5  unknown product name (control)
+      -> REJECTED
+  T5b unknown product, board profile without model name
+      -> ACCEPTED (flash writer reached)
+  T6  board mask 8 (control)
+      -> REJECTED
+  T7  official 1.10.026 (older release)
+      -> ACCEPTED (flash writer reached)
+  T7c official 1.10.026, gu1FwUpgradeImageId=0
+      -> REJECTED
+  T8  official 3.01.012 (AES Crypt chunks)
+      -> ACCEPTED (flash writer reached)
+[drv] done
+Starting pid 81, console /dev/ttyS0: '/bin/sh'
+
+
+BusyBox v1.00 (2019.10.16-05:37+0000) Built-in shell (msh)
+Enter 'help' for a list of built-in commands.
+
+# 

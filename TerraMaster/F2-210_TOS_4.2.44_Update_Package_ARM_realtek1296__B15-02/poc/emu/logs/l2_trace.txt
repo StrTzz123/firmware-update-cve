@@ -1,0 +1,82 @@
+sh -c chattr -R -ai /usr/www
+sh -c chattr -R -ai /etc
+sh -c uname -r
+sh /lab/bin/uname -r
+sh -c /etc/init.d/upnpd stop
+sh /etc/init.d/upnpd stop
+sh /etc/init.d/nas/func_common
+sh -c /etc/init.d/ftp stop
+sh /etc/init.d/ftp stop
+sh -c /etc/init.d/httpd stop
+sh /etc/init.d/httpd stop
+sh -c /etc/init.d/iscsid stop
+sh /etc/init.d/iscsid stop
+sh -c /etc/init.d/netatalk stop
+sh /etc/init.d/netatalk stop
+sh /lab/bb/rm -rf /var/run/netatalk.pid
+sh -c /etc/init.d/nfs stop
+sh /etc/rc.common /etc/init.d/nfs stop
+sh /lab/bb/mkdir -p /var/lib/nfs
+sh /lab/bb/mkdir -p /var/lib/nfs/sm
+sh /lab/bb/mkdir -p /var/lib/nfs/rpc_pipefs/nfs
+sh /lab/bb/mkdir -p /var/lib/nfs/v4recovery
+sh /lab/bb/readlink /etc/init.d/nfs
+sh /lab/bb/killall -q rpc.mountd
+sh /lab/bb/killall -q rpc.statd
+sh /lab/bb/killall -15 rpc.idmapd
+sh /lab/bb/killall -15 rpcbind
+sh /lab/bb/basename /etc/init.d/nfs
+sh -c /etc/init.d/online stop
+sh /etc/init.d/online stop
+sh /lab/bb/pgrep role
+sh /lab/bb/killall -9 role
+sh -c /etc/init.d/samba stop
+sh /etc/init.d/samba stop
+sh -c /etc/init.d/telnet_service stop
+sh /etc/init.d/telnet_service stop
+sh /lab/bb/pidof -c telnetd
+sh -c /etc/init.d/ssh_service stop
+sh /etc/rc.common /etc/init.d/ssh_service stop
+sh /lab/bb/mkdir -p /tmp/TOS_CONFIG/zlog/
+sh /lab/bb/cp -a /etc/zlog/zlog_sshd.conf /tmp/TOS_CONFIG/zlog/
+sh /lab/bb/chmod 777 -R /var/log/zlog/.
+sh /lab/bb/readlink /etc/init.d/ssh_service
+sh /lab/bb/grep -v grep
+sh /lab/bb/ps -ax
+sh /lab/bb/grep sshd: 
+sh /lab/bb/awk {print $1}
+sh /lab/bb/basename /etc/init.d/ssh_service
+sh -c /etc/init.d/cron stop
+sh /etc/rc.common /etc/init.d/cron stop
+sh /lab/bb/killall -9 crond
+sh -c pidof regcloud
+sh /lab/bb/pidof regcloud
+sh -c pidof minidlnad
+sh /lab/bb/pidof minidlnad
+sh -c pidof role
+sh /lab/bb/pidof role
+sh -c pidof ddns-phddns
+sh /lab/bb/pidof ddns-phddns
+sh -c pidof nasips
+sh /lab/bb/pidof nasips
+sh -c pidof upnpportmap
+sh /lab/bb/pidof upnpportmap
+sh -c pidof smbftpd
+sh /lab/bb/pidof smbftpd
+sh -c pidof smbd
+sh /lab/bb/pidof smbd
+sh -c uname -m
+sh /lab/bin/uname -m
+sh -c uci -c /tmp/config get network.lan.ipaddr 2>/dev/null
+sh -c uci set network.lan.ipaddr=
+sh -c uci -c /tmp/config get network.lan.gateway 2>/dev/null
+sh -c uci set network.lan.gateway=
+sh -c uci -c /tmp/config get network.lan.proto 2>/dev/null
+sh -c uci set network.lan.proto=
+sh -c uci -c /tmp/config get network.lan.dns 2>/dev/null
+sh -c uci -c /tmp/config get network.lan.dns1 2>/dev/null
+sh -c uci set network.lan.dns=
+sh -c uci -c /tmp/config get network.lan.netmask 2>/dev/null
+sh -c uci set network.lan.netmask=
+sh -c uci set system.@system[0].hostname=manakaao;uci commit system;uci commit network
+sh -c reboot

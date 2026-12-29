@@ -1,0 +1,44 @@
+#!/bin/sh
+set -e
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+echo "=== B10-10: Dagger flash boot ==="
+uname -a
+cat /proc/partitions
+cat /proc/mtd
+ip link
+# This step is restricted to the TCG guest's anonymous, disposable CFI.
+set -x
+[ "$$" = 1 ]
+tr '\000' '\n' </proc/device-tree/compatible | grep -q 'linux,dummy-virt'
+grep -q 'mtdparts=0.flash:' /proc/cmdline
+grep -q '^mtd2: 03800000 00040000 "Linux_main"' /proc/mtd
+grep -q '^mtd3: 03800000 00040000 "Linux_backup"' /proc/mtd
+grep -q '^mtd4: 00f00000 00040000 "Config"' /proc/mtd
+[ "$(cat /sys/block/vda/serial)" = LABSEED ]
+[ "$(cat /sys/block/vda/ro)" = 1 ]
+set +x
+echo "=== Initializing QEMU volatile CFI from the read-only seed ==="
+for i in 0 1 2 3 4; do flash_eraseall -q /dev/mtd$i; done
+dd if=/dev/vda of=/dev/mtdblock0 bs=262144 count=3
+dd if=/dev/vda of=/dev/mtdblock2 bs=262144 skip=4 count=64
+dd if=/dev/vda of=/dev/mtdblock3 bs=262144 skip=228 count=64
+sync
+for i in 2 3; do
+    echo "=== SHA-256 mtdblock$i first 16297984 bytes ==="
+    head -c 16297984 /dev/mtdblock$i | sha256sum
+done
+mkdir /newroot
+mount -t squashfs -o ro /dev/mtdblock2 /newroot
+cp /lab/poc /dev/lab-poc
+mount -o move /proc /newroot/proc
+mount -o move /sys /newroot/sys
+mount -o move /dev /newroot/dev
+exec /sbin/switch_root /newroot /bin/sh -c '
+  /bin/sh /dev/lab-poc </dev/null >/dev/console 2>&1 &
+  echo "=== exec /sbin/init on read-only mtdblock2 ==="
+  exec /sbin/init
+'

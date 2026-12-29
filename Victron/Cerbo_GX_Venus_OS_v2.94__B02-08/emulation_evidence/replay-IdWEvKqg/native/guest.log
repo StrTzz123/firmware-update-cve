@@ -1,0 +1,886 @@
+LAB-OBSERVE
+Linux cerbosgx 5.10.109-venus-8 #1 SMP Wed Apr 12 22:16:42 UTC 2023 armv7l GNU/Linux
+console=ttyS0,115200 earlycon=uart8250,mmio32,0x01c28000 root=/dev/mmcblk1p2 ro rootwait rootfstype=ext4 loglevel=7 maxcpus=1 panic=-1 vt.global_cursor_default=0
+=== SAMPLE 1 ===
+30.13 0.10
+/sbin/init.sysvinit
+N 5
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+Mon Dec 28 14:36:50 UTC 2026
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+=== END NETSTAT ===
+/dev/root / ext4 ro,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=481924k,nr_inodes=120481,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+debugfs /sys/kernel/debug debugfs rw,relatime 0 0
+configfs /sys/kernel/config configfs rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,mode=755 0 0
+tmpfs /var/volatile tmpfs rw,relatime 0 0
+/dev/mmcblk1p5 /data ext4 rw,noatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /service tmpfs rw,nosuid,nodev,mode=755 0 0
+overlay /var/lib overlay rw,relatime,lowerdir=/var/lib,upperdir=/var/volatile/lib,workdir=/var/volatile/.lib-work 0 0
+fine
+=== VERSION FILE ===
+cat: can't open '/run/versions': No such file or directory
+=== END VERSION FILE ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1760 S    init [5]
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-fl]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [rcu_tasks_trace]
+   10 root         0 SW   [ksoftirqd/0]
+   11 root         0 IW   [rcu_sched]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 SW   [khungtaskd]
+   17 root         0 SW   [oom_reaper]
+   18 root         0 IW<  [writeback]
+   19 root         0 SW   [kcompactd0]
+   26 root         0 IW<  [cryptd]
+   29 root         0 IW<  [kblockd]
+   30 root         0 IW<  [devfreq_wq]
+   31 root         0 SW   [watchdogd]
+   32 root         0 IW<  [kworker/0:1H-mm]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW<  [ipv6_addrconf]
+   42 root         0 IW   [kworker/u2:1-ex]
+   43 root         0 SW   [irq/31-sunxi-mm]
+   50 root         0 IW   [kworker/u2:2]
+   53 root         0 IW   [kworker/0:2-rcu]
+   54 root         0 IW   [kworker/0:3-rcu]
+   56 root         0 IW<  [mmc_complete]
+   57 root         0 SW   [jbd2/mmcblk1p2-]
+   58 root         0 IW<  [ext4-rsv-conver]
+   72 root         0 SW   [jbd2/mmcblk1p5-]
+   73 root         0 IW<  [ext4-rsv-conver]
+   84 root      2956 S    {rc} /bin/sh /etc/init.d/rc S
+   86 root      1600 S    is-ro-partition /data
+   94 root     11284 S    /sbin/udevd -d
+  116 root         0 IW<  [stmmac_wq]
+  181 root      1940 S    /sbin/bootlogd -r -c
+  339 root      1800 S    /usr/sbin/watchdog -c /etc/watchdog.conf
+  393 root      2956 S    {lab-observe} /bin/sh /data/lab-observe
+  395 root      2956 S    {rc} /bin/sh /etc/init.d/rc 5
+  426 root      2956 S    {dbus-daemon-wat} /bin/sh /usr/bin/dbus-daemon-watch.sh --system
+  428 messageb  2864 S    dbus-daemon --system --nofork
+  431 root      4512 R    /usr/sbin/haveged -w 1024 -v 1
+  438 root      4632 S    /usr/libexec/bluetooth/bluetoothd -E -f /etc/bluetooth/ble.conf
+  443 nobody    2092 S    /usr/bin/dnsmasq -x /var/run/dnsmasq.pid -C /etc/dnsmasq.conf
+  452 root      2692 S    /sbin/syslogd -n -O /var/log/messages -s 100 -b 6
+  459 root      2692 S    /sbin/klogd -n
+  466 avahi     3420 S    avahi-daemon: running [venus.local]
+  467 avahi     3420 S    avahi-daemon: chroot helper
+  477 root      2956 S    {rc} /bin/sh /etc/init.d/rc 5
+  479 root      2956 S    {S60php-fpm} /bin/sh /etc/rc5.d/S60php-fpm start
+  480 root     22236 R    /usr/sbin/php-fpm --daemonize --fpm-config /etc/php-fpm.conf --pid /var/run/php-fpm.pid
+  483 root      1924 S    inotifywait -q -m -e create,isdir -t 30 /media
+  493 root      2784 R    ps w
+/service/dbus-adc: unable to open supervise/ok: file does not exist
+/service/dbus-ble-sensors: unable to open supervise/ok: file does not exist
+/service/dbus-digitalinputs: unable to open supervise/ok: file does not exist
+/service/dbus-fronius: unable to open supervise/ok: file does not exist
+/service/dbus-generator-starter: unable to open supervise/ok: file does not exist
+/service/dbus-modbus-client: unable to open supervise/ok: file does not exist
+/service/dbus-pump: unable to open supervise/ok: file does not exist
+/service/dbus-qwacs: unable to open supervise/ok: file does not exist
+/service/dbus-systemcalc-py: unable to open supervise/ok: file does not exist
+/service/dbus-tempsensor-relay: unable to open supervise/ok: file does not exist
+/service/dbus-vebus-to-pvinverter: unable to open supervise/ok: file does not exist
+/service/gui: unable to open supervise/ok: file does not exist
+/service/hub4control: unable to open supervise/ok: file does not exist
+/service/llmnrd: unable to open supervise/ok: file does not exist
+/service/localsettings: unable to open supervise/ok: file does not exist
+/service/netmon: unable to open supervise/ok: file does not exist
+/service/ppp: unable to open supervise/ok: file does not exist
+/service/serial-starter: unable to open supervise/ok: file does not exist
+/service/service-advertiser: unable to open supervise/ok: file does not exist
+/service/simple-upnpd: unable to open supervise/ok: file does not exist
+/service/venus-access: unable to open supervise/ok: file does not exist
+/service/venus-button-handler: unable to open supervise/ok: file does not exist
+/service/venus-html5-logger: unable to open supervise/ok: file does not exist
+/service/venus-platform: unable to open supervise/ok: file does not exist
+/service/vrmlogger: unable to open supervise/ok: file does not exist
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+=== END NETSTAT ===
+ls: /var/run/php*: No such file or directory
+ls: /run/www: No such file or directory
+/var/volatile/log/hiawatha:
+=== /var/log/messages ===
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.warn bluetoothd[438]: ../bluez-5.55/src/main.c:parse_controller_config() Key file does not have group “Controller”
+Dec 28 14:36:44 cerbosgx daemon.info avahi-daemon[466]: Found user 'avahi' (UID 994) and group 'avahi' (GID 994).
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Successfully dropped root privileges.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: avahi-daemon 0.7 starting up.
+Dec 28 14:36:45 cerbosgx daemon.info bluetoothd[438]: Bluetooth management interface 1.18 initialized
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Successfully called chroot().
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Successfully dropped remaining capabilities.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Loading service file /services/garmin.service.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Loading service file /services/raymarine.service.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Network interface enumeration completed.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Server startup complete. Host name is venus.local. Local service cookie is 1416739796.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Service "Victron" (/services/raymarine.service) successfully established.
+Dec 28 14:36:45 cerbosgx daemon.info avahi-daemon[466]: Service "Victron" (/services/garmin.service) successfully established.
+=== END SAMPLE 1 ===
+=== SAMPLE 2 ===
+41.14 0.10
+/sbin/init.sysvinit
+N 5
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+Mon Dec 28 14:37:02 UTC 2026
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:7890            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp     3136      0 :::5353                 :::*                                
+udp        0      0 :::5355                 :::*                                
+=== END NETSTAT ===
+=== END SAMPLE 2 ===
+=== SAMPLE 3 ===
+53.01 0.10
+/sbin/init.sysvinit
+N 5
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,DYNAMIC,UP,LOWER_UP> mtu 1450 qdisc mq state UP group default qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+3: ll-eth0@eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UP group default qlen 1000
+    inet 169.254.11.30/16 scope link ll-eth0
+       valid_lft forever preferred_lft forever
+Mon Dec 28 14:37:13 UTC 2026
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:7890            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+udp        0      0 :::5355                 :::*                                
+=== END NETSTAT ===
+/dev/root / ext4 ro,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=481924k,nr_inodes=120481,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+debugfs /sys/kernel/debug debugfs rw,relatime 0 0
+configfs /sys/kernel/config configfs rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,mode=755 0 0
+tmpfs /var/volatile tmpfs rw,relatime 0 0
+/dev/mmcblk1p5 /data ext4 rw,noatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /service tmpfs rw,nosuid,nodev,mode=755 0 0
+overlay /var/lib overlay rw,relatime,lowerdir=/var/lib,upperdir=/var/volatile/lib,workdir=/var/volatile/.lib-work 0 0
+fine
+=== VERSION FILE ===
+20230412212730 v2.94
+=== END VERSION FILE ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1760 S    init [5]
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-fl]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [rcu_tasks_trace]
+   10 root         0 SW   [ksoftirqd/0]
+   11 root         0 IW   [rcu_sched]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 SW   [khungtaskd]
+   17 root         0 SW   [oom_reaper]
+   18 root         0 IW<  [writeback]
+   19 root         0 SW   [kcompactd0]
+   26 root         0 IW<  [cryptd]
+   29 root         0 IW<  [kblockd]
+   30 root         0 IW<  [devfreq_wq]
+   31 root         0 SW   [watchdogd]
+   32 root         0 IW<  [kworker/0:1H-mm]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW<  [ipv6_addrconf]
+   42 root         0 IW   [kworker/u2:1-ex]
+   43 root         0 SW   [irq/31-sunxi-mm]
+   50 root         0 IW   [kworker/u2:2]
+   53 root         0 IW   [kworker/0:2-rcu]
+   54 root         0 IW   [kworker/0:3-eve]
+   56 root         0 IW<  [mmc_complete]
+   57 root         0 SW   [jbd2/mmcblk1p2-]
+   58 root         0 IW<  [ext4-rsv-conver]
+   72 root         0 SW   [jbd2/mmcblk1p5-]
+   73 root         0 IW<  [ext4-rsv-conver]
+   84 root      2956 S    {rc} /bin/sh /etc/init.d/rc S
+   86 root      1600 S    is-ro-partition /data
+   94 root     11284 S    /sbin/udevd -d
+  116 root         0 IW<  [stmmac_wq]
+  181 root      1940 S    /sbin/bootlogd -r -c
+  339 root      1800 S    /usr/sbin/watchdog -c /etc/watchdog.conf
+  393 root      2956 S    {lab-observe} /bin/sh /data/lab-observe
+  395 root      2956 S    {rc} /bin/sh /etc/init.d/rc 5
+  426 root      2956 S    {dbus-daemon-wat} /bin/sh /usr/bin/dbus-daemon-watch.sh --system
+  428 messageb  2968 R    dbus-daemon --system --nofork
+  431 root      4512 R    /usr/sbin/haveged -w 1024 -v 1
+  438 root      4632 S    /usr/libexec/bluetooth/bluetoothd -E -f /etc/bluetooth/ble.conf
+  443 nobody    2092 S    /usr/bin/dnsmasq -x /var/run/dnsmasq.pid -C /etc/dnsmasq.conf
+  452 root      2692 S    /sbin/syslogd -n -O /var/log/messages -s 100 -b 6
+  459 root      2692 S    /sbin/klogd -n
+  466 avahi     3420 S    avahi-daemon: running [venus-2.local]
+  467 avahi     3420 S    avahi-daemon: chroot helper
+  477 root      2956 S    {rc} /bin/sh /etc/init.d/rc 5
+  483 root      1924 S    inotifywait -q -m -e create,isdir -t 30 /media
+  499 root     22740 S    php-fpm: master process (/etc/php-fpm.conf)
+  500 www-data 22740 S    php-fpm: pool www
+  501 www-data 22740 S    php-fpm: pool www
+  506 root      2956 S    {connmand-watch.} /bin/sh /usr/sbin/connmand-watch.sh --nodnsproxy
+  507 root      4868 S    connmand --nodnsproxy --nodaemon
+  517 nobody   20156 S    /usr/sbin/hiawatha
+  556 avahi-au  1936 S    avahi-autoipd: [ll-eth0] bound 169.254.11.30
+  563 root      1844 S    avahi-autoipd: [ll-eth0] callout dispatcher
+  564 root      2956 S    {resolv-watch} /bin/sh /usr/sbin/resolv-watch
+  584 root      2756 S    /usr/sbin/crond
+  590 root      9076 R    /usr/sbin/wpa_supplicant -u -O /var/run/wpa_supplicant -s
+  593 root      1924 S    inotifywait -qq -t 30 -e close_write /run/connman /run/ppp
+  594 root      2956 S    {svscanboot} /bin/sh /usr/bin/svscanboot
+  595 root      2956 S    {rc} /bin/sh /etc/init.d/rc 5
+  596 root      2956 S    {scan-versions.s} /bin/sh /opt/victronenergy/swupdate-scripts/scan-versions.sh
+  599 root      1776 S    svscan /service
+  600 root      1600 S    readproctitle service errors: ...........................................................................
+  603 root      1612 S    supervise vrmlogger
+  604 root      1612 S    supervise log
+  605 root      1612 S    supervise venus-platform
+  606 root      1612 S    supervise log
+  607 root      1612 S    supervise venus-html5-logger
+  608 root      1612 S    supervise log
+  609 root      1612 S    supervise venus-button-handler
+  610 root      1612 S    supervise log
+  611 root      1624 S    multilog t s25000 n4 /var/log/vrmlogger
+  613 root      1612 S    supervise venus-access
+  614 root      1612 S    supervise log
+  615 root      1612 S    supervise simple-upnpd
+  616 root      1612 S    supervise log
+  617 root      1612 S    supervise service-advertiser
+  618 root     10128 R    {vrmlogger.py} /usr/bin/python3 -u /opt/victronenergy/vrmlogger/vrmlogger.py
+  619 root      1624 S    multilog t s25000 n4 /var/log/venus-platform
+  620 root      8476 S    /opt/victronenergy/venus-platform/venus-platform
+  621 nobody    1764 S    gwsocket --stdout
+  622 root     11356 R    {venus-button-ha} /usr/bin/python3 -u /opt/victronenergy/venus-button-handler/venus-button-handler -D
+  623 root      1624 S    multilog t s25000 n4 /var/log/venus-html5-logger
+  624 root      1624 S    multilog t s25000 n4 /var/log/venus-button-handler
+  625 root      1612 S    supervise log
+  626 root      1612 S    supervise serial-starter
+  627 root      1612 S    supervise log
+  628 root      1612 S    supervise ppp
+  629 root      1612 S    supervise log
+  630 root      1612 S    supervise netmon
+  631 root      1612 S    supervise log
+  632 root      1612 S    supervise localsettings
+  633 root      1612 S    supervise log
+  634 root      1624 S    multilog t s25000 n4 /var/log/venus-access
+  635 root      8220 S    /opt/victronenergy/venus-access/venus-access
+  636 root      3048 S    {start-simple-up} /bin/sh /bin/start-simple-upnpd
+  637 root      1624 S    multilog t s25000 n4 /var/log/simple-upnpd
+  638 root      1624 S    multilog t s25000 n4 /var/log/service-advertiser
+  639 root      3048 S    {navico-announce} /bin/sh /opt/victronenergy/service-advertiser/navico-announcement.sh 80 /app
+  640 root      1612 S    supervise llmnrd
+  641 root      1612 S    supervise log
+  642 root      1612 S    supervise hub4control
+  643 root      1612 S    supervise log
+  644 root      1612 S    supervise gui
+  645 root      1612 S    supervise log
+  646 root      1612 S    supervise dbus-vebus-to-pvinverter
+  647 root      1612 S    supervise log
+  652 root      3048 S    {serial-starter.} /bin/bash /opt/victronenergy/serial-starter/serial-starter.sh
+  653 root      1624 S    multilog t s25000 n4 /var/log/serial-starter
+  654 root     10808 R    {netmon} /usr/bin/python3 -u /opt/victronenergy/netmon/netmon
+  655 root      1624 S    multilog t s25000 n4 /var/log/netmon
+  656 root      8356 S    /opt/victronenergy/hub4control/hub4control
+  657 root     10448 R    {localsettings.p} /usr/bin/python3 -u /opt/victronenergy/localsettings/localsettings.py --path=/data/conf
+  658 root      1612 S    supervise dbus-tempsensor-relay
+  659 root      1612 S    supervise log
+  660 root      1612 S    supervise dbus-systemcalc-py
+  661 root      1612 S    supervise log
+  662 root      1612 S    supervise dbus-qwacs
+  663 root      1612 S    supervise log
+  664 root      1624 S    multilog t s25000 n4 /var/volatile/log/llmnrd
+  665 root      1624 S    multilog t s25000 n4 /var/log/localsettings
+  666 root      1624 S    multilog t s25000 n4 /var/log/hub4control
+  667 root      1624 S    multilog t s25000 n4 /var/log/gui
+  668 root     10344 R    {dbus_vebus_to_p} /usr/bin/python3 -u /opt/victronenergy/dbus-vebus-to-pvinverter/dbus_vebus_to_pvinverte
+  669 root      1624 S    multilog t s25000 n4 /var/log/dbus-systemcalc-py
+  670 root      1612 S    supervise dbus-pump
+  671 root      1612 S    supervise log
+  672 root      1612 S    supervise dbus-modbus-client
+  673 root      1612 S    supervise log
+  674 nobody    1744 S    /usr/sbin/llmnrd -H venus -6
+  675 root      3048 S<   {start-gui.sh} /bin/bash /opt/victronenergy/gui/start-gui.sh
+  676 root      1624 S    multilog t s25000 n4 /var/log/dbus-vebus-to-pvinverter
+  677 root     10292 R    {dbus_systemcalc} /usr/bin/python3 -u /opt/victronenergy/dbus-systemcalc-py/dbus_systemcalc.py
+  678 root      1612 S    supervise dbus-generator-starter
+  679 root     10832 S    /opt/victronenergy/dbus-qwacs/dbus-qwacs
+  682 root     11372 R    {dbus-modbus-cli} /usr/bin/python3 -u /opt/victronenergy/dbus-modbus-client/dbus-modbus-client.py
+  683 root      1624 S    multilog t s25000 n4 /var/log/dbus-qwacs
+  684 root      1624 S    multilog t s25000 n4 /var/log/dbus-modbus-client
+  685 root     10524 R    {dbus_generator.} /usr/bin/python3 -u /opt/victronenergy/dbus-generator-starter/dbus_generator.py
+  694 root      1612 S    supervise log
+  695 root      1612 S    supervise dbus-fronius
+  696 root      1612 S    supervise log
+  697 root      1612 S    supervise dbus-digitalinputs
+  698 root      1612 S    supervise log
+  699 root      1612 S    supervise dbus-ble-sensors
+  704 root      1612 S    supervise log
+  705 root      1612 S    supervise dbus-adc
+  706 root      1612 S    supervise log
+  708 root      1624 S    multilog t s25000 n4 /var/log/dbus-fronius
+  711 root     11004 S    /opt/victronenergy/dbus-fronius/dbus-fronius
+  713 root      1624 S    multilog t s25000 n4 /var/log/dbus-digitalinputs
+  715 root      1624 S    multilog t s25000 n4 /var/log/dbus-generator-starter
+  716 root      1624 S    multilog t s25000 n4 /var/log/dbus-adc
+  719 root      3224 S    /opt/victronenergy/dbus-adc/dbus-adc --banner
+  720 root      3304 R    e2fsck -nf /dev/mmcblk1p3
+  801 root      2560 S    sleep 10
+  814 root      2784 R    ps w
+=== SOCKET OWNERS ===
+udp 53 443 /usr/bin/dnsmasq socket:[2383]
+tcp 53 443 /usr/bin/dnsmasq socket:[2384]
+udp6 53 443 /usr/bin/dnsmasq socket:[2385]
+tcp6 53 443 /usr/bin/dnsmasq socket:[2386]
+udp 5353 466 /usr/sbin/avahi-daemon socket:[2523]
+udp6 5353 466 /usr/sbin/avahi-daemon socket:[2524]
+tcp 80 517 /usr/sbin/hiawatha socket:[2642]
+tcp 7890 621 /usr/bin/gwsocket socket:[2942]
+udp 5355 674 /usr/sbin/llmnrd socket:[2948]
+udp6 5355 674 /usr/sbin/llmnrd socket:[2949]
+=== END SOCKET OWNERS ===
+/service/dbus-adc: up (pid 941) 5 seconds
+/service/dbus-ble-sensors: down 32 seconds
+/service/dbus-digitalinputs: down 30 seconds, normally up
+/service/dbus-fronius: up (pid 711) 32 seconds
+/service/dbus-generator-starter: up (pid 685) 34 seconds
+/service/dbus-modbus-client: up (pid 682) 34 seconds
+/service/dbus-pump: down 34 seconds
+/service/dbus-qwacs: up (pid 679) 34 seconds
+/service/dbus-systemcalc-py: up (pid 677) 34 seconds
+/service/dbus-tempsensor-relay: down 34 seconds
+/service/dbus-vebus-to-pvinverter: up (pid 668) 35 seconds
+/service/gui: up (pid 675) 34 seconds
+/service/hub4control: up (pid 656) 35 seconds
+/service/llmnrd: up (pid 674) 34 seconds
+/service/localsettings: up (pid 657) 35 seconds
+/service/netmon: up (pid 654) 35 seconds
+/service/ppp: down 35 seconds
+/service/serial-starter: up (pid 652) 35 seconds
+/service/service-advertiser: up (pid 639) 35 seconds
+/service/simple-upnpd: up (pid 636) 35 seconds
+/service/venus-access: up (pid 635) 35 seconds
+/service/venus-button-handler: up (pid 622) 36 seconds
+/service/venus-html5-logger: up (pid 621) 36 seconds
+/service/venus-platform: up (pid 620) 36 seconds
+/service/vrmlogger: up (pid 618) 35 seconds
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:7890            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+udp        0      0 :::5355                 :::*                                
+=== END NETSTAT ===
+-rw-r--r--    1 root     root             3 Dec 28 14:36 /var/run/php-fpm.pid
+srw-rw-rw-    1 nobody   nogroup          0 Dec 28 14:36 /var/run/php5-fpm.socket
+
+/run/www:
+lrwxrwxrwx    1 root     root            26 Dec 28 14:36 app -> /var/www/venus/default/app
+
+/var/volatile/log/hiawatha:
+-rw-r-----    1 nobody   nogroup          0 Dec 28 14:36 error.log
+-rw-r-----    1 nobody   nogroup          0 Dec 28 14:36 exploit.log
+-rw-r-----    1 nobody   nogroup          0 Dec 28 14:36 garbage.log
+-rw-r-----    1 nobody   nogroup         64 Dec 28 14:36 system.log
+=== /var/log/gui/current ===
+@400000006b32741637042cd4 *** starting gui ***
+@400000006b3274181bfddafc *** headless device=1
+@400000006b3274181de70d5c *** Waiting for localsettings...
+=== /var/log/venus-platform/current ===
+@400000006b3274152997be44 *** starting venus-platform ***
+@400000006b32741e138ef34c Version: 1.11
+@400000006b3274212f7ee5bc Localsettings not found 
+=== /var/volatile/log/hiawatha/system.log ===
+0.0.0.0|Mon 28 Dec 2026 14:36:55 +0000|Hiawatha v10.10 started.
+=== /var/volatile/log/hiawatha/error.log ===
+=== /var/log/messages ===
+Dec 28 14:37:04 cerbosgx daemon.info connmand[507]: ll-eth0 {TX} 6 packets 468 bytes
+Dec 28 14:37:04 cerbosgx daemon.info connmand[507]: ll-eth0 {newlink} index 3 address 86:CC:0F:65:DF:E8 mtu 1450
+Dec 28 14:37:04 cerbosgx daemon.info connmand[507]: ll-eth0 {newlink} index 3 operstate 6 <UP>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} route fec0:: gw :: scope 0 <UNIVERSE>
+Dec 28 14:37:05 cerbosgx daemon.info avahi-daemon[466]: Server startup complete. Host name is venus-2.local. Local service cookie is 1416739796.
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} route fec0:: gw :: scope 0 <UNIVERSE>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} address fec0::5054:ff:fe02:815/64 label (null) family 10
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} address fec0::84cc:fff:fe65:dfe8/64 label (null) family 10
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} address 169.254.11.30/16 label ll-eth0 family 2
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} route 169.254.0.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} address 10.0.2.15/24 label eth0 family 2
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} route 10.0.2.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} route 10.0.2.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} route 169.254.0.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info avahi-autoipd(ll-eth0)[556]: Successfully claimed IP address 169.254.11.30
+Dec 28 14:37:06 cerbosgx daemon.info avahi-daemon[466]: Service "Victron" (/services/raymarine.service) successfully established.
+Dec 28 14:37:06 cerbosgx daemon.info avahi-daemon[466]: Service "Victron" (/services/garmin.service) successfully established.
+Dec 28 14:37:15 cerbosgx daemon.info dbus-daemon[428]: [system] Successfully activated service 'fi.w1.wpa_supplicant1'
+Dec 28 14:37:15 cerbosgx daemon.notice wpa_supplicant[590]: Successfully initialized wpa_supplicant
+Dec 28 14:37:26 cerbosgx user.notice kernel: [   67.152923] random: crng init done
+=== END SAMPLE 3 ===
+=== SAMPLE 4 ===
+85.05 0.10
+/sbin/init.sysvinit
+N 5
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,DYNAMIC,UP,LOWER_UP> mtu 1450 qdisc mq state UP group default qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+3: ll-eth0@eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UP group default qlen 1000
+    inet 169.254.11.30/16 scope link ll-eth0
+       valid_lft forever preferred_lft forever
+Mon Dec 28 14:37:45 UTC 2026
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:7890            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+udp        0      0 :::5355                 :::*                                
+=== END NETSTAT ===
+=== END SAMPLE 4 ===
+=== SAMPLE 5 ===
+95.27 0.10
+/sbin/init.sysvinit
+N 5
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,DYNAMIC,UP,LOWER_UP> mtu 1450 qdisc mq state UP group default qlen 1000
+    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+3: ll-eth0@eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450 qdisc noqueue state UP group default qlen 1000
+    inet 169.254.11.30/16 scope link ll-eth0
+       valid_lft forever preferred_lft forever
+Mon Dec 28 14:37:56 UTC 2026
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:7890            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+udp        0      0 :::5355                 :::*                                
+=== END NETSTAT ===
+/dev/root / ext4 ro,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=481924k,nr_inodes=120481,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+debugfs /sys/kernel/debug debugfs rw,relatime 0 0
+configfs /sys/kernel/config configfs rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,mode=755 0 0
+tmpfs /var/volatile tmpfs rw,relatime 0 0
+/dev/mmcblk1p5 /data ext4 rw,noatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620,ptmxmode=000 0 0
+tmpfs /service tmpfs rw,nosuid,nodev,mode=755 0 0
+overlay /var/lib overlay rw,relatime,lowerdir=/var/lib,upperdir=/var/volatile/lib,workdir=/var/volatile/.lib-work 0 0
+fine
+=== VERSION FILE ===
+20230412212730 v2.94
+20230412212730 v2.94
+=== END VERSION FILE ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1760 S    init [5]
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 DW   [kworker/u2:0+ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [rcu_tasks_trace]
+   10 root         0 SW   [ksoftirqd/0]
+   11 root         0 IW   [rcu_sched]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 SW   [khungtaskd]
+   17 root         0 SW   [oom_reaper]
+   18 root         0 IW<  [writeback]
+   19 root         0 SW   [kcompactd0]
+   26 root         0 IW<  [cryptd]
+   29 root         0 IW<  [kblockd]
+   30 root         0 IW<  [devfreq_wq]
+   31 root         0 SW   [watchdogd]
+   32 root         0 IW<  [kworker/0:1H-mm]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW<  [ipv6_addrconf]
+   42 root         0 DW   [kworker/u2:1+ev]
+   43 root         0 SW   [irq/31-sunxi-mm]
+   50 root         0 IW   [kworker/u2:2-ev]
+   53 root         0 IW   [kworker/0:2-rcu]
+   54 root         0 RW   [kworker/0:3+eve]
+   56 root         0 IW<  [mmc_complete]
+   57 root         0 SW   [jbd2/mmcblk1p2-]
+   58 root         0 IW<  [ext4-rsv-conver]
+   72 root         0 RW   [jbd2/mmcblk1p5-]
+   73 root         0 IW<  [ext4-rsv-conver]
+   84 root      2956 S    {rc} /bin/sh /etc/init.d/rc S
+   86 root      1600 S    is-ro-partition /data
+   94 root     11284 S    /sbin/udevd -d
+  116 root         0 IW<  [stmmac_wq]
+  339 root      1800 S    /usr/sbin/watchdog -c /etc/watchdog.conf
+  393 root      2956 S    {lab-observe} /bin/sh /data/lab-observe
+  426 root      2956 S    {dbus-daemon-wat} /bin/sh /usr/bin/dbus-daemon-watch.sh --system
+  428 messageb  3064 S    dbus-daemon --system --nofork
+  431 root      4512 R    /usr/sbin/haveged -w 1024 -v 1
+  438 root      4632 S    /usr/libexec/bluetooth/bluetoothd -E -f /etc/bluetooth/ble.conf
+  443 nobody    2092 S    /usr/bin/dnsmasq -x /var/run/dnsmasq.pid -C /etc/dnsmasq.conf
+  452 root      2692 S    /sbin/syslogd -n -O /var/log/messages -s 100 -b 6
+  459 root      2692 S    /sbin/klogd -n
+  466 avahi     3420 S    avahi-daemon: running [venus-2.local]
+  467 avahi     3420 S    avahi-daemon: chroot helper
+  499 root     22740 S    php-fpm: master process (/etc/php-fpm.conf)
+  500 www-data 22740 S    php-fpm: pool www
+  501 www-data 22740 S    php-fpm: pool www
+  506 root      2956 S    {connmand-watch.} /bin/sh /usr/sbin/connmand-watch.sh --nodnsproxy
+  507 root      4868 S    connmand --nodnsproxy --nodaemon
+  517 nobody   20156 S    /usr/sbin/hiawatha
+  556 avahi-au  1936 S    avahi-autoipd: [ll-eth0] bound 169.254.11.30
+  563 root      1844 S    avahi-autoipd: [ll-eth0] callout dispatcher
+  564 root      2956 S    {resolv-watch} /bin/sh /usr/sbin/resolv-watch
+  584 root      2756 S    /usr/sbin/crond
+  590 root      9076 S    /usr/sbin/wpa_supplicant -u -O /var/run/wpa_supplicant -s
+  594 root      2956 S    {svscanboot} /bin/sh /usr/bin/svscanboot
+  599 root      1776 S    svscan /service
+  600 root      1600 S    readproctitle service errors: ...........................................................................
+  603 root      1612 S    supervise vrmlogger
+  604 root      1612 S    supervise log
+  605 root      1612 S    supervise venus-platform
+  606 root      1612 S    supervise log
+  607 root      1612 S    supervise venus-html5-logger
+  608 root      1612 S    supervise log
+  609 root      1612 S    supervise venus-button-handler
+  610 root      1612 S    supervise log
+  611 root      1624 S    multilog t s25000 n4 /var/log/vrmlogger
+  613 root      1612 S    supervise venus-access
+  614 root      1612 S    supervise log
+  615 root      1612 S    supervise simple-upnpd
+  616 root      1612 S    supervise log
+  617 root      1612 S    supervise service-advertiser
+  618 root     27308 R    {vrmlogger.py} /usr/bin/python3 -u /opt/victronenergy/vrmlogger/vrmlogger.py
+  619 root      1624 S    multilog t s25000 n4 /var/log/venus-platform
+  620 root     10664 R    /opt/victronenergy/venus-platform/venus-platform
+  621 nobody    1764 S    gwsocket --stdout
+  623 root      1624 S    multilog t s25000 n4 /var/log/venus-html5-logger
+  624 root      1624 S    multilog t s25000 n4 /var/log/venus-button-handler
+  625 root      1612 S    supervise log
+  626 root      1612 S    supervise serial-starter
+  627 root      1612 S    supervise log
+  628 root      1612 S    supervise ppp
+  629 root      1612 S    supervise log
+  630 root      1612 S    supervise netmon
+  631 root      1612 S    supervise log
+  632 root      1612 S    supervise localsettings
+  633 root      1612 S    supervise log
+  634 root      1624 S    multilog t s25000 n4 /var/log/venus-access
+  635 root     10228 R    /opt/victronenergy/venus-access/venus-access
+  636 simple-u 12328 R    /bin/simple-upnpd --xml /var/run/simple-upnpd.xml -d
+  637 root      1624 S    multilog t s25000 n4 /var/log/simple-upnpd
+  638 root      1624 S    multilog t s25000 n4 /var/log/service-advertiser
+  639 root      3048 S    {navico-announce} /bin/sh /opt/victronenergy/service-advertiser/navico-announcement.sh 80 /app
+  640 root      1612 S    supervise llmnrd
+  641 root      1612 S    supervise log
+  642 root      1612 S    supervise hub4control
+  643 root      1612 S    supervise log
+  644 root      1612 S    supervise gui
+  645 root      1612 S    supervise log
+  646 root      1612 S    supervise dbus-vebus-to-pvinverter
+  647 root      1612 S    supervise log
+  652 root      3048 S    {serial-starter.} /bin/bash /opt/victronenergy/serial-starter/serial-starter.sh
+  653 root      1624 S    multilog t s25000 n4 /var/log/serial-starter
+  654 root     18636 R    {netmon} /usr/bin/python3 -u /opt/victronenergy/netmon/netmon
+  655 root      1624 S    multilog t s25000 n4 /var/log/netmon
+  656 root      8356 S    /opt/victronenergy/hub4control/hub4control
+  657 root     25012 R    {localsettings.p} /usr/bin/python3 -u /opt/victronenergy/localsettings/localsettings.py --path=/data/conf
+  658 root      1612 S    supervise dbus-tempsensor-relay
+  659 root      1612 S    supervise log
+  660 root      1612 S    supervise dbus-systemcalc-py
+  661 root      1612 S    supervise log
+  662 root      1612 S    supervise dbus-qwacs
+  663 root      1612 S    supervise log
+  664 root      1624 S    multilog t s25000 n4 /var/volatile/log/llmnrd
+  665 root      1624 S    multilog t s25000 n4 /var/log/localsettings
+  666 root      1624 S    multilog t s25000 n4 /var/log/hub4control
+  667 root      1624 S    multilog t s25000 n4 /var/log/gui
+  668 root     19604 S    {dbus_vebus_to_p} /usr/bin/python3 -u /opt/victronenergy/dbus-vebus-to-pvinverter/dbus_vebus_to_pvinverte
+  669 root      1624 S    multilog t s25000 n4 /var/log/dbus-systemcalc-py
+  670 root      1612 S    supervise dbus-pump
+  671 root      1612 S    supervise log
+  672 root      1612 S    supervise dbus-modbus-client
+  673 root      1612 S    supervise log
+  674 nobody    1744 S    /usr/sbin/llmnrd -H venus -6
+  675 root     26604 S<   /opt/victronenergy/gui/gui -nomouse -display VNC:size=480x272:depth=32:passwordFile=/data/conf/vncpasswor
+  676 root      1624 S    multilog t s25000 n4 /var/log/dbus-vebus-to-pvinverter
+  678 root      1612 S    supervise dbus-generator-starter
+  679 root     10832 S    /opt/victronenergy/dbus-qwacs/dbus-qwacs
+  682 root     43584 S    {dbus-modbus-cli} /usr/bin/python3 -u /opt/victronenergy/dbus-modbus-client/dbus-modbus-client.py
+  683 root      1624 S    multilog t s25000 n4 /var/log/dbus-qwacs
+  684 root      1624 S    multilog t s25000 n4 /var/log/dbus-modbus-client
+  694 root      1612 S    supervise log
+  695 root      1612 S    supervise dbus-fronius
+  696 root      1612 S    supervise log
+  697 root      1612 S    supervise dbus-digitalinputs
+  698 root      1612 S    supervise log
+  699 root      1612 S    supervise dbus-ble-sensors
+  704 root      1612 S    supervise log
+  705 root      1612 S    supervise dbus-adc
+  706 root      1612 S    supervise log
+  708 root      1624 S    multilog t s25000 n4 /var/log/dbus-fronius
+  711 root     11004 S    /opt/victronenergy/dbus-fronius/dbus-fronius
+  713 root      1624 S    multilog t s25000 n4 /var/log/dbus-digitalinputs
+  715 root      1624 S    multilog t s25000 n4 /var/log/dbus-generator-starter
+  716 root      1624 S    multilog t s25000 n4 /var/log/dbus-adc
+  952 root         0 DW   [inotifywait]
+ 1110 root      2956 S    {rc} /bin/sh /etc/init.d/rc 5
+ 1112 root      2560 S    sleep 300
+ 1130 root      7764 S    -sh
+ 1133 root      3224 S    /opt/victronenergy/dbus-adc/dbus-adc --banner
+ 1141 root     10084 R    {dbus_generator.} /usr/bin/python3 -u /opt/victronenergy/dbus-generator-starter/dbus_generator.py
+ 1144 root     10100 R    {dbus_systemcalc} /usr/bin/python3 -u /opt/victronenergy/dbus-systemcalc-py/dbus_systemcalc.py
+ 1198 root      2560 S    sleep 10
+ 1218 root      2784 R    ps w
+=== SOCKET OWNERS ===
+udp 53 443 /usr/bin/dnsmasq socket:[2383]
+tcp 53 443 /usr/bin/dnsmasq socket:[2384]
+udp6 53 443 /usr/bin/dnsmasq socket:[2385]
+tcp6 53 443 /usr/bin/dnsmasq socket:[2386]
+udp 5353 466 /usr/sbin/avahi-daemon socket:[2523]
+udp6 5353 466 /usr/sbin/avahi-daemon socket:[2524]
+tcp 80 517 /usr/sbin/hiawatha socket:[2642]
+tcp 7890 621 /usr/bin/gwsocket socket:[2942]
+udp 1900 636 /bin/simple-upnpd socket:[5603]
+udp 1900 636 /bin/simple-upnpd socket:[5606]
+udp 55294 636 /bin/simple-upnpd socket:[5608]
+tcp 46689 636 /bin/simple-upnpd socket:[5693]
+udp 1900 636 /bin/simple-upnpd socket:[5733]
+udp 1900 636 /bin/simple-upnpd socket:[5734]
+udp 44749 636 /bin/simple-upnpd socket:[5736]
+tcp 33459 636 /bin/simple-upnpd socket:[5738]
+udp 1900 636 /bin/simple-upnpd socket:[5740]
+udp 1900 636 /bin/simple-upnpd socket:[5741]
+udp 44126 636 /bin/simple-upnpd socket:[5743]
+tcp 38035 636 /bin/simple-upnpd socket:[5744]
+udp 5355 674 /usr/sbin/llmnrd socket:[2948]
+udp6 5355 674 /usr/sbin/llmnrd socket:[2949]
+tcp 5900 675 /opt/victronenergy/gui/gui socket:[5362]
+udp 1900 679 /opt/victronenergy/dbus-qwacs/dbus-qwacs socket:[5612]
+udp 5353 682 /usr/bin/python3.8 socket:[5427]
+=== END SOCKET OWNERS ===
+/service/dbus-adc: up (pid 1133) 40 seconds
+/service/dbus-ble-sensors: down 89 seconds
+/service/dbus-digitalinputs: down 87 seconds, normally up
+/service/dbus-fronius: up (pid 711) 89 seconds
+/service/dbus-generator-starter: up (pid 1141) 39 seconds
+/service/dbus-modbus-client: up (pid 682) 91 seconds
+/service/dbus-pump: down 91 seconds
+/service/dbus-qwacs: up (pid 679) 91 seconds
+/service/dbus-systemcalc-py: up (pid 1144) 39 seconds
+/service/dbus-tempsensor-relay: down 91 seconds
+/service/dbus-vebus-to-pvinverter: up (pid 668) 92 seconds
+/service/gui: up (pid 675) 91 seconds
+/service/hostapd: down 7 seconds, normally up
+/service/hub4control: up (pid 656) 92 seconds
+/service/llmnrd: up (pid 674) 91 seconds
+/service/localsettings: up (pid 657) 92 seconds
+/service/netmon: up (pid 654) 92 seconds
+/service/openssh: up (pid 1344) 19 seconds
+/service/ppp: down 92 seconds
+/service/serial-starter: up (pid 652) 92 seconds
+/service/service-advertiser: up (pid 639) 92 seconds
+/service/simple-upnpd: up (pid 636) 92 seconds
+/service/ssh-tunnel: up (pid 1346) 19 seconds
+/service/venus-access: up (pid 635) 92 seconds
+/service/venus-button-handler: down 44 seconds, normally up
+/service/venus-html5-logger: up (pid 621) 93 seconds
+/service/venus-platform: up (pid 620) 93 seconds
+/service/vesmart-server: down 15 seconds, normally up
+/service/vrmlogger: up (pid 618) 92 seconds
+/service/websockify-c: up (pid 1410) 8 seconds
+=== NETSTAT ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 127.0.0.1:46689         0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:5900          0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:81              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:7890            0.0.0.0:*               LISTEN      
+tcp        0      0 169.254.11.30:38035     0.0.0.0:*               LISTEN      
+tcp        0      0 10.0.2.15:33459         0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:53            0.0.0.0:*               LISTEN      
+tcp        0      0 ::1:53                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:53            0.0.0.0:*                           
+udp        0      0 169.254.11.30:44126     0.0.0.0:*                           
+udp        0      0 10.0.2.15:44749         0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           
+udp        0      0 239.255.255.250:1900    0.0.0.0:*                           
+udp        0      0 169.254.11.30:1900      0.0.0.0:*                           
+udp        0      0 239.255.255.250:1900    0.0.0.0:*                           
+udp        0      0 10.0.2.15:1900          0.0.0.0:*                           
+udp        0      0 0.0.0.0:1900            0.0.0.0:*                           
+udp        0      0 239.255.255.250:1900    0.0.0.0:*                           
+udp        0      0 127.0.0.1:1900          0.0.0.0:*                           
+udp        0      0 127.0.0.1:55294         0.0.0.0:*                           
+udp        0      0 ::1:53                  :::*                                
+udp        0      0 :::5353                 :::*                                
+udp        0      0 :::5355                 :::*                                
+=== END NETSTAT ===
+-rw-r--r--    1 root     root             3 Dec 28 14:36 /var/run/php-fpm.pid
+srw-rw-rw-    1 nobody   nogroup          0 Dec 28 14:36 /var/run/php5-fpm.socket
+
+/run/www:
+lrwxrwxrwx    1 root     root            26 Dec 28 14:36 app -> /var/www/venus/default/app
+
+/var/volatile/log/hiawatha:
+-rw-r-----    1 nobody   nogroup          0 Dec 28 14:36 error.log
+-rw-r-----    1 nobody   nogroup          0 Dec 28 14:36 exploit.log
+-rw-r-----    1 nobody   nogroup          0 Dec 28 14:36 garbage.log
+-rw-r-----    1 nobody   nogroup         64 Dec 28 14:36 system.log
+=== /var/log/gui/current ===
+@400000006b3274541f334ff4 Connecting to deprecated signal QDBusConnectionInterface::serviceOwnerChanged(QString,QString,QString)
+@400000006b327455020db7fc Creating settings 
+@400000006b3274592c214f54 [VeQItemDbusPublisher] Registered service "debug.victronenergy.gui" 
+@400000006b3274592c21e3c4 language is "en" 
+@400000006b32745b1dd611b4 accessLevelChanged:  1 
+@400000006b32745b1de49874 setAccessLevel:  1 
+@400000006b32745b23cf619c LocalThemeDaemonClient: Looking for assets in "/opt/victronenergy/themes/ccgx" 
+@400000006b32745b2430c34c Screen: 480x272 169x96mm 72x72dpi 
+@400000006b32745c26e7194c [Qwacs::qwacsRegisterd]  "com.victronenergy.qwacs" 
+@400000006b32745c27cbf724 [Qwacs::qwacsRegisterd] service not registerd  "com.victronenergy.qwacs" 
+@400000006b32745d32147904 TimeZone::valueChanged:  "/UTC" 
+@400000006b32745d3901410c ScreenSaver::enable 
+@400000006b32745d3901d964 ScreenSaver::screenOn 
+@400000006b32745d39023ef4 Buzzer::setBuzzer: false 
+@400000006b32745d3902a484 ignoring request for "dbus/com.victronenergy.system/Buzzer/State" to set value QVariant(bool, false) (not online) 
+@400000006b32746700b991dc [Service] DBus service "/service/websockify-c" changed: "VncLocal" - "1" 
+@400000006b32746700cb645c [Service] installing "/service/websockify-c" 
+@400000006b32746709736d0c [Service] DBus service "/service/websockify-c" changed: "VncLocal" - "" 
+@400000006b3274670ae5257c [Qwacs::qwacsRegisterd]  "com.victronenergy.qwacs" 
+@400000006b3274680a8cdbec Get Items failed "com.victronenergy.qwacs" 
+=== /var/log/venus-platform/current ===
+@400000006b327453053b2a2c [Service] DBus service "/service/dbus-pump" changed: "Function" - "0" 
+@400000006b32745406c41bec [Service] DBus service "/service/dbus-modbustcp" changed: "Modbus" - "0" 
+@400000006b3274540daa776c [Service] removing "/service/dbus-modbustcp" 
+@400000006b3274540e096c04 [Service] DBus service "/service/dbus-tempsensor-relay" changed: "Function" - "0" 
+@400000006b32745434892e3c [Service] DBus service "/service/dbus-tempsensor-relay" changed: "Function" - "2" 
+@400000006b32745517e98f24 [Service] DBus service "/service/vesmart-server" changed: "Bluetooth" - "1" 
+@400000006b32745517fae0bc [Service] installing "/service/vesmart-server" 
+@400000006b3274551f0dbec4 [Service] DBus service "/service/mosquitto" changed: "MqttLocal" - "0" 
+@400000006b3274551f1ace84 [Service] removing "/service/mosquitto" 
+@400000006b32745526099644 [Service] DBus service "/service/mosquitto" changed: "MqttVrm" - "0" 
+@400000006b327455264ec91c [Service] DBus service "/service/dbus-mqtt" changed: "MqttLocal" - "0" 
+@400000006b32745526598b04 [Service] removing "/service/dbus-mqtt" 
+@400000006b32745529e27344 [Service] DBus service "/service/dbus-mqtt" changed: "MqttVrm" - "0" 
+@400000006b3274552fac950c [Service] DBus service "/service/mqtt-rpc" changed: "MqttLocal" - "0" 
+@400000006b3274552fb7d00c [Service] removing "/service/mqtt-rpc" 
+@400000006b3274553960609c [Service] DBus service "/service/mqtt-rpc" changed: "MqttVrm" - "0" 
+@400000006b3274553971bdec [Service] DBus service "/service/hostapd" changed: "AccessPoint" - "1" 
+@400000006b327455397b4b3c [Service] installing "/service/hostapd" 
+@400000006b327456009bd87c [Service] DBus service "/service/socketcand" changed: "Socketcand" - "0" 
+@400000006b32745604b82eec [Service] removing "/service/socketcand" 
+=== /var/volatile/log/hiawatha/system.log ===
+0.0.0.0|Mon 28 Dec 2026 14:36:55 +0000|Hiawatha v10.10 started.
+=== /var/volatile/log/hiawatha/error.log ===
+=== /var/log/messages ===
+Dec 28 14:37:05 cerbosgx daemon.info avahi-daemon[466]: Server startup complete. Host name is venus-2.local. Local service cookie is 1416739796.
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} route fec0:: gw :: scope 0 <UNIVERSE>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} address fec0::5054:ff:fe02:815/64 label (null) family 10
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} address fec0::84cc:fff:fe65:dfe8/64 label (null) family 10
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} address 169.254.11.30/16 label ll-eth0 family 2
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} route 169.254.0.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} address 10.0.2.15/24 label eth0 family 2
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} route 10.0.2.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: eth0 {add} route 10.0.2.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info connmand[507]: ll-eth0 {add} route 169.254.0.0 gw 0.0.0.0 scope 253 <LINK>
+Dec 28 14:37:05 cerbosgx daemon.info avahi-autoipd(ll-eth0)[556]: Successfully claimed IP address 169.254.11.30
+Dec 28 14:37:06 cerbosgx daemon.info avahi-daemon[466]: Service "Victron" (/services/raymarine.service) successfully established.
+Dec 28 14:37:06 cerbosgx daemon.info avahi-daemon[466]: Service "Victron" (/services/garmin.service) successfully established.
+Dec 28 14:37:15 cerbosgx daemon.info dbus-daemon[428]: [system] Successfully activated service 'fi.w1.wpa_supplicant1'
+Dec 28 14:37:15 cerbosgx daemon.notice wpa_supplicant[590]: Successfully initialized wpa_supplicant
+Dec 28 14:37:26 cerbosgx user.notice kernel: [   67.152923] random: crng init done
+Dec 28 14:37:47 cerbosgx user.info kernel: [   88.522656] EXT4-fs (mmcblk1p3): mounted filesystem with ordered data mode. Opts: (null)
+Dec 28 14:37:50 cerbosgx authpriv.notice login[1130]: ROOT LOGIN  on '/dev/ttyS0'
+Dec 28 14:38:22 cerbosgx user.notice kernel: [  123.230113] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+Dec 28 14:38:23 cerbosgx user.notice kernel: [  123.595615] cfg80211: Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+=== END SAMPLE 5 ===

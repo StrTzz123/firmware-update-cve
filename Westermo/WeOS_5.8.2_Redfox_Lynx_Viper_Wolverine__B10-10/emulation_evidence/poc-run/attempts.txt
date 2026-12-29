@@ -1,0 +1,16 @@
+QEMU attempts of this report job (2026-12-29, CST), all with the vendor Dagger kernel/rootfs:
+  poc1  11:05  kernel panic: initramfs still referenced /lab/observe (observer renamed to /lab/poc) - fixed
+  poc2  11:06  empty initramfs (cpio not on PATH in that shell) - fixed
+  poc3  11:07  local-file attempts with a manually mounted /upgrade: -n flashed a file whose digest sat after the
+                mksquashfs padding; attacker .pkg: postinst ran, image not staged by pkg-filter
+  poc4  11:12  fake TFTP server inside unshare -Urn: requests never arrived (libslirp answered 'Access violation')
+  poc5  11:15  QEMU user-network tftp=: download works; digest still placed after the padding -> rejected;
+                -n flashed stale.bin byte-exact
+  poc6  11:19  same as poc5 plus .pkg diagnostics; local .pkg copy failed (slot helper missing), -f needs <proto>:// URI
+  poc7  11:23  aborted by the job (hash variable names did not match the guest script)
+  poc8  11:23-11:26  DOCUMENTED RUN: forged.bin accepted (CRC: OK) and flashed; stale.bin rejected (rc 45);
+                -n flashes stale.bin; attacker .pkg downloaded, postinst ran, image not staged
+  diag1 11:34-11:35  diagnostic for the .pkg path: stand-alone 'pkg-filter < package' in the guest (tmpfs on
+                /upgrade, package from a second disk) exited 255 and wrote nothing for the attacker package AND
+                for the vendor WeOS-5.8.2.pkg; /var/run/system/weos_pri_* and weos_sec_* exist but cannot be read
+                in the VM (dangling). Not representative of the vendor pipe flow, which did produce /upgrade/download.

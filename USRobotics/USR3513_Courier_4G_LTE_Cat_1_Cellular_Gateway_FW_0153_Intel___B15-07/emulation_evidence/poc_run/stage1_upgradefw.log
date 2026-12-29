@@ -1,0 +1,152 @@
+[Mon Dec 28 16:56:33 GMT 2026] Start upgrade firmware
+write firmware in /media/realroot/tmp_fw
+[Mon Dec 28 16:56:34 GMT 2026] Remove /media/realroot/tmp_fw/bzImage
+[Mon Dec 28 16:56:34 GMT 2026] Remove /media/realroot/tmp_fw/core-image-minimal-initramfs-quark.cpio.gz
+[Mon Dec 28 16:56:34 GMT 2026] Remove /media/realroot/tmp_fw/modules-quark.tgz
+[Mon Dec 28 16:56:34 GMT 2026] Remove /media/realroot/tmp_fw/image-lspeed-quark.ext3
+Archive:  /var/volatile/lte57xfw.zip
+  inflating: boot/grub/grub.conf
+  inflating: bzImage
+  inflating: core-image-minimal-initramfs-quark.cpio.gz
+  inflating: image-lspeed-quark.ext3
+  inflating: modules-quark.tgz
+Extracted all file to /media/realroot/tmp_fw
+write firmware from /media/realroot/tmp_fw to /media/realroot/bootp1
+[Mon Dec 28 16:57:43 GMT 2026] Remove /media/realroot/bootp1/bzImage
+[Mon Dec 28 16:57:43 GMT 2026] Remove /media/realroot/bootp1/core-image-minimal-initramfs-quark.cpio.gz
+[Mon Dec 28 16:57:43 GMT 2026] Remove /media/realroot/bootp1/modules-quark.tgz
+[Mon Dec 28 16:57:43 GMT 2026] Remove /media/realroot/bootp1/image-lspeed-quark.ext3
+[Mon Dec 28 16:57:43 GMT 2026] Upgraded bzImage
+[Mon Dec 28 16:57:43 GMT 2026] Upgraded core-image-minimal-initramfs-quark.cpio.gz
+[Mon Dec 28 16:57:43 GMT 2026] Upgraded modules-quark.tgz
+[Mon Dec 28 16:57:43 GMT 2026] Upgraded image-lspeed-quark.ext3
+default 3
+timeout 5
+
+color white/blue white/cyan
+
+title Quark X1000 kernel-SPI initrd-SPI IMR-On IO-APIC/HPET NoEMU
+    kernel --spi root=/dev/ram0 console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw
+    initrd --spi
+
+title Quark X1000 kernel-MassStorage iot-devkit on SD IMR-On IO-APIC/HPET NoEMU debug
+    root (hd0,0)
+    kernel /bzImage root=/dev/mmcblk0p2 rootwait console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw LABEL=boot debugshell=5
+
+title Quark X1000 kernel-MassStorage initrd-MassStorage RootFS-MassStorage IMR-On IO-APIC/HPET NoEMU debug
+    root (hd0,0)
+    kernel /bzImage root=/dev/ram0 console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw LABEL=boot debugshell=5 rootimage=image-lspeed-quark.ext3 net.ifnames=0 biosdevname=0
+    initrd /core-image-minimal-initramfs-quark.cpio.gz
+
+title Quark X1000 backup kernel-MassStorage initrd-MassStorage RootFS-MassStorage IMR-On IO-APIC/HPET NoEMU debug
+    root (hd0,0)
+    kernel /bootp1/bzImage root=/dev/ram0 console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw LABEL=boot debugshell=5 rootimage=/bootp1/image-lspeed-quark.ext3 net.ifnames=0 biosdevname=0
+    initrd /bootp1/core-image-minimal-initramfs-quark.cpio.gz
+write firmware from /media/realroot/tmp_fw to /media/realroot
+[Mon Dec 28 16:57:44 GMT 2026] Remove /media/realroot/bzImage
+[Mon Dec 28 16:57:44 GMT 2026] Remove /media/realroot/core-image-minimal-initramfs-quark.cpio.gz
+[Mon Dec 28 16:57:44 GMT 2026] Remove /media/realroot/modules-quark.tgz
+[Mon Dec 28 16:57:44 GMT 2026] Remove /media/realroot/image-lspeed-quark.ext3
+[Mon Dec 28 16:57:45 GMT 2026] Upgraded bzImage
+[Mon Dec 28 16:57:46 GMT 2026] Upgraded core-image-minimal-initramfs-quark.cpio.gz
+[Mon Dec 28 16:57:48 GMT 2026] Upgraded modules-quark.tgz
+[Mon Dec 28 16:59:33 GMT 2026] Upgraded image-lspeed-quark.ext3
+default 2
+timeout 5
+
+color white/blue white/cyan
+
+title Quark X1000 kernel-SPI initrd-SPI IMR-On IO-APIC/HPET NoEMU
+    kernel --spi root=/dev/ram0 console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw
+    initrd --spi
+
+title Quark X1000 kernel-MassStorage iot-devkit on SD IMR-On IO-APIC/HPET NoEMU debug
+    root (hd0,0)
+    kernel /bzImage root=/dev/mmcblk0p2 rootwait console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw LABEL=boot debugshell=5
+
+title Quark X1000 kernel-MassStorage initrd-MassStorage RootFS-MassStorage IMR-On IO-APIC/HPET NoEMU debug
+    root (hd0,0)
+    kernel /bzImage root=/dev/ram0 console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw LABEL=boot debugshell=5 rootimage=image-lspeed-quark.ext3 net.ifnames=0 biosdevname=0
+    initrd /core-image-minimal-initramfs-quark.cpio.gz
+
+title Quark X1000 backup kernel-MassStorage initrd-MassStorage RootFS-MassStorage IMR-On IO-APIC/HPET NoEMU debug
+    root (hd0,0)
+    kernel /bootp1/bzImage root=/dev/ram0 console=ttyS1,115200n8 earlycon=uart8250,mmio32,$EARLY_CON_ADDR_REPLACE,115200n8 reboot=efi,warm apic=debug rw LABEL=boot debugshell=5 rootimage=/bootp1/image-lspeed-quark.ext3 net.ifnames=0 biosdevname=0
+    initrd /bootp1/core-image-minimal-initramfs-quark.cpio.gz
+[Mon Dec 28 17:00:11 GMT 2026] repairing /medial/realroot
+dosfsck 2.11 (12 Mar 2005)
+dosfsck 2.11, 12 Mar 2005, FAT32, LFN
+Checking we can access the last sector of the filesystem
+There are differences between boot sector and its backup.
+Differences: (offset:original/backup)
+  65:01/00
+  Not automatically fixing this.
+Boot sector contents:
+System ID "MSWIN4.1"
+Media byte 0xf8 (hard disk)
+       512 bytes per logical sector
+      4096 bytes per cluster
+        32 reserved sectors
+First FAT starts at byte 16384 (sector 32)
+         2 FATs, 32 bit entries
+   2097152 bytes per FAT (= 4096 sectors)
+Root directory start at cluster 2 (arbitrary size)
+Data area starts at byte 4210688 (sector 8224)
+    523004 data clusters (2142224384 bytes)
+63 sectors/track, 255 heads
+      2048 hidden sectors
+   4192256 sectors total
+Checking file /
+Checking file /BOOT
+Checking file /bzImage (BZIMAGE)
+Checking file /core-image-minimal-initramfs-quark.cpio.gz (CORE-I~1.GZ)
+Checking file /modules-quark.tgz (MODULE~1.TGZ)
+Checking file /image-lspeed-quark.ext3 (IMAGE-~1.EXT)
+Checking file /boot (BOOT)
+Checking file /nvram.ini (NVRAM.INI)
+Checking file /observed (OBSERVED)
+Checking file /openvpn (OPENVPN)
+Checking file /.back_password (BACK_P~1)
+Checking file /upgradefw.log (UPGRAD~1.LOG)
+Checking file /tmp_fw (TMP_FW)
+Checking file /boot/.
+Checking file /boot/..
+Checking file /boot/grub (GRUB)
+Checking file /boot/grub/.
+Checking file /boot/grub/..
+Checking file /boot/grub/grub.conf (GRUB.CON)
+Checking file /observed/.
+Checking file /observed/..
+Checking file /observed/syspasswd.txt (SYSPAS~1.TXT)
+Checking file /observed/lighttpd_auth.conf (LIGHTT~1.CON)
+Checking file /observed/nvram_system.txt (NVRAM_~1.TXT)
+Checking file /observed/back_password.txt (BACK_P~1.TXT)
+Checking file /observed/version.txt (VERSION.TXT)
+Checking file /observed/uname.txt (UNAME.TXT)
+Checking file /observed/state.txt (STATE.TXT)
+Checking file /observed/failed.txt (FAILED.TXT)
+Checking file /observed/netstat-lntp.txt (NETSTA~1.TXT)
+Checking file /observed/ls_before.txt (LS_BEF~1.TXT)
+Checking file /observed/grub_before.txt (GRUB_B~1.TXT)
+Checking file /openvpn/.
+Checking file /openvpn/..
+Checking file /tmp_fw/.
+Checking file /tmp_fw/..
+Checking file /tmp_fw/boot (BOOT)
+Checking file /tmp_fw/bzImage (BZIMAGE)
+Checking file /tmp_fw/core-image-minimal-initramfs-quark.cpio.gz (CORE-I~1.GZ)
+Checking file /tmp_fw/image-lspeed-quark.ext3 (IMAGE-~1.EXT)
+Checking file /tmp_fw/modules-quark.tgz (MODULE~1.TGZ)
+Checking file /tmp_fw/boot/.
+Checking file /tmp_fw/boot/..
+Checking file /tmp_fw/boot/grub (GRUB)
+Checking file /tmp_fw/boot/grub/.
+Checking file /tmp_fw/boot/grub/..
+Checking file /tmp_fw/boot/grub/grub.conf (GRUB~1.CON)
+Checking for bad clusters.
+Reclaiming unconnected clusters.
+Reclaimed 76800 unused clusters (314572800 bytes) in 1 chain.
+Checking free cluster summary.
+Performing changes.
+/dev/mmcblk0p1: 33 files, 235111/523004 clusters
+[Mon Dec 28 17:08:40 GMT 2026] repaired /medial/realroot

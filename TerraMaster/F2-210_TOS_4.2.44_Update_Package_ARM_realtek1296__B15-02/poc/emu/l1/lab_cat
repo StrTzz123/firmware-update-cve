@@ -1,0 +1,4 @@
+#!/bin/sh
+# B15-02 PoC stand-in for `cat /proc/mtd`: the Debian kernel used for emulation has no MTD support
+# (no /proc/mtd). The real board exposes the 7 NAND partitions below.
+if [ "$1" = "/proc/mtd" ] && [ ! -e /proc/mtd ]; then /bin/busybox cat /lab/fake_mtd; else exec /bin/cat "$@"; fi

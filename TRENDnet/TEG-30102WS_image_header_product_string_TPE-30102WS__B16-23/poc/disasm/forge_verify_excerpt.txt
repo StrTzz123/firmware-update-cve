@@ -1,0 +1,36 @@
+$ python3 -I poc/mfi_tool.py verify 1.00.21.mfi
+kernel region [0x0,0x001d87c4) sig_type=1  stored=ecb2fb001103f1454a210aca4f569125  md5=ecb2fb001103f1454a210aca4f569125  MATCH
+stage2 TLV   [0x001d87c4,0x006aa6a5) sig_type=1  stored=e806c60853733d385cb2e07befa99220  md5=e806c60853733d385cb2e07befa99220  MATCH
+stage2 TLV   [0x006aa6a5,0x00adb70b) sig_type=1  stored=028917839c3d88b3151c5a195dcda4e4  md5=028917839c3d88b3151c5a195dcda4e4  MATCH
+stage2 TLV   [0x00adb70b,0x00b5e77c) sig_type=1  stored=c8ca9248c66445920b1e80230b751e37  md5=c8ca9248c66445920b1e80230b751e37  MATCH
+stage2 TLV   [0x00b5e77c,0x00be47f7) sig_type=1  stored=6ac0235b5ff667158b940d4bce4ba444  md5=6ac0235b5ff667158b940d4bce4ba444  MATCH
+RESULT: all checks pass (all digests are unkeyed MD5)
+
+$ python3 -I poc/mfi_tool.py forge 1.00.21.mfi forged.mfi --replace-tlv 2:rootfs_patched.sqfs
+wrote _work/tamper/forged_check.mfi (17233911 bytes, signed_end 0x1d87c4 -> 0x6637c4, MD5 re-stamped)
+identical to the image tested in the guest (forged.mfi)
+
+$ python3 -I poc/mfi_tool.py verify forged.mfi
+kernel region [0x0,0x006637c4) sig_type=1  stored=181063d870d8237e29275a623926fc35  md5=181063d870d8237e29275a623926fc35  MATCH
+stage2 TLV   [0x006637c4,0x00b356a5) sig_type=1  stored=e806c60853733d385cb2e07befa99220  md5=e806c60853733d385cb2e07befa99220  MATCH
+stage2 TLV   [0x00b356a5,0x00f6670b) sig_type=1  stored=028917839c3d88b3151c5a195dcda4e4  md5=028917839c3d88b3151c5a195dcda4e4  MATCH
+stage2 TLV   [0x00f6670b,0x00fe977c) sig_type=1  stored=c8ca9248c66445920b1e80230b751e37  md5=c8ca9248c66445920b1e80230b751e37  MATCH
+stage2 TLV   [0x00fe977c,0x0106f7f7) sig_type=1  stored=6ac0235b5ff667158b940d4bce4ba444  md5=6ac0235b5ff667158b940d4bce4ba444  MATCH
+RESULT: all checks pass (all digests are unkeyed MD5)
+
+$ python3 -I poc/mfi_tool.py forge 1.00.21.mfi forged_nostamp.mfi --replace-tlv 2:rootfs_patched.sqfs --no-restamp
+wrote _work/tamper/forged_check2.mfi (17233911 bytes, signed_end 0x1d87c4 -> 0x6637c4, original MD5 kept (control))
+identical to the image tested in the guest (forged_nostamp.mfi)
+
+$ python3 -I poc/mfi_tool.py verify forged_nostamp.mfi   # control: same tamper, original MD5 kept
+kernel region [0x0,0x006637c4) sig_type=1  stored=ecb2fb001103f1454a210aca4f569125  md5=181063d870d8237e29275a623926fc35  MISMATCH
+stage2 TLV   [0x006637c4,0x00b356a5) sig_type=1  stored=e806c60853733d385cb2e07befa99220  md5=e806c60853733d385cb2e07befa99220  MATCH
+stage2 TLV   [0x00b356a5,0x00f6670b) sig_type=1  stored=028917839c3d88b3151c5a195dcda4e4  md5=028917839c3d88b3151c5a195dcda4e4  MATCH
+stage2 TLV   [0x00f6670b,0x00fe977c) sig_type=1  stored=c8ca9248c66445920b1e80230b751e37  md5=c8ca9248c66445920b1e80230b751e37  MATCH
+stage2 TLV   [0x00fe977c,0x0106f7f7) sig_type=1  stored=6ac0235b5ff667158b940d4bce4ba444  md5=6ac0235b5ff667158b940d4bce4ba444  MATCH
+RESULT: check fails (all digests are unkeyed MD5)
+
+$ sha256sum 1.00.21.mfi forged.mfi forged_nostamp.mfi
+df6a0bf8095f00ba1eaf478cfecdf01fad05503a67f96d5edac335d3d3453bd0  1.00.21.mfi
+6f5cec2d8116c41e6e8b534e5c201f3ea3ca332adbf3310b5390438d46741e20  forged.mfi
+7634dd217130f5913deafc8d442b2bc18253f44db8688a620335ae898878b8d7  forged_nostamp.mfi

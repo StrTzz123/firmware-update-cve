@@ -1,0 +1,59 @@
+  6312c0: 58 00 92 8c  	lw	$18, 0x58($4)   ;# s18 = signature TYPE, read from the image itself (image+0x58)
+  6312c4: 51 00 42 12  	beq	$18, $2, 0x63140c <mscc_vimage_validate+0x188>
+  6312c8: 25 80 c0 00  	move	$16, $6
+  6312cc: 03 00 02 24  	addiu	$2, $zero, 0x3
+  6312d0: 4e 00 42 12  	beq	$18, $2, 0x63140c <mscc_vimage_validate+0x188>
+  6312d4: 01 00 02 24  	addiu	$2, $zero, 0x1
+  6312d8: 51 00 42 16  	bne	$18, $2, 0x631420 <mscc_vimage_validate+0x19c>   ;# type not 1/2/3 -> "Type %d signature is unsupported"
+  6312dc: 70 80 99 8f  	lw	$25, -0x7f90($gp)
+  6312e0: 10 00 02 24  	addiu	$2, $zero, 0x10
+  6312e4: 4f 00 c2 14  	bne	$6, $2, 0x631424 <mscc_vimage_validate+0x1a0>   ;# type 1 = plain MD5: signature must be 16 bytes, no key involved
+  6312e8: 25 28 00 00  	move	$5, $zero
+  6312ec: 0e 00 02 26  	addiu	$2, $16, 0xe
+  6312f0: 54 da 99 8f  	lw	$25, -0x25ac($gp)
+  6312f4: 25 28 00 00  	move	$5, $zero
+  6312f8: c2 10 02 00  	srl	$2, $2, 0x3
+  6312fc: 25 30 00 02  	move	$6, $16
+  631300: c0 10 02 00  	sll	$2, $2, 0x3
+  631304: 23 e8 a2 03  	subu	$sp, $sp, $2
+  631308: 20 00 b4 27  	addiu	$20, $sp, 0x20
+  63130c: 09 f8 20 03  	jalr	$25
+  631310: 25 20 80 02  	move	$4, $20
+  631314: 2b 10 33 02  	sltu	$2, $17, $19
+  631318: 61 00 40 10  	beqz	$2, 0x6314a0 <mscc_vimage_validate+0x21c>
+  63131c: 20 00 dc 8f  	lw	$gp, 0x20($fp)
+  631320: 10 00 22 8e  	lw	$2, 0x10($17)
+  631324: 21 18 22 02  	addu	$3, $17, $2
+  631328: 2b 18 63 02  	sltu	$3, $19, $3
+  63132c: 5d 00 60 10  	beqz	$3, 0x6314a4 <mscc_vimage_validate+0x220>
+  631330: 70 80 99 8f  	lw	$25, -0x7f90($gp)
+  631334: 23 18 71 02  	subu	$3, $19, $17
+  631338: 28 00 d1 af  	sw	$17, 0x28($fp)
+  63133c: 21 20 70 02  	addu	$4, $19, $16
+  631340: 30 00 d4 af  	sw	$20, 0x30($fp)
+  631344: 23 10 43 00  	subu	$2, $2, $3
+  631348: 2c 00 c3 af  	sw	$3, 0x2c($fp)
+  63134c: 34 00 d0 af  	sw	$16, 0x34($fp)
+  631350: 23 10 50 00  	subu	$2, $2, $16
+  631354: 38 00 c4 af  	sw	$4, 0x38($fp)
+  631358: 3c 00 c2 af  	sw	$2, 0x3c($fp)
+  63135c: 02 00 02 24  	addiu	$2, $zero, 0x2
+  631360: 5b 00 42 12  	beq	$18, $2, 0x6314d0 <mscc_vimage_validate+0x24c>
+  631364: 03 00 02 24  	addiu	$2, $zero, 0x3
+  631368: 64 00 42 12  	beq	$18, $2, 0x6314fc <mscc_vimage_validate+0x278>
+  63136c: 01 00 02 24  	addiu	$2, $zero, 0x1
+  631370: 67 00 42 16  	bne	$18, $2, 0x631510 <mscc_vimage_validate+0x28c>
+  631374: 25 28 00 00  	move	$5, $zero
+  631378: 03 00 05 24  	addiu	$5, $zero, 0x3
+  63137c: 28 00 c4 27  	addiu	$4, $fp, 0x28
+  631380: 14 c3 18 0c  	jal	0x630c50 <vtss_appl_firmware_control_image_upload_set+0x3e4>   ;# MD5 over [image,sig) + 16 zero bytes + [sig+16,signed_end)  (0x630c50 = internal MD5)
+  631384: 25 30 80 02  	move	$6, $20
+  631388: 20 00 dc 8f  	lw	$gp, 0x20($fp)
+  63138c: 08 00 40 10  	beqz	$2, 0x6313b0 <mscc_vimage_validate+0x12c>
+  631390: 25 90 40 00  	move	$18, $2
+  631394: 80 da 99 8f  	lw	$25, -0x2580($gp)   ;# memcmp(computed_md5, stored_signature, 16)
+  631398: 25 30 00 02  	move	$6, $16
+  63139c: 25 28 60 02  	move	$5, $19
+  6313a0: 09 f8 20 03  	jalr	$25
+  6313a4: 25 20 80 02  	move	$4, $20
+  6313a8: 6e 00 40 10  	beqz	$2, 0x631564 <mscc_vimage_validate+0x2e0>   ;# equal -> logs "MD5 signature validated", returns 1 (valid)

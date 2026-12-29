@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lab shim installed as /bin/switch (the vendor binary is kept as /lab/switch): the PCnet NIC of the
+# emulated board has no RT5350 switch table, so only "switch clear" is answered; everything else is
+# passed to the vendor binary.  (From the Codex emulation pass.)
+if [ "$1" = clear ]; then
+    echo '[lab] switch clear on PCnet (no external FDB)' >&2
+    exit 0
+fi
+exec /lab/switch "$@"

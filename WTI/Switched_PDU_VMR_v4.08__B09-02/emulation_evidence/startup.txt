@@ -1,0 +1,36 @@
+--- etc/inittab ---
+5:id:3:initdefault: 
+9:si::sysinit:/etc/init.d/rcS
+26:l3:3:wait:/etc/init.d/rc 3
+--- etc/init.d/rcS ---
+9:exec /etc/init.d/rc S
+--- etc/init.d/rmnologin ---
+51:	/bin/small6_watchdog &
+56:	/etc/init.d/wtifsmount.sh
+131:	ifconfig eth0 up
+132:	ifconfig eth1 up
+133:	/bin/detectsw
+134:	if [ $? == 0 ]; then
+135:		/bin/login
+147:		/bin/server&
+--- etc/init.d/webs ---
+8:/./bin/lt-httpd
+--- usr/local/apache2/conf/httpd.conf ---
+2:ServerRoot "/usr/local/apache2"
+15:#Listen 12.34.56.78:80
+16:#Listen 80
+109:DocumentRoot "/var/www/html/"
+230:    AuthType Basic
+236:    Require valid-user
+lrwxrwxrwx 1 tangzhizhuo users  8 Dec 29 03:15 bin/init -> init-arm
+lrwxrwxrwx 1 tangzhizhuo users 19 Dec 29 03:15 etc/rc3.d/S99rmnologin -> ../init.d/rmnologin
+lrwxrwxrwx 1 tangzhizhuo users  3 Dec 29 03:15 sbin -> bin
+--- firmware binaries ---
+852eec7590c54160569dde7c5acdf3e56d8e3483b56255d4d12506daef3b4dc7  bin/init-arm
+8fceda57d83418bb288de0aef3c6df5e9421344ed0515c90fa5206f15c50f7e4  bin/busybox
+6ac3673e7d68a99588446954ff368045c0e3149127e4d55a3b758301eebb59ee  bin/lt-httpd
+1e08b3121163b844703298510f52b32d7c0bcd0c51ff7e4aa6de3e0800fd9939  bin/server
+Regular files (excluding lab)
+3722
+Symlinks (excluding lab)
+342

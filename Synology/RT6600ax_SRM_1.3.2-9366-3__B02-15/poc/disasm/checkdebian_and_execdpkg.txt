@@ -1,0 +1,56 @@
+# CheckDebian(const std::string&) @ 0x401d90 - the only installer-side gate (name prefixes); = poc/disasm/smallupd@ter_disasm.txt lines 209-241
+
+; _Z11CheckDebianRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE():
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:16
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:21
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:16
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:21
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:22
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:24
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:29
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:32
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:37
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:37
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:39
+  401f50:  mov x0, x22
+  401f54:  mov x1, x23
+  401f58:  bl 0x404350 <_ZN9DebianLib22FindSmallFixNumfromDebERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE>
+  401f5c:  tbnz w0, #0x1f, 0x402114 <_Z11CheckDebianRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE>
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:45
+  401f60:  add x3, x19, #0xb40
+  401f64:  mov x0, x20
+  401f68:  add x3, x3, #0x8
+  401f6c:  mov x1, #0x0 // =0
+  401f70:  ldr x2, [x3, #0x8]
+  401f74:  bl 0x46f530 <_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareEmmRKS4_>
+  401f78:  cbz w0, 0x40204c <_Z11CheckDebianRKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE>
+; /source/libsynoinstall-virtual-smallupdate/tool/small_update.cpp:49
+  401f7c:  add x3, x19, #0xb40
+  401f80:  mov x0, x20
+  401f84:  add x3, x3, #0x30
+  401f88:  mov x1, #0x0 // =0
+  401f8c:  ldr x2, [x3, #0x8]
+  401f90:  bl 0x46f530 <_ZNKSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE7compareEmmRKS4_>
+  401f94:  cmp w0, #0x0
+  401f98:  cset w19, ne
+
+# DebianLib::ExecDpkg(const string&, const string&, const string&) @ 0x404840 - child process after fork(); = poc/disasm/smallupd@ter_disasm.txt lines 284-294
+  404bbc:  ldr x0, [x20, #0x8]
+  404bc0:  cbnz x0, 0x404cf4 <_ZN9DebianLib8ExecDpkgERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_S7_>
+  404bc4:  ldr x3, [x21]
+  404bc8:  adrp x1, 0x514000 <free_mem+0x50>
+  404bcc:  add x1, x1, #0x8b8
+  404bd0:  mov x4, #0x0 // =0
+  404bd4:  ldr x2, [x22]
+  404bd8:  mov x0, x1
+  404bdc:  bl 0x4d4db0 <execl>
+  404be0:  mov w0, #0x1 // =1
+  404be4:  bl 0x4d4d10 <_exit>
+
+# parent after waitpid(); = poc/disasm/smallupd@ter_disasm.txt lines 300-305
+  404bfc:  add x1, sp, #0x8c
+  404c00:  mov w2, #0x0 // =0
+  404c04:  bl 0x4d4a70 <waitpid>
+  404c08:  tbnz w0, #0x1f, 0x404ee0 <_ZN9DebianLib8ExecDpkgERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_S7_>
+  404c0c:  ldr w0, [sp, #0x8c]
+  404c10:  tst x0, #0x7f

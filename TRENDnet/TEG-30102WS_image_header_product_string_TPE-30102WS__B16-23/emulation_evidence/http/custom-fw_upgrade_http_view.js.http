@@ -1,0 +1,201 @@
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 13:33:42 GMT
+Server: Hiawatha v10.5
+Accept-Ranges: bytes
+Connection: close
+Content-Type: text/javascript
+Last-Modified: Thu, 01 Jan 1970 00:00:00 GMT
+Content-Length: 4750
+
+var ErrStr = Fw_Err;
+var fw_status="";
+function WebAjaxReq(fun, params,basync,timeoutV,dataType,sCallback,eCallback)
+{
+	var obj ={};
+	var processData=true;
+	var contentType=true;
+	if(fun=="/config/firmware")
+	{
+	   processData=false;
+	   contentType=false;		
+	}
+	$.ajax({
+		url     : fun,
+		type    : 'POST',
+		data    : params,
+		async   : basync, 
+		timeout : timeoutV,
+		dataType: dataType,
+    processData: processData,  // tell jQuery not to process the data
+    contentType: contentType,   // tell jQuery not to set contentType		
+		success : function(response)
+		{			
+			//alert(jsonToString(response));
+			obj =  response;
+      if(typeof(sCallback) == "function") 
+          sCallback(response);
+		},
+		error   : function(response)
+		{
+      obj.status = response.status;
+      if(typeof(eCallback) == "function") 
+          eCallback(response);
+		},
+		beforeSend: function (xhr){ 
+		    xhr.setRequestHeader('Authorization', window.top.name); 
+		    xhr.setRequestHeader('Upgrade-Insecure-Requests', '1'); 
+		    xhr.setRequestHeader("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8");
+		}
+	});
+	return obj;
+}
+function WebAjax(actURL,params,basync,timeoutV,dataType,sCallback,eCallback)
+{
+	 var response =  WebAjaxReq(actURL, params,basync,timeoutV,dataType,sCallback,eCallback);
+	 return RpcResult(response,0);
+}
+function CB_OnPageInit()
+{
+  //Image Version
+  imageInfo=RpcGet('firmware.status.image.get');	
+  for (i=0; i<imageInfo.length; i++)
+  {
+      if (imageInfo[i].val.Type=="activeFirmware")
+      {
+          Fillvalue("sysInfoFirmwareVersion",imageInfo[i].val.Version);
+      }
+  }	
+  //Firmware status,init:none 
+	sysFW = RpcGet("firmware.status.imageUpload.get");
+	fw_status = sysFW.Status;
+  if (fw_status =="none")
+    top.upercent=0;
+}
+var ImageSizeLimit = 20480000;  //KB 
+function checkSize(loadFile) {
+    var fileSize = 0;        
+    if (loadFile.files !== undefined) {
+        fileSize = loadFile.files[0].size;
+        if(fileSize > ImageSizeLimit) {
+        	alert("The size of the firmware image is too big to fit into the flash."); 
+        	return false;
+        }        
+    }
+    return true;
+}
+function OnApply()
+{
+  if (CheckValue() == false)
+  {
+  	return;
+  }	
+  var out_pairs={};
+  out_pairs.DoUpload = false;
+  out_pairs.ImageType="firmware";
+  out_pairs.Url = "";//tftp://10.0.0.1/a.mfi
+  
+	var result = RpcFunc("firmware.control.imageUpload.set", out_pairs);
+	if(result == true)
+  {	
+    top.upercent=1;	
+    document.formFwUpgradeHttp.action=document.formFwUpgradeHttp.action+"?"+top.name;  
+    document.formFwUpgradeHttp.submit();	
+    StartTimer();
+  }  
+}	
+
+function CheckValue()
+{
+	if (fw_status =="inProgress")
+	{
+		alert(ErrStr.SameOper);
+		return false;
+	}
+	
+	if (document.formFwUpgradeHttp.firmware.value == "")
+	{		
+    alert(ErrStr.FileNull);
+		return false;
+  }
+  if(!checkSize(document.formFwUpgradeHttp.firmware))
+  	return false;
+  	
+	return true;
+}
+
+
+function StartTimer()
+{
+	firmwareTimer = setInterval("GetData();", 1000);
+}
+
+function StopTimer()
+{
+	clearInterval(firmwareTimer);
+}
+function RpcGetcallback(responsedata)
+{
+	sysFW = RpcResult(responsedata);
+
+	var status = sysFW.Status;	
+	switch(status)
+	{	
+    case "none" :
+    case "success" :
+      break;    
+    case "inProgress" :
+      StopTimer();
+      this.location.href="/iss/fw_upgrade_status.html?Gambit="+GetInputGambit()+"&Param="+2;
+      break;
+    case "errIvalidIp" :
+    case "errTftpFailed" :
+    case "errBusy" :
+    case "errMemoryInsufficient" :
+    case "errInvalidImage" :
+    case "errWriteFlash" :
+    case "errSameImageExisted" :
+    case "errUnknownImage" :
+    case "errFlashImageNotFound" :
+    case "errFlashEntryNotFound" :
+    case "errCrc" :
+    case "errImageSize" :
+    case "errEraseFlash" :
+    case "errIncompatibleTarget" :
+    case "errDownloadUrl" :
+    case "errInvalidUrl" :
+    case "errInvalidPath" :
+    case "errInvalidFilename":	
+      errMsg=status.replace("err", "").replace(/[A-Z]{1}/g, function(matched) { return " " + matched;})+".";
+      if(errMsg.indexOf("Tftp")!=-1)
+        errMsg=errMsg.replace("Tftp", "TFTP");
+			alert(errMsg);			
+			StopTimer();
+		  break;    
+	  default:
+		  break;
+	}		
+}
+function show_erase_status()
+{
+	transmitingStatus.innerHTML = 'Erasing,Please wait...';	
+}
+function GetData()
+{		
+	var pairs = [];
+	
+	sysFW = RpcGet('firmware.status.imageUpload.get',pairs,true,1000,RpcGetcallback,0);
+	
+  top.upercent = top.upercent+Math.floor((Math.random() * 3) + 1);   
+
+  if(top.upercent>=100) 
+  	top.upercent=100;  
+      	    
+	transmitingStatus.innerHTML = 'Firmware is transmiting,Please wait...' +top.upercent+'% completed.';	
+	
+	if(top.upercent==100){
+	   setTimeout(show_erase_status, 1000);
+	}   
+}
+
+
+

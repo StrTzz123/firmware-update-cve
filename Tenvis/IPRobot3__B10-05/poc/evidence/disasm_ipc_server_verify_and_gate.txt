@@ -1,0 +1,46 @@
+; ipc_server  (pkg member mnt/mtd/ipc/ipc_server = zip -> ELF, ARM EABI5, unmodified)
+; ---- ipc_server @ 0x24cbc-0x24d2c  verify(type, mark): the ONLY check made on an uploaded package ----
+ 24cbc:  push     {r4, r5, r6, lr}
+ 24cc0:  subs     r5, r1, #0
+ 24cc4:  sub      sp, sp, #0x400
+ 24cc8:  mov      r6, r0
+ 24ccc:  beq      #0x24d3c
+ 24cd0:  mov      r1, #0
+ 24cd4:  mov      r2, #0x400
+ 24cd8:  mov      r0, sp
+ 24cdc:  bl       #0xa800   <memset@plt>
+ 24ce0:  ldr      r1, [r5]
+ 24ce4:  add      r0, r5, #4
+ 24ce8:  mov      r2, sp
+ 24cec:  bl       #0xcbb8
+ 24cf0:  cmp      r0, #0x30
+ 24cf4:  mov      r4, sp
+ 24cf8:  bne      #0x24d30
+ 24cfc:  ldr      r2, [sp]
+ 24d00:  cmp      r2, r6
+ 24d04:  bne      #0x24d54
+ 24d08:  ldr      r1, [sp, #4]
+ 24d0c:  ldr      r3, [pc, #0x54]   ; literal: 0x46567868
+ 24d10:  cmp      r1, r3
+ 24d14:  bne      #0x24d44
+ 24d18:  add      r1, sp, #8
+ 24d1c:  ldr      r0, [pc, #0x48]   ; = 'upload: verify vendor(%s) succeed.\n' @ 0x78458
+ 24d20:  bl       #0xaa88   <printf@plt>
+ 24d24:  mov      r0, #0
+ 24d28:  add      sp, sp, #0x400
+ 24d2c:  pop      {r4, r5, r6, pc}
+; ---- ipc_server @ 0x2524c-0x25254  upload_handler: privilege gate (conn+0x2a8; admin = 15) ----
+ 2524c:  ldr      r3, [r5, #0x2a8]
+ 25250:  cmp      r3, #0xf
+ 25254:  bne      #0x258ac
+; ---- ipc_server @ 0x25898-0x258a8  same function: body is written to upgrade.zip before any check ----
+ 25898:  ldr      r0, [pc, #0x148]   ; = '/mnt/mtd/ipc/tmpfs/upgrade.zip' @ 0x785a4
+ 2589c:  ldr      r1, [pc, #0xe4]   ; = 'wb+' @ 0x785a0
+ 258a0:  bl       #0xa7e8   <fopen@plt>
+; ---- ipc_server @ 0x25614-0x25628  trailer (last 128 bytes of the file) handed to verify(); 0 = accept ----
+ 25614:  add      r1, sp, #0x1300
+ 25618:  add      r1, r1, #0x1c
+ 2561c:  ldr      r0, [sp, #0x14]
+ 25620:  bl       #0x24cbc
+ 25624:  cmp      r0, #0
+ 25628:  bne      #0x25960

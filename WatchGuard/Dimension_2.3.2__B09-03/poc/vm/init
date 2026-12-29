@@ -1,0 +1,12 @@
+#!/bin/sh
+# PID 1 of the emulated appliance (rdinit=/init).
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev
+stty cols 240 rows 80 < /dev/console 2>/dev/null
+hostname dimension 2>/dev/null
+cp /root/poc/wg_system /etc/default/wg_system
+sh /root/poc/poc.sh > /dev/console 2>&1
+echo "### PoC finished, guest powers off (isa-debug-exit)" > /dev/console
+# deterministic VM shutdown: one byte written to I/O port 0xf4 = QEMU isa-debug-exit (via /dev/port)
+/opt/watchguard/dimension/bin/python2.7 -c "import os; fd = os.open('/dev/port', os.O_WRONLY); os.lseek(fd, 0xf4, 0); os.write(fd, '\x00')"
+exec /bin/sh < /dev/console > /dev/console 2>&1   # fallback: interactive shell if the exit device is absent

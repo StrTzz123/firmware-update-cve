@@ -1,0 +1,44 @@
+#!/bin/sh
+bb() { /lab/ld-musl-aarch64.so.1 /lab/busybox "$@"; }
+snap() {
+ echo "=== SNAP $1 uptime $(bb cat /proc/uptime) ==="
+ if [ -f /tmp/dut_bootdone ]; then
+  echo 'firmware /tmp/dut_bootdone present'
+  bb ls -l /tmp/dut_bootdone
+ else
+  echo 'firmware /tmp/dut_bootdone absent'
+ fi
+ echo '=== addr ==='
+ bb ip addr
+ bb ip route
+ brctl show
+ if [ -f /tmp/dut_bootdone ]; then
+   echo '=== ubus system info ==='
+   bb timeout 4 ubus call system info
+ fi
+ echo '=== ps ==='
+ bb ps
+ echo '=== netstat ==='
+ bb netstat -lntup
+ echo '=== end netstat ==='
+ echo '=== runtime ==='
+ bb ls -ld /var/run/ubus* /tmp/run/ubus* /etc/profile.d/profile /etc/config/uhttpd /var/firmwares /var/upgrade
+ bb grep -E 'ubus' /proc/net/unix | bb head -n 3
+ bb grep -E ' /tmp | /tp_data| /etc/| / ' /proc/mounts
+ echo '=== end snap ==='
+}
+for t in 4 10 15 15 15 15 15 15 20 20 25 25; do
+ bb sleep "$t"
+ if [ -f /tmp/dut_bootdone ] && [ ! -e /lab/check-lan ]; then
+   echo "== lab: after firmware boot, check if a LAN link is needed =="
+   brctl show
+   if [ -d /sys/class/net/br-lan/brif ] && [ ! -L /sys/class/net/eth1/master ] && [ -z "$(bb ls /sys/class/net/br-lan/brif)" ]; then
+     echo '== lab: attach isolated eth1 to the empty br-lan =='
+     brctl addif br-lan eth1
+     echo "brctl exit=$?"
+     bb ip link set eth1 up
+   fi
+   bb touch /lab/check-lan
+ fi
+ snap "$t"
+done

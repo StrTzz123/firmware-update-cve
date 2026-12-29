@@ -1,0 +1,97 @@
+stock  image  sha256 0e27dd35860dad7ec9c029a025d47d3e17f26ffb646c506de07e4a8a33f679a9  md5 f0757e1246c2af51f3ef0a5d17550668
+forged image  sha256 78c15b1d20c54249c1fd205992c27bd8daa82aae1b82b107d20628aa6ef16950  md5 405b076c692d202290e88f20c0a492fe
+               = stock image with the banner string at flash 0xB9208 renamed (9 bytes differ) and the crc32 field of the 'kernel' partition entry set to the new value
+
+== network path: ut_fwimg_upgrade_check_buffer(buf, &flag) @0xA0164830 - what noodles_cmd_upgrade() runs on an uploaded buffer
+image: forged pmg container, header digest = MD5(payload) computed by the attacker (8389632 bytes)
+    [vendor md5()] data=0xa4000400 len=8388608 (0x800000)
+    | Verify pmg format image file md5 ok
+    [vendor _ut_fwimg_upgrade_check_img_same()] hdr_a=0xb2000000 hdr_b=0xb0000000 flag_out=0xb2000700
+    | \e[1;32mbootstrap crc src<75c1e3f1> == dst<75c1e3f1>
+\e[1;37m
+    | \e[1;32muboot crc src<8cb65e65> == dst<8cb65e65>
+\e[1;37m
+    | \e[1;32mrtt-arc crc src<b860bf19> == dst<b860bf19>
+\e[1;37m
+    | \e[1;35mkernel crc src<7ae689ef> != dst<abf1495c>
+\e[1;37m
+    | \e[1;32mapp crc src<acf2debe> == dst<acf2debe>
+\e[1;37m
+    | \e[1;32mupgrade flag:	0x00055555
+\e[1;37m
+=> returned 0, *flag=0x00055555
+image: same container, one payload byte flipped after the digest was written (stale md5) (8389632 bytes)
+    [vendor md5()] data=0xa4000400 len=8388608 (0x800000)
+    | \e[1;31m[ut_fwimg_upgrade_check_buffer, line:271] ERROR: Invalid upgrade image data: verify md5(405b076c692d202290e88f20c0a492fe) != buffer md5(9e03988f7d673fc847ac217b50d96220)
+\e[1;37m
+=> returned -1, *flag=0x00000000
+
+== SD-card path: ut_fwimg_verify_image_file("/sd/upgrade/Flash.img", <Flash.md5 text>) @0xA0164FB0 - what apl_sd_upgrade() runs (0xA010A8DC)
+SD card: /sd/upgrade/Flash.img = forged full-flash image (8388608 bytes), /sd/upgrade/Flash.md5 = attacker's text
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+=> forged image + Flash.md5 = MD5(forged): ut_fwimg_verify_image_file() returned 0
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    [vendor _ut_fwimg_upgrade_check_img_same()] hdr_a=0xb2000000 hdr_b=0xb0000000 flag_out=0xb2000700
+    | \e[1;32mbootstrap crc src<75c1e3f1> == dst<75c1e3f1>
+\e[1;37m
+    | \e[1;32muboot crc src<8cb65e65> == dst<8cb65e65>
+\e[1;37m
+    | \e[1;32mrtt-arc crc src<b860bf19> == dst<b860bf19>
+\e[1;37m
+    | \e[1;35mkernel crc src<7ae689ef> != dst<abf1495c>
+\e[1;37m
+    | \e[1;32mapp crc src<acf2debe> == dst<acf2debe>
+\e[1;37m
+    | \e[1;32mupgrade flag:	0x00055555
+\e[1;37m
+=> forged image + Flash.md5 = MD5(forged): ut_fwimg_check_image_file() returned 0, *flag=0x00055555 (vendor 'upgrade flag' written through the 2nd argument)
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+=> forged image, NO Flash.md5 on the card (empty text): ut_fwimg_verify_image_file() returned 1
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    [vendor _ut_fwimg_upgrade_check_img_same()] hdr_a=0xb2000000 hdr_b=0xb0000400 flag_out=0xb2000700
+    | \e[1;32mbootstrap crc src<75c1e3f1> == dst<75c1e3f1>
+\e[1;37m
+    | \e[1;32muboot crc src<8cb65e65> == dst<8cb65e65>
+\e[1;37m
+    | \e[1;32mrtt-arc crc src<b860bf19> == dst<b860bf19>
+\e[1;37m
+    | \e[1;35mkernel crc src<7ae689ef> != dst<abf1495c>
+\e[1;37m
+    | \e[1;32mapp crc src<acf2debe> == dst<acf2debe>
+\e[1;37m
+    | \e[1;32mupgrade flag:	0x00055555
+\e[1;37m
+=> forged image, NO Flash.md5 on the card (empty text): ut_fwimg_check_image_file() returned 0, *flag=0x00055555 (vendor 'upgrade flag' written through the 2nd argument)
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    | \e[1;36m[ut_fwimg_verify_image_file, line:123] WARNING: verify md5 fail: 405b076c692d202290e88f20c0a492fe != f0757e1246c2af51f3ef0a5d17550668
+\e[1;37m
+=> forged image + Flash.md5 left as the vendor's (stock) digest: ut_fwimg_verify_image_file() returned -1
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+=> control: STOCK image + its own digest: ut_fwimg_verify_image_file() returned 0
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 8388608 bytes
+    [vendor _ut_fwimg_upgrade_check_img_same()] hdr_a=0xb2000000 hdr_b=0xb0000800 flag_out=0xb2000700
+    | \e[1;32mbootstrap crc src<75c1e3f1> == dst<75c1e3f1>
+\e[1;37m
+    | \e[1;32muboot crc src<8cb65e65> == dst<8cb65e65>
+\e[1;37m
+    | \e[1;32mrtt-arc crc src<b860bf19> == dst<b860bf19>
+\e[1;37m
+    | \e[1;32mkernel crc src<7ae689ef> == dst<7ae689ef>
+\e[1;37m
+    | \e[1;32mapp crc src<acf2debe> == dst<acf2debe>
+\e[1;37m
+    | \e[1;32mupgrade flag:	0x00055555
+\e[1;37m
+=> control: STOCK image + its own digest: ut_fwimg_check_image_file() returned 0, *flag=0x00055555 (vendor 'upgrade flag' written through the 2nd argument)
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 4096 bytes
+=> control: random 0x1000 bytes + its own digest: ut_fwimg_verify_image_file() returned -1
+    [fs] fopen("/sd/upgrade/Flash.img") -> file of 4096 bytes
+    [vendor _ut_fwimg_upgrade_check_img_same()] hdr_a=0xb2000000 hdr_b=0xb0000c00 flag_out=0xb2000700
+    | \e[1;31m[_ut_fwimg_upgrade_check_buffer, line:920] ERROR: Invalid image buffer
+\e[1;37m
+=> control: random 0x1000 bytes + its own digest: ut_fwimg_check_image_file() returned -1, *flag=0x00000000 (vendor 'upgrade flag' written through the 2nd argument)
+
+summary (ut_fwimg_verify_image_file return values): forged+own md5=0, forged+no md5 file=1, forged+stock md5=-1, stock=0, garbage=-1   [negative = rejected]

@@ -1,0 +1,754 @@
+{"QMP": {"version": {"qemu": {"micro": 1, "minor": 2, "major": 10}, "package": "Debian 1:10.2.1+ds-1ubuntu3.3"}, "capabilities": ["oob"]}}
+>> {"execute": "qmp_capabilities"}
+{"return": {}}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info mtree"}}
+{"return": "address-space: I/O\r\n  0000000000000000-000000000000ffff (prio 0, i/o): io\r\n\r\naddress-space: cpu-memory-0\r\naddress-space: memory\r\n  0000000000000000-ffffffffffffffff (prio 0, i/o): system\r\n    0000000000000000-00000000ffffffff (prio 0, ram): ram\r\n\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /16wx 0x20000000"}}
+{"return": "0000000020000000: 0xe59ff018 0xe59ff018 0xe59ff018 0xe59ff018\r\n0000000020000010: 0xe59ff018 0x00000000 0xe59ff014 0xe59ff014\r\n0000000020000020: 0x204bf450 0x2033fe4c 0x2033fe58 0x2033fe64\r\n0000000020000030: 0x2033fe70 0x2033fe7c 0x2033fefc 0x756e654d\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0x204bf450"}}
+{"return": "00000000204bf450: 0xe10f0000 0xe3c0001f 0xe3800012 0xe121f000\r\n00000000204bf460: 0xe59fd034 0xe3cdd007 0xe3c0001f 0xe3800011\r\n"}
+>> {"execute": "query-cpus-fast"}
+{"return": [{"thread-id": 1707696, "qom-type": "arm926-arm-cpu", "qom-path": "/machine/unattached/device[0]", "cpu-index": 0, "target": "arm"}]}
+>> {"execute": "qom-list", "arguments": {"path": "/machine/unattached/device[0]"}}
+{"return": [{"name": "type", "type": "string"}, {"name": "parent_bus", "type": "link<bus>"}, {"name": "realized", "type": "bool"}, {"name": "hotplugged", "type": "bool"}, {"name": "hotpluggable", "type": "bool"}, {"name": "memory", "type": "link<memory-region>"}, {"name": "legacy-memory", "type": "str"}, {"name": "start-powered-off", "type": "bool"}, {"name": "backcompat-pauth-default-use-qarma5", "type": "bool"}, {"name": "backcompat-cntfrq", "type": "bool"}, {"name": "core-count", "type": "int32"}, {"name": "mp-affinity", "type": "uint64"}, {"name": "midr", "type": "uint64"}, {"name": "node-id", "type": "int32"}, {"name": "unnamed-gpio-in[2]", "type": "child<irq>"}, {"name": "unnamed-gpio-out[1]", "type": "link<irq>"}, {"name": "psci-conduit", "type": "uint32"}, {"name": "vfp", "type": "bool"}, {"name": "unnamed-gpio-out[5]", "type": "link<irq>"}, {"name": "unnamed-gpio-in[3]", "type": "child<irq>"}, {"name": "reset-hivecs", "type": "bool"}, {"name": "unnamed-gpio-out[2]", "type": "link<irq>"}, {"name": "unnamed-gpio-in[0]", "type": "child<irq>"}, {"name": "cfgend", "type": "bool"}, {"name": "unnamed-gpio-out[6]", "type": "link<irq>"}, {"name": "unnamed-gpio-in[4]", "type": "child<irq>"}, {"name": "gicv3-maintenance-interrupt[0]", "type": "link<irq>"}, {"name": "unnamed-gpio-out[3]", "type": "link<irq>"}, {"name": "unnamed-gpio-in[1]", "type": "child<irq>"}, {"name": "unnamed-gpio-out[0]", "type": "link<irq>"}, {"name": "unnamed-gpio-in[5]", "type": "child<irq>"}, {"name": "pmu-interrupt[0]", "type": "link<irq>"}, {"name": "unnamed-gpio-out[4]", "type": "link<irq>"}]}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=00000000 R02=00000000 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=00000000 R13=00000000 R14=00000000 R15=20000000\r\nPSR=400001d3 -Z-- A svc32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "cont"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 216990}, "event": "RESUME"}
+{"return": {}}
+>> {"execute": "stop"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 237352}, "event": "STOP"}
+{"return": {}}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=204bf974 R01=00000001 R02=00000000 R03=01597708\r\nR04=20769004 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=00000001 R13=21d17fec R14=204bf4ed R15=203c9c26\r\nPSR=200001ff --C- T sys32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "cont"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 237864}, "event": "RESUME"}
+{"return": {}}
+>> {"execute": "stop"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 338241}, "event": "STOP"}
+{"return": {}}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=00000202 R02=00000202 R03=00000009\r\nR04=00000000 R05=00016417 R06=000186a0 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=00000002 R13=21d17f90 R14=2037a664 R15=2037a664\r\nPSR=800001df N--- A sys32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "cont"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 338768}, "event": "RESUME"}
+{"return": {}}
+>> {"execute": "stop"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 661306}, "event": "STOP"}
+{"return": {}}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=ffffffff R01=fffffc10 R02=00000000 R03=00000000\r\nR04=002dc6c0 R05=f0004000 R06=003d0900 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d17f98 R14=2033fad8 R15=203386cc\r\nPSR=800001df N--- A sys32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "cont"}
+{"timestamp": {"seconds": 1798459414, "microseconds": 661857}, "event": "RESUME"}
+{"return": {}}
+>> {"execute": "stop"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 62394}, "event": "STOP"}
+{"return": {}}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=600000df R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=20509b70 R14=20312dc4 R15=20313154\r\nPSR=600000df -ZC- A sys32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /16wx 0x0"}}
+{"return": "0000000000000000: 0xe59ff018 0x00000000 0x00000000 0xe59ff018\r\n0000000000000010: 0xe59ff018 0x00000300 0xe59ff014 0xe59ff014\r\n0000000000000020: 0x204bf450 0x00000000 0x21cff598 0x2033fe64\r\n0000000000000030: 0x2033fe70 0x2033fe7c 0x2033fefc 0x756e654d\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /32wx 0xfffff080"}}
+{"return": "00000000fffff080: 0x2033b3cc 0x20324ab4 0x2033ff9c 0x2033ff9c\r\n00000000fffff090: 0x2033ff9c 0x2034b5bc 0x20367730 0x2033ff9c\r\n00000000fffff0a0: 0x20367928 0x2033ff9c 0x2033ff9c 0x2033ff9c\r\n00000000fffff0b0: 0x2033ff9c 0x2033ff9c 0x2033ff9c 0x2033ff9c\r\n00000000fffff0c0: 0x2033ff9c 0x20338b54 0x2031784c 0x2033ff9c\r\n00000000fffff0d0: 0x20338ab0 0x2033ff9c 0x2033ff9c 0x203662a0\r\n00000000fffff0e0: 0x2033ff9c 0x2033ff9c 0x2033ff9c 0x2033ff9c\r\n00000000fffff0f0: 0x2033ff9c 0x2033ff9c 0x2033ff9c 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /16wx 0xfffff100"}}
+{"return": "00000000fffff100: 0x00000000 0x00000000 0x00000000 0x00000000\r\n00000000fffff110: 0x00000000 0x00000000 0x00000000 0x00000000\r\n00000000fffff120: 0x00040000 0x00040000 0x00040000 0x00000000\r\n00000000fffff130: 0x00000000 0x2033ff94 0x00000000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0xfffffe30"}}
+{"return": "00000000fffffe30: 0x03014585 0x00000000 0x00000000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0x21d00618"}}
+{"return": "0000000021d00618: 0x00000000 0x00000000 0x204fc5c8 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0xfffff200"}}
+{"return": "00000000fffff200: 0x00000010 0x000008c0 0x00000000 0xffffffff\r\n00000000fffff210: 0x00000000 0x00000202 0x00000000 0x000000f0\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0x21cef4c8"}}
+{"return": "0000000021cef4c8: 0x100002da 0x00800100 0x2034ac90 0x40400000\r\n0000000021cef4d8: 0x40200000 0x40000000 0x00000000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /16wx 0x0"}}
+{"return": "0000000000000000: 0xe59ff018 0x00000000 0x00000000 0xe59ff018\r\n0000000000000010: 0xe59ff018 0x00000300 0xe59ff014 0xe59ff014\r\n0000000000000020: 0x204bf450 0x00000000 0x21cff598 0x2033fe64\r\n0000000000000030: 0x2033fe70 0x2033fe7c 0x2033fefc 0x756e654d\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /32wx 0xfffff080"}}
+{"return": "00000000fffff080: 0x2033b3cc 0x20324ab4 0x2033ff9c 0x2033ff9c\r\n00000000fffff090: 0x2033ff9c 0x2034b5bc 0x20367730 0x2033ff9c\r\n00000000fffff0a0: 0x20367928 0x2033ff9c 0x2033ff9c 0x2033ff9c\r\n00000000fffff0b0: 0x2033ff9c 0x2033ff9c 0x2033ff9c 0x2033ff9c\r\n00000000fffff0c0: 0x2033ff9c 0x20338b54 0x2031784c 0x2033ff9c\r\n00000000fffff0d0: 0x20338ab0 0x2033ff9c 0x2033ff9c 0x203662a0\r\n00000000fffff0e0: 0x2033ff9c 0x2033ff9c 0x2033ff9c 0x2033ff9c\r\n00000000fffff0f0: 0x2033ff9c 0x2033ff9c 0x2033ff9c 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /16wx 0xfffff100"}}
+{"return": "00000000fffff100: 0x00000000 0x00000000 0x00000000 0x00000000\r\n00000000fffff110: 0x00000000 0x00000000 0x00000000 0x00000000\r\n00000000fffff120: 0x00040000 0x00040000 0x00040000 0x00000000\r\n00000000fffff130: 0x00000000 0x2033ff94 0x00000000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0xfffffe30"}}
+{"return": "00000000fffffe30: 0x03014585 0x00000000 0x00000000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0x21d00618"}}
+{"return": "0000000021d00618: 0x00000000 0x00000000 0x204fc5c8 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0xfffff200"}}
+{"return": "00000000fffff200: 0x00000010 0x000008c0 0x00000000 0xffffffff\r\n00000000fffff210: 0x00000000 0x00000202 0x00000000 0x000000f0\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0x21cef4c8"}}
+{"return": "0000000021cef4c8: 0x100002da 0x00800100 0x2034ac90 0x40400000\r\n0000000021cef4d8: 0x40200000 0x40000000 0x00000000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=600000df R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=20509b70 R14=20312dc4 R15=20313154\r\nPSR=600000df -ZC- A sys32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459415, "microseconds": 71763}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 81990}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459415, "microseconds": 82662}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 82739}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459415, "microseconds": 93490}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 93537}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459415, "microseconds": 104353}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 104414}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459415, "microseconds": 115092}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 115141}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 125431}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 125503}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 135711}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 135770}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 146005}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 146069}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 156367}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 156440}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 166685}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 166760}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 176989}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 177051}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 187447}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 187503}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 197832}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 197903}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 208170}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 208269}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 218468}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 218530}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 229435}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 229589}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 239787}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 239846}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 250117}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 250184}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 260473}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 260531}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 270764}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 270820}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 284296}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 284369}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 294629}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 294690}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 304974}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 305043}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 315355}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 315416}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 325726}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 325793}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 336086}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 336155}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 346463}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 346525}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 356852}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 356926}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 367198}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 367293}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 377506}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 377565}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 387826}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 387898}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 398161}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 398272}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 408458}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 408517}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 418832}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 418900}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 429429}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 429497}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 439805}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 439874}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 450199}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 450868}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 460554}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 460612}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 470956}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 471012}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 481327}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 481385}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 491658}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 491710}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 501968}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 502025}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 512286}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 512346}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 522628}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 522674}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 533056}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 533113}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 543485}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 543561}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 554115}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 554257}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 564531}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 564609}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 574988}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 575046}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 585481}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 585539}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459415, "microseconds": 596823}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 596870}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 607232}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 607298}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 617690}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 617768}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 628059}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 628142}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 638420}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 638502}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 648838}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 648916}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 659329}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 659400}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 669804}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 669884}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 680235}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 680317}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 690670}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 690751}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 701110}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 701176}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 711596}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 711705}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 721940}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 721998}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 732316}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 732376}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 742721}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 743125}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 753216}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 753307}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 765171}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 765263}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 775484}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 775544}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 785807}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 785872}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 796104}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 796161}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 806457}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 806536}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 816975}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 817072}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 827349}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 827418}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 837832}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 837909}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 849453}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 849519}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 859892}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 859959}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 870301}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 870366}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 880611}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 880683}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 890904}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 890986}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 901256}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 901322}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 911544}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 911610}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 921859}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 921929}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 932146}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 932211}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 942451}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 942516}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 952943}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 953012}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 963282}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 963368}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 973658}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 973737}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 984002}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 984061}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 994388}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459415, "microseconds": 994445}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 4710}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 4767}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 16061}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 16129}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 26411}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 26494}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 36824}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 36939}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 47237}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 47298}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 57587}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 58263}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 67910}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 67970}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 78357}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 78456}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 88672}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 88739}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 98961}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 99019}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 109267}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 109325}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459416, "microseconds": 120064}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 120105}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 130386}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 130449}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 140731}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 140808}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 151060}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 151129}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 161372}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 161432}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 171710}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 171788}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 182051}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 182112}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 192470}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 192525}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 202772}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 202833}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 213094}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 213171}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 223415}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 223473}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 233707}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 233884}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 243989}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 244052}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 254300}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 254360}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 264639}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 264698}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 275521}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 275603}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 285880}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 285966}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 296218}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 296304}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 306611}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 306696}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 317009}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 317093}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 327500}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 327578}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 337927}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 338020}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 348383}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 348441}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 358732}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 358786}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 369388}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 369475}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 379731}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 379813}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 390085}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 390169}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 400459}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 400541}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 410867}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 410958}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 421239}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 421326}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 431647}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 431848}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 442293}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 442429}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 452813}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 452899}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 463432}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 463515}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 473801}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 473876}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 484210}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 484293}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 494675}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 494760}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 505039}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 505114}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 515331}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 515433}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 525660}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 525738}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 535977}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 536052}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 546550}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 547688}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 556939}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 557006}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 567252}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 567338}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 577605}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 577673}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 587930}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 587995}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 598283}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 598350}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 608588}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 608676}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 618920}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 619239}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 629243}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 629486}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459416, "microseconds": 640160}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 640220}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 650566}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 650624}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 660922}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 660983}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 671450}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 671510}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 681824}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 681885}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 692270}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 692349}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 702643}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 702703}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 712991}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 713050}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 723447}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 723525}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 733809}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 733867}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 744226}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 744291}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 754690}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 754755}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 765500}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 765561}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 775855}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 775919}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 786208}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 786268}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 796566}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 796623}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 806921}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 806985}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 817334}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 817396}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 827725}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 827795}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 838143}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 838223}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 849145}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 849216}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 859488}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 859561}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 871355}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 871427}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 881678}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 881746}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 892100}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 892158}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 902701}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 902797}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 913027}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 913097}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 923447}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 923555}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 933890}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 933985}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 944313}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 944379}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 954699}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 954772}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 967477}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 967543}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 977772}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 977835}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 988128}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 988218}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 998481}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459416, "microseconds": 998558}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 8814}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 8893}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 19126}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 19205}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 29552}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 29633}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 39886}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 39955}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 50174}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 50247}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 60463}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 60522}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 70789}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 70856}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 81083}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 81143}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 91377}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 91467}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 101702}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 101765}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 111962}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 112021}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 122331}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 122427}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 132755}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 132839}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 143165}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 143262}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 153454}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 153520}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459417, "microseconds": 164305}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 164349}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 174614}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 174680}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 184971}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 185052}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 195326}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 196256}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 205700}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 206294}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 216067}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 216260}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 226416}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 226480}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 236769}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 236834}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 247152}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 247229}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 257548}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 257622}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 267846}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 267911}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 278143}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 278209}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 288468}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 288532}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 298749}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 298811}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 309040}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 309096}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 319340}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 319401}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 329664}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 329713}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 339965}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 340021}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 350277}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 350333}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 360558}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 360612}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 371215}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 371340}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 381733}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 381797}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 392205}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 392349}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 402529}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 402587}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 412887}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 412960}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 423400}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 423468}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 435066}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 435129}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 445398}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 445456}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 455733}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 456361}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 466039}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 466108}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 476375}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 476442}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 487323}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 487387}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 497725}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 497806}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 508097}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 508155}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 518539}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 518612}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 528947}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 529031}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 540019}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 540126}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 550438}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 550502}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 560854}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 560919}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 571259}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 571345}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 581663}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 581731}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 592062}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 592133}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 602447}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 602530}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 613071}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 613148}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 623492}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 623554}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 633879}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 633947}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 645381}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 645442}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 655734}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 655794}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 666156}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 666266}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 676602}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 676668}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"timestamp": {"seconds": 1798459417, "microseconds": 687827}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 687871}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 698421}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 698557}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 709504}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 709593}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 720358}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 720439}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 730797}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 730867}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 741153}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 741247}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 751481}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 751537}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 761858}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 761924}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 774321}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 774405}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 784619}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 784680}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 794946}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 795003}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 805396}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 805484}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 815889}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 815957}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 826230}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 826309}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 836620}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 836711}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 846997}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 847074}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 857413}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 857480}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 867766}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 867836}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 878129}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 878191}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 888520}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 888599}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 898840}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 898909}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 909160}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 909252}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 919455}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 919520}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 929810}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 929886}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 940212}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 940289}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 950532}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 950610}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 962223}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 962493}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 974408}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 974492}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 984693}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 984780}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 995030}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459417, "microseconds": 995114}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 5423}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 5683}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 15778}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 15852}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 26144}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 26217}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 36819}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 36908}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 47139}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 47214}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 57648}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 57706}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 67940}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 68004}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 78315}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 78379}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 88691}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 88742}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 99045}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 99143}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 109384}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 109456}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 119727}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 119799}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 130031}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 130094}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 140393}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 140460}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 150714}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 150782}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 161204}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 161312}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 171603}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 171695}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 182008}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 182093}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 192438}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 192529}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 202853}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 202946}, "event": "STOP"}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "stop"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 214161}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 214243}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 224554}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 224637}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 235056}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 235142}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 245473}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 245559}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 255865}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 255950}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 266253}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 266339}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 276611}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 276694}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 287018}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 287098}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 298261}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 298346}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 308711}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 308814}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 319115}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 319230}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 329487}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 329550}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 339835}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 339900}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 350152}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 350236}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 360468}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 360532}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 370796}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 370865}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 381112}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 381176}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 391507}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 391657}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 401881}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 401952}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 412210}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 412274}, "event": "STOP"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 422518}, "event": "RESUME"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 422584}, "event": "STOP"}
+{"return": {}}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+{"return": "\r\nCPU#0\r\nR00=00000000 R01=6000001f R02=21cfedb8 R03=00000000\r\nR04=00000000 R05=00000000 R06=00000000 R07=00000000\r\nR08=00000000 R09=00000000 R10=00000000 R11=00000000\r\nR12=ffffffff R13=21d21000 R14=2031316c R15=00000018\r\nPSR=60000192 -ZC- A irq32\r\ns00=00000000 s01=00000000 d00=0000000000000000\r\ns02=00000000 s03=00000000 d01=0000000000000000\r\ns04=00000000 s05=00000000 d02=0000000000000000\r\ns06=00000000 s07=00000000 d03=0000000000000000\r\ns08=00000000 s09=00000000 d04=0000000000000000\r\ns10=00000000 s11=00000000 d05=0000000000000000\r\ns12=00000000 s13=00000000 d06=0000000000000000\r\ns14=00000000 s15=00000000 d07=0000000000000000\r\ns16=00000000 s17=00000000 d08=0000000000000000\r\ns18=00000000 s19=00000000 d09=0000000000000000\r\ns20=00000000 s21=00000000 d10=0000000000000000\r\ns22=00000000 s23=00000000 d11=0000000000000000\r\ns24=00000000 s25=00000000 d12=0000000000000000\r\ns26=00000000 s27=00000000 d13=0000000000000000\r\ns28=00000000 s29=00000000 d14=0000000000000000\r\ns30=00000000 s31=00000000 d15=0000000000000000\r\nFPSCR: 00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0x21d00618"}}
+{"return": "0000000021d00618: 0x00000000 0x00000000 0x204fc5c8 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0xfffffe30"}}
+{"return": "00000000fffffe30: 0x03014585 0x00000001 0x00100000 0x00000000\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0xfffff200"}}
+{"return": "00000000fffff200: 0x00000010 0x000008c0 0x00000000 0xffffffff\r\n00000000fffff210: 0x00000000 0x00000202 0x00000000 0x000000f0\r\n"}
+>> {"execute": "human-monitor-command", "arguments": {"command-line": "info network"}}
+{"return": ""}
+>> {"execute": "quit"}
+{"timestamp": {"seconds": 1798459418, "microseconds": 476402}, "event": "SHUTDOWN", "data": {"guest": false, "reason": "host-qmp-quit"}}
+{"return": {}}

@@ -1,0 +1,14 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export HOME=/
+cd /
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts
+echo "[lab] Malta interface setup"
+/lab/netinit
+ifconfig lo 127.0.0.1 up
+ifconfig eth2 192.168.0.1 netmask 255.255.255.0 up
+ifconfig eth2
+/lab/observe </dev/null >/dev/ttyS1 2>&1 &
+echo "[lab] exec original /sbin/init"
+exec /sbin/init

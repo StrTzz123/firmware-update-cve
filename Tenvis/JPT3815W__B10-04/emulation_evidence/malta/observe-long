@@ -1,0 +1,27 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+for t in 3 5 8 10 12 15 15 15 15 15 15 15; do
+  sleep "$t"
+  echo '### SNAPSHOT'
+  cat /proc/uptime /proc/1/comm
+  ps
+  ifconfig -a
+  cat /proc/net/route
+  ls -l /var/run /var/log
+  echo '### SOCKETS'
+  netstat -lntup || ss -lntu
+  for p in tcp udp tcp6 udp6 unix; do
+    echo "/proc/net/$p"
+    if [ -f "/proc/net/$p" ]; then cat "/proc/net/$p"; fi
+  done
+  echo '### FD'
+  for path in /proc/[0-9]*; do
+    case "$(cat "$path/comm" 2>/dev/null)" in
+      goahead|nvram_daemon|ntpclient|inadyn|esndt_upnpsev)
+        echo "$path $(cat "$path/comm")"
+        ls -l "$path/fd" 2>/dev/null | grep 'socket:'
+      ;;
+    esac
+  done
+  echo '### END'
+done

@@ -1,0 +1,72 @@
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 20:35:08 GMT
+Connection: close
+Content-type: application/javascript
+Accept-Ranges: bytes
+Last-Modified: Thu, 16 Jan 2014 06:07:12 GMT
+ETag: "52d77710-525"
+Content-Length: 1317
+
+﻿var initLength = 1;
+var speed = 2;
+var intval = 1000;
+var maxLength = 1000;
+var maxTimes = 0;
+var maxMilliSeconds = 350000;
+var intID;
+var currentLength = initLength;
+var currentTimes = 0;
+var currentMilliSeconds = 0;
+	
+function addMore() {
+	currentLength += speed;
+	currentTimes ++;
+	currentMilliSeconds += intval;
+	
+	if (maxLength > 0 && currentLength > maxLength)
+		currentLength = initLength;
+	if (maxTimes > 0 && currentTimes>= maxTimes )
+		stopIt();
+	if (maxMilliSeconds > 0 && currentMilliSeconds > maxMilliSeconds ) 
+		stopIt();
+}
+
+function startIt() {			 
+	intID = window.setInterval(addMore, intval);
+}
+
+function stopIt() {
+	window.clearInterval(intID);
+	alert(str_note_upgradeok);
+	window.location="http://"+window.location.host;
+}
+
+
+function do_upgrade() 
+{
+	var f = document.getElementById("form_sysfile");
+	var s = document.getElementById("form_upgrade");
+
+	var filename;
+
+	if (f.value == "") 
+	{
+	    alert(str_ask_syspath);
+	    return false;
+	}
+
+	filename = f.value;
+	filename = filename.substr(filename.lastIndexOf('\\') + 1);
+
+	if (confirm(str_ask_upgradesys) == true) 
+	{
+	    s.action = "cgi-bin/hi3510/upgrade.cgi?-filename=" + filename;
+	    setTimeout("startIt()", 500);
+	    return true;
+	}
+	else 
+	{
+	    return false;
+	}
+}
+

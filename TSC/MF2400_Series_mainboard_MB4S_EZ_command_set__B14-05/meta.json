@@ -1,0 +1,41 @@
+{
+  "id": "B14-05",
+  "vendor": "TSC",
+  "product": "MF2400 Series (mainboard MB4S, EZ command set)",
+  "title": "Firmware update has no signature verification: the FuseMB4S update image is validated only by a 32-bit additive byte sum, so arbitrary firmware can be flashed through the print channel",
+  "cwe": "CWE-494",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_score": 8.8,
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "ARMv5 bare-metal RTOS image (flat image loaded at 0x20000000, ARM926EJ-S class SoC, 32-bit little-endian; no Linux rootfs); qemu-system-arm 10.2.1 -M none,memory-backend=ram -cpu arm926, plus Unicorn ARM for function-level runs",
+    "command": "qemu-system-arm -M none,memory-backend=ram -cpu arm926 -m 4G -accel tcg,thread=single -smp 1 -nodefaults -display none -no-reboot -qmp stdio -S -device loader,file=MB4S.bin,addr=0x20000000,cpu-num=0,force-raw=on -d in_asm,int,guest_errors,unimp -object memory-backend-ram,id=ram,size=4G,reserve=off -qtest unix:lan.sock -gdb chardev:timer -netdev user,id=local,restrict=on,net=10.0.2.0/24,dhcpstart=10.0.2.15,hostfwd=tcp:127.0.0.1:<p80>-10.0.2.15:80[,hostfwd=tcp:127.0.0.1:<p9100>-10.0.2.15:9100,hostfwd=tcp:127.0.0.1:<p515>-10.0.2.15:515] (peripherals driven by poc/emu/run_vm.py + timer.py + ethernet.py); curl -i http://127.0.0.1:<p80>/; python send_file.py raw <p9100> 9100 badsum_tiny.NEW; python emu_fuse_unicorn.py MB4S.bin --job --tiny MB4S_VA2.12A.1_EZD.NEW forged.NEW badsum.NEW",
+    "observed": "Full system: genuine image boots from the reset vector, DHCP 10.0.2.15, GET / -> 'HTTP/1.1 200 Ok', 'Server: Printer 5.1.0.0', <TITLE>MB340 Print Server</TITLE> (sha256 b1de6613..., identical to three earlier Codex captures); the image decoded from forged.NEW boots and serves <TITLE>MB340 PWNED B14-05</TITLE> (sha256 cd9520bb...); live delivery: guest completes the TCP handshake on 9100 and ACKs the 68-byte Fuse stream, LPR 515 returns status 0 for queue and data, HTTP still answers; no updater / print-job handler / command-loop block in the trace. Unicorn: vendor handler prints '[Fuse Flash]' + 'Receive Data...', compares additive_sum(payload) with the header CheckSum: forged.NEW 11D37B04 == 11D37B04 -> NAND writer 0x2037C468 called with address=00100000 length=0x260000; genuine 11D37D9F -> same; 32 arbitrary bytes with matching sum -> NAND writer called with length 32; badsum.NEW 11D37BD2 != 11D37D9F -> ' Fuse CheckSum Error' + dead loop 0x2037BFD4; print-job handler 0x20347A00 fed a bad-sum stream -> same rejection.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Two levels were used. full_system: the unmodified vendor firmware (and the tampered image) boots and runs its network stack in qemu-system-arm with host-driven peripheral models, which proves the forged update is viable firmware and that the print channel is reachable (TCP 9100/515 open, no authentication). user_mode (Unicorn): the vendor's own updater code, unmodified, accepts the forged image and hands it to the NAND writer and rejects a stale checksum. partially_confirmed because the last hop was not observed end to end in the VM (job processing never started in the VM - most likely because no media/sensor peripherals are modelled - so 'print job -> updater' rests on the static call chain plus Unicorn runs started at the handler entry), the NAND writer is entered but not executed, the vendor bootloader that decompresses TS01 is not part of the download (the forged image was booted as the decoded flat image), and nothing was run on real hardware.",
+    "levels": {
+      "full_system": "boot + HTTP (genuine and tampered image), TCP 9100/515 reachability",
+      "user_mode": "vendor Fuse handler under Unicorn: forged image accepted, stale sum rejected"
+    },
+    "not_verified": [
+      "NAND programming on a real device",
+      "vendor bootloader handling of the forged TS01 stream",
+      "delivery over USB or FTP",
+      "print-job -> updater hop inside the full-system VM"
+    ]
+  },
+  "notes": "Re-verified on the real file (read-only): zip sha256 b1d7abf1..., .NEW sha256 a34df144... (2,490,404 bytes), 36-byte ASCII header 'FuseMB4S 00100000,00260000,11D37D9F,', outer CheckSum = sum8(file[0x24..end]) = 11D37D9F, inner word at 0x24 = sum8(file[0x2C..0x2C+0x2591B6]) = 11D379EB, LZSS stream fully decoded (5,041,448 bytes, sha256 418173e0...), updater located and disassembled: add_sum 0x2037BF3C, FuseMB4S stream handler 0x2037C018 with the compare at 0x2037C0F4-0x2037C0FC and 'bl 0x2037C468' (NAND writer) at 0x2037C130, entry 0x2037BFF4 (magic 'FuseMB4S '), sibling compares 0x2037C220 / 0x2037CD50, console strings 0x2037CDC8-0x2037CFDC; no signature/key/certificate anywhere in the update path. Corrections vs the original analysis report: (1) its offsets (0x1a0106, 0x1a011e, 0x1a0272, ...) are byte positions of literal fragments inside the compressed LZSS stream, not code addresses; (2) the '16-byte ID' at 0x24 is an inner header (LE32 additive sum + LE32 compressed length + 'TS01' tag), i.e. two byte sums protect the file, not one; (3) its open limitation 'LZSS not fully decoded, hidden checks cannot be excluded' is closed - the only gate before the NAND writer is the additive comparison plus a Length bound; (4) the decompressed firmware is 0x4CED28 bytes, 0x260000 is only the stored size written to NAND at 0x100000; (5) new dynamic facts: TCP 9100 and TCP 515 are open in the emulated printer and accept an unauthenticated Fuse stream / LPR job. The original secondary issues (RS9113 Wi-Fi module upgrade path, default SNMP community / Web admin) were not pursued; they share the same updater family (0x2037C220). Existing Codex evidence in emulation_evidence/ was validated (records.sha256, runs.tsv, three identical HTTP captures) and reproduced. The ssh alias 'Tsinghua' does not exist on this host (the job already runs on the server), so all work was done on the local filesystem."
+}

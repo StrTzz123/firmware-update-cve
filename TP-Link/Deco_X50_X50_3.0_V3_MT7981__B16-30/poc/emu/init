@@ -1,0 +1,23 @@
+#!/bin/sh
+# Lab init (initramfs): mount the pseudo file systems, load the virtio drivers,
+# give eth0 an address and hand over to the firmware's own /sbin/init (procd).
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+exec </dev/console >/dev/console 2>&1
+echo '== lab: firmware rootfs, boot wrapper =='
+bb() { /lab/ld-musl-aarch64.so.1 /lab/busybox "$@"; }
+bb mount -t proc proc /proc
+bb mount -t sysfs sysfs /sys
+bb mount -t devtmpfs devtmpfs /dev
+bb mkdir -p /dev/pts /run
+bb mount -t devpts devpts /dev/pts
+echo "== lab: $(bb uname -a)"
+for mod in virtio_mmio rng-core virtio-rng failover net_failover virtio_net; do
+  bb insmod /lab/$mod.ko || echo "failed to load $mod"
+done
+bb ip link set lo up
+bb ip addr add 10.0.2.15/24 dev eth0
+bb ip link set eth0 up
+if [ -c /dev/ttyAMA1 ]; then dest=/dev/ttyAMA1; else dest=/dev/console; fi
+/bin/sh /lab/observe </dev/null >"$dest" 2>&1 &
+echo '== lab: exec /sbin/init (firmware) =='
+exec /sbin/init

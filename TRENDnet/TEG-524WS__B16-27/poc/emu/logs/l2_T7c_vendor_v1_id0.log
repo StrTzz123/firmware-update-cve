@@ -1,0 +1,16 @@
+[drv] B16-27 harness: ISS.exe v2.10.024 update gate (unmodified), ELF entry replaced
+
+[drv] image /img/T7_vendor_v1.hex size=10690288 buf=0x02ba5000
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=0, model name="TEG-524WS")
+[before] boot enc=0 size=345360 hdr.sum=0x015bcb5b payload[0..7]=10 00 00 ff 00 00 00 00
+[before] os enc=0 size=936192 hdr.sum=0x0794fb4d payload[0..7]=12 34 50 00 3d af 6f 46
+[before] squashfs enc=0 size=9408544 hdr.sum=0x4b77cce6 payload[0..7]=73 71 73 68 00 00 03 86
+[after ] boot enc=0 size=345360 hdr.sum=0x015bcb5b payload[0..7]=10 00 00 ff 00 00 00 00
+[after ] os enc=0 size=936192 hdr.sum=0x0794fb4d payload[0..7]=12 34 50 00 3d af 6f 46
+[after ] squashfs enc=0 size=9408544 hdr.sum=0x4b77cce6 payload[0..7]=73 71 73 68 00 00 03 86
+[vendor trace] MSR: "series name and model name error!"
+[vendor path ] CmAPIMockFun("CmFirmwareVerifyChecksum", 742)  CmFirmwareUpgradeSnmpTrap(0x0x00000040)
+[hooks] OsixTskDelay=1 CmAPISetFwSizeWithLock(0)=1 CmSetFwStatus(0)=0 CmSysLogMsg(code 13)=2 CmCdpApiTrapMsgNotify=1 nvram_get_board_version=0
+[hooks] CmFirmwareWriteDataToFlash reached=0
+[drv] CmFirmwareWriteFile() returned -1
+[verdict] REJECTED - vendor gate returned before CmFirmwareWriteDataToFlash

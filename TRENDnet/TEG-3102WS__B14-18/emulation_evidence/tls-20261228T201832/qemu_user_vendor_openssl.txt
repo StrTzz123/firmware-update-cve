@@ -1,0 +1,22 @@
+# qemu-mips version: qemu-mips version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# vendor binary: _work/extract/rootfs/bin/openssl  sha256 b94378c077b2b7db238095f22f136d2a31543468284a3a88cf33fc4938ac7c24
+
+$ qemu-mips -L _work/extract/rootfs _work/extract/rootfs/bin/openssl version
+OpenSSL 1.1.1-pre3-dev  xx XXX xxxx
+
+$ qemu-mips -L _work/extract/rootfs _work/extract/rootfs/bin/openssl x509 -in etc/ssl/certs/device.crt -noout -subject -issuer -dates -fingerprint -sha256
+subject=C = US, ST = California, O = "TRENDnet, Inc.", CN = *.trendnet.com
+issuer=C = GB, ST = Greater Manchester, L = Salford, O = Sectigo Limited, CN = Sectigo RSA Organization Validation Secure Server CA
+notBefore=Apr 18 00:00:00 2024 GMT
+notAfter=May 19 23:59:59 2025 GMT
+SHA256 Fingerprint=61:7F:B9:55:75:C0:CB:0B:64:16:A6:CB:33:53:23:3E:35:A3:74:4C:49:3C:C4:18:05:20:AA:4D:BC:48:27:62
+
+$ qemu-mips -L _work/extract/rootfs _work/extract/rootfs/bin/openssl x509 -in etc/ssl/certs/device.crt -noout -modulus | sha256sum     # public modulus N of the certificate
+13c101e3732252781fd472fb9fa829c98950d06e053d3e5545c20561f5a2b161  -
+$ qemu-mips -L _work/extract/rootfs _work/extract/rootfs/bin/openssl rsa  -in etc/ssl/certs/device.key  -noout -modulus | sha256sum     # modulus N taken from the private key
+13c101e3732252781fd472fb9fa829c98950d06e053d3e5545c20561f5a2b161  -
+$ qemu-mips -L _work/extract/rootfs _work/extract/rootfs/bin/openssl rsa  -in etc/ssl/certs/device.key  -noout -text | head -2     # key type (no passphrase prompt: unencrypted)
+RSA Private-Key: (2048 bit, 2 primes)
+modulus:
+$ qemu-mips -L _work/extract/rootfs _work/extract/rootfs/bin/openssl rsa  -in etc/ssl/certs/device.key  -noout -check
+RSA key ok

@@ -1,0 +1,56 @@
+$ qemu-system-mipsel -name B16-23-poc -M malta -cpu 24Kf -m 768 -accel tcg -display none -monitor none -serial stdio -no-reboot -nic none -kernel /home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd _work/emu/system.cpio.gz -append ...
+ 141  === B16-23: exec /sbin/init (firmware inittab + rcS) ===
+[7 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 149  B16-23 PoC: tampered firmware running, uid=0, kernel=4.19.0-21-4kc-malta
+ 150  === B16-23 PoC: start ===
+ 151  guest: mips 4.19.0-21-4kc-malta, rootfs: Buildroot 2017.02, switch_app: e3834bc81fc9c0be
+ 152  --- image orig.mfi: sha256=df6a0bf8095f00ba1eaf478cfecdf01fad05503a67f96d5edac335d3d3453bd0 size=12470263
+ 153  [B16-HARNESS] image: /b16/orig.mfi
+ 154  [B16-HARNESS] loaded 12470263 bytes; header sig_type@0x58=1 signed_end=0x001d87c4 sig@0x00000068 sig_len=16 buffer=0x767603c0 stage2=0x76938b84
+[79 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 234  [B16-HARNESS] firmware_check(image, len)  -> rc=0x00000000  (ACCEPTED)
+[5 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 240  [B16-HARNESS] mscc_vimage_validate(...)     -> rc=0x00000001  (VALID)
+ 241  [B16-HARNESS] stage2 TLV @0x001d87c4 type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 252  [B16-HARNESS] stage2 TLV @0x006aa6a5 type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 263  [B16-HARNESS] stage2 TLV @0x00adb70b type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 274  [B16-HARNESS] stage2 TLV @0x00b5e77c type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 285  --- switch_app exit status: 42  (42 = vendor check ACCEPTED, 43 = REJECTED)
+ 286  --- image forged.mfi: sha256=6f5cec2d8116c41e6e8b534e5c201f3ea3ca332adbf3310b5390438d46741e20 size=17233911
+ 287  [B16-HARNESS] image: /b16/forged.mfi
+ 288  [B16-HARNESS] loaded 17233911 bytes; header sig_type@0x58=1 signed_end=0x006637c4 sig@0x00000068 sig_len=16 buffer=0x767ad3c0 stage2=0x76e10b84
+[79 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 368  [B16-HARNESS] firmware_check(image, len)  -> rc=0x00000000  (ACCEPTED)
+[5 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 374  [B16-HARNESS] mscc_vimage_validate(...)     -> rc=0x00000001  (VALID)
+ 375  [B16-HARNESS] stage2 TLV @0x006637c4 type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 386  [B16-HARNESS] stage2 TLV @0x00b356a5 type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 397  [B16-HARNESS] stage2 TLV @0x00f6670b type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 408  [B16-HARNESS] stage2 TLV @0x00fe977c type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 419  --- switch_app exit status: 42  (42 = vendor check ACCEPTED, 43 = REJECTED)
+ 420  --- image forged_nostamp.mfi: sha256=7634dd217130f5913deafc8d442b2bc18253f44db8688a620335ae898878b8d7 size=17233911
+ 421  [B16-HARNESS] image: /b16/forged_nostamp.mfi
+ 422  [B16-HARNESS] loaded 17233911 bytes; header sig_type@0x58=1 signed_end=0x006637c4 sig@0x00000068 sig_len=16 buffer=0x767b63d0 stage2=0x76e19b94
+[11 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 434  [B16-HARNESS] firmware_check(image, len)  -> rc=0xffe30017  (REJECTED)
+[5 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 440  [B16-HARNESS] mscc_vimage_validate(...)     -> rc=0x00000000  (INVALID)
+ 441  [B16-HARNESS] stage2 TLV @0x006637c4 type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 452  [B16-HARNESS] stage2 TLV @0x00b356a5 type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 463  [B16-HARNESS] stage2 TLV @0x00f6670b type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 474  [B16-HARNESS] stage2 TLV @0x00fe977c type@+0x10=1 mscc_vimage_stage2_check_tlv -> rc=0x00000001  (VALID)
+[9 lines omitted: vendor rcS service start-up / trace backtrace output]
+ 485  --- switch_app exit status: 43  (42 = vendor check ACCEPTED, 43 = REJECTED)
+ 486  === B16-23 PoC: done ===
+[3 lines omitted]

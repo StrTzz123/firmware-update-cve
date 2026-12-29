@@ -1,0 +1,258 @@
+
+--- guest TCP/80 ---
+$ curl -q --noproxy '*' --http1.1 -sS -v -i --connect-timeout 3 --max-time 12 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:43853/
+*   Trying 127.0.0.1:43853...
+* Established connection to 127.0.0.1 (127.0.0.1 port 43853) from 127.0.0.1 port 53778 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 302 Found
+< Date: Mon, 28 Dec 2026 22:59:37 GMT
+< Server: Apache
+< Location: http://192.168.76.10:8000
+< Content-Length: 209
+< Connection: close
+< Content-Type: text/html; charset=iso-8859-1
+< 
+{ [209 bytes data]
+* shutting down connection #0
+HTTP/1.1 302 Found
+Date: Mon, 28 Dec 2026 22:59:37 GMT
+Server: Apache
+Location: http://192.168.76.10:8000
+Content-Length: 209
+Connection: close
+Content-Type: text/html; charset=iso-8859-1
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>302 Found</title>
+</head><body>
+<h1>Found</h1>
+<p>The document has moved <a href="http://192.168.76.10:8000">here</a>.</p>
+</body></html>
+
+[curl exit 0]
+
+--- guest TCP/8000 ---
+$ curl -q --noproxy '*' --http1.1 -sS -v -i --connect-timeout 3 --max-time 60 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:34329/
+*   Trying 127.0.0.1:34329...
+* Established connection to 127.0.0.1 (127.0.0.1 port 34329) from 127.0.0.1 port 39740 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 500 Internal Server Error
+< Date: Mon, 28 Dec 2026 22:59:37 GMT
+< Server: Apache
+< Last-Modified: Wed, 21 Jan 2026 04:11:15 GMT
+< ETag: "1e5-648de1d7dfec0"
+< Accept-Ranges: bytes
+< Content-Length: 485
+< Connection: close
+< Content-Type: text/html
+< 
+{ [485 bytes data]
+* shutting down connection #0
+HTTP/1.1 500 Internal Server Error
+Date: Mon, 28 Dec 2026 22:59:37 GMT
+Server: Apache
+Last-Modified: Wed, 21 Jan 2026 04:11:15 GMT
+ETag: "1e5-648de1d7dfec0"
+Accept-Ranges: bytes
+Content-Length: 485
+Connection: close
+Content-Type: text/html
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title id="a">The page is not found</title>
+    <style>body{display:none;}</style>
+    <link rel="stylesheet" type="text/css" href="/webdefault/css/error.css">
+</head>
+<body>
+    <h1 id="b">Sorry, the page you are looking for is not found.</h1>
+    <button id="c" onclick="history.go(-1)">Back</button>
+    <script src="/webdefault/js/locale.js"></script>
+    <script src="/webdefault/js/error.js"></script>
+</body>
+</html>
+
+[curl exit 0]
+
+--- guest TCP/443 ---
+$ curl -q --noproxy '*' --http1.1 -sS -v -i --connect-timeout 3 --max-time 12 -H 'Host: 192.168.76.10' -H 'Connection: close' -k https://127.0.0.1:35127/
+*   Trying 127.0.0.1:35127...
+* ALPN: curl offers http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1543 bytes data]
+* SSL Trust: peer verification disabled
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+{ [122 bytes data]
+* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):
+{ [1 bytes data]
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+{ [21 bytes data]
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+{ [1136 bytes data]
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+{ [264 bytes data]
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+{ [36 bytes data]
+* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+} [1 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Finished (20):
+} [36 bytes data]
+* SSL connection using TLSv1.3 / TLS_CHACHA20_POLY1305_SHA256 / x25519 / RSASSA-PSS
+* ALPN: server accepted http/1.1
+* Server certificate:
+*   subject: C=TW; ST=Taiwan; L=Taipei; O=Synology Inc.; OU=FTP Team; CN=SynologyRouter; emailAddress=product@synology.com
+*   start date: Dec 28 22:55:15 2026 GMT
+*   expire date: Jan 29 22:55:15 2028 GMT
+*   issuer: C=TW; ST=Taiwan; L=Taipei; O=Synology Inc.; OU=Certificate Authority; CN=Synology Inc. CA; emailAddress=product@synology.com
+*   Certificate level 0: Public key type RSA (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+*  SSL certificate verification failed, continuing anyway!
+* Established connection to 127.0.0.1 (127.0.0.1 port 35127) from 127.0.0.1 port 43458 
+* using HTTP/1.x
+} [5 bytes data]
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [57 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [57 bytes data]
+< HTTP/1.1 302 Found
+< Date: Mon, 28 Dec 2026 22:59:39 GMT
+< Server: Apache
+< Location: https://192.168.76.10:8001
+< Content-Length: 210
+< Connection: close
+< Content-Type: text/html; charset=iso-8859-1
+< 
+{ [210 bytes data]
+* shutting down connection #0
+HTTP/1.1 302 Found
+Date: Mon, 28 Dec 2026 22:59:39 GMT
+Server: Apache
+Location: https://192.168.76.10:8001
+Content-Length: 210
+Connection: close
+Content-Type: text/html; charset=iso-8859-1
+
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+<html><head>
+<title>302 Found</title>
+</head><body>
+<h1>Found</h1>
+<p>The document has moved <a href="https://192.168.76.10:8001">here</a>.</p>
+</body></html>
+
+[curl exit 0]
+
+--- guest TCP/8001 ---
+$ curl -q --noproxy '*' --http1.1 -sS -v -i --connect-timeout 3 --max-time 60 -H 'Host: 192.168.76.10' -H 'Connection: close' -k https://127.0.0.1:43565/
+*   Trying 127.0.0.1:43565...
+* ALPN: curl offers http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1543 bytes data]
+* SSL Trust: peer verification disabled
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Server hello (2):
+{ [122 bytes data]
+* TLSv1.3 (IN), TLS change cipher, Change cipher spec (1):
+{ [1 bytes data]
+* TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+{ [21 bytes data]
+* TLSv1.3 (IN), TLS handshake, Certificate (11):
+{ [1136 bytes data]
+* TLSv1.3 (IN), TLS handshake, CERT verify (15):
+{ [264 bytes data]
+* TLSv1.3 (IN), TLS handshake, Finished (20):
+{ [36 bytes data]
+* TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+} [1 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Finished (20):
+} [36 bytes data]
+* SSL connection using TLSv1.3 / TLS_CHACHA20_POLY1305_SHA256 / x25519 / RSASSA-PSS
+* ALPN: server accepted http/1.1
+* Server certificate:
+*   subject: C=TW; ST=Taiwan; L=Taipei; O=Synology Inc.; OU=FTP Team; CN=SynologyRouter; emailAddress=product@synology.com
+*   start date: Dec 28 22:55:15 2026 GMT
+*   expire date: Jan 29 22:55:15 2028 GMT
+*   issuer: C=TW; ST=Taiwan; L=Taipei; O=Synology Inc.; OU=Certificate Authority; CN=Synology Inc. CA; emailAddress=product@synology.com
+*   Certificate level 0: Public key type RSA (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+*  SSL certificate verification failed, continuing anyway!
+* Established connection to 127.0.0.1 (127.0.0.1 port 43565) from 127.0.0.1 port 59706 
+* using HTTP/1.x
+} [5 bytes data]
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+{ [5 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [57 bytes data]
+* TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+{ [57 bytes data]
+< HTTP/1.1 500 Internal Server Error
+< Date: Mon, 28 Dec 2026 22:59:39 GMT
+< Server: Apache
+< Last-Modified: Wed, 21 Jan 2026 04:11:15 GMT
+< ETag: "1e5-648de1d7dfec0"
+< Accept-Ranges: bytes
+< Content-Length: 485
+< Connection: close
+< Content-Type: text/html
+< 
+{ [485 bytes data]
+* shutting down connection #0
+HTTP/1.1 500 Internal Server Error
+Date: Mon, 28 Dec 2026 22:59:39 GMT
+Server: Apache
+Last-Modified: Wed, 21 Jan 2026 04:11:15 GMT
+ETag: "1e5-648de1d7dfec0"
+Accept-Ranges: bytes
+Content-Length: 485
+Connection: close
+Content-Type: text/html
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title id="a">The page is not found</title>
+    <style>body{display:none;}</style>
+    <link rel="stylesheet" type="text/css" href="/webdefault/css/error.css">
+</head>
+<body>
+    <h1 id="b">Sorry, the page you are looking for is not found.</h1>
+    <button id="c" onclick="history.go(-1)">Back</button>
+    <script src="/webdefault/js/locale.js"></script>
+    <script src="/webdefault/js/error.js"></script>
+</body>
+</html>
+
+[curl exit 0]

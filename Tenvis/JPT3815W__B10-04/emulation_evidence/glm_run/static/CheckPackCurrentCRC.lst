@@ -1,0 +1,60 @@
+0045831c  0d001c3c  lui      $gp, 0xd                       
+00458320  64bb9c27  addiu    $gp, $gp, -0x449c              
+00458324  21e09903  addu     $gp, $gp, $t9                  
+00458328  d0fdbd27  addiu    $sp, $sp, -0x230               
+0045832c  2802bfaf  sw       $ra, 0x228($sp)                
+00458330  2402b3af  sw       $s3, 0x224($sp)                
+00458334  2002b2af  sw       $s2, 0x220($sp)                
+00458338  1c02b1af  sw       $s1, 0x21c($sp)                
+0045833c  1802b0af  sw       $s0, 0x218($sp)                
+00458340  1000bcaf  sw       $gp, 0x10($sp)                 
+00458344  0102c22c  sltiu    $v0, $a2, 0x201                
+00458348  2180c000  move     $s0, $a2                       
+0045834c  21908000  move     $s2, $a0                       
+00458350  ffffb330  andi     $s3, $a1, 0xffff               
+00458354  02004014  bnez     $v0, 0x458360                   ; loc_458360
+00458358  21880000  move     $s1, $zero                     
+0045835c  00020624  addiu    $a2, $zero, 0x200              
+00458360  0a00c01c  bgtz     $a2, 0x45838c                   ; loc_45838c
+00458364  21100000  move     $v0, $zero                     
+00458368  14000010  b        0x4583bc                        ; loc_4583bc
+0045836c  00000000  nop                                     
+00458370  09f82003  jalr     $t9                            
+00458374  00000000  nop                                     
+00458378  21884000  move     $s1, $v0                       
+0045837c  0102022e  sltiu    $v0, $s0, 0x201                
+00458380  1000bc8f  lw       $gp, 0x10($sp)                 
+00458384  16004014  bnez     $v0, 0x4583e0                   ; loc_4583e0
+00458388  00020624  addiu    $a2, $zero, 0x200              
+0045838c  048c998f  lw       $t9, -0x73fc($gp)               ; GOT[0x51ca84]=read
+00458390  21204002  move     $a0, $s2                       
+00458394  09f82003  jalr     $t9                            
+00458398  1800a527  addiu    $a1, $sp, 0x18                 
+0045839c  1000bc8f  lw       $gp, 0x10($sp)                 
+004583a0  23800202  subu     $s0, $s0, $v0                  
+004583a4  c88e998f  lw       $t9, -0x7138($gp)               ; GOT[0x51cd48]=crc_calc16
+004583a8  21202002  move     $a0, $s1                       
+004583ac  1800a527  addiu    $a1, $sp, 0x18                 
+004583b0  efff401c  bgtz     $v0, 0x458370                   ; loc_458370
+004583b4  21304000  move     $a2, $v0                       
+004583b8  21100000  move     $v0, $zero                     
+004583bc  0a003316  bne      $s1, $s3, 0x4583e8              ; loc_4583e8
+004583c0  00000000  nop                                     
+004583c4  2802bf8f  lw       $ra, 0x228($sp)                
+004583c8  2402b38f  lw       $s3, 0x224($sp)                
+004583cc  2002b28f  lw       $s2, 0x220($sp)                
+004583d0  1c02b18f  lw       $s1, 0x21c($sp)                
+004583d4  1802b08f  lw       $s0, 0x218($sp)                
+004583d8  0800e003  jr       $ra                            
+004583dc  3002bd27  addiu    $sp, $sp, 0x230                
+004583e0  dfff0010  b        0x458360                        ; loc_458360
+004583e4  21300002  move     $a2, $s0                       
+004583e8  2880848f  lw       $a0, -0x7fd8($gp)               ; GOT[0x51bea8]=->0x4d0000
+004583ec  4497998f  lw       $t9, -0x68bc($gp)               ; GOT[0x51d5c4]=printf
+004583f0  bca18424  addiu    $a0, $a0, -0x5e44               ; a0=0x4ca1bc "Packfile CRC Error 0x%x  - 0x%x\n"
+004583f4  21286002  move     $a1, $s3                       
+004583f8  09f82003  jalr     $t9                            
+004583fc  21302002  move     $a2, $s1                       
+00458400  1000bc8f  lw       $gp, 0x10($sp)                 
+00458404  efff0010  b        0x4583c4                        ; loc_4583c4
+00458408  ffff0224  addiu    $v0, $zero, -1                 

@@ -1,0 +1,19 @@
+$ python3 -I poc/forge_package.py _work/verify/D136CP_XC_350221_171006.bin _work/verify/forged.bin
+original .bin sha256 e169106434a2523ff817c94dd96c131b1af7238a172a1c27cb0bb907ad0128cd
+forged   .bin sha256 10e5323cac73cb05b8d0d3d46f08378c6d4be964fdeacaf121017737fa2a8d9c  (101428399 bytes, same length)
+dlID record: Size 0x11D0D2 -> 0x11B960, CheckSum 0x7F2A231F -> 0x4AB0E7B2 (additive word sum recomputed)
+downLoad.bin patched: b'downLdr:force download mode' -> b'B10-03 FORGED downLoad.bin.', recompressed with zlib (Adler-32 rewritten by zlib)
+
+$ ~/.conda/envs/iotverify/bin/python -I poc/emu_minios_dlid.py _work/verify/forged.bin
+firmware: forged.bin size=101428399 sha256=10e5323cac73cb05
+MiniOS ROM image: 0x80000 bytes at flash 0xfff00000, sha256=d354fbecdb52bccb
+
+[checksum] vendor routine 0xFFF1A794(base=0xf8000020, size=0x11b960, unit=4) -> 0x4AB0E7B2
+[checksum] stored in dlID record -> 0x4AB0E7B2  (EQUAL: field is this additive word sum)
+
+[forged.bin] dlID record: tag=b'dlID' id=0x20 size=0x11b960 stored CheckSum=0x4ab0e7b2
+  stub  | inflate(src=0xf8000020, dst=0x00010000, len=0x11b960) -> OK, 3101088 bytes written
+  stop  | blrl @0xfff056a0: control transferred to r31 = 0x00010000
+  image | 3101088 bytes loaded at 0x00010000: sha256=ffaf3c96537c7bba, marker found at 0x002a175c
+
+[forged] input already carries b'B10-03 FORGED downLoad.bin.' - steps 3/4 of the self-test are skipped

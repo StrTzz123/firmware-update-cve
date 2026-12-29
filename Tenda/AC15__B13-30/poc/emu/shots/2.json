@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Tenda/AC15__B13-30/image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   1,
+   8
+  ],
+  [
+   11,
+   16
+  ]
+ ],
+ "title": "bin/httpd 0x409e8-0x40a00 and 0x4b1ec-0x4b228 - the \"telnet\" goform is registered and its handler runs system(\"killall -9 telnetd\"); system(\"telnetd &\")",
+ "code": "; --- webs_Tenda_CGI_BIN_Handler(): websFormDefine(\"telnet\", TendaTelnet) ---\n409e8: ldr r3, [pc, #0x804]\n409ec: add r3, r4, r3 ; r3 = 0xb792c \"telnet\"\n409f0: mov r0, r3 ; r0 = 0xb792c \"telnet\"\n409f4: ldr r3, [pc, #0x7fc]\n409f8: ldr r3, [r4, r3] ; [0xd48a4] = @GOT TendaTelnet\n409fc: mov r1, r3 ; r1 = 0x4b1cc <TendaTelnet>\n40a00: bl 0x15fe4 <websFormHandler+0x174> ; r0=0xb792c \"telnet\", r1=0x4b1cc <TendaTelnet> <TendaTelnet>\n; --- TendaTelnet() ---\n4b1ec: ldr r3, [pc, #0x44]\n4b1f0: add r3, r4, r3 ; r3 = 0xb94a8 \"killall -9 telnetd\"\n4b1f4: mov r0, r3 ; r0 = 0xb94a8 \"killall -9 telnetd\"\n4b1f8: bl 0xdcf4 <system@plt> ; r0=0xb94a8 \"killall -9 telnetd\"\n4b1fc: ldr r3, [pc, #0x38]\n4b200: add r3, r4, r3 ; r3 = 0xb94bc \"telnetd &\"\n4b204: mov r0, r3 ; r0 = 0xb94bc \"telnetd &\"\n4b208: bl 0xdcf4 <system@plt> ; r0=0xb94bc \"telnetd &\"\n4b20c: ldr r0, [r11, #-0x10]\n4b210: ldr r3, [pc, #0x28]\n4b214: add r3, r4, r3 ; r3 = 0xb94c8 \"load telnetd success.\"\n4b218: mov r1, r3 ; r1 = 0xb94c8 \"load telnetd success.\"\n4b21c: bl 0x2b220 <websAccept+0x28a4> ; r1=0xb94c8 \"load telnetd success.\"\n4b220: ldr r0, [r11, #-0x10]\n4b224: mov r1, #200\n4b228: bl 0x2b768 <websTimeout+0xb8>"
+}

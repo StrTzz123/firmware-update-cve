@@ -1,0 +1,5 @@
+#!/bin/sh
+# B15-02 PoC stand-in for /sbin/mtd: the VM has no NAND flash. Records what the vendor code wanted to write.
+eval "label=\${$#}"
+cat > "/lab/mtd_$label.bin"
+echo "mtd $* : $(wc -c < /lab/mtd_$label.bin) bytes, sha256 $(sha256sum /lab/mtd_$label.bin | cut -c1-64)" >> /lab/mtd_write.log

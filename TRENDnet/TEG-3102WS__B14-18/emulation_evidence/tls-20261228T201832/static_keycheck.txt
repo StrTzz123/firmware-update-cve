@@ -1,0 +1,29 @@
+$ sha256sum FW_TEG-3102WS_fw_v1.00.14.zip
+b62b697148580fd1e729362982428156ba13d0cecd1d20f66763150dd180e154  FW_TEG-3102WS_fw_v1.00.14.zip
+$ python3 -I poc/unpack_fw.py FW_TEG-3102WS_fw_v1.00.14.zip --out <extract_dir>    # key facts from unpack_info.json
+  zip member TEG-3102WS_fw_v1.00.14.imag  size 20787264  sha256 5aa863ae99f223af30a5f4fc9384e40d204ecbca40ea132e075e1a0ed5637743
+  CreateImage header: magic 0x9600001 company=senao version=1.00.14 data_crc=0xdb11cfb2
+  vmlinux.raw 23735820 bytes (LZMA payload of image/series_vmlinux.bix), gzip/newc CPIO at 0x41a8e8: 80947200 bytes, 807 entries
+  cpio member etc/ssl/certs/device.key header@0xc4afc0 data@0xc4b048 size=1675 mode=755
+  cpio member etc/ssl/certs/device.crt header@0xc4bb50 data@0xc4bbd8 size=2703 mode=755
+
+$ cat rootfs/etc/ssl/certs/device.key | head -1        # PKCS#1, no passphrase
+-----BEGIN RSA PRIVATE KEY-----
+$ openssl x509 -in rootfs/etc/ssl/certs/device.crt -noout -subject -issuer -serial -dates -fingerprint -sha256 -ext subjectAltName
+subject=C=US, ST=California, O=TRENDnet, Inc., CN=*.trendnet.com
+issuer=C=GB, ST=Greater Manchester, L=Salford, O=Sectigo Limited, CN=Sectigo RSA Organization Validation Secure Server CA
+serial=6CADCAED9756A24265B3EEC4B65D59DC
+notBefore=Apr 18 00:00:00 2024 GMT
+notAfter=May 19 23:59:59 2025 GMT
+sha256 Fingerprint=61:7F:B9:55:75:C0:CB:0B:64:16:A6:CB:33:53:23:3E:35:A3:74:4C:49:3C:C4:18:05:20:AA:4D:BC:48:27:62
+X509v3 Subject Alternative Name: 
+    DNS:*.trendnet.com, DNS:trendnet.com
+$ openssl rsa  -in rootfs/etc/ssl/certs/device.key  -noout -modulus | sha256sum    # modulus from the PRIVATE KEY
+13c101e3732252781fd472fb9fa829c98950d06e053d3e5545c20561f5a2b161  -
+$ openssl x509 -in rootfs/etc/ssl/certs/device.crt -noout -modulus | sha256sum    # modulus from the CERTIFICATE
+13c101e3732252781fd472fb9fa829c98950d06e053d3e5545c20561f5a2b161  -
+$ grep -rn 'device.key' rootfs/etc/rc rootfs/bin/uhttpd_process_change.sh
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/TRENDnet/TEG-3102WS__B14-18/_work/extract/rootfs/etc/rc:268:    #uhttpd -s 443 -C /etc/ssl/certs/device.crt -K /etc/ssl/certs/device.key -h /www -u /api -a b -X d &
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/TRENDnet/TEG-3102WS__B14-18/_work/extract/rootfs/bin/uhttpd_process_change.sh:6:if test ! -f "/mnt/data/iss_config/current_config/device.crt" -o ! -f "/mnt/data/iss_config/current_config/device.key";
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/TRENDnet/TEG-3102WS__B14-18/_work/extract/rootfs/bin/uhttpd_process_change.sh:9:HTTP_SECURE_KEY="/etc/ssl/certs/device.key"
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/TRENDnet/TEG-3102WS__B14-18/_work/extract/rootfs/bin/uhttpd_process_change.sh:12:HTTP_SECURE_KEY="/mnt/data/iss_config/current_config/device.key"

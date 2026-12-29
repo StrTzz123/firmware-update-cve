@@ -1,0 +1,59 @@
+# Base system SRM_RT6600ax_9366.pat (sha256 b33c8dba...43a703; the pre-installed image this critical update applies to), us.tar : .//etc/init/smallupdate.conf lines 9-31
+script
+	smallUpdateDir="/smallupd@te"
+	smallUpdater="${smallUpdateDir}/smallupd@ter"
+	configUpdater="${smallUpdateDir}/configupdate"
+
+	if [ ! -d "$smallUpdateDir" ]; then
+		exit 0
+	fi
+
+	if [ -x "$configUpdater" ]; then
+		echo `/bin/date -u` "start config update"
+		$configUpdater -c all -p /etc.defaults/VERSION || true
+	fi
+
+	if [ -x "$smallUpdater" ]; then
+		/bin/date -u
+		$smallUpdater || true
+	fi
+	/usr/bin/dpkg -r smallupdate || true
+	/bin/rm -rf "${smallUpdateDir}" || true
+	touch /tmp/nano_update_notify
+	/sbin/initctl emit --no-wait syno.upgrade.success
+end script
+
+# SRM_RT6600ax_9366.pat, us.tar : .//etc/debsig/policies/C42CCD870EBD11E7/smallupdate.pol lines 3-11   (keyring: hda1.tar : usr/share/debsig/keyrings/C42CCD870EBD11E7/smallupdate.gpg, 2242 bytes)
+<Policy xmlns="http://www.debian.org/debsig/1.0/">
+	<Origin Name="Synology Inc." id="C42CCD870EBD11E7" Description="Small patch from Synology Inc."/>
+	<Selection>
+		<Required Type="origin" File="smallupdate.gpg" id="C42CCD870EBD11E7"/>
+	</Selection>
+	<Verification MinOptional="0">
+		<Required Type="origin" File="smallupdate.gpg" id="C42CCD870EBD11E7"/>
+	</Verification>
+</Policy>
+
+# SRM_RT6600ax_9366.pat, us.tar : .//etc/dpkg/dpkg.cfg (whole file); the directory .//etc/dpkg/dpkg.cfg.d/ exists and is EMPTY (no "no-debsig")
+refuse-downgrade
+
+log /var/log/dpkg.log
+
+# hda1.tar : usr/bin/dpkg - strings
+/usr/bin/debsig-verify
+Authenticating %s ...
+debsig-verify
+verification on package %s failed!
+verification on package %s failed; but installing anyway as you requested
+
+# hda1.tar : lib/libsynoinstallcpp.so (pre-installed updater, class SmallUpdate) - strings
+_ZN11SmallUpdate10InstallDebEiNS_11APPLY_STAGEE
+/usr/bin/debsig-verify
+%s:%d unique not match [%s] unique in json[%s]
+%s:%d Failed to verify %s
+%s:%d Failed to extract deb file %s to %s
+/smallupd@te//configupdate
+/smallupd@te//smallupd@ter
+/smallupd@te//.CriticalUpdateVersion
+%s:%d unique not match [%s] -> [%s]
+%s:%d buildnumber not match [%d] -> [%d]

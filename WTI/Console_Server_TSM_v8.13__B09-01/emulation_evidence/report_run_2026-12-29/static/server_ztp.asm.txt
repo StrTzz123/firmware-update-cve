@@ -1,0 +1,465 @@
+# poc/disannotate.py <rootfs>/bin/server 338600 338d40
+00338600  movt     r3, #0x304                           
+00338604  ldr      r1, [fp, #-0x3d8]                    
+00338608  movw     r2, #0x22a0                          
+0033860c  movw     r0, #0xbe08                          
+00338610  mul      r1, r0, r1                           
+00338614  add      r3, r3, r1                           
+00338618  add      r3, r3, r2                           
+0033861c  ldrh     r3, [r3, #2]                         
+00338620  sub      r2, fp, #0x310                       
+00338624  movw     r0, #0xc18c                          
+00338628  movt     r0, #0x44                            =0x44c18c; "DHCP [%s]<LF>WTI-1 network[%d].nic_type = (%d)<LF>"
+0033862c  mov      r1, r2                               
+00338630  ldr      r2, [fp, #-0x3d8]                    
+00338634  bl       #0xa46c                              <printf>
+00338638  ldr      r0, [fp, #-0x3d4]                    
+0033863c  bl       #0xa5d4                              <close>
+00338640  mov      r0, #2                               
+00338644  bl       #0xa898                              <sleep>
+00338648  movw     r0, #0xc1bc                          
+0033864c  movt     r0, #0x44                            =0x44c1bc; "ifconfig > /flash2/ifconfig.txt"
+00338650  bl       #0xa6e8                              <system>
+00338654  movw     r0, #0xc1dc                          
+00338658  movt     r0, #0x44                            =0x44c1dc; "route > /flash2/route.txt"
+0033865c  bl       #0xa6e8                              <system>
+00338660  sub      r3, fp, #0x110                       
+00338664  movw     r0, #0xc1f8                          
+00338668  movt     r0, #0x44                            =0x44c1f8; "DHCP  2b. cszXMLLocation = [%s]<LF>"
+0033866c  mov      r1, r3                               
+00338670  bl       #0xa46c                              <printf>
+00338674  sub      r3, fp, #0x110                       
+00338678  ldrb     r3, [r3]                             
+0033867c  cmp      r3, #0                               
+00338680  beq      #0x3388f0                            
+00338684  sub      r3, fp, #0x110                       
+00338688  mov      r0, r3                               
+0033868c  movw     r1, #0xc21c                          
+00338690  movt     r1, #0x44                            =0x44c21c; ".xml"
+00338694  bl       #0xa850                              <strstr>
+00338698  mov      r3, r0                               
+0033869c  cmp      r3, #0                               
+003386a0  bne      #0x3386c4                            
+003386a4  sub      r3, fp, #0x110                       
+003386a8  mov      r0, r3                               
+003386ac  movw     r1, #0xc224                          
+003386b0  movt     r1, #0x44                            =0x44c224; ".py"
+003386b4  bl       #0xa850                              <strstr>
+003386b8  mov      r3, r0                               
+003386bc  cmp      r3, #0                               
+003386c0  beq      #0x3388f0                            
+003386c4  sub      r2, fp, #0x310                       
+003386c8  sub      r3, fp, #0x110                       
+003386cc  mov      r0, r2                               
+003386d0  mov      r1, #0x100                           
+003386d4  movw     r2, #0xc228                          
+003386d8  movt     r2, #0x44                            =0x44c228; "curl %s --output /tmp/config.xml --verbose --retry 5 --retry-delay 5 --connect-timeout 30 -s -f -k"
+003386dc  bl       #0xa5c8                              <snprintf>
+003386e0  sub      r3, fp, #0x310                       
+003386e4  movw     r0, #0xc28c                          
+003386e8  movt     r0, #0x44                            =0x44c28c; "DHCP  2b1. cszLine = [%s]<LF>"
+003386ec  mov      r1, r3                               
+003386f0  bl       #0xa46c                              <printf>
+003386f4  movw     r0, #0xbe9c                          
+003386f8  movt     r0, #0x44                            =0x44be9c; "/flash2/ztp.txt"
+003386fc  mov      r1, #2                               
+00338700  movw     r2, #0x1b6                           
+00338704  bl       #0xa754                              <open>
+00338708  str      r0, [fp, #-0x3cc]                    
+0033870c  ldr      r3, [fp, #-0x3cc]                    
+00338710  cmn      r3, #1                               
+00338714  beq      #0x338768                            
+00338718  ldr      r0, [fp, #-0x3cc]                    
+0033871c  mov      r1, #0                               
+00338720  mov      r2, #2                               
+00338724  bl       #0xa8a4                              <lseek>
+00338728  sub      r3, fp, #0x310                       
+0033872c  mov      r0, r3                               
+00338730  bl       #0xa97c                              <strlen>
+00338734  mov      r3, r0                               
+00338738  sub      r2, fp, #0x310                       
+0033873c  ldr      r0, [fp, #-0x3cc]                    
+00338740  mov      r1, r2                               
+00338744  mov      r2, r3                               
+00338748  bl       #0xa9c4                              <write>
+0033874c  ldr      r0, [fp, #-0x3cc]                    
+00338750  movw     r1, #0xc2a8                          
+00338754  movt     r1, #0x44                            =0x44c2a8; " (comment) <- xml <LF>"
+00338758  mov      r2, #0x13                            
+0033875c  bl       #0xa9c4                              <write>
+00338760  ldr      r0, [fp, #-0x3cc]                    
+00338764  bl       #0xa5d4                              <close>
+00338768  mov      r0, #0xa                             
+0033876c  bl       #0xa898                              <sleep>
+00338770  bl       #0xaa54                              <__errno_location>
+00338774  mov      r3, r0                               
+00338778  mov      r2, #0                               
+0033877c  str      r2, [r3]                             
+00338780  sub      r3, fp, #0x310                       
+00338784  mov      r0, r3                               
+00338788  bl       #0xa6e8                              <system>
+0033878c  str      r0, [fp, #-0x3e4]                    
+00338790  ldr      r3, [fp, #-0x3e4]                    
+00338794  str      r3, [fp, #-0x3f0]                    
+00338798  ldr      r3, [fp, #-0x3f0]                    
+0033879c  and      r3, r3, #0x7f                        
+003387a0  cmp      r3, #0                               
+003387a4  bne      #0x3387d8                            
+003387a8  ldr      r3, [fp, #-0x3e4]                    
+003387ac  str      r3, [fp, #-0x3ec]                    
+003387b0  ldr      r3, [fp, #-0x3ec]                    
+003387b4  and      r3, r3, #0xff00                      
+003387b8  asr      r3, r3, #8                           
+003387bc  str      r3, [fp, #-0x3c0]                    
+003387c0  ldr      r3, [fp, #-0x3c0]                    
+003387c4  str      r3, [fp, #-0x3e4]                    
+003387c8  movw     r0, #0xc2bc                          
+003387cc  movt     r0, #0x44                            =0x44c2bc; "DHCP  curl ii is (%d)<LF>"
+003387d0  ldr      r1, [fp, #-0x3e4]                    
+003387d4  bl       #0xa46c                              <printf>
+003387d8  movw     r0, #0xbe9c                          
+003387dc  movt     r0, #0x44                            =0x44be9c; "/flash2/ztp.txt"
+003387e0  mov      r1, #2                               
+003387e4  movw     r2, #0x1b6                           
+003387e8  bl       #0xa754                              <open>
+003387ec  str      r0, [fp, #-0x3cc]                    
+003387f0  ldr      r3, [fp, #-0x3cc]                    
+003387f4  cmn      r3, #1                               
+003387f8  beq      #0x338864                            
+003387fc  ldr      r0, [fp, #-0x3cc]                    
+00338800  mov      r1, #0                               
+00338804  mov      r2, #2                               
+00338808  bl       #0xa8a4                              <lseek>
+0033880c  bl       #0xaa54                              <__errno_location>
+00338810  mov      r3, r0                               
+00338814  ldr      r2, [r3]                             
+00338818  sub      r3, fp, #0x310                       
+0033881c  str      r2, [sp]                             
+00338820  mov      r0, r3                               
+00338824  mov      r1, #0xff                            
+00338828  movw     r2, #0xc2d4                          
+0033882c  movt     r2, #0x44                            =0x44c2d4; "Return from XML curl was = (%d), errno = (%d)<LF>"
+00338830  ldr      r3, [fp, #-0x3e4]                    
+00338834  bl       #0xa5c8                              <snprintf>
+00338838  sub      r3, fp, #0x310                       
+0033883c  mov      r0, r3                               
+00338840  bl       #0xa97c                              <strlen>
+00338844  mov      r3, r0                               
+00338848  sub      r2, fp, #0x310                       
+0033884c  ldr      r0, [fp, #-0x3cc]                    
+00338850  mov      r1, r2                               
+00338854  mov      r2, r3                               
+00338858  bl       #0xa9c4                              <write>
+0033885c  ldr      r0, [fp, #-0x3cc]                    
+00338860  bl       #0xa5d4                              <close>
+00338864  ldr      r3, [fp, #-0x3e4]                    
+00338868  cmp      r3, #0                               
+0033886c  bne      #0x3388c4                            
+00338870  ldr      r3, [fp, #-0x3e0]                    
+00338874  orr      r3, r3, #2                           
+00338878  str      r3, [fp, #-0x3e0]                    
+0033887c  movw     r0, #0xc304                          
+00338880  movt     r0, #0x44                            =0x44c304; "/tmp/config.xml"
+00338884  bl       #0x336dc0                            
+00338888  movw     r0, #0xc314                          
+0033888c  movt     r0, #0x44                            =0x44c314; "cp -arf /tmp/config.xml /flash/wti_config.xml"
+00338890  bl       #0xa6e8                              <system>
+00338894  str      r0, [fp, #-0x3e4]                    
+00338898  movw     r0, #0xc344                          
+0033889c  movt     r0, #0x44                            =0x44c344; "cp -arf /tmp/config.xml /flash/wti_config.xml<LF>CURL 4. ii - (%d)<LF>"
+003388a0  ldr      r1, [fp, #-0x3e4]                    
+003388a4  bl       #0xa46c                              <printf>
+003388a8  movw     r0, #0xc388                          
+003388ac  movt     r0, #0x44                            =0x44c388; "ZTP - WTI Configuration File downloaded and installed."
+003388b0  bl       #0xe044                              
+003388b4  movw     r0, #0xc090                          
+003388b8  movt     r0, #0x44                            =0x44c090; "touch /flash/.ztpnever"
+003388bc  bl       #0xa6e8                              <system>
+003388c0  b        #0x3388f0                            
+003388c4  bl       #0xaa54                              <__errno_location>
+003388c8  mov      r3, r0                               
+003388cc  ldr      r3, [r3]                             
+003388d0  movw     r0, #0xc3c0                          
+003388d4  movt     r0, #0x44                            =0x44c3c0; "2b2. curl system error = (%d), errno = (%d)<LF>"
+003388d8  ldr      r1, [fp, #-0x3e4]                    
+003388dc  mov      r2, r3                               
+003388e0  bl       #0xa46c                              <printf>
+003388e4  movw     r0, #0xc3f0                          
+003388e8  movt     r0, #0x44                            =0x44c3f0; "ifconfig"
+003388ec  bl       #0xa6e8                              <system>
+003388f0  sub      r3, fp, #0x210                       
+003388f4  ldrb     r3, [r3]                             
+003388f8  cmp      r3, #0                               
+003388fc  beq      #0x338b88                            
+00338900  sub      r3, fp, #0x210                       
+00338904  mov      r0, r3                               
+00338908  movw     r1, #0xc3fc                          
+0033890c  movt     r1, #0x44                            =0x44c3fc; ".md5"
+00338910  bl       #0xa850                              <strstr>
+00338914  mov      r3, r0                               
+00338918  cmp      r3, #0                               
+0033891c  bne      #0x338940                            
+00338920  sub      r3, fp, #0x110                       
+00338924  mov      r0, r3                               
+00338928  movw     r1, #0xc224                          
+0033892c  movt     r1, #0x44                            =0x44c224; ".py"
+00338930  bl       #0xa850                              <strstr>
+00338934  mov      r3, r0                               
+00338938  cmp      r3, #0                               
+0033893c  beq      #0x338b88                            
+00338940  mov      r0, #0x18000                         
+00338944  bl       #0x336c80                            
+00338948  sub      r2, fp, #0x310                       
+0033894c  sub      r3, fp, #0x210                       
+00338950  mov      r0, r2                               
+00338954  mov      r1, #0x100                           
+00338958  movw     r2, #0xc404                          
+0033895c  movt     r2, #0x44                            =0x44c404; "curl %s --output /tmp/ramdisk1/name.binary --verbose --retry 5 --retry-delay 5 --connect-timeout 30 -s -f -k"
+00338960  bl       #0xa5c8                              <snprintf>
+00338964  sub      r3, fp, #0x310                       
+00338968  movw     r0, #0xc474                          
+0033896c  movt     r0, #0x44                            =0x44c474; "DHCP  2a. cszLine = [%s]<LF>"
+00338970  mov      r1, r3                               
+00338974  bl       #0xa46c                              <printf>
+00338978  movw     r0, #0xbe9c                          
+0033897c  movt     r0, #0x44                            =0x44be9c; "/flash2/ztp.txt"
+00338980  mov      r1, #2                               
+00338984  movw     r2, #0x1b6                           
+00338988  bl       #0xa754                              <open>
+0033898c  str      r0, [fp, #-0x3cc]                    
+00338990  ldr      r3, [fp, #-0x3cc]                    
+00338994  cmn      r3, #1                               
+00338998  beq      #0x3389ec                            
+0033899c  ldr      r0, [fp, #-0x3cc]                    
+003389a0  mov      r1, #0                               
+003389a4  mov      r2, #2                               
+003389a8  bl       #0xa8a4                              <lseek>
+003389ac  sub      r3, fp, #0x310                       
+003389b0  mov      r0, r3                               
+003389b4  bl       #0xa97c                              <strlen>
+003389b8  mov      r3, r0                               
+003389bc  sub      r2, fp, #0x310                       
+003389c0  ldr      r0, [fp, #-0x3cc]                    
+003389c4  mov      r1, r2                               
+003389c8  mov      r2, r3                               
+003389cc  bl       #0xa9c4                              <write>
+003389d0  ldr      r0, [fp, #-0x3cc]                    
+003389d4  movw     r1, #0xc490                          
+003389d8  movt     r1, #0x44                            =0x44c490; " (comment) <- firm <LF>"
+003389dc  mov      r2, #0x14                            
+003389e0  bl       #0xa9c4                              <write>
+003389e4  ldr      r0, [fp, #-0x3cc]                    
+003389e8  bl       #0xa5d4                              <close>
+003389ec  sub      r3, fp, #0x310                       
+003389f0  mov      r0, r3                               
+003389f4  bl       #0xa6e8                              <system>
+003389f8  str      r0, [fp, #-0x3e4]                    
+003389fc  movw     r0, #0xbe9c                          
+00338a00  movt     r0, #0x44                            =0x44be9c; "/flash2/ztp.txt"
+00338a04  mov      r1, #2                               
+00338a08  movw     r2, #0x1b6                           
+00338a0c  bl       #0xa754                              <open>
+00338a10  str      r0, [fp, #-0x3cc]                    
+00338a14  ldr      r3, [fp, #-0x3cc]                    
+00338a18  cmn      r3, #1                               
+00338a1c  beq      #0x338a88                            
+00338a20  ldr      r0, [fp, #-0x3cc]                    
+00338a24  mov      r1, #0                               
+00338a28  mov      r2, #2                               
+00338a2c  bl       #0xa8a4                              <lseek>
+00338a30  bl       #0xaa54                              <__errno_location>
+00338a34  mov      r3, r0                               
+00338a38  ldr      r2, [r3]                             
+00338a3c  sub      r3, fp, #0x310                       
+00338a40  str      r2, [sp]                             
+00338a44  mov      r0, r3                               
+00338a48  mov      r1, #0xff                            
+00338a4c  movw     r2, #0xc4a8                          
+00338a50  movt     r2, #0x44                            =0x44c4a8; "Return from firmware curl was = (%d), errno = (%d)<LF>"
+00338a54  ldr      r3, [fp, #-0x3e4]                    
+00338a58  bl       #0xa5c8                              <snprintf>
+00338a5c  sub      r3, fp, #0x310                       
+00338a60  mov      r0, r3                               
+00338a64  bl       #0xa97c                              <strlen>
+00338a68  mov      r3, r0                               
+00338a6c  sub      r2, fp, #0x310                       
+00338a70  ldr      r0, [fp, #-0x3cc]                    
+00338a74  mov      r1, r2                               
+00338a78  mov      r2, r3                               
+00338a7c  bl       #0xa9c4                              <write>
+00338a80  ldr      r0, [fp, #-0x3cc]                    
+00338a84  bl       #0xa5d4                              <close>
+00338a88  ldr      r3, [fp, #-0x3e4]                    
+00338a8c  cmp      r3, #0                               
+00338a90  bne      #0x338b88                            
+00338a94  ldr      r3, [fp, #-0x3e0]                    
+00338a98  orr      r3, r3, #1                           
+00338a9c  str      r3, [fp, #-0x3e0]                    
+00338aa0  sub      r2, fp, #0x310                       
+00338aa4  movw     r3, #0xc4dc                          
+00338aa8  movt     r3, #0x44                            =0x44c4dc; "/bin/brmd5 /tmp/ramdisk1/name.binary"
+00338aac  mov      ip, r2                               
+00338ab0  mov      lr, r3                               
+00338ab4  ldm      lr!, {r0, r1, r2, r3}                
+00338ab8  stm      ip!, {r0, r1, r2, r3}                
+00338abc  ldm      lr!, {r0, r1, r2, r3}                
+00338ac0  stm      ip!, {r0, r1, r2, r3}                
+00338ac4  ldm      lr, {r0, r1}                         
+00338ac8  str      r0, [ip]                             
+00338acc  add      ip, ip, #4                           
+00338ad0  strb     r1, [ip]                             
+00338ad4  sub      r3, fp, #0x310                       
+00338ad8  movw     r0, #0xc504                          
+00338adc  movt     r0, #0x44                            =0x44c504; "DHCP  CURL 1. szTempBuffer command [%s]<LF>"
+00338ae0  mov      r1, r3                               
+00338ae4  bl       #0xa46c                              <printf>
+00338ae8  sub      r3, fp, #0x310                       
+00338aec  mov      r0, r3                               
+00338af0  bl       #0xa6e8                              <system>
+00338af4  mov      r3, r0                               
+00338af8  cmp      r3, #0                               
+00338afc  bne      #0x338b88                            
+00338b00  sub      r2, fp, #0x310                       
+00338b04  movw     r3, #0xc530                          
+00338b08  movt     r3, #0x44                            =0x44c530; "mv /tmp/ramdisk1/name.binary /tmp/ramdisk1/image.binary1"
+00338b0c  mov      ip, r2                               
+00338b10  mov      lr, r3                               
+00338b14  ldm      lr!, {r0, r1, r2, r3}                
+00338b18  stm      ip!, {r0, r1, r2, r3}                
+00338b1c  ldm      lr!, {r0, r1, r2, r3}                
+00338b20  stm      ip!, {r0, r1, r2, r3}                
+00338b24  ldm      lr!, {r0, r1, r2, r3}                
+00338b28  stm      ip!, {r0, r1, r2, r3}                
+00338b2c  ldm      lr, {r0, r1, r2}                     
+00338b30  stm      ip!, {r0, r1}                        
+00338b34  strb     r2, [ip]                             
+00338b38  sub      r3, fp, #0x310                       
+00338b3c  movw     r0, #0xc56c                          
+00338b40  movt     r0, #0x44                            =0x44c56c; "CURL 2. szTempBuffer command [%s]<LF>"
+00338b44  mov      r1, r3                               
+00338b48  bl       #0xa46c                              <printf>
+00338b4c  sub      r3, fp, #0x310                       
+00338b50  mov      r0, r3                               
+00338b54  bl       #0xa6e8                              <system>
+00338b58  mov      r3, r0                               
+00338b5c  cmp      r3, #0                               
+00338b60  bne      #0x338b88                            
+00338b64  ldr      r3, [fp, #-0x3e0]                    
+00338b68  orr      r3, r3, #1                           
+00338b6c  str      r3, [fp, #-0x3e0]                    
+00338b70  movw     r0, #0xc590                          
+00338b74  movt     r0, #0x44                            =0x44c590; "ZTP - WTI OS File downloaded and installing."
+00338b78  bl       #0xe044                              
+00338b7c  movw     r0, #0xc090                          
+00338b80  movt     r0, #0x44                            =0x44c090; "touch /flash/.ztpnever"
+00338b84  bl       #0xa6e8                              <system>
+00338b88  movw     r0, #0xc5c0                          
+00338b8c  movt     r0, #0x44                            =0x44c5c0; "/var/run/dhcpcd-eth0.pid"
+00338b90  movw     r1, #0x802                           
+00338b94  bl       #0xa754                              <open>
+00338b98  str      r0, [fp, #-0x3d4]                    
+00338b9c  ldr      r3, [fp, #-0x3d4]                    
+00338ba0  cmp      r3, #0                               
+00338ba4  blt      #0x338c38                            
+00338ba8  sub      r3, fp, #0x310                       
+00338bac  mov      r0, r3                               
+00338bb0  mov      r1, #0                               
+00338bb4  mov      r2, #0x100                           
+00338bb8  bl       #0xa544                              <memset>
+00338bbc  sub      r3, fp, #0x310                       
+00338bc0  ldr      r0, [fp, #-0x3d4]                    
+00338bc4  mov      r1, r3                               
+00338bc8  mov      r2, #0x100                           
+00338bcc  bl       #0xa610                              <read>
+00338bd0  mov      r3, r0                               
+00338bd4  cmp      r3, #0                               
+00338bd8  blt      #0x338c30                            
+00338bdc  sub      r3, fp, #0x310                       
+00338be0  mov      r0, r3                               
+00338be4  bl       #0xa4d8                              <atoi>
+00338be8  mov      r3, r0                               
+00338bec  movw     r0, #0xc5dc                          
+00338bf0  movt     r0, #0x44                            =0x44c5dc; "DHCP  kill= (%d)<LF>"
+00338bf4  mov      r1, r3                               
+00338bf8  bl       #0xa46c                              <printf>
+00338bfc  sub      r3, fp, #0x310                       
+00338c00  mov      r0, r3                               
+00338c04  bl       #0xa4d8                              <atoi>
+00338c08  mov      r3, r0                               
+00338c0c  mov      r0, r3                               
+00338c10  mov      r1, #0xf                             
+00338c14  bl       #0xa694                              <kill>
+00338c18  movw     r0, #0xc5f0                          
+00338c1c  movt     r0, #0x44                            =0x44c5f0; "WTI ifconfig TAKE 2"
+00338c20  bl       #0xa484                              <puts>
+00338c24  movw     r0, #0xbe2c                          
+00338c28  movt     r0, #0x44                            =0x44be2c; "ifconfig eth0"
+00338c2c  bl       #0xa6e8                              <system>
+00338c30  ldr      r0, [fp, #-0x3d4]                    
+00338c34  bl       #0xa5d4                              <close>
+00338c38  ldr      r3, [fp, #-0x3e0]                    
+00338c3c  and      r3, r3, #1                           
+00338c40  cmp      r3, #0                               
+00338c44  beq      #0x338c64                            
+00338c48  movw     r0, #0xc604                          
+00338c4c  movt     r0, #0x44                            =0x44c604; "DHCP  CURL 3. Writefirmdotsh and exit(1)"
+00338c50  bl       #0xa484                              <puts>
+00338c54  mov      r0, #0                               
+00338c58  bl       #0x327464                            
+00338c5c  mov      r0, #1                               
+00338c60  bl       #0xa460                              <exit>
+00338c64  ldr      r3, [fp, #-0x3e0]                    
+00338c68  and      r3, r3, #2                           
+00338c6c  cmp      r3, #0                               
+00338c70  beq      #0x338cbc                            
+00338c74  movw     r0, #0xc630                          
+00338c78  movt     r0, #0x44                            =0x44c630; "/flash/.ztpyes"
+00338c7c  mov      r1, #0                               
+00338c80  bl       #0xa808                              <access>
+00338c84  mov      r3, r0                               
+00338c88  cmp      r3, #0                               
+00338c8c  blt      #0x338c9c                            
+00338c90  movw     r0, #0xc640                          
+00338c94  movt     r0, #0x44                            =0x44c640; "rm -rf /flash/.ztpyes"
+00338c98  bl       #0xa6e8                              <system>
+00338c9c  movw     r0, #0xc658                          
+00338ca0  movt     r0, #0x44                            =0x44c658; "halt"
+00338ca4  bl       #0xa6e8                              <system>
+00338ca8  mov      r0, #2                               
+00338cac  bl       #0xa898                              <sleep>
+00338cb0  movw     r0, #0xc660                          
+00338cb4  movt     r0, #0x44                            =0x44c660; "reboot"
+00338cb8  bl       #0xa6e8                              <system>
+00338cbc  sub      r3, fp, #0x210                       
+00338cc0  ldrb     r3, [r3]                             
+00338cc4  cmp      r3, #0                               
+00338cc8  beq      #0x338cd8                            
+00338ccc  movw     r0, #0xc668                          
+00338cd0  movt     r0, #0x44                            =0x44c668; "umount /tmp/ramdisk1"
+00338cd4  bl       #0xa6e8                              <system>
+00338cd8  bl       #0x3c6910                            
+00338cdc  ldr      r3, [fp, #-0x3e0]                    
+00338ce0  mov      r0, r3                               
+00338ce4  movw     r3, #0xea50                          
+00338ce8  movt     r3, #0x45                            =0x45ea50
+00338cec  ldr      r2, [fp, #-0x10]                     
+00338cf0  ldr      r3, [r3]                             
+00338cf4  cmp      r2, r3                               
+00338cf8  beq      #0x338d00                            
+00338cfc  bl       #0xa7d8                              <__stack_chk_fail>
+00338d00  sub      sp, fp, #8                           
+00338d04  pop      {r4, fp, pc}                         
+00338d08  str      fp, [sp, #-4]!                       
+00338d0c  add      fp, sp, #0                           
+00338d10  sub      sp, sp, #0x14                        
+00338d14  str      r0, [fp, #-0x10]                     
+00338d18  mov      r3, #0                               
+00338d1c  str      r3, [fp, #-8]                        
+00338d20  b        #0x338d78                            
+00338d24  ldr      r2, [fp, #-8]                        
+00338d28  mov      r3, r2                               
+00338d2c  lsl      r3, r3, #6                           
+00338d30  add      r3, r3, r2                           
+00338d34  ldr      r2, [fp, #-0x10]                     
+00338d38  movw     r1, #0x574                           
+00338d3c  mul      r2, r1, r2                           

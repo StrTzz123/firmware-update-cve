@@ -1,0 +1,40 @@
+{
+  "id": "B09-02",
+  "vendor": "WTI",
+  "product": "Switched PDU (VMR) v4.08",
+  "title": "WTI Switched PDU (VMR) v4.08: no firmware signature verification - a self-computed MD5 trailer authenticates arbitrary firmware (flash -> root), and 'incremental' packages install files to any path as root",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary: CWE-22/CWE-78 style unvalidated install.xml paths (incremental packages)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "uimage_3352_128512_vmr_v4.08.img",
+    "sha256": "afab933f6cf503909afff5e76d2f7b8a2216c6f0a39fb6d4e2af77b82cf13658",
+    "size": 39791879
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARMv7 soft-float, Angstrom 2012.12 / glibc 2.16, TI AM3352 target); qemu-system-arm -M virt -cpu cortex-a15 (TCG) with Debian vmlinuz-6.1.0-50-armmp; additionally qemu-arm user mode (Level 2)",
+    "command": "bash poc/emu/run_poc.sh <report_dir> ~/FirmwareUpdateAudit/downloads/batch_09/wti/uimage_3352_128512_vmr_v4.08.img both   (unpack -> forge -> initramfs -> qemu-system-arm; Level 2: bash poc/emu/l2_jail_build.sh <work> <rootfs> <imgdir>; bash poc/emu/l2_run.sh <work> official=<official.img>:poc/unit/vmr_8bit forged=<forged.img>:poc/unit/vmr_8bit forged_stale=<forged_stale.img>:poc/unit/vmr_8bit forged=<forged.img>:stock)",
+    "observed": "Unmodified vendor rootfs boots to run level 3 and starts /bin/server (pid 845, 'VMR Version 4.08'). /bin/brmd5 (sha256 ada67240..., identical to the file in the image): official image exit 0 + /tmp/parseOK.txt; forged image (crontab line + script added, MD5 recomputed, sha256 5f190234...) exit 0 + parseOK; same forged content with the vendor digest left in place exit 1 + parseFAIL; 545-byte incremental package (unit field INCUPDATE1******) exit 0. 'tar -jtf ... | grep -w install.xml' matches; '/bin/wtinwcon incrementalupgrade' makes the running /bin/server unpack the package and install /bin/wti_lab_marker.sh, /flash2/updates/bin/wti_lab_marker.sh and /flash2/updates/precopy.sh ('cp -af /flash2/updates/bin/wti_lab_marker.sh /bin/wti_lab_marker.sh'); when the lab observer deletes the file and invokes precopy.sh + /bin/wti_lab_marker.sh, precopy.sh restores it and the script runs as uid=0 (on boot wtifsmount.sh:129-130 runs precopy.sh automatically). Second VM booted from the rootfs of the forged image: cron executes the added job as root ('B09-02 PoC payload ran as uid=0'). GET / and POST /cgi-bin/getfile on the forwarded port 80 -> HTTP 401. Level 2: vendor /bin/brmd5 and the shipped /bin/brmd5_dbg in a qemu-arm chroot jail give the same verdicts (0/0/1/93) and print 'md5sum tag = md5sum cal ... upgrade file ... pass' / 'Error (-1)'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "logs": [
+      "poc/emu/logs/run-verify.console.log",
+      "poc/emu/logs/run-forged-boot.console.log",
+      "poc/emu/logs/l2-brmd5.txt",
+      "poc/emu/logs/l2-vendor-tar.txt"
+    ],
+    "reason": "Full-system boot of the vendor userland with the vendor daemon running; lab additions are a substitute kernel (no QEMU model for the AM3352 board), tmpfs for /flash and /flash2, a zero-filled stand-in for /dev/mem, five serial ports without backends and an explicit Apache 'Listen 80'. Not exercised: the authenticated Web/CLI/REST upload itself, ZTP/DHCP download, NAND write/reboot (no MTD device), U-Boot."
+  },
+  "notes": "Verdict NO_VERIFY of the batch report confirmed. Re-verified on the real firmware: uImage layout, 112-byte trailer (UARTINTEL | VERSIONLOCK*2309 | v4.08 | FLASHW5R0 | FLASH8BIT | MD5 | VMR***********1A), md5(file[:-32]) == stored digest, /bin/brmd5 offsets (main 0x8768, parse 0x8c9c, tag strip 0x8e34-0x8e9c, MD5 0x90c0-0x9114, compare 0x917c-0x91a0, vX.XX lock bypass 0x9080, versionBYPASS.txt 0x8774), /bin/server offsets (vaddr = file offset + 0x8000). Corrections/additions to the batch report: (1) the incremental handler does not execute /flash2/updates/precopy.sh itself, it creates it; /etc/init.d/wtifsmount.sh:129-130 runs it at boot; (2) install.xml needs <versionpart>/<versionincrement> (otherwise 'SAME VERSION DONT BOTHER') and <filename>/<filepath> inside the <install> block; (3) /bin/wtinwcon incrementalupgrade is only a trigger (SysV semaphore), the logic is in /bin/server at 0x2b70f0-0x2b7d40 (a second copy without the tar step serves the download path); (4) incremental packages use unit-type field INCUPDATE1******; (5) a debug build /bin/brmd5_dbg ships in the firmware; (6) /etc/WTI.unit in the ramdisk is the factory TSM/RSM list, the running /bin/server rewrites it with the VMR identity (observed in the VM). The Codex record emulation_evidence/ only reached the login prompt and a manual Apache (401); emu_boot_probe.py reports NoWebDaemon for this rootfs. CVSS is computed for the authenticated upload path; whether the unauthenticated ZTP path is enabled by default was not verified. [CVSS context: authenticated firmware upload (admin level). If the ZTP/DHCP download path (curl ... -k, strings of /bin/server, default enablement not verified) is counted as unauthenticated, the vector would be AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H.]"
+}

@@ -1,0 +1,157 @@
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 13:33:42 GMT
+Server: Hiawatha v10.5
+Accept-Ranges: bytes
+Connection: close
+Content-Type: text/javascript
+Last-Modified: Thu, 01 Jan 1970 00:00:00 GMT
+Content-Length: 3920
+
+var timer = 70;
+var protocol = parseInt(GetParam("Param"));
+var showType = protocol;
+var DoneStr = "Firmware Upgrade Successfully";
+var fwTitle ="";
+var pState  ="";//excute state(none->inProgress)
+var pProgressState="";//progress state(idle=>Erasing=>Programming=>Restarting)
+function CB_OnPageInit()
+{
+	if (protocol == 1)
+	{
+		/* by tftp */
+		//fwStatusTitle.innerHTML = 'Firmware Upgrade via TFTP';
+		operStatusMsg.innerHTML = 'Firmware is transmiting,please wait...';
+	}
+	if (protocol == 2)
+	{
+		/* by http */
+		//fwStatusTitle.innerHTML = 'Firmware Upgrade via HTTP';
+		fwTitle = 'Firmware Upgrade via HTTP';
+		operStatusMsg.innerHTML = 'Burning image to flash. System will reset automatically when done.'
+	}
+	document.getElementById("waitTimerMsgTr").style.display="none";
+	//GetElement("test").title =  ' | Product Description';
+	$("#fwTitle").attr("title", fwTitle);
+	$("#fwSubTitle").attr("title", fwTitle+" Status");
+	StartTimer();
+}
+
+function StartTimer()
+{
+	waitTimer = setInterval("GetData();", 1000);
+}
+
+function StopTimer()
+{
+	clearInterval(waitTimer);
+}
+
+function GetData()
+{
+	if(pProgressState.indexOf("Restarting")==-1)
+	  ShowTransmit();
+	else
+	  ShowTimer();
+}
+var sessionOutRedirect = "../login.htm";
+function ShowTimer()
+{
+	timer = timer - 1;
+
+	operStatusMsg.innerHTML = 'Burning image to flash. System will reset automatically when done.'
+	document.getElementById("waitTimerMsgTr").style.display="table-row";
+
+	if (timer <= 0)
+	{
+		StopTimer();
+    jAlert(DoneStr, 'WARNING', function() {
+        window.top.location.replace(sessionOutRedirect);
+    });
+	}
+	waitTimerMsg.innerHTML = timer + ' Secs.';
+}
+function progress_show(pstatus)
+{
+	 /* idle=>Erasing flash...=>Programming flash...=>Restarting, please wait... */
+	pProgressState = pstatus;
+	switch(pstatus)
+	{
+    case "idle" :
+    	break;
+    case "Flashing, please wait..." ://http
+    case "Erasing flash..."://tftp
+    case "Programming flash..." ://tftp
+    case "Restarting, please wait... " :
+      ShowTimer();
+    	break;
+	  default:
+		  break;
+	}
+}
+function RpcGetcallback(responsedata)
+{
+	sysFW = RpcResult(responsedata);
+
+	pState = sysFW.Status;
+	switch(pState)
+	{
+    case "none" :
+    case "success" :
+    case "inProgress" :
+		  break;
+    case "errIvalidIp" :
+    case "errTftpFailed" :
+    case "errBusy" :
+    case "errMemoryInsufficient" :
+    case "errInvalidImage" :
+    case "errWriteFlash" :
+    case "errSameImageExisted" :
+    case "errUnknownImage" :
+    case "errFlashImageNotFound" :
+    case "errFlashEntryNotFound" :
+    case "errCrc" :
+    case "errImageSize" :
+    case "errEraseFlash" :
+    case "errIncompatibleTarget" :
+    case "errDownloadUrl" :
+    case "errInvalidUrl" :
+    case "errInvalidPath" :
+    case "errInvalidFilename":
+      errMsg=pState.replace("err", "").replace(/[A-Z]{1}/g, function(matched) { return " " + matched;})+".";
+      if(errMsg.indexOf("Tftp")!=-1)
+        errMsg=errMsg.replace("Tftp", "TFTP");
+      jAlert(errMsg, 'WARNING', function() {
+      	  if (protocol == 1)
+            this.location.href="fw_upgrade_tftp.html?Gambit="+GetInputGambit();
+      });
+		  StopTimer();
+		  break;
+	  default:
+		  break;
+	}
+}
+function ShowTransmit()//tftp
+{
+	var pairs = [];
+	sysFW = RpcGet("firmware.status.imageUpload.get",pairs,true,3000,RpcGetcallback,0);
+
+  if(pState=="inProgress"){
+      $.ajax({
+        url:  "/config/firmware_status",
+        type: "GET",
+        dataType: "text",
+        success: function(response)
+        {
+          progress_show(response);
+        },
+        error: function(response)
+        {
+        },
+        beforeSend: function (xhr){
+                  xhr.setRequestHeader('Authorization', window.top.name);
+                  xhr.setRequestHeader('Upgrade-Insecure-Requests', '1');
+                  xhr.setRequestHeader("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8");
+        }
+      });
+  }
+}

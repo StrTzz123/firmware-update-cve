@@ -1,0 +1,17 @@
+{
+ "output": "image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   3,
+   5
+  ],
+  [
+   19,
+   24
+  ]
+ ],
+ "title": "rootfs/usr/bin/update (update.c, stripped) @0x3b0c8 FileCrc / @0x3b030 CrcUpdate / @0x17510 CheckImageCrc - CRC-32 over bytes 0x1000..EOF vs header string; no signature (llvm-objdump, ';' = author annotation)",
+ "code": "; rootfs/usr/bin/update  (static ARM ELF, stripped; update.c)  --  FileCrc(fd, u32 *out) @ 0x3b0c8\n3b0dc: mvn\tr3, #0  ; crc = 0xFFFFFFFF\n3b130: mov\tr2, #0  ; lseek(fd, 4096, SEEK_SET): the 0x1000-byte header is NOT covered\n3b134: mov\tr1, #4096\n3b13c: bl\t0x3fd10\n3b174: bl\t0x3fbd0  ; loop: n = read(fd, buf, 256 KiB)\n3b1dc: bl\t0x3b030  ; crc = CrcUpdate(buf, n, crc)\n\n; CrcUpdate(buf, len, crc) @ 0x3b030: MSB-first table CRC-32, poly 0x04C11DB7 (table @ 0x13e4e0)\n3b060: lsl\tr2, r3, #8  ; crc << 8\n3b068: lsr\tr1, r3, #24  ; crc >> 24\n3b078: ldrb\tr3, [r3]  ; next byte\n3b07c: eor\tr3, r3, r1  ; (crc >> 24) ^ byte\n3b088: ldr\tr3, [r1, r3, lsl #2]  ; table[...]\n3b08c: eor\tr3, r3, r2  ; crc = table[i] ^ (crc << 8)\n\n; CheckImageCrc(u32 headCrc /*r0*/, char *path /*r1*/) @ 0x17510: the ONLY accept/reject decision\n17708: bl\t0x3b0c8  ; counted = FileCrc(fd, &local)\n17a88: ldr\tr3, [r11, #-0xc]  ; counted CRC (bytes 0x1000..EOF)\n17a8c: ldr\tr2, [r11, #-0x90]  ; head CRC: decimal string in the uncovered header\n17a90: cmp\tr2, r3  ; equal?  <-- no signature, no key, no HMAC anywhere\n17a94: bne\t0x17aa0\n17a98: mov\tr3, #0  ; return 0  (image accepted)\n17aa0: mvn\tr3, #0  ; return -1 (rejected)\n"
+}

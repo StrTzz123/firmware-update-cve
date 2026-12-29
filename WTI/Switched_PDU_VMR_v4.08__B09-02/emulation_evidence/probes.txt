@@ -1,0 +1,89 @@
+
+--- curl-sysv.command ---
+/usr/bin/curl -q --noproxy '*' -sS -i -v --http1.1 --max-time 4 --connect-timeout 2 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:55459/
+
+--- curl-sysv.stderr ---
+*   Trying 127.0.0.1:55459...
+* Established connection to 127.0.0.1 (127.0.0.1 port 55459) from 127.0.0.1 port 60940 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+curl: (56) Recv failure: Connection reset by peer
+
+--- curl-sysv.raw ---
+
+--- curl-webs.command ---
+/usr/bin/curl -q --noproxy '*' -sS -i -v --http1.1 --max-time 4 --connect-timeout 2 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:55459/
+
+--- curl-webs.stderr ---
+*   Trying 127.0.0.1:55459...
+* Established connection to 127.0.0.1 (127.0.0.1 port 55459) from 127.0.0.1 port 34134 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+curl: (56) Recv failure: Connection reset by peer
+
+--- curl-webs.raw ---
+
+--- curl-final.command ---
+/usr/bin/curl -q --noproxy '*' -sS -i -v --http1.1 --max-time 4 --connect-timeout 2 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:55459/
+
+--- curl-final.stderr ---
+*   Trying 127.0.0.1:55459...
+* Established connection to 127.0.0.1 (127.0.0.1 port 55459) from 127.0.0.1 port 59960 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.76.10
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 401 Unauthorized
+< Date: Mon, 28 Dec 2026 19:19:58 GMT
+< Server: Apache
+< aGJAVsbG9mcm9td3Rp: d3RpbWFrZXNncmJAVhdG1hY2hpbmVz
+< WWW-Authenticate: Basic realm="WTI Device Site"
+< Content-Length: 421
+< Connection: close
+< Content-Type: text/html; charset=iso-8859-1
+< 
+{ [421 bytes data]
+* shutting down connection #0
+
+--- curl-final.raw ---
+HTTP/1.1 401 Unauthorized
+Date: Mon, 28 Dec 2026 19:19:58 GMT
+Server: Apache
+aGJAVsbG9mcm9td3Rp: d3RpbWFrZXNncmJAVhdG1hY2hpbmVz
+WWW-Authenticate: Basic realm="WTI Device Site"
+Content-Length: 421
+Connection: close
+Content-Type: text/html; charset=iso-8859-1
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html><head>
+<title>401 Unauthorized</title>
+</head><body>
+<h1>Unauthorized</h1>
+<p>This server could not verify that you
+are authorized to access the document
+requested.  Either you supplied the wrong
+credentials (e.g., bad password), or your
+browser doesn't understand how to supply
+the credentials required.</p>
+</body></html>

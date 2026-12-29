@@ -1,0 +1,33 @@
+{
+  "id": "B16-30",
+  "vendor": "TP-Link",
+  "product": "Deco X50 (X50 3.0 / V3 hardware, MediaTek MT7981; firmware 1.3.0 Build 20240227 Rel. 41642)",
+  "title": "TP-Link Deco X50 (X50 3.0) v1.3.0 Build 20240227: the LuCI module usr/lib/lua/luci/model/tmp_decrypt.lua embeds a fleet-wide RSA-2048 private key (PEM constants K12..K38 @0x21c-0x947 of the byte-compiled file) that decrypts the Deco app's RSA-protected cloud_account.username/email and cloud_account.password; an adjacent attacker who observes one app-to-device exchange recovers the TP-Link ID credentials in clear text with the firmware's own openssl (CWE-321). Firmware signature verification is not affected.",
+  "cwe": "CWE-321 (Use of Hard-coded Cryptographic Key)",
+  "cvss31": "4.8 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_16/tp_link/X50_3.0_en_1.3.0_Build_20240227_Rel._41642_EU_JP_SE_up.zip",
+  "sha256": "d1d5261fe827d51ed0a6e67f9cbc2c41144bfe330fe286cb0a67f43903461ad8",
+  "file_url": "https://static.tp-link.com/upload/firmware/2024/202403/20240318/X50_3.0_en_1.3.0_Build_20240227_Rel._41642_EU_JP_SE_up.zip",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64 (AArch64 little-endian, musl, OpenWrt 21.02 derivative for MediaTek MT7981)",
+    "command": "Level 1: bash poc/emu/build_vm.sh <work> <rootfs> <ct_b64>; python3 -I poc/emu/run_vm.py <work> <out>  -> qemu-system-aarch64 -machine virt,gic-version=2 -cpu cortex-a53 -m 768M -smp 2 -accel tcg,thread=multi -kernel <Alpine 6.12.115-0-virt Image> -initrd initrd.gz -append 'console=ttyAMA0,115200 earlycon=pl011,0x9000000 rdinit=/init loglevel=7 panic=0' -serial file:console.log -serial file:observer.log -netdev user,id=nic,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:<p80>-10.0.2.15:80,... -device virtio-net-pci,netdev=nic; in the guest (poc/emu/observe): cd / && lua /lab/poc.lua <ct_b64>; poller copies /etc/tmp_private_key.pem while it exists; openssl rsa -in /tmp/lab_keydump.pem -check -noout; openssl rsautl -decrypt -inkey /tmp/lab_keydump.pem -in /tmp/lab_ct.bin. Level 2: bash poc/poc_l2_usermode.sh <rootfs> <out> (qemu-aarch64 -L <rootfs> <rootfs>/usr/bin/openssl ... and ... <rootfs>/usr/bin/lua poc/poc_drv.lua <ct_b64>), plus the same lua call under qemu-aarch64 -strace",
+    "observed": "Full system: firmware /sbin/init (procd) boot completed (/tmp/dut_bootdone at uptime 76.8 s); netstat: uhttpd 0.0.0.0:80 and :443, tmpsvr 127.0.0.1:20002 and udp 0.0.0.0:20002, uhttpd cwd=/; 'lua /lab/poc.lua <blob>' in / printed 'tmp_handle_string() returned : TGFiLURlY28tQ2xvdWQtUHcjMjAyNA==' and 'returned value, base64-decoded : Lab-Deco-Cloud-Pw#2024'; /etc/tmp_private_key.pem absent before, 0 bytes after; key file copied during the call = 27 PEM lines, sha256 8b1ea6a396f594b5656e059a289e9183b915ec9787099268679f3e5237aabd21 (identical to the key statically extracted from the image); firmware 'OpenSSL 1.0.2d 9 Jul 2015' -> 'RSA key ok'; offline 'openssl rsautl -decrypt' inside the guest -> 'Lab-Deco-Cloud-Pw#2024'. User mode: poc/extract_key.py -> 1679-byte PEM, 27/27 lines verbatim in the file; firmware openssl 1.0.2d 'RSA key ok', 'Private-Key: (2048 bit)'; offline decrypt -> 'Lab-Deco-Cloud-Pw#2024'; firmware lua 5.1.5 + nixio.so + byte-compiled module -> 'returned value, base64-decoded: Lab-Deco-Cloud-Pw#2024'; -strace: openat(\"etc/tmp_private_key.pem\",O_RDWR|O_CREAT|O_TRUNC), clone, execve(\"/bin/sh\",{\"/bin/sh\",\"-c\",\"openssl rsautl -decrypt  -inkey \"etc/tmp_private_key.pem\"\"}), then the file truncated.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Core finding confirmed dynamically: the key compiled into tmp_decrypt.lua is the key the firmware's own decryption routine uses (runtime key file == static key) and it decrypts an RSA/PKCS#1 v1.5 blob encrypted with its public half. Not verified: no exchange with the real Deco app was captured - the blob was produced by us with the public key (the app's JSON envelope, its padding choice and HTTP vs HTTPS were not checked); the path from a specific HTTP form to the account-check function was not traced. In the user-mode run the forked /bin/sh + openssl child was executed by the host (no binfmt_misc), so Level 2 step 4b used the host OpenSSL for the child; steps 2/3/4a and the whole full-system run used firmware binaries only. The vendor 5.4.124 kernel has no QEMU virt drivers, so an Alpine 6.12.115-0-virt kernel was used with the unmodified vendor rootfs as initramfs (recipe from emulation_evidence/, Codex run of 2026-12-28). No QEMU process left running."
+  },
+  "notes": "Verified against the real image (sha256 d1d5261f..., inner .bin 68589997f17a07bc600ef6710e2b72aa155e9cbe8664690e83cf9c812c9b0db7). Corrections to analysis_batch_16/runs/B16-30/report.md: (1) the decrypted fields are the TP-Link ID cloud credentials cloud_account.username/email and cloud_account.password, not the device login password - the claimed management-plane takeover is not supported; CVSS 4.8 (C:H only) instead of a management compromise. (2) tmp_decrypt.lua and all callers are stripped Lua 5.1 bytecode (OpenWrt lnum build, integer constants type 9), not source; exact evidence is constant pool K12..K38 @0x21c-0x947 and the function at source lines 90-102 (poc/lua51_disasm.py, poc/extract_key.py). (3) controller/admin/mobile_app/cloud.lua was missing from the caller list (3 functions); 11 functions in 5 modules call tmp_handle_string: cloud.lua 1345/1391/1558, admin/cloud.lua 1716/1741, quick_setup.lua 224/277/816/995, device.lua 1983, iot_tapo.lua 36. (4) The decryption helper belongs to the LuCI HTTP controllers (uhttpd :80/:443); tmpsvr (TMP, tcp/udp 20002, loopback tcp only) is not involved, unlike the 'TMP protocol' wording of the original report. (5) The pending dynamic PoC of the original report is delivered (user-mode + full-system). Not verified: that other Deco models/versions share the same key (only this image was examined); per-device key generator usr/bin/luarsa_keys_gen exists but is never invoked (etc/init.d/luarsa_keys_gen:7-9 commented out)."
+}

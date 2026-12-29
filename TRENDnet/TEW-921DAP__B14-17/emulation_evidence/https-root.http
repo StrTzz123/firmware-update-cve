@@ -1,0 +1,78 @@
+HTTP/1.1 200 OK
+Connection: close
+ETag: "c10-9cd-64ec329d"
+Last-Modified: Mon, 28 Aug 2023 05:37:33 GMT
+Date: Mon, 17 Jun 2024 03:02:13 GMT
+Content-Type: text/html
+Content-Length: 2509
+Transfer-Encoding: chunked
+
+9CD
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset=utf-8>
+  <meta name=viewport content="width=device-width,initial-scale=1">
+  <script type=text/javascript>
+    document.writeln('<script type="text/javascript" src="/iss/specific/const_common.js?&_='+new Date().getTime()+'"></s'+'cript>');
+  </script>
+  <link id="logo" rel="shortcut icon" type="image/x-icon" />
+  <script type=text/javascript>
+    document.writeln('<script type="text/javascript" src="/static/specific/config.js'+'"></s'+'cript>');
+    document.getElementById('logo').href = '/static/specific/favicon.ico';
+  </script>
+  <script>
+    function receiveMessage(event) {
+      const arrurl = window.location.href.split('/')
+      const url = arrurl[0] + '//' + arrurl[2]
+      if (event.origin !== url) { // 安全问题，需在同一个域名
+        return
+      }
+      event.source.postMessage("checkindexok ", event.origin) // 使用event.origin取代 '*', '*'存在安全问题
+      if (typeof event.data !== 'string') {
+        return
+      }
+      if (event.data.indexOf('NewIP') !== -1) {
+        const objData = JSON.parse(event.data)
+        const newUrl = objData.NewIP
+        const TimeOut = (typeof objData.TimeOut !== 'undefined') ? objData.TimeOut : 1000
+        if (TimeOut > 1000 && TimeOut < 240000) { //1000: 1秒 ， 240000：4 分钟
+          setTimeout(function() {
+            window.location.replace(newUrl)
+          }, TimeOut)
+        }
+      }
+      if (event.data.indexOf('reload') !== -1) { // reload
+        // 方式1在chrome与ie11下可以重新加载，但是firefox下显示"Error: Incorrect contents fetched, please reload."
+        // 暂时使用方式2可以兼容三种浏览器
+        // 方式1
+        // window.location.reload()
+        // 方式2
+        window.open(location.href,'_self')
+      }
+    }
+    // 用于check index iframe loading
+    window.addEventListener('message', receiveMessage, false)
+    function changeFrameHeight() {
+      var ifm = document.getElementById("iframemain");
+      ifm.width = document.documentElement.clientWidth;
+      ifm.height = document.documentElement.clientHeight;
+    }
+    window.onresize = function () {
+      changeFrameHeight();
+    }
+  </script>
+</head>
+
+<body onLoad="pageInit()" style="margin:0;padding:0;overflow: hidden;">
+  <div>
+    <iframe name="iframemain" src="/main.html" id="iframemain" marginheight="0" frameborder="0" scrolling="yes"
+      onload="changeFrameHeight()" width="1024" height="860"></iframe>
+  </div>
+</body>
+
+</html>
+
+0
+

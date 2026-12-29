@@ -1,0 +1,487 @@
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 04:26:32 GMT
+Content-Type: text/html; charset=UTF-8
+Transfer-Encoding: chunked
+Connection: close
+Server: nginx/1.18.0
+Content-Security-Policy: default-src 'self' *.terra-master.com *.cloudfront.net *.xunlei.com *.88cdn.com *.onethingpcs.com 'unsafe-inline' 'unsafe-eval' blob: data: ;
+X-Frame-Options: SAMEORIGIN
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block
+Cross-Origin-Resource-Policy: same-origin
+
+5ce3
+<br />
+<b>Warning</b>:  Invalid argument supplied for foreach() in <b>/usr/www/include/class/storage.class.php</b> on line <b>249</b><br />
+<br />
+<b>Warning</b>:  Invalid argument supplied for foreach() in <b>/usr/www/include/class/storage.class.php</b> on line <b>249</b><br />
+<!DOCTYPE HTML>
+<html>
+<head>
+    <title>Initialization</title>
+    <link rel="shortcut icon" href="../tos/static/images/favicon_32.ico" sizes="32x32">
+    <link rel="shortcut icon" href="../tos/static/images/favicon_48.ico" sizes="48x48">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+    <meta name="renderer" content="webkit" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=0">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <link href="./css/wizard.css?v=1841112868" rel="stylesheet" type="text/css" />
+        <script src="../js/jquery.js?1841112868" type="text/javascript"></script>
+    <script src="../js/lib/cTools.js?1841112868" type="text/javascript"></script>
+    <script src="../js/lib/util.js?1841112868" type="text/javascript"></script>
+    <script src="../js/layer/layer.js?v=1841112868" type="text/javascript"></script>
+    <script src="../js/lib/vue.min.js?v=1841112868" type="text/javascript"></script>
+    <script src="../js/lib/httpVueLoader.min.js?v=1841112868"></script>
+    <script src="../js/lib/vue-resource.min.js?v=1841112868" type="text/javascript"></script>
+    <script src="../js/lib/html2canvas/dist/html2canvas.min.js?v=1841112868" type="text/javascript"></script>
+    <script src="../js/lib/file-saver/dist/FileSaver.js?v=1841112868" type="text/javascript"></script>
+    <script src="../js/lib/wasm_exec.js?v=1841112868" type="text/javascript"></script>
+    <style type="text/css">
+        [v-cloak]{
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div id="Wizard" class="wizard-box" v-cloak>
+    <!--基础设置-->
+    <div class='step-box' v-if="step==0">
+        <div class="main-box">
+            <div class="top">
+                <h2>Admin Settings</h2>
+            </div>
+            <div class="form-box">
+                <div class="form-group">
+                    <label for="">Device name</label>
+                    <div class="text-box">
+                        <input type="text" name="hostname" v-model="Collets.hostname" onkeyup="Util.hostnameformat(this)" @blur="validcheck($event)" >
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="">Username</label>
+                    <div class="text-box">
+                        <input type="text" name="username" v-model="Collets.username" onkeyup="Util.hostnameformat(this)" @blur="validcheck($event)" >
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="text-box">
+                        <x-input name="password" :value="Collets.password" feedback="Password cannot contain fewer than 8 characters, and it must contain one or more characters from 0-9, a-z and A-Z" v-on:getvalue="validcheck($event)"></x-input>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="repassword">Confirm password</label>
+                    <div class="text-box">
+                        <x-input name="repassword" :value="Collets.repassword" feedback="Inconsistent password" v-on:getvalue="validcheck($event)" ></x-input>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="timezone">Time zone</label>
+                    <div class="text-box" v-if="Collets.timezone">
+                        <x-single-select :list="TZ" v-model="Collets.timezone"></x-single-select>
+                    </div>
+                </div>
+                <template v-if="ispatch">
+                    <div class="form-group">
+                        <label for="email">Security Email</label>
+                        <div class="text-box">
+                            <input type="email" name="email" :value="Collets.email" ref="email" @blur="validcheck($event)" />
+                            <span class="invalid-feedback">If you forget the password, you can retrieve password with this email.</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="checkcode">Verification code</label>
+                        <div class="warp-grid">
+                            <input type="text" name="checkcode" @blur="validcheck($event)">
+                            <button type="button" class="custom" @click="get_checkcode($event)">Send code</button>
+                        </div>
+                    </div>
+                    <div class="form-group" v-if="skipvalid">
+                        <div class="text-box">
+                            <a href="javascript:void(0)" @click="skip_check_mail()" class="jump-email">Can't receive email? Skip this.</a>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area"></div>
+            <div class="right-area">
+                <button type="button" @click="need_check_mail()" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+    <!--挂载加密阵列设置-->
+    <div class='step-box' v-else-if="step==1">
+        <div class="main-box">
+            <div class="top">
+                <h2>Mount RAID</h2>
+                <p>Manually mount RAID</p>
+            </div>
+            <div class="form-box">
+                <div class="form-group">
+                    <label for="">RAID</label>
+                    <div class="text-box">
+                        <select name="raidlist" mode="tos">
+                                                    </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="password">RAID password</label>
+                    <div class="text-box">
+                        <x-input name="mntpasswd" :value="Collets.mntpasswd" feedback="Change RAID password. Password cannot be less than 6 characters." v-on:getvalue="validcheck($event)"></x-input>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area"></div>
+            <div class="right-area">
+                <button type="button" @click="mount_crypt_setup()" class="custom active">Complete</button>
+            </div>
+        </div>
+    </div>
+    <!--选择初始化方式-->
+    <div class='step-box' v-else-if="step==2">
+        <div class="main-box">
+            <div class="top">
+                <h2>CreateStorage Pool</h2>
+                <p>Before you can use your TNAS, there must be at least one volume in the storage space.The volume must be created on a storage pool. Therefore, before creating a volume, you must create a storage pool.Please ensure that you have created a storage pool.</p>
+            </div>
+            <div class="radio-wrapper">
+                <div class="radio-box">
+                    <input type="radio" name="volume_mode" value="1" mode="tos" checked />
+                    <label>Create volume on an existing Storage Pool</label>
+                </div>
+                <div class="radio-box">
+                    <input type="radio" name="volume_mode" value="0" mode="tos" />
+                    <label>Create volume on an new Storage Pool</label>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area"></div>
+            <div class="right-area">
+                <button type="button" @click="select_volume_mode()" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+    <!--从存储池初始化卷-->
+    <div class='step-box' v-else-if="step==3">
+        <div class="main-box">
+            <div class="top">
+                <h2>Create a Volume</h2>
+            </div>
+            <div class="form-box">
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('volume_name')">
+                    <label for="">Volume name</label>
+                    <div class="text-box" v-html="default_config['volume_name']['name']"></div>
+                </div>
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('volume_decript')">
+                    <label for="description">Description</label>
+                    <div class="text-box">
+                        <input type="text" name="description" v-model="volume_decript" />
+                    </div>
+                </div>
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('list')">
+                    <label for="storage_pool">Storage Pool</label>
+                    <div class="text-box">
+                        <x-single-select :list="pools.list" :value="pools.selected" v-on:childevent="switch_pool"></x-single-select>
+                    </div>
+                </div>
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('storage_type')">
+                    <label for="">RAID Type</label>
+                    <div class="text-box">{{default_config['storage_type']['name']}}</div>
+                </div>
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('storage_capacity')">
+                    <label for="">Capacity(GB)</label>
+                    <div class="text-box">{{default_config['storage_capacity']['name']}}</div>
+                </div>
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('volume_capacity')">
+                    <label for="">Free space(GB)</label>
+                    <div class="text-box">{{default_config['volume_capacity']['name']}}</div>
+                </div>
+                <div class="form-group form-group-column" v-if="default_config.hasOwnProperty('volume_capacity')">
+                    <label for="volume_capacity">Volume capacity(GB)</label>
+                    <div class="text-box">
+                        <input type="number" name="volume_capacity" data-min="10" onKeyUp="this.value=this.value.replace(/\D/g,'')"
+                               @blur="limit_max($event)"
+                               :data-max="default_config['volume_capacity']['name']"
+                               v-model="volume_capacity" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area">
+                <button type="button" @click="forward_prev" class="custom">Back</button>
+            </div>
+            <div class="right-area">
+                <button type="button" @click="collect_information()" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!--从硬盘初始化卷-->
+    <div class='step-box' v-else-if="step==4">
+        <div class="main-box">
+            <div class="top">
+                <h2>CreateStorage Pool</h2>
+                <p>Please select hard drives to create RAID array</p>
+            </div>
+            <div class="flex-scroll-layout">
+                <div class="flex-box" v-for="(item,key) in default_config.list">
+                    <div class="item-flex">
+                        <input type="checkbox" mode="tos" name="devitem"
+                               :value="key"
+                               :title="item.prefix+item.sort"
+                               @click="raid_select_disk()"
+                               checked />
+                        <label>{{item.prefix}}{{item.sort}}</label>
+                    </div>
+                    <div class="item-flex">{{item.model}}</div>
+                    <div class="item-flex">{{item.capacity}}</div>
+                </div>
+            </div>
+            <div class="raid-box">
+                <x-bar :value="RAID.recommand" hint="This RAID configuration is not possible with the selected hard drive(s)!"></x-bar>
+                <div class="x-bar-signs">
+                    <div class="signbox"><em class="greenbox"></em></div>
+                    <label>Free space</label>
+                    <div class="signbox"><em class="bluebox"></em></div>
+                    <label>Data protected space</label>
+                    <div class="signbox"><em class="graybox"></em></div>
+                    <label>Unutilized space</label>
+                </div>
+                <div class="toolbox">
+                    <label>RAID Type</label>
+                    <x-single-select
+                            v-model:value="RAID.recommand.type"
+                            ref="xSelect"
+                            :list="RAID.CFG"
+                            v-on:childevent="raid_select_disk"></x-single-select>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area"></div>
+            <div class="right-area">
+                <button type="button" @click="collect_information()" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="step-box" v-else-if="step==5">
+        <div class="main-box">
+            <div class="top">
+                <h2>Create a Volume</h2>
+            </div>
+            <div class="form-box">
+                <div class="form-group form-group-column">
+                    <label v-text="default_config.volume_name.title"></label>
+                    <div class="text-box" v-text="default_config.volume_name.name"></div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label for="volume_description" v-text="default_config.volume_decript.title"></label>
+                    <div class="text-box">
+                        <input type="text" name="volume_description" v-model="default_config.volume_decript.value" >
+                    </div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label v-text="default_config.storage_type.title"></label>
+                    <div class="text-box" v-text="default_config.storage_type.name"></div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label v-text="default_config.slave_disks.title"></label>
+                    <div class="text-box" v-text="default_config.slave_disks.name"></div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label v-text="default_config.storage_name.title"></label>
+                    <div class="text-box" v-text="default_config.storage_name.name"></div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label for="">Capacity(GB)</label>
+                    <div class="text-box" v-text="default_config['storage_capacity']['value']"></div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label for="">Free space(GB)</label>
+                    <div class="text-box" v-text="default_config['volume_capacity']['name']"></div>
+                </div>
+                <div class="form-group form-group-column">
+                    <label for="volume_capacity">Volume capacity(GB)</label>
+                    <div class="text-box">
+                        <input type="number" name="volume_capacity" data-min="10" onKeyUp="this.value=this.value.replace(/\D/g,'')" @blur="limit_max($event)" :data-max="default_config['volume_capacity']['name']" v-model="default_config['volume_capacity']['value']" />
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area">
+                <button type="button" @click="forward_prev" class="custom">Back</button>
+            </div>
+            <div class="right-area">
+                <button type="button" @click="collect_information()" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!--从存储池选择一个文件系统-->
+    <div class="step-box" v-else-if="step==96">
+        <div class="main-box">
+            <div class="top">
+                <h2>Create a Volume</h2>
+                <p>Select a file system</p>
+            </div>
+            <div class="form-box">
+                                <div class="radio-wrapper">
+                    <div class="radio-box" style="
+                    " >
+                        <input type="radio" name="volume_filesystem" mode="tos" value="btrfs"
+                               :checked="default_config.volume_filesystem.value=='btrfs'" @click="select_filesystem($event)" />
+                        <label>Btrfs</label>
+                    </div>
+                    <div class="radio-box">
+                        <input type="radio" name="volume_filesystem" mode="tos" value="ext4"
+                               :checked="default_config.volume_filesystem.value=='ext4'" @click="select_filesystem($event)" />
+                        <label>Ext4</label>
+                    </div>
+                </div>
+                <div class="note-box" style="margin-top:150px;">
+                    <div v-if="default_config.volume_filesystem.value=='btrfs'">
+                        <h3>Notes</h3>
+                        <p>Btrfs supports advanced features, including shared folder snapshots, replication, and better data protection.</p>
+                    </div>
+                    <div v-else>
+                        <h3>Notes</h3>
+                        <p>This is a widely used file system in the Linux operating system.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area">
+                <button type="button" @click="forward_prev" class="custom">Back</button>
+            </div>
+            <div class="right-area">
+                <button type="button" @click="select_filesystem($event)" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!--确认信息-->
+    <div class="step-box" v-else-if="step==97">
+        <div class="main-box">
+            <div class="top">
+                <h2>Create a Volume</h2>
+                <p>Confirm settings</p>
+            </div>
+            <div class="form-box">
+                <div class="form-group form-group-column form-unline" v-for="(item,keyword) in default_config" v-if="item.hasOwnProperty('title')">
+                    <label>{{item.title}}</label>
+                    <template v-if="keyword=='volume_capacity'">
+                        <div class="text-box" v-html="item.value"></div>
+                    </template>
+                    <div class="text-box" v-else-if="item.name" v-html="item.name"></div>
+                    <div class="text-box" v-else v-html="item.value"></div>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area">
+                <button type="button" @click="forward_prev" class="custom">Back</button>
+            </div>
+            <div class="right-area">
+                <button type="button" @click="confirm_format()" class="custom active">Next</button>
+            </div>
+        </div>
+    </div>
+    <!--确认操作-->
+    <div class="step-box" v-else-if="step==98">
+        <div class="main-box">
+            <div class="top">
+                <h2 style="color:orange;">Warning</h2>
+            </div>
+            <div class="form-box">
+                <div class="form-group" style="align-items:center;">
+                    <div class="text-box">
+                        Data on hard drive(s) will be deleted! Are you sure  you want to continue?                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area">
+                <button type="button" @click="forward_prev" class="custom">Back</button>
+            </div>
+            <div class="right-area">
+                <button type="button" @click="start_format()" class="custom active">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <!--开始初始化-->
+    <div class="step-box" v-else-if="step==99">
+        <div class="main-box">
+            <div class="top">
+                <h2>Format RAID</h2>
+                <p>The formatting will take about 3-20 minutes. Please do not cut off the power, pull or insert hard drives or refresh the page!</p>
+            </div>
+            <div class="progress-box">
+                <div class="circle">
+                    <svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='210' width='210'>
+                        <circle cx='105' cy='105' r='100' fill='none' stroke='rgb(200,200,200)' stroke-width='10' stroke-linecap='round' />
+                        <circle style='transform-origin:center;transform:rotate(-90deg);' cx='105' cy='105' r='100' fill='none' stroke='rgb(0,129,255)' stroke-width='10' :stroke-dasharray="circle.process_real+',10000'" />
+                        <text x='105' y='105' dy='.3em' fill='rgb(0,129,255)' style='font-size:30px;text-anchor:middle;pointer-events:auto;'>{{circle.process}}%</text>
+                    </svg>
+                </div>
+                <div class="process" ref="progress_note">&nbsp;</div>
+            </div>
+        </div>
+    </div>
+
+    <!--finally-->
+    <div class="step-box" ref="final" v-else-if="step==100">
+        <div class="main-box">
+            <div class="top">
+                <h2>Finally</h2>
+                <p>Congratulations! Your TNAS device is now initialized. Please save the important information shown below for future reference.</p>
+            </div>
+            <div class="form-box">
+                <div class="form-group form-group-column form-unline" v-for="item in Finally" v-if="item.hasOwnProperty('title')">
+                    <label>{{item.title}}</label>
+                    <div class="text-box" v-html="item.value"></div>
+                </div>
+            </div>
+            <div class="note-box" style="margin-top:80px;" v-if="FinallyURI.length > 0">
+                <p style="padding-bottom: 10px;">You can configure advanced functions or install more applications by accessing TOS on the computer. To access TOS, enter the following IP address in your web browser's address bar:</p>
+                <p v-for="item in FinallyURI">
+                    <a :href="item.url" target="_blank">{{item.name}}</a>
+                </p>
+            </div>
+        </div>
+        <div class="button-box">
+            <div class="left-area">
+                <button type="button" @click="FinallySave" class="custom active">Save</button>
+            </div>
+            <div class="right-area">
+                <button type="button" @click="FinallyConfirm" class="custom">Next</button>
+            </div>
+        </div>
+    </div>
+    <div class="button-space"></div>
+</div>
+<script>
+    window.mac = "525400123456";
+    const go = new Go();
+    load("/js/lib/go-token.wasm").then(instance => {
+        // 导出模块中的函数
+        go.run(instance);
+        var loader = document.createElement("script");
+        loader.type = "module";
+        loader.src = "js/wizard.min.js?v=1841112868";
+        document.body.append(loader);
+    });
+</script>
+</body>
+</html>
+
+0
+

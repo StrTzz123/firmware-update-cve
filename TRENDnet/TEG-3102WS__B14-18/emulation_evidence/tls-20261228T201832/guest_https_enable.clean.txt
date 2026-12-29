@@ -1,0 +1,26 @@
+[B14:configured]
+[B14:before]
+total 12
+-rwxr-xr-x    1 1000     1000          1001 Jan 16  2025 ca-certificates.crt
+-rwxr-xr-x    1 1000     1000          2703 Jan 16  2025 device.crt
+-rwxr-xr-x    1 1000     1000          1675 Jan 16  2025 device.key
+f5242c1c713ef8cb4a6a49d1ccf03f74  /etc/ssl/certs/device.key
+d94aa7516bafe9bc34a2d46fcde60f89  /etc/ssl/certs/device.crt
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:8000            0.0.0.0:*               LISTEN      166/uhttpd
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      171/uhttpd
+tcp        0      0 :::8000                 :::*                    LISTEN      166/uhttpd
+tcp        0      0 :::80                   :::*                    LISTEN      171/uhttpd
+[B14:enable]
+  166 root       0:00 uhttpd -p 8000 -h /www -u /api -a b -X d
+  171 root       0:00 uhttpd -p 80 -h /www -u /api -a b -X d
+  256 root       0:00 uhttpd -s 443 -C /etc/ssl/certs/device.crt -K /etc/ssl/certs/device.key -h /www -u /api -a b -X d
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:8000            0.0.0.0:*               LISTEN      166/uhttpd
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      171/uhttpd
+tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      256/uhttpd
+tcp        0      0 :::8000                 :::*                    LISTEN      166/uhttpd
+tcp        0      0 :::80                   :::*                    LISTEN      171/uhttpd
+tcp        0      0 :::443                  :::*                    LISTEN      256/uhttpd
+1
+[B14:done]

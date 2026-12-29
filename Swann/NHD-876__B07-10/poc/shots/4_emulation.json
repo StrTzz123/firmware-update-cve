@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Swann/NHD-876__B07-10/image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  5,
+  6,
+  7,
+  11,
+  14,
+  15,
+  17,
+  19
+ ],
+ "title": "Unicorn: vendor ut_fwimg_upgrade_check_buffer() on a forged pmg container (accepted) and on the same container with one payload byte flipped (rejected)",
+ "code": "$ python3 -I poc/emu_fwimg_check.py <rtthread.bin> <Flash_NHD-876_...img>      (Unicorn 2.x, ARM, iotverify env)\n; vendor log lines captured from rt_kprintf (colour codes removed); full output: poc/evidence/emu_fwimg_check.txt\n== network path: ut_fwimg_upgrade_check_buffer(buf, &flag) @0xA0164830 - what noodles_cmd_upgrade() runs on an\n   uploaded buffer\nimage: forged pmg container, header digest = MD5(payload) computed by the attacker (8389632 bytes)\n    [vendor md5()] data=0xa4000400 len=8388608 (0x800000)\n    | Verify pmg format image file md5 ok\n    | bootstrap crc src<75c1e3f1> == dst<75c1e3f1>\n    | uboot crc src<8cb65e65> == dst<8cb65e65>\n    | rtt-arc crc src<b860bf19> == dst<b860bf19>\n    | kernel crc src<7ae689ef> != dst<abf1495c>\n    | app crc src<acf2debe> == dst<acf2debe>\n    | upgrade flag:\t0x00055555\n=> returned 0, *flag=0x00055555\nimage: same container, one payload byte flipped after the digest was written (stale md5) (8389632 bytes)\n    [vendor md5()] data=0xa4000400 len=8388608 (0x800000)\n    | [ut_fwimg_upgrade_check_buffer, line:271] ERROR: Invalid upgrade image data: verify\n       md5(405b076c692d202290e88f20c0a492fe) != buffer md5(9e03988f7d673fc847ac217b50d96220)\n=> returned -1, *flag=0x00000000\n"
+}

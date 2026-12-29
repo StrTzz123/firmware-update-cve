@@ -1,0 +1,52 @@
+PASS  bin/goahead SHA-256 == 741d152f5af3590c... : 741d152f5af3590c5efdf3f3a62cbf637c4ff892b10e7d3650d7107bad35c911
+PASS  esndt_upgrade_web_init @ 0x4550d0
+PASS  esndt_AccessNOLimit @ 0x45e050
+PASS  websSecurityHandler @ 0x41d440
+PASS  websFormHandler @ 0x417ec0
+PASS  CheckFileHead @ 0x457750
+PASS  CheckImagePackOK @ 0x45840c
+PASS  CheckPackCurrentCRC @ 0x45831c
+PASS  crc_calc16 @ 0x456de0
+PASS  esndt_upgrade_chkpack @ 0x455984
+PASS  esndt_upgrade_check_kernel @ 0x455150
+PASS  esndt_mtd_write_kenroot @ 0x455cb8
+PASS  esndt_mtd_write_bootloader @ 0x455f0c
+PASS  cgilnk_getUpgradeStatus @ 0x4568ec
+PASS  formSysUpgrade @ 0x4564c0
+PASS  esndt_upgrade_download @ 0x454a48
+PASS  esndt_http_request @ 0x45462c
+PASS  irda_crc16_table @ 0x4C9C00
+PASS  esndt_AccessNOLimit: strstr(url, s) for s in : ['.exe', 'img/', '.txt', 'checkddns.cgi']
+PASS  "action" is NOT one of the whitelisted substrings (correction to the first analysis report)
+PASS  websSecurityHandler: skips the auth checks when esndt_AccessNOLimit(url) returns non-zero
+PASS  access limit registered for URL "/" (every URL needs a login)
+PASS  websSecurityHandler: wp->userAgent (+0xdc) passed to strstr() without a NULL check : 200 bytes of listing
+PASS  websSecurityHandler: 401 text "Access to this document requires a User ID" present
+PASS  websFormHandler: form name cut at the third "/" (strchr x2, sb $zero), then symLookup
+PASS  esndt_upgrade_web_init: form "mysys_upgrade_proc" -> formSysUpgrade; URL "/upgrade_status.cgi" -> cgilnk_getUpgradeStatus
+PASS  irda_crc16_table is the CRC-16/X-25 table (reflected poly 0x8408)
+PASS  crc_calc16: crc = (crc >> 8) ^ table[(crc ^ byte) & 0xff]
+PASS  CheckPackCurrentCRC: 512-byte read() loop, crc_calc16 over the pack, "bne $s1, $s3" against expected & 0xffff
+PASS  CheckImagePackOK: calls CheckPackCurrentCRC(fd, 0, len) -> the expected CRC16 is 0
+PASS  CheckFileHead: read(fd,8), compare 0x4D435049 "IPCM" and reject a non-zero u16 at +6
+PASS  esndt_upgrade_chkpack: finds the multipart boundary, "IPCM" and calls CheckImagePackOK
+PASS  esndt_upgrade_check_kernel: uImage magic 0x27051956, crc32 of header and data, pack <= "RootFS" partition : partition name = "RootFS"
+PASS  esndt_mtd_write_kenroot: writes the first 0xE0000 bytes to "Kernel", the rest to "RootFS"
+PASS  esndt_mtd_write_bootloader: type-4 packs go straight to the "Bootloader" partition
+PASS  websReadEvent: bodies of requests whose URL contains "mysys_upgrade_proc"/"upload" are appended to "/var/sys_frm.bin" with open(path, 0x109, 0666) before any form handler runs
+PASS  bin/goahead dynsym has no public-key / signature primitives : []
+PASS  the only hash primitives imported by bin/goahead are MD5Init/MD5Update/MD5Final : ['MD5Final', 'MD5Init', 'MD5Update']
+PASS  MD5 entry points are referenced only from MD5Final, websMD5binary (not from the upgrade code)
+PASS  bin/goahead has no signature / key / certificate-verification strings : []
+PASS  cgilnk_getUpgradeStatus: op=live_upg&pk=<URL> -> g_upgrade, esndt_start_upgrade; op=set_upgurl -> nvram_set("upg_url")
+PASS  esndt_upgrade_download: sprintf("GET %%s HTTP/1.0\r\nHost:%%s:%%d\r\nUser-Agent: IPCamera ESN ...") -> esndt_http_request (gethostbyname/socket/connect/write), no TLS : 'GET %s HTTP/1.0\r\nHost:%s:%d\r\nUser-Agent: IPCamera ESN \r\nAccept: */*\r\nA'
+PASS  factory default upgrade URL : http://112.124.40.254:808/UpkRecord/check
+PASS  official pack: "IPCM" magic, type 3, u16@6 == 0
+PASS  official pack: uImage magic 0x27051956 at +8
+PASS  official pack: ih_hcrc stored in the header equals crc32(header with ih_crc = 0)
+PASS  official pack: SquashFS-LZMA with vendor magic "shsq" at 0xE0008
+PASS  official pack: crc16(pack[:-2]) = 0xd86e == trailer 6ed8, crc16(whole pack) = 0x0000
+PASS  etc_ro/web/upgrade.asp:500: <form method="post" action="/goform/mysys_upgrade_proc" enctype="multipart/form-data">
+PASS  etc_ro/web/cgi-bin/upload.cgi (ELF): "/bin/mtd_write -o %d -l %d write %s Kernel|RootFS"
+
+50 checks, 0 failed

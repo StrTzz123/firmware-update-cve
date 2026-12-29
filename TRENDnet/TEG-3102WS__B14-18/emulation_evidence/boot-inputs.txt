@@ -1,0 +1,76 @@
+== Host, timestamp, tools ==
+2026-12-28T18:11:30+08:00
+manakaao
+/home/tangzhizhuo/.conda/envs/iotverify/bin/7z
+/usr/bin/tar
+/home/tangzhizhuo/.conda/envs/iotverify/bin/xz
+/home/tangzhizhuo/.conda/envs/iotverify/bin/python
+/home/tangzhizhuo/.conda/envs/iotverify/bin/cpio
+/home/tangzhizhuo/.conda/envs/iotverify/bin/binwalk
+/home/tangzhizhuo/.conda/envs/iotverify/bin/readelf
+/usr/bin/qemu-system-mips
+/usr/bin/curl
+/usr/bin/ss
+bdd2bfdd1b8ba63cc9ab66d3ac547650015564c93eb0790c300a9cfbdfe969fa  emu_boot_probe.py
+770c23346af43ca6e28d76154c5c7b8beb5c652bf62ebd43d39b9f449ff4c97e  /home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness/resource_closure.py
+== BIX header ==
+000000 93 00 00 00 74 7e 79 77 67 88 c9 6e 01 3c cc 0c  >....t~ywg..n.<..<
+000010 80 00 00 00 80 2c 4b e0 cb 8e a9 26 05 05 02 03  >.....,K....&....<
+000020 49 4d 47 2d 31 2e 30 30 2e 31 34 20 00 00 00 00  >IMG-1.00.14 ....<
+000030 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  >................<
+000040
+TEG-7124WS          MagicNumber    0x60520003    931X    rescue    	   28866,3,5
+TEG-3102WS          MagicNumber    0x60520004    930X    rescue    	   28866,2,75
+TPE-3102WS          MagicNumber    0x60520005    930X    rescue    	   28866,2,76
+TL2-F7120           MagicNumber    0x60521003    931X    liteOS    	   28866,2,64
+== Original firmware init selection ==
+::sysinit:/etc/rc
+ttyS0::respawn:/bin/sh
+Realtek/SDK Version 3.2.0 --  Fri Jan 10 11:33:40 CST 2025
+19:  ubiattach /dev/ubi_ctrl  -O 2048 -m 7
+21:  ubiattach /dev/ubi_ctrl  -O 2048 -m 4
+38:	insmod drivers/net/switch/rtcore/rtcore.ko
+48:	insmod drivers/net/switch/rtk/rtk.ko
+58:    insmod drivers/net/switch/rtnic/rtnic.ko
+134:      ubiattach /dev/ubi_ctrl -m 7
+140:      ubiattach /dev/ubi_ctrl -m 4
+160:magicnum=`fw_printenv magic_number | grep magic_number= | awk 'BEGIN {FS="="}; {print $2}'`
+251:    ubusd &
+267:    uhttpd -p 8000 -h /www -u /api -a b -X d &
+269:    /bin/uhttpd_process_change.sh http Enable 1> /dev/null 2> /dev/null
+278:dropbear_port=8022
+289:    dropbear -p ${dropbear_port} -r /etc/dropbear/dropbear_rsa_host_key -s 1>>/tmp/dropbear.log 2>&1 &
+358:	Mercury.snos
+23:        uhttpd -p 80 -h /www -u /api -a b -X d &
+31:            uhttpd -p 80 -h /www -u /api -a b -X d &
+47:        httpd_pid=`ps | grep 'uhttpd -p 80 -h' | awk '{print $1}' | sed -e '2d'`
+-rwxr-xr-x 1 tangzhizhuo users 45335804 Jan 16  2025 bin/Mercury.snos
+-rwxr-xr-x 1 tangzhizhuo users    25536 Jan 16  2025 bin/ubusd
+-rwxr-xr-x 1 tangzhizhuo users    55928 Jan 16  2025 bin/uhttpd
+-rw-rw-r-- 1 tangzhizhuo users     4058 Jan  3  2025 www/index.html
+== Detection candidate paths in resource_closure.py ==
+12:   (`lighttpd` / `uhttpd` / `httpd` / `nginx` / `mini_httpd`) to construct a generic
+756:    for rel in ("bin/busybox", "sbin/init", "bin/sh", "usr/sbin/httpd", "bin/httpd", "usr/sbin/uhttpd", "usr/sbin/lighttpd"):
+801:    has_uci = any((root / p).exists() or (root / p).is_symlink() for p in ("sbin/uci", "etc/config/uhttpd", "etc/config/network"))
+1027:                for name in ("lighttpd", "nginx", "uhttpd", "httpd", "mini_httpd", "boa", "goahead"):
+1045:        ("usr/sbin/uhttpd", "uhttpd"),
+1111:    if chosen_kind == "uhttpd":
+1115:            if k.startswith("uhttpd.") and k.endswith(".home") and v.strip():
+1117:            elif k.startswith("uhttpd.") and k.endswith(".listen_http"):
+== Modules ==
+lib/modules/3.18.24/kernel/drivers/net/switch/rtcore/rtcore.ko: ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=9a70d0e55f63b3d2918f52c726fcd9b110df00e7, not stripped
+  [    48]  depends=
+  [    5a]  vermagic=3.18.24 mod_unload modversions MIPS32_R2 32BIT 
+/home/tangzhizhuo/datasets/kernels/mipseb/modules/pcnet32.ko: ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=d4eb4d61da9baf41dd74ff875bacae473b8e9411, not stripped
+  [   3a4]  depends=mii
+  [   3c6]  vermagic=4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT 
+== Web files ==
+2432815106ef1e6d2b59c0914e803c4a674c60ac263fbb68841138972f3ee43c  www/index.html
+5722d542dd3c9185d19d8b5b1b013de28baa243f06e848a6bc4ed5166917ee48  www/asset-manifest.json
+259819238010c30bf1901594a5bde97d488e43fd85082a2f3d478ec036392ce1  www/manifest.json
+400f45c94fe43ea384a9597733606e85795dd0e3335276bc7186880240d44499  www/faviconTrendnet.ico
+f40ac9bfa7c47a6ead3be18a18158ceba367f055e81ad95b815930bca94f76db  www/static/js/2.b1d56206.chunk.js
+f68d4e5ce170688cea6bd13757fb9ce47747b342c058a7395ffa1a20761156e0  www/static/js/main.3a004a2c.chunk.js
+012e0402aa5945676c64d84da988b0a0eab57c2242cf9a6aee169db8a37e01ec  www/static/js/runtime-main.b8fa0ce9.js
+01ba8d5f6ce3a913c61c638467161f360c1827b569b7649d54fecf387fa35fe1  www/static/css/2.5537b6e8.chunk.css
+57de3ea7aebd09f45be23e43fdc844e4b5eb4134d574a17b90476705a1f26944  www/static/css/main.6ad6d8e6.chunk.css

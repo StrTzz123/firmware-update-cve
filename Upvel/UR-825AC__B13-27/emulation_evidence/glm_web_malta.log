@@ -1,0 +1,17 @@
+2026-12-28T20:07:43+0800 /usr/bin/qemu-system-mips -M malta -cpu 24Kf -m 256 -smp 1 -accel tcg -display none -monitor none -serial stdio -no-reboot -kernel /home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Upvel/UR-825AC__B13-27/_work/malta.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/pre-init.sh rootfstype=ramfs loglevel=7 panic=1' -nic user,restrict=on,model=pcnet,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:41237-192.168.0.1:80
+2026-12-28T20:07:43+0800 pid=3871462 host_port=41237
+2026-12-28T20:08:14+0800 elapsed=30.5 ready=True qemu_exit=None
+2026-12-28T20:08:14+0800 curl -q --noproxy '*' --connect-timeout 5 --max-time 20 -sS -i -H 'Host: 192.168.0.1' -H Expect: /upload.htm http://127.0.0.1:41237
+2026-12-28T20:08:14+0800 get_upload_noauth: curl_rc=0 0.0s out=744B first=[b'HTTP/1.1 200 OK']
+2026-12-28T20:08:14+0800 GET /upload.htm with admin:adminupvel: 9056 bytes, contains formUpload=True
+2026-12-28T20:08:17+0800 probe v1_http11_binary_first: HTTP 200 curl_rc=8 non-script+0
+2026-12-28T20:08:18+0800 probe v2_http10: HTTP 200 curl_rc=8 non-script+0
+2026-12-28T20:08:20+0800 probe v3_submiturl_first: HTTP 200 curl_rc=8 non-script+0
+2026-12-28T20:08:21+0800 probe v4_referer: HTTP 200 curl_rc=8 non-script+0
+2026-12-28T20:08:22+0800 probe v5_filename_fw_bin: HTTP 200 curl_rc=8 non-script+0
+2026-12-28T20:08:22+0800 probe result: v1_http11_binary_first
+2026-12-28T20:08:22+0800 curl -q --noproxy '*' --connect-timeout 5 --max-time 300 -sS -i -H 'Host: 192.168.0.1' -H Expect: -u admin:adminupvel -F 'binary=@/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Upvel/UR-825AC__B13-27/_work/poc_bad.bin;type=application/octet-stream' -F submit-url=/upload.htm http://127.0.0.1:41237
+2026-12-28T20:08:22+0800 post_formUpload_bad: curl_rc=56 0.1s out=322B first=[b'HTTP/1.1 400 Bad Request']
+2026-12-28T20:08:52+0800 curl -q --noproxy '*' --connect-timeout 5 --max-time 300 -sS -i -H 'Host: 192.168.0.1' -H Expect: -u admin:adminupvel -F 'binary=@/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Upvel/UR-825AC__B13-27/_work/poc_evil.bin;type=application/octet-stream' -F submit-url=/upload.htm http://127.0.0.1:41237
+2026-12-28T20:08:52+0800 post_formUpload_evil: curl_rc=56 0.0s out=322B first=[b'HTTP/1.1 400 Bad Request']
+2026-12-28T20:09:23+0800 QEMU exit=0

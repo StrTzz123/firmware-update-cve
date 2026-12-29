@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Run a single isolated, time-limited full system guest and save its serial/HTTP output."""
+import datetime, fcntl, json, os, shlex, signal, socket, subprocess, sys, time
+from pathlib import Path
+w, o = (Path(os.environ[v]) for v in ('W','O'))
+name=sys.argv[1]
+limit=int(sys.argv[2])
+dest=o/name
+dest.mkdir(exist_ok=False)
+guard=(w/'vm.lock').open('w')
+fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+vendor=name=='vendor'
+console=dest/'console.log'
+observer=dest/'observer.log'
+def freeport():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1',0))
+        return s.getsockname()[1]
+ports={80:freeport(),443:freeport()} if not vendor else {}
+while len(set(ports.values()))!=len(ports):
+    ports[443]=freeport()
+net='user,id=nic,restrict=on,ipv6=off'+''.join(f',hostfwd=tcp:127.0.0.1:{h}-10.0.2.15:{g}' for g,h in ports.items())
+args=['qemu-system-aarch64','-machine','virt,gic-version=2','-cpu','cortex-a53','-m','768M','-smp','2','-accel','tcg,thread=multi',
+      '-kernel',str(w/('Image-vendor' if vendor else 'Image-virt')),'-initrd',str(w/'initrd.gz'),
+      '-append','console=ttyAMA0,115200 earlycon=pl011,0x9000000 rdinit=/init loglevel=7 panic=0',
+      '-display','none','-monitor','none','-no-reboot','-serial',f'file:{console}','-serial',f'file:{observer}',
+      '-netdev',net,'-device','virtio-net-pci,netdev=nic','-device','virtio-rng-pci']
+def iso():
+    return datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+def stop(sig,frame):
+    raise SystemExit(128+sig)
+for sig in (signal.SIGHUP,signal.SIGINT,signal.SIGTERM):
+    signal.signal(sig,stop)
+def note(*a):
+    print(iso(),*a,flush=True)
+    with (dest/'run.log').open('a') as f: print(iso(),*a,file=f)
+def get(scheme,path,label):
+    port=ports[80 if scheme=='http' else 443]
+    cmd=['curl','-q','-i','--raw','-sS','--noproxy','*','--http1.1','--connect-timeout','3','--max-time','7','-H','Host: tplinkdeco.net','-H','Connection: close']
+    if scheme=='https': cmd+=['-k']
+    cmd+=[f'{scheme}://127.0.0.1:{port}{path}']
+    note(label,shlex.join(cmd))
+    with (dest/(label+'.txt')).open('wb') as f, (dest/(label+'.stderr')).open('wb') as err:
+        res=subprocess.run(cmd,stdout=f,stderr=err)
+    note(label,'curl rc',res.returncode,(dest/(label+'.txt')).read_bytes()[:90])
+    return res.returncode==0
+note('run',name, 'max seconds',limit, 'guest->host',ports, shlex.join(args))
+result={'name':name,'start':iso(),'ports_guest_to_loopback':ports,'command':args}
+t0=time.monotonic()
+with (dest/'qemu.log').open('wb') as err:
+    p=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=err,stderr=subprocess.STDOUT)
+    note('pid',p.pid)
+    try:
+        (dest/'pid.txt').write_text(str(p.pid)+'\n')
+        done=False
+        while p.poll() is None:
+            elapsed=time.monotonic()-t0
+            if (w/('finish-'+name)).exists() or elapsed>=limit:break
+            if not vendor and not done and elapsed>5 and observer.exists():
+                data=observer.read_bytes()
+                if not data and console.exists(): data=console.read_bytes()
+                if (b'uhttpd' in data and b'LISTEN' in data and (b':80 ' in data or b':443 ' in data)) or elapsed>limit-18:
+                    done=True
+                    got=get('http','/','http-root')
+                    if got: get('http','/webpages/index.html','http-index')
+                    if b':443 ' in data:
+                        if get('https','/','https-root'):get('https','/webpages/index.html','https-index')
+            time.sleep(.5)
+    finally:
+        was_running=p.poll() is None
+        if was_running:
+            p.terminate()
+            try:p.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+        result.update(pid=p.pid,exit_code=p.returncode,terminated_by_runner=was_running,elapsed_s=round(time.monotonic()-t0,2),end=iso())
+        (dest/'run.json').write_text(json.dumps(result,indent=2)+'\n')
+        note('end',p.returncode, 'elapsed',result['elapsed_s'],'terminated by runner',was_running)

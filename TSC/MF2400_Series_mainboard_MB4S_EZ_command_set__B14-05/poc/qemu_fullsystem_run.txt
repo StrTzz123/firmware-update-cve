@@ -1,0 +1,132 @@
+# Full-system QEMU runs for B14-05 (TSC MF2400 / MB4S VA2.12A.1 EZD). Host: manakaao, 2026-12-28 (UTC timestamps).
+# Machine: qemu-system-arm 10.2.1 -M none,memory-backend=ram -cpu arm926 -m 4G (reserve=off), TCG, -d in_asm,guest_errors,unimp;
+#   the decoded flat image MB4S.bin is loaded at 0x20000000 with the generic loader; the board peripherals
+#   (PIT/IRQ tick, EMAC descriptor rings, PHY registers, UART status) are driven from the host through
+#   QMP + QTest + gdbstub (run_vm.py / timer.py / ethernet.py); no firmware byte is patched.
+#   CRLF in HTTP responses is shown as line breaks; the trailing NUL of the body is dropped.
+
+## A. genuine firmware (MB4S.bin sha256 418173e0cd3fd63d2db8610806f5312564cb102c1e6a51a710e668188fbd82aa)
+qemu:         qemu-system-arm
+                - M none,memory-backend=ram
+                - cpu arm926
+                - m 4G
+                - accel tcg,thread=single
+                - smp 1
+                - nodefaults
+                - display none
+                - no-reboot
+                - monitor none
+                - serial file:out/lan/console.log
+                - qmp stdio
+                - S
+                - device loader,file=_work/unpacked/MB4S.bin,addr=0x20000000,cpu-num=0,force-raw=on
+                - d in_asm,int,guest_errors,unimp
+                - object memory-backend-ram,id=ram,size=4G,reserve=off
+                - device loader,addr=0xfffff214,data=0x202,data-len=4
+                - device loader,addr=0xf804c030,data=0xfff,data-len=4
+                - device loader,addr=0x40000000,data=0xda,data-len=4
+                - device loader,addr=0xfffffc68,data=0x40,data-len=4
+                - qtest unix:_work/lan.sock,server=on,wait=off
+                - qtest-log out/lan/qtest.log
+                - chardev socket,path=_work/lan.irq,id=timer,server=on,wait=off
+                - gdb chardev:timer
+                - netdev stream,id=wire,server=on,addr.type=unix,addr.path=_work/lan.net
+                - netdev user,id=local,restrict=on,ipv6=off,net=10.0.2.0/24,dhcpstart=10.0.2.15,hostfwd=tcp:127.0.0.1:52407-10.0.2.15:80
+                - netdev hubport,id=p0,hubid=0,netdev=wire
+                - netdev hubport,id=p1,hubid=0,netdev=local
+                - object filter-dump,id=capture,netdev=wire,file=out/lan/wire.pcap
+status: qemu pid=2011418 exit=0 console bytes=0
+ethernet.log (DHCP + first HTTP session):
+  0.393 TX 342 UDP 0.0.0.0:68 -> 255.255.255.255:67 DHCP type=1 yiaddr=0.0.0.0
+  0.399 RX 590 UDP 10.0.2.2:67 -> 255.255.255.255:68 DHCP type=2 yiaddr=10.0.2.15
+  0.405 TX 342 UDP 0.0.0.0:68 -> 255.255.255.255:67 DHCP type=3 yiaddr=0.0.0.0
+  0.412 RX 590 UDP 10.0.2.2:67 -> 255.255.255.255:68 DHCP type=5 yiaddr=10.0.2.15
+  0.424 TX 42 ARP op 2 10.0.2.15 -> 10.0.2.15
+  1.789 RX 60 TCP 10.0.2.2:48236 -> 10.0.2.15:80 flags=02
+  1.807 TX 58 TCP 10.0.2.15:80 -> 10.0.2.2:48236 flags=12
+  1.814 RX 60 TCP 10.0.2.2:48236 -> 10.0.2.15:80 flags=10
+  1.820 RX 152 TCP 10.0.2.2:48236 -> 10.0.2.15:80 flags=18
+  1.826 TX 54 TCP 10.0.2.15:80 -> 10.0.2.2:48236 flags=10
+  1.832 TX 492 TCP 10.0.2.15:80 -> 10.0.2.2:48236 flags=18
+  1.832 TX 54 TCP 10.0.2.15:80 -> 10.0.2.2:48236 flags=11
+  1.838 RX 60 TCP 10.0.2.2:48236 -> 10.0.2.15:80 flags=10
+  1.844 RX 60 TCP 10.0.2.2:48236 -> 10.0.2.15:80 flags=11
+$ curl -q --noproxy '*' --http1.1 --raw -i -v --max-time 4 -H 'Connection: close' http://127.0.0.1:52407/   # curl1
+  | HTTP/1.1 200 Ok
+  | Server: Printer 5.1.0.0
+  | Content-Type: text/html
+  | Connection: close
+  | 
+  | <HTML>…(one 349-byte line, raw capture: poc/qemu_captures/genuine/curl1.out)…
+  $ grep -a -o '<TITLE>[^<]*</TITLE>' curl1.out
+  <TITLE>MB340 Print Server</TITLE>
+
+## B. tampered firmware: decoded image of forged.NEW (fuse_forge.py forge; 15 bytes differ from the vendor file)
+      sha256(MB4S_forged.bin)=b58e4fbdfa1d34afed89320cbd26088e24f084cda11905073758690750f74679
+status: qemu pid=1500479 exit=0 console bytes=0
+ethernet.log (TCP):
+  1.762 RX 60 TCP 10.0.2.2:42220 -> 10.0.2.15:80 flags=02
+  1.781 TX 58 TCP 10.0.2.15:80 -> 10.0.2.2:42220 flags=12
+  1.787 RX 60 TCP 10.0.2.2:42220 -> 10.0.2.15:80 flags=10
+  1.793 RX 152 TCP 10.0.2.2:42220 -> 10.0.2.15:80 flags=18
+  1.800 TX 54 TCP 10.0.2.15:80 -> 10.0.2.2:42220 flags=10
+$ curl ... http://127.0.0.1:48333/   # curl1
+  | HTTP/1.1 200 Ok
+  | Server: Printer 5.1.0.0
+  | Content-Type: text/html
+  | Connection: close
+  | 
+  | <HTML>…(one 349-byte line, raw capture: poc/qemu_captures/forged/curl1.out)…
+  $ grep -a -o '<TITLE>[^<]*</TITLE>' curl1.out
+  <TITLE>MB340 PWNED B14-05</TITLE>
+
+## C. live delivery attempt over the print channel (genuine firmware, extra hostfwd tcp 127.0.0.1:* -> 10.0.2.15:9100 and :515)
+payload: badsum_tiny.NEW = 'FuseMB4S 00100000,00000020,0000099B,' + 32 arbitrary bytes (68 bytes, wrong sum on purpose)
+netdev user: restrict=on, dhcpstart=10.0.2.15, hostfwd 127.0.0.1:59713->10.0.2.15:80, hostfwd 127.0.0.1:57805->10.0.2.15:9100,
+            hostfwd 127.0.0.1:54683->10.0.2.15:515
+ethernet.log, TCP 9100 (raw print port)   [flags: 02=SYN 12=SYN,ACK 10=ACK 18=PSH,ACK 11=FIN,ACK; frame length incl. padding]:
+  2.998 RX 60 TCP 10.0.2.2:56826 -> 10.0.2.15:9100 flags=02
+  3.004 TX 58 TCP 10.0.2.15:9100 -> 10.0.2.2:56826 flags=12
+  3.010 RX 60 TCP 10.0.2.2:56826 -> 10.0.2.15:9100 flags=10
+  3.016 RX 122 TCP 10.0.2.2:56826 -> 10.0.2.15:9100 flags=18
+  3.022 TX 54 TCP 10.0.2.15:9100 -> 10.0.2.2:56826 flags=10
+  3.022 RX 60 TCP 10.0.2.2:56826 -> 10.0.2.15:9100 flags=11
+  3.028 TX 54 TCP 10.0.2.15:9100 -> 10.0.2.2:56826 flags=10
+  3.028 TX 54 TCP 10.0.2.15:9100 -> 10.0.2.2:56826 flags=11
+  3.035 RX 60 TCP 10.0.2.2:56826 -> 10.0.2.15:9100 flags=10
+send_file.py raw -> 9100:
+  connect() to 127.0.0.1:57805 ok (hostfwd -> 10.0.2.15:9100)
+  sendall() 68 bytes: b'FuseMB4S 00100000,00000020,0000099B,AHOV'... (raw print channel)
+  after half-close: recv -> b''
+  elapsed 0.04 s
+ethernet.log, TCP 515 (LPR):
+  8.923 RX 60 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=02
+  8.929 TX 58 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=12
+  8.936 RX 60 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=10
+  8.942 RX 60 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=18
+  8.948 TX 54 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=10
+  8.949 TX 56 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=18
+  8.955 RX 131 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=18
+  8.961 TX 54 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=10
+  8.961 TX 56 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=18
+  8.968 TX 56 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=18
+  8.968 RX 60 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=10
+  8.974 RX 60 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=11
+  8.980 TX 54 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=10
+  8.980 TX 54 TCP 10.0.2.15:515 -> 10.0.2.2:49450 flags=11
+  8.987 RX 60 TCP 10.0.2.2:49450 -> 10.0.2.15:515 flags=10
+send_file.py lpr -> 515:
+  connect() to 127.0.0.1:54683 ok (hostfwd -> 10.0.2.15:515)
+  LPR receive-job: queue status b'\x00'
+  LPR data: status b'\x00' extra b'\x00'
+  after half-close: recv -> b''
+  elapsed 0.06 s
+HTTP after the deliveries: curl3 exit=0 sha256=b1de6613736f2b53… ; curl4 exit=0 sha256=b1de6613736f2b53… (vendor page still served)
+status: qemu pid=3255531 exit=0 console bytes=0
+QEMU -d in_asm trace of that run (55,524 lines, 1.2 MB, not truncated; not kept in the report):
+  translated blocks present in this run but not in the baseline run: 107 (clusters 0x2034BA08-0x2034BE80, 0x20367A38-0x20367BB0, 0x2037F818-0x2037F9E8,
+    0x203A4DB0-0x203A5C54, 0x2038BE60-0x2038BF98 and single blocks; none inside the updater 0x2037BF3C-0x2037CBE8)
+  Fuse handler blocks seen in trace: 0x2037BFF4=0 0x2037C018=0 0x2037BF3C=0 0x2037C468=0
+  print-job handler / command-loop blocks: 0x20347A00=0 0x204B2D08=0   (the single delivery run of this report)
+  -> the emulated printer accepts and acknowledges the stream, but job processing never started inside the VM
+     (most likely because no media/sensor peripherals are modelled): last hop 'print job -> Fuse handler' not observed.

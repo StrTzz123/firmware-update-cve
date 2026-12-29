@@ -1,0 +1,34 @@
+{
+  "id": "B07-10",
+  "vendor": "Swann",
+  "product": "NHD-876 (v01.00.230109.1501, OEM board ANLIAN-FH8856, Fullhan FH8856, RT-Thread 2.1.0)",
+  "title": "Missing firmware signature verification: the update chain (network 'noodles' upgrade command, SD card, U-Boot) accepts attacker-built images on a plain MD5 whose expected value is attacker-supplied (Flash.md5 on the same SD card, or a digest stored inside the pmg image header); a raw Flash.img is accepted with no digest check at all when Flash.md5 is missing; the bootloader partitions (uboot, bootstrap) can be selected for writing",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "Flash_NHD-876_SD1FM1WL0RB0SR0P-SWANN_NHD-v01.00.230109.1501.img",
+    "sha256": "0e27dd35860dad7ec9c029a025d47d3e17f26ffb646c506de07e4a8a33f679a9",
+    "size": 8388608
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "armv6 ARM state little-endian (ARM1176-class Fullhan FH8856, RT-Thread 2.1.0 flat image rtthread.bin @0xA0000000; no ELF, no Linux rootfs)",
+    "command": "python3 -I poc/unpack_fw.py <Flash_...img> _work/unpack && python3 -I poc/emu_fwimg_check.py _work/unpack/rtthread.bin <Flash_...img>   (Unicorn 2.x in the iotverify env)",
+    "observed": "ut_fwimg_upgrade_check_buffer(buf,&flag): forged pmg container -> vendor log 'Verify pmg format image file md5 ok', 'kernel crc src<7ae689ef> != dst<abf1495c>', returned 0; one payload byte flipped -> 'Invalid upgrade image data: verify md5(405b076c...) != buffer md5(9e03988f...)', returned -1. ut_fwimg_verify_image_file('/sd/upgrade/Flash.img', md5_text): forged image + attacker digest -> 0; forged image + empty text (no Flash.md5) -> 1 with nothing hashed; forged image + vendor digest -> -1 ('verify md5 fail'); stock image + own digest -> 0; random bytes -> -1. The header comparison at 0xA01647D4 returns 0 for the forged and the stock image.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 full-system QEMU was attempted by the earlier emulation pass (emulation_evidence/): the RT-Thread image boots with a custom TCG plugin up to 'Mount app done!' and lwIP/DHCP but stops at the sensor probe and restarts ('!!!!! No sensor' ... 'Restarting system...'); 19 HTTP probes got no byte, so the upgrade service is unreachable and emu_boot_probe.py reports UnsupportedArch. The vendor verification functions were therefore executed function-level under Unicorn; only rt_malloc, rt_free, rt_kprintf, fopen/fread/fclose, the current-flash header getter and get_mtd_info are stubbed. Not verified: authentication in front of the network upgrade command, the flash write itself, U-Boot's upgrade command code, ONVIF and cloud paths."
+  },
+  "notes": "Report written on the Tsinghua server itself (the job runs there; `ssh Tsinghua` is not available from it). Corrections to the batch analysis: (1) ut_fwimg_verify_image_file is at 0xA0164FB0, not 0xA01647D4 (which only compares the image header with the current flash) and the expected MD5 is not a global saved at 0xA0164FB0 but the function argument = the Flash.md5 text; (2) NEW: an empty or missing /sd/upgrade/Flash.md5 skips the MD5 check for a raw Flash.img (returns 1); (3) NEW: on the network upgrade path, default mask 0x45011 does NOT include uboot (0x40) or bootstrap (0x400) (0x45011 & 0x440 == 0), adding 0x440 when METHOD=all (| 0x800444 at 0xA00E3130) or 0xA0107B08() != 0 (0xA00E313C); SD default 0x1011 adds 0x440 with uboot_en; (4) NEW: the pmg check never validates hdr[+4]==0x400, the MD5 window is defined by two unauthenticated header fields; (5) CORRECTED: config/self.crt + self.key are a generic self-signed placeholder test certificate (O=Example.com, CN=localhost, 2015-10-29..2025-10-26, expired) that no code in the image references - the earlier 'device TLS private key usable for MITM' claim is not supported and is not part of this CVE (queue first_hit pointed at it); the hard-coded FTP credential ftp://pub:pub181225@ftp.ygtek.com.cn/plugins/yare.exe at 0xA007A8E8 is confirmed. CVSS scores the SD-card path; whether the network upgrade command requires a login was not established. Private key material is not reproduced in the report (only SHA-256 and certificate metadata)."
+}

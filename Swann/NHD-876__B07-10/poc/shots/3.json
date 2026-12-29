@@ -1,0 +1,16 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Swann/NHD-876__B07-10/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  9,
+  14,
+  15,
+  18,
+  21,
+  29,
+  37
+ ],
+ "title": "rtthread.bin: ut_fwimg_verify_image_file() @0xA0164FB0 - raw image: MD5(file) as hex is compared with the Flash.md5 text; an EMPTY text skips the comparison and returns 1",
+ "code": "; rtthread.bin: ut_fwimg_verify_image_file(path, md5_text) 0xA0164FB0 (name = its own __FUNCTION__ log string);\n; poc/disasm.py <rtthread.bin> 0xA0164F38 0xA0165064;  r0 = path, r1 = text read from /sd/upgrade/Flash.md5\n0xa0164fb0  mov      ip, sp\n0xa0164fb4  push     {r4, r5, fp, ip, lr, pc}\n0xa0164fb8  sub      fp, ip, #4\n0xa0164fbc  sub      sp, sp, #0x40\n0xa0164fc0  mov      r4, r1\n0xa0164fc4  mov      r5, r0\n0xa0164fc8  bl       #0xa0164f38  ; = image type: 2 = pmg, 1 = raw\n0xa0164fcc  cmp      r0, #0\n0xa0164fd0  beq      #0xa0165054\n0xa0164fd4  cmp      r0, #2\n0xa0164fd8  beq      #0xa016502c\n0xa0164fdc  mov      r0, r4\n0xa0164fe0  bl       #0xa0142d78  ; = strlen(md5_text)\n0xa0164fe4  cmp      r0, #0\n0xa0164fe8  movle    r0, #1\n0xa0164fec  ble      #0xa0165024\n0xa0164ff0  mov      r0, r5\n0xa0164ff4  sub      r1, fp, #0x48\n0xa0164ff8  bl       #0xa015f494  ; = md5_file(path, digest)\n0xa0164ffc  subs     r2, r0, #0\n0xa0165000  bne      #0xa0165054\n0xa0165004  sub      r0, fp, #0x48\n0xa0165008  sub      r1, fp, #0x38\n0xa016500c  bl       #0xa015f668  ; = hex(digest)\n0xa0165010  sub      r0, fp, #0x38\n0xa0165014  mov      r1, r4\n0xa0165018  bl       #0xa0142ea4  ; = strcmp(hex, md5_text)\n0xa016501c  cmp      r0, #0\n0xa0165020  bne      #0xa016503c\n0xa0165024  sub      sp, fp, #0x14\n0xa0165028  ldm      sp, {r4, r5, fp, sp, pc}\n; ... 4 instruction(s) omitted, 0xA016502C .. 0xA0165038 \n0xa016503c  str      r4, [sp]\n0xa0165040  sub      r3, fp, #0x38\n0xa0165044  ldr      r0, [pc, #0x10]  ; [a016505c]=a0097208 -> \"\\e[1;36m[%s, line:%d] WARNING: verify md5 fail: %s !...\n0xa0165048  ldr      r1, [pc, #0x10]  ; [a0165060]=a0096b0c -> \"ut_fwimg_verify_image_file\"\n0xa016504c  mov      r2, #0x7b\n0xa0165050  bl       #0xa0006878  ; = rt_kprintf\n0xa0165054  mvn      r0, #0\n0xa0165058  b        #0xa0165024\n"
+}

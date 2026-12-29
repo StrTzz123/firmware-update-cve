@@ -1,0 +1,21 @@
+=== post-install state inside the emulated TOS 4.2.44 rootfs (uid 1000) ===
+--- /etc/init.d/S99b1502poc  (planted by the 'attacker'; did not exist before the update)
+#!/bin/sh /etc/rc.common
+# Planted by the B15-02 proof-of-concept. This file is NOT part of the vendor image.
+# It is a normal OpenWrt/TOS init script: procd runs it as root at every boot.
+START=99
+start() {
+	echo "B15-02 PoC: attacker code ran as root" > /tmp/b1502_pwned.txt
+}
+--- boot enable link installed by the package (same form as /etc/init.d/<name> enable creates)
+lrwxrwxrwx    1 1000     100             21 Dec 28 17:04 /etc/rc.d/S99b1502poc -> ../init.d/S99b1502poc
+--- sha256
+80c6f5288ad994aa973f369d99e8c6295fb2520b1eb666478c0363e86b702edd  /etc/init.d/S99b1502poc
+6c40deea08333265598053ddf85ce0f8bf93a46f44b36a761701ea48e34f7425  /tmp/firmware_1g.img
+sha256 of genuine image (package tmp/firmware_1g.img): 377767da0c1b7475edc01b49e3d3a21beb8bb4c4b82088ad428698baceda9495
+sha256 of attacker image (poc/img/fw_tampered_rehash.img): 6c40deea08333265598053ddf85ce0f8bf93a46f44b36a761701ea48e34f7425
+--- what rc.common/procd does with an enabled init script at boot: call its start() (vendor busybox sh)
+start() rc=0
+B15-02 PoC: attacker code ran as root
+--- update.restart flag
+-rw-r--r--    1 1000     100              0 Dec 28 17:04 /tmp/update.restart

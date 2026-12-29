@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Swann/NHD-876__B07-10/image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  8,
+  10,
+  15,
+  16,
+  22,
+  25,
+  30,
+  45
+ ],
+ "title": "rtthread.bin: apl_sd_upgrade() @0xA010A820-0xA010A92C - expected MD5 read from the SD card, default mask 0x1011, |0x440 (uboot, bootstrap) when /sd/upgrade/uboot_en exists, then flash write",
+ "code": "; rtthread.bin: apl_sd_upgrade() - SD-card upgrade;  poc/disasm.py <rtthread.bin> 0xA010A7CC 0xA010A944\n0xa010a820  ldr      r0, [pc, #0x31c]  ; [a010ab44]=a007bc1c -> \"/sd/upgrade/Flash.img\"\n0xa010a824  bl       #0xa01621a4  ; = file exists?\n0xa010a828  cmp      r0, #0\n0xa010a82c  beq      #0xa010a96c\n0xa010a830  sub      r5, fp, #0x80\n0xa010a834  mov      r1, r5\n0xa010a838  ldr      r0, [pc, #0x308]  ; [a010ab48]=a007bca4 -> \"/sd/upgrade/Flash.md5\"\n0xa010a83c  mov      r2, #0x24\n0xa010a840  bl       #0xa0162314  ; = read text file (max 35)\n; ... 25 instruction(s) omitted, 0xA010A844 .. 0xA010A8A4 (reads /sd/upgrade/opt; content \"anyway\" = force upgrade)\n0xa010a8a8  mov      r1, r4\n0xa010a8ac  ldr      r0, [pc, #0x2a4]  ; [a010ab58]=a007bd10 -> \"\\e[1;33mfound update image file: %s\\n\\e[1;37m\"\n0xa010a8b0  bl       #0xa0006878  ; = rt_kprintf\n0xa010a8b4  ldr      r3, [pc, #0x2a0]  ; [a010ab5c]=00001011\n0xa010a8b8  ldr      r0, [pc, #0x2a0]  ; [a010ab60]=a007bd3c -> \"/sd/upgrade/uboot_en\"\n0xa010a8bc  str      r3, [fp, #-0x94]\n0xa010a8c0  bl       #0xa01621a4  ; = file exists?\n0xa010a8c4  cmp      r0, #0\n0xa010a8c8  ldrne    r3, [fp, #-0x94]\n0xa010a8cc  mov      r0, r4\n0xa010a8d0  orrne    r3, r3, #0x440\n0xa010a8d4  mov      r1, r5\n0xa010a8d8  strne    r3, [fp, #-0x94]\n0xa010a8dc  bl       #0xa0164fb0  ; = ut_fwimg_verify_image_file\n0xa010a8e0  cmp      r0, #0\n0xa010a8e4  blt      #0xa010aa38\n0xa010a8e8  mov      r0, r4\n0xa010a8ec  sub      r1, fp, #0x94\n0xa010a8f0  bl       #0xa01647d4  ; = header vs current flash\n0xa010a8f4  cmp      r0, #0\n0xa010a8f8  bne      #0xa010ab00\n0xa010a8fc  ldr      r0, [fp, #-0x94]\n0xa010a900  bl       #0xa016495c  ; = upgrade size for mask\n0xa010a904  cmp      r0, #0\n0xa010a908  ble      #0xa010ab18\n0xa010a90c  ldr      r0, [pc, #0x250]  ; [a010ab64]=0000717f\n0xa010a910  bl       #0xa01078a8\n0xa010a914  bl       #0xa0180ad8\n0xa010a918  ldr      r0, [pc, #0x248]  ; [a010ab68]=a007bdfc -> \"\\e[1;31mupgrade begin, please don't power off\\n\\e[1...\n0xa010a91c  bl       #0xa0006878  ; = rt_kprintf\n0xa010a920  ldr      r1, [fp, #-0x94]\n0xa010a924  mov      r2, #1\n0xa010a928  mov      r0, r4\n0xa010a92c  bl       #0xa0164a70  ; = ut_fwimg_upgrade(path, mask, 1)\n"
+}

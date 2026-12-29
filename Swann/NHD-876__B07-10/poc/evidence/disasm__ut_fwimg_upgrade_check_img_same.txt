@@ -1,0 +1,386 @@
+a01635fc  mov      ip, sp 
+a0163600  push     {r4, r5, r6, r7, r8, sb, sl, fp, ip, lr, pc} 
+a0163604  sub      fp, ip, #4 
+a0163608  sub      sp, sp, #0x1c 
+a016360c  cmp      r1, #0 
+a0163610  cmpne    r0, #0 
+a0163614  mov      r4, r0 
+a0163618  str      r1, [fp, #-0x30] 
+a016361c  str      r2, [fp, #-0x34] 
+a0163620  movne    sb, #0 
+a0163624  moveq    sb, #1 
+a0163628  ldr      r6, [r2] 
+a016362c  beq      #0xa0163804 
+a0163630  ldr      r1, [fp, #-0x30] 
+a0163634  ldr      r0, [r1] 
+a0163638  bl       #0xa0163480 
+a016363c  cmp      r0, #0 
+a0163640  beq      #0xa01637f4 
+a0163644  ldr      r1, [fp, #-0x30] 
+a0163648  ldr      r3, [r4] 
+a016364c  ldr      r2, [r1] 
+a0163650  cmp      r3, r2 
+a0163654  bne      #0xa0163b84 
+a0163658  ldr      r1, [fp, #-0x30] 
+a016365c  ldr      r3, [r4, #4] 
+a0163660  ldr      r2, [r1, #4] 
+a0163664  cmp      r3, r2 
+a0163668  beq      #0xa01636c0 
+a016366c  str      r2, [sp] 
+a0163670  ldr      r1, [pc, #0x57c]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163674  ldr      r2, [pc, #0x57c]   ; [a0163bf8]=000004ab
+a0163678  ldr      r0, [pc, #0x57c]   ; [a0163bfc]=a0096c4c -> "\e[1;31m[%s, line:%d] ERROR: product_number different: %08x != %08x\n\e[1;37m"
+a016367c  bl       #0xa0006878 
+a0163680  ldr      r3, [fp, #-0x30] 
+a0163684  ldr      r2, [r3, #4] 
+a0163688  ldr      r3, [r4, #4] 
+a016368c  eor      r3, r2, r3 
+a0163690  bics     r1, r3, #0xff 
+a0163694  bne      #0xa0163828 
+a0163698  ldr      r0, [pc, #0x560]   ; [a0163c00]=a0096d2c -> "\e[1;31m[%s, line:%d] ERROR: Check same product image fail\n\e[1;37m"
+a016369c  ldr      r1, [pc, #0x560]   ; [a0163c04]=a0096b44 -> "_ut_fwimg_upgrade_check_buffer"
+a01636a0  mov      r2, #0x3a0 
+a01636a4  bl       #0xa0006878 
+a01636a8  tst      r6, #0x800000 
+a01636ac  beq      #0xa0163804 
+a01636b0  ldr      r4, [pc, #0x550]   ; [a0163c08]=007ffcff
+a01636b4  bic      r6, r6, #0x300 
+a01636b8  orr      r4, r6, r4 
+a01636bc  b        #0xa01637b4 
+a01636c0  ldr      r1, [fp, #-0x30] 
+a01636c4  ldr      r3, [r4, #8] 
+a01636c8  ldr      r2, [r1, #8] 
+a01636cc  cmp      r3, r2 
+a01636d0  bne      #0xa01637d4 
+a01636d4  ldr      r2, [fp, #-0x30] 
+a01636d8  ldr      r7, [r4, #0xc] 
+a01636dc  ldr      r3, [r2, #0xc] 
+a01636e0  cmp      r7, r3 
+a01636e4  bne      #0xa0163b9c 
+a01636e8  ldr      r1, [fp, #-0x30] 
+a01636ec  ldr      r8, [r4, #0x10] 
+a01636f0  ldr      r3, [r1, #0x10] 
+a01636f4  cmp      r8, r3 
+a01636f8  bne      #0xa0163bd8 
+a01636fc  add      r3, r8, r7 
+a0163700  cmp      r3, #0 
+a0163704  ldr      r3, [fp, #-0x30] 
+a0163708  add      r2, r4, #0x100 
+a016370c  str      r2, [fp, #-0x38] 
+a0163710  add      sl, r3, #0x100 
+a0163714  ble      #0xa016379c 
+a0163718  mov      r5, r2 
+a016371c  b        #0xa0163738 
+a0163720  add      sb, sb, #1 
+a0163724  add      r3, r8, r7 
+a0163728  cmp      sb, r3 
+a016372c  add      r5, r5, #0x40 
+a0163730  add      sl, sl, #0x40 
+a0163734  bge      #0xa016386c 
+a0163738  mov      r1, sl 
+a016373c  mov      r0, r5 
+a0163740  bl       #0xa0261eb4 
+a0163744  cmp      r0, #0 
+a0163748  ldr      r1, [pc, #0x4bc]   ; [a0163c0c]=a007ba70 -> "bootstrap"
+a016374c  mov      r0, sl 
+a0163750  bne      #0xa0163810 
+a0163754  ldr      r2, [r5, #0x24] 
+a0163758  ldr      r3, [sl, #0x24] 
+a016375c  cmp      r2, r3 
+a0163760  bne      #0xa0163850 
+a0163764  bl       #0xa0261eb4 
+a0163768  cmp      r0, #0 
+a016376c  beq      #0xa0163720 
+a0163770  mov      r0, sl 
+a0163774  bl       #0xa01662e8 
+a0163778  cmp      r0, #0 
+a016377c  beq      #0xa0163790 
+a0163780  ldr      r2, [r0, #0x24] 
+a0163784  ldr      r3, [sl, #0x24] 
+a0163788  cmp      r2, r3 
+a016378c  bne      #0xa0163b40 
+a0163790  ldr      r7, [r4, #0xc] 
+a0163794  ldr      r8, [r4, #0x10] 
+a0163798  b        #0xa0163720 
+a016379c  tst      r6, #0x40 
+a01637a0  orrne    r6, r6, #0x400 
+a01637a4  cmp      r6, #0x40000 
+a01637a8  ldrne    r4, [pc, #0x460]   ; [a0163c10]=00055555
+a01637ac  moveq    r4, #0 
+a01637b0  andne    r4, r6, r4 
+a01637b4  mov      r1, r4 
+a01637b8  ldr      r0, [pc, #0x454]   ; [a0163c14]=a0096f64 -> "\e[1;32mupgrade flag:	0x%08x\n\e[1;37m"
+a01637bc  bl       #0xa0006878 
+a01637c0  ldr      r1, [fp, #-0x34] 
+a01637c4  mov      r0, #0 
+a01637c8  str      r4, [r1] 
+a01637cc  sub      sp, fp, #0x28 
+a01637d0  ldm      sp, {r4, r5, r6, r7, r8, sb, sl, fp, sp, pc} 
+a01637d4  str      r2, [sp] 
+a01637d8  ldr      r0, [pc, #0x438]   ; [a0163c18]=a0096c98 -> "\e[1;31m[%s, line:%d] ERROR: image_version different: %08x != %08x\n\e[1;37m"
+a01637dc  ldr      r1, [pc, #0x410]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a01637e0  ldr      r2, [pc, #0x434]   ; [a0163c1c]=000004b4
+a01637e4  mvn      r4, r6, lsr #23 
+a01637e8  bl       #0xa0006878 
+a01637ec  mvn      r4, r4, lsl #23 
+a01637f0  b        #0xa01637b4 
+a01637f4  ldr      r0, [pc, #0x424]   ; [a0163c20]=a0096bc4 -> "\e[1;31m[%s, line:%d] ERROR: Invalid image buffer\n\e[1;37m"
+a01637f8  ldr      r1, [pc, #0x404]   ; [a0163c04]=a0096b44 -> "_ut_fwimg_upgrade_check_buffer"
+a01637fc  mov      r2, #0x398 
+a0163800  bl       #0xa0006878 
+a0163804  mvn      r0, #0 
+a0163808  sub      sp, fp, #0x28 
+a016380c  ldm      sp, {r4, r5, r6, r7, r8, sb, sl, fp, sp, pc} 
+a0163810  str      sl, [sp] 
+a0163814  mov      r3, r5 
+a0163818  ldr      r0, [pc, #0x404]   ; [a0163c24]=a0096db8 -> "\e[1;31m[%s, line:%d] ERROR: image_name different: %s != %s\n\e[1;37m"
+a016381c  ldr      r1, [pc, #0x3d0]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163820  ldr      r2, [pc, #0x400]   ; [a0163c28]=000004ca
+a0163824  bl       #0xa0006878 
+a0163828  ldr      r0, [pc, #0x3d0]   ; [a0163c00]=a0096d2c -> "\e[1;31m[%s, line:%d] ERROR: Check same product image fail\n\e[1;37m"
+a016382c  ldr      r1, [pc, #0x3d0]   ; [a0163c04]=a0096b44 -> "_ut_fwimg_upgrade_check_buffer"
+a0163830  mov      r2, #0x3a0 
+a0163834  bl       #0xa0006878 
+a0163838  tst      r6, #0x800000 
+a016383c  ldrne    r4, [pc, #0x3e8]   ; [a0163c2c]=007bffff
+a0163840  bicne    r6, r6, #0x40000 
+a0163844  orrne    r4, r6, r4 
+a0163848  bne      #0xa01637b4 
+a016384c  b        #0xa0163804 
+a0163850  stm      sp, {r2, r3} 
+a0163854  ldr      r0, [pc, #0x3d4]   ; [a0163c30]=a0096dfc -> "\e[1;31m[%s, line:%d] ERROR: flash_address different(%s): %08x != %08x\n\e[1;37m"
+a0163858  mov      r3, r5 
+a016385c  ldr      r1, [pc, #0x390]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163860  ldr      r2, [pc, #0x3cc]   ; [a0163c34]=000004cf
+a0163864  bl       #0xa0006878 
+a0163868  b        #0xa0163828 
+a016386c  cmp      r3, #0 
+a0163870  ble      #0xa016379c 
+a0163874  ldr      sb, [fp, #-0x38] 
+a0163878  ldr      sl, [fp, #-0x30] 
+a016387c  mov      r5, #0 
+a0163880  b        #0xa01638f0 
+a0163884  tst      r6, #0xc00 
+a0163888  beq      #0xa01638b4 
+a016388c  ldr      r2, [sb, #0x34] 
+a0163890  ldr      r3, [sl, #0x134] 
+a0163894  mov      r1, sb 
+a0163898  cmp      r2, r3 
+a016389c  moveq    r3, r2 
+a01638a0  ldreq    r0, [pc, #0x390]   ; [a0163c38]=a0096ef4 -> "\e[1;32m%s crc src<%08x> == dst<%08x>\n\e[1;37m"
+a01638a4  ldrne    r0, [pc, #0x390]   ; [a0163c3c]=a0096f24 -> "\e[1;35m%s crc src<%08x> != dst<%08x>\n\e[1;37m"
+a01638a8  bl       #0xa0006878 
+a01638ac  ldr      r7, [r4, #0xc] 
+a01638b0  ldr      r8, [r4, #0x10] 
+a01638b4  tst      r6, #0x800 
+a01638b8  orrne    r6, r6, #0x400 
+a01638bc  bne      #0xa01638d8 
+a01638c0  tst      r6, #0x400 
+a01638c4  beq      #0xa01638d8 
+a01638c8  ldr      r2, [sb, #0x34] 
+a01638cc  ldr      r3, [sl, #0x134] 
+a01638d0  cmp      r2, r3 
+a01638d4  biceq    r6, r6, #0x400 
+a01638d8  add      r5, r5, #1 
+a01638dc  add      r3, r8, r7 
+a01638e0  cmp      r3, r5 
+a01638e4  add      sb, sb, #0x40 
+a01638e8  add      sl, sl, #0x40 
+a01638ec  ble      #0xa016379c 
+a01638f0  mov      r0, sb 
+a01638f4  ldr      r1, [pc, #0x310]   ; [a0163c0c]=a007ba70 -> "bootstrap"
+a01638f8  bl       #0xa0261eb4 
+a01638fc  cmp      r0, #0 
+a0163900  beq      #0xa0163884 
+a0163904  mov      r0, sb 
+a0163908  ldr      r1, [pc, #0x330]   ; [a0163c40]=a00855a0 -> "uboot-env"
+a016390c  bl       #0xa0261eb4 
+a0163910  cmp      r0, #0 
+a0163914  bne      #0xa0163970 
+a0163918  tst      r6, #0x300 
+a016391c  beq      #0xa0163948 
+a0163920  ldr      r2, [sb, #0x34] 
+a0163924  ldr      r3, [sl, #0x134] 
+a0163928  mov      r1, sb 
+a016392c  cmp      r2, r3 
+a0163930  moveq    r3, r2 
+a0163934  ldreq    r0, [pc, #0x2fc]   ; [a0163c38]=a0096ef4 -> "\e[1;32m%s crc src<%08x> == dst<%08x>\n\e[1;37m"
+a0163938  ldrne    r0, [pc, #0x2fc]   ; [a0163c3c]=a0096f24 -> "\e[1;35m%s crc src<%08x> != dst<%08x>\n\e[1;37m"
+a016393c  bl       #0xa0006878 
+a0163940  ldr      r7, [r4, #0xc] 
+a0163944  ldr      r8, [r4, #0x10] 
+a0163948  tst      r6, #0x200 
+a016394c  orrne    r6, r6, #0x100 
+a0163950  bne      #0xa01638d8 
+a0163954  tst      r6, #0x100 
+a0163958  beq      #0xa01638d8 
+a016395c  ldr      r2, [sb, #0x34] 
+a0163960  ldr      r3, [sl, #0x134] 
+a0163964  cmp      r2, r3 
+a0163968  biceq    r6, r6, #0x100 
+a016396c  b        #0xa01638d8 
+a0163970  mov      r0, sb 
+a0163974  ldr      r1, [pc, #0x2c8]   ; [a0163c44]=a0096f54 -> "uboot"
+a0163978  bl       #0xa0261eb4 
+a016397c  cmp      r0, #0 
+a0163980  bne      #0xa01639dc 
+a0163984  tst      r6, #0xc0 
+a0163988  beq      #0xa01639b4 
+a016398c  ldr      r2, [sb, #0x34] 
+a0163990  ldr      r3, [sl, #0x134] 
+a0163994  mov      r1, sb 
+a0163998  cmp      r2, r3 
+a016399c  moveq    r3, r2 
+a01639a0  ldreq    r0, [pc, #0x290]   ; [a0163c38]=a0096ef4 -> "\e[1;32m%s crc src<%08x> == dst<%08x>\n\e[1;37m"
+a01639a4  ldrne    r0, [pc, #0x290]   ; [a0163c3c]=a0096f24 -> "\e[1;35m%s crc src<%08x> != dst<%08x>\n\e[1;37m"
+a01639a8  bl       #0xa0006878 
+a01639ac  ldr      r7, [r4, #0xc] 
+a01639b0  ldr      r8, [r4, #0x10] 
+a01639b4  tst      r6, #0x80 
+a01639b8  orrne    r6, r6, #0x40 
+a01639bc  bne      #0xa01638d8 
+a01639c0  tst      r6, #0x40 
+a01639c4  beq      #0xa01638d8 
+a01639c8  ldr      r2, [sb, #0x34] 
+a01639cc  ldr      r3, [sl, #0x134] 
+a01639d0  cmp      r2, r3 
+a01639d4  biceq    r6, r6, #0x40 
+a01639d8  b        #0xa01638d8 
+a01639dc  mov      r0, sb 
+a01639e0  ldr      r1, [pc, #0x260]   ; [a0163c48]=a0096f5c -> "rtt-arc"
+a01639e4  bl       #0xa0261eb4 
+a01639e8  cmp      r0, #0 
+a01639ec  bne      #0xa0163a48 
+a01639f0  tst      r6, #0x3000 
+a01639f4  beq      #0xa0163a20 
+a01639f8  ldr      r2, [sb, #0x34] 
+a01639fc  ldr      r3, [sl, #0x134] 
+a0163a00  mov      r1, sb 
+a0163a04  cmp      r2, r3 
+a0163a08  moveq    r3, r2 
+a0163a0c  ldreq    r0, [pc, #0x224]   ; [a0163c38]=a0096ef4 -> "\e[1;32m%s crc src<%08x> == dst<%08x>\n\e[1;37m"
+a0163a10  ldrne    r0, [pc, #0x224]   ; [a0163c3c]=a0096f24 -> "\e[1;35m%s crc src<%08x> != dst<%08x>\n\e[1;37m"
+a0163a14  bl       #0xa0006878 
+a0163a18  ldr      r7, [r4, #0xc] 
+a0163a1c  ldr      r8, [r4, #0x10] 
+a0163a20  tst      r6, #0x2000 
+a0163a24  orrne    r6, r6, #0x1000 
+a0163a28  bne      #0xa01638d8 
+a0163a2c  tst      r6, #0x1000 
+a0163a30  beq      #0xa01638d8 
+a0163a34  ldr      r2, [sb, #0x34] 
+a0163a38  ldr      r3, [sl, #0x134] 
+a0163a3c  cmp      r2, r3 
+a0163a40  biceq    r6, r6, #0x1000 
+a0163a44  b        #0xa01638d8 
+a0163a48  mov      r0, sb 
+a0163a4c  ldr      r1, [pc, #0x1f8]   ; [a0163c4c]=a0096924 -> "kernel"
+a0163a50  bl       #0xa0261eb4 
+a0163a54  cmp      r0, #0 
+a0163a58  bne      #0xa0163ab4 
+a0163a5c  tst      r6, #0x30 
+a0163a60  beq      #0xa0163a8c 
+a0163a64  ldr      r2, [sb, #0x34] 
+a0163a68  ldr      r3, [sl, #0x134] 
+a0163a6c  mov      r1, sb 
+a0163a70  cmp      r2, r3 
+a0163a74  moveq    r3, r2 
+a0163a78  ldreq    r0, [pc, #0x1b8]   ; [a0163c38]=a0096ef4 -> "\e[1;32m%s crc src<%08x> == dst<%08x>\n\e[1;37m"
+a0163a7c  ldrne    r0, [pc, #0x1b8]   ; [a0163c3c]=a0096f24 -> "\e[1;35m%s crc src<%08x> != dst<%08x>\n\e[1;37m"
+a0163a80  bl       #0xa0006878 
+a0163a84  ldr      r7, [r4, #0xc] 
+a0163a88  ldr      r8, [r4, #0x10] 
+a0163a8c  tst      r6, #0x20 
+a0163a90  orrne    r6, r6, #0x10 
+a0163a94  bne      #0xa01638d8 
+a0163a98  tst      r6, #0x10 
+a0163a9c  beq      #0xa01638d8 
+a0163aa0  ldr      r2, [sb, #0x34] 
+a0163aa4  ldr      r3, [sl, #0x134] 
+a0163aa8  cmp      r2, r3 
+a0163aac  biceq    r6, r6, #0x10 
+a0163ab0  b        #0xa01638d8 
+a0163ab4  mov      r0, sb 
+a0163ab8  ldr      r1, [pc, #0x190]   ; [a0163c50]=a007d584 -> "data"
+a0163abc  bl       #0xa0261eb4 
+a0163ac0  cmp      r0, #0 
+a0163ac4  beq      #0xa0163b34 
+a0163ac8  mov      r0, sb 
+a0163acc  ldr      r1, [pc, #0x180]   ; [a0163c54]=a007aeb0 -> "app"
+a0163ad0  bl       #0xa0261eb4 
+a0163ad4  cmp      r0, #0 
+a0163ad8  bne      #0xa01638d8 
+a0163adc  tst      r6, #3 
+a0163ae0  beq      #0xa0163b0c 
+a0163ae4  ldr      r2, [sb, #0x34] 
+a0163ae8  ldr      r3, [sl, #0x134] 
+a0163aec  mov      r1, sb 
+a0163af0  cmp      r2, r3 
+a0163af4  moveq    r3, r2 
+a0163af8  ldreq    r0, [pc, #0x138]   ; [a0163c38]=a0096ef4 -> "\e[1;32m%s crc src<%08x> == dst<%08x>\n\e[1;37m"
+a0163afc  ldrne    r0, [pc, #0x138]   ; [a0163c3c]=a0096f24 -> "\e[1;35m%s crc src<%08x> != dst<%08x>\n\e[1;37m"
+a0163b00  bl       #0xa0006878 
+a0163b04  ldr      r7, [r4, #0xc] 
+a0163b08  ldr      r8, [r4, #0x10] 
+a0163b0c  tst      r6, #2 
+a0163b10  orrne    r6, r6, #1 
+a0163b14  bne      #0xa01638d8 
+a0163b18  tst      r6, #1 
+a0163b1c  beq      #0xa01638d8 
+a0163b20  ldr      r2, [sb, #0x34] 
+a0163b24  ldr      r3, [sl, #0x134] 
+a0163b28  cmp      r2, r3 
+a0163b2c  biceq    r6, r6, #1 
+a0163b30  b        #0xa01638d8 
+a0163b34  tst      r6, #8 
+a0163b38  orrne    r6, r6, #4 
+a0163b3c  b        #0xa01638d8 
+a0163b40  mov      r7, r0 
+a0163b44  mov      r3, sl 
+a0163b48  ldr      r0, [pc, #0x108]   ; [a0163c58]=a0096e4c -> "\e[1;31m[%s, line:%d] ERROR: mtd name: %s\n\e[1;37m"
+a0163b4c  ldr      r1, [pc, #0xa0]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163b50  ldr      r2, [pc, #0x104]   ; [a0163c5c]=000004d8
+a0163b54  bl       #0xa0006878 
+a0163b58  ldr      r3, [r7, #0x24] 
+a0163b5c  ldr      r0, [pc, #0xfc]   ; [a0163c60]=a0096e80 -> "\e[1;31m[%s, line:%d] ERROR: mtd offset: 0x%08x\n\e[1;37m"
+a0163b60  ldr      r1, [pc, #0x8c]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163b64  ldr      r2, [pc, #0xf8]   ; [a0163c64]=000004d9
+a0163b68  bl       #0xa0006878 
+a0163b6c  ldr      r3, [sl, #0x24] 
+a0163b70  ldr      r0, [pc, #0xf0]   ; [a0163c68]=a0096eb8 -> "\e[1;31m[%s, line:%d] ERROR: image offset: 0x%08x\n\e[1;37m"
+a0163b74  ldr      r1, [pc, #0x78]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163b78  ldr      r2, [pc, #0xec]   ; [a0163c6c]=000004da
+a0163b7c  bl       #0xa0006878 
+a0163b80  b        #0xa0163828 
+a0163b84  str      r2, [sp] 
+a0163b88  ldr      r0, [pc, #0xe0]   ; [a0163c70]=a0096c00 -> "\e[1;31m[%s, line:%d] ERROR: magic_number different: %08x != %08x\n\e[1;37m"
+a0163b8c  ldr      r1, [pc, #0x60]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163b90  ldr      r2, [pc, #0xdc]   ; [a0163c74]=000004a6
+a0163b94  bl       #0xa0006878 
+a0163b98  b        #0xa0163828 
+a0163b9c  str      r3, [sp] 
+a0163ba0  ldr      r0, [pc, #0xd0]   ; [a0163c78]=a0096ce4 -> "\e[1;31m[%s, line:%d] ERROR: image_count different: %08x != %08x\n\e[1;37m"
+a0163ba4  mov      r3, r7 
+a0163ba8  ldr      r1, [pc, #0x44]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163bac  ldr      r2, [pc, #0xc8]   ; [a0163c7c]=000004b9
+a0163bb0  bl       #0xa0006878 
+a0163bb4  ldr      r0, [pc, #0x44]   ; [a0163c00]=a0096d2c -> "\e[1;31m[%s, line:%d] ERROR: Check same product image fail\n\e[1;37m"
+a0163bb8  ldr      r1, [pc, #0x44]   ; [a0163c04]=a0096b44 -> "_ut_fwimg_upgrade_check_buffer"
+a0163bbc  mov      r2, #0x3a0 
+a0163bc0  bl       #0xa0006878 
+a0163bc4  tst      r6, #0x800000 
+a0163bc8  mvnne    r4, r6, lsr #23 
+a0163bcc  mvnne    r4, r4, lsl #23 
+a0163bd0  bne      #0xa01637b4 
+a0163bd4  b        #0xa0163804 
+a0163bd8  str      r3, [sp] 
+a0163bdc  ldr      r0, [pc, #0x9c]   ; [a0163c80]=a0096d70 -> "\e[1;31m[%s, line:%d] ERROR: param_count different: %08x != %08x\n\e[1;37m"
+a0163be0  mov      r3, r8 
+a0163be4  ldr      r1, [pc, #8]   ; [a0163bf4]=a00975a8 -> "_ut_fwimg_upgrade_check_img_same"
+a0163be8  ldr      r2, [pc, #0x94]   ; [a0163c84]=000004be
+a0163bec  bl       #0xa0006878 
+a0163bf0  b        #0xa0163828 
+a0163bf4  andge    r7, sb, r8, lsr #11 
+a0163bf8  andeq    r0, r0, fp, lsr #9 
+a0163bfc  andge    r6, sb, ip, asr #24 
+a0163c00  andge    r6, sb, ip, lsr #26 

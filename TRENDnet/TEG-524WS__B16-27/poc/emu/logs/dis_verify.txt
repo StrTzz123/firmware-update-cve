@@ -1,0 +1,188 @@
+; CmFirmwareVerifyChecksum  [0x19c4b20..0x19c4e0c]  $gp = 0x216900c
+019c4b20:  3c1c007a  lui $gp, 0x7a                  ; gp = 0x7a0000 + $t9
+019c4b24:  279c44ec  addiu $gp, $gp, 0x44ec         ; $gp = 0x7a44ec -> _DYNAMIC_LINKING+0x7a44eb
+019c4b28:  0399e021  addu $gp, $gp, $t9             
+019c4b2c:  27bdffc0  addiu $sp, $sp, -0x40          
+019c4b30:  afbf0038  sw $ra, 0x38($sp)              
+019c4b34:  afb50034  sw $s5, 0x34($sp)              
+019c4b38:  afb40030  sw $s4, 0x30($sp)              
+019c4b3c:  afb3002c  sw $s3, 0x2c($sp)              
+019c4b40:  afb20028  sw $s2, 0x28($sp)              
+019c4b44:  afb10024  sw $s1, 0x24($sp)              
+019c4b48:  afb00020  sw $s0, 0x20($sp)              
+019c4b4c:  afbc0010  sw $gp, 0x10($sp)              
+019c4b50:  8f9946d4  lw $t9, 0x46d4($gp)            ; GOT[0x46d4] -> CmAPISetFwSizeWithLock
+019c4b54:  00808021  move $s0, $a0                  
+019c4b58:  afa00018  sw $zero, 0x18($sp)            
+019c4b5c:  0320f809  jalr $t9                       ; call CmAPISetFwSizeWithLock
+019c4b60:  00002021  move $a0, $zero                
+019c4b64:  8fbc0010  lw $gp, 0x10($sp)              
+019c4b68:  0000a021  move $s4, $zero                
+019c4b6c:  8f82817c  lw $v0, -0x7e84($gp)           ; GOT[-0x7e84] -> nmhSetCmCfgServerIpvxAddr+0x44
+019c4b70:  00009821  move $s3, $zero                
+019c4b74:  24553098  addiu $s5, $v0, 0x3098         ; $s5 = 0x19c3098 -> nmhGetCmFwReasonCode+0xdc
+019c4b78:  02a0c821  move $t9, $s5                  
+019c4b7c:  0320f809  jalr $t9                       ; call nmhGetCmFwReasonCode+0xdc
+019c4b80:  02002021  move $a0, $s0                  
+019c4b84:  24030001  addiu $v1, $zero, 1            
+019c4b88:  8fbc0010  lw $gp, 0x10($sp)              
+019c4b8c:  14430026  bne $v0, $v1, 0x19c4c28        
+019c4b90:  24020001  addiu $v0, $zero, 1            
+019c4b94:  8e030030  lw $v1, 0x30($s0)              
+019c4b98:  24140001  addiu $s4, $zero, 1            
+019c4b9c:  afa30018  sw $v1, 0x18($sp)              
+019c4ba0:  92020029  lbu $v0, 0x29($s0)             
+019c4ba4:  02639821  addu $s3, $s3, $v1             
+019c4ba8:  00502021  addu $a0, $v0, $s0             
+019c4bac:  00839021  addu $s2, $a0, $v1             
+019c4bb0:  8e070000  lw $a3, ($s0)                  
+019c4bb4:  10600008  beqz $v1, 0x19c4bd8            
+019c4bb8:  00003021  move $a2, $zero                
+019c4bbc:  00602821  move $a1, $v1                  
+019c4bc0:  00801821  move $v1, $a0                  
+019c4bc4:  90620000  lbu $v0, ($v1)                 
+019c4bc8:  24a5ffff  addiu $a1, $a1, -1             
+019c4bcc:  00c23021  addu $a2, $a2, $v0             
+019c4bd0:  14a0fffc  bnez $a1, 0x19c4bc4            
+019c4bd4:  24630001  addiu $v1, $v1, 1              
+019c4bd8:  14c70065  bne $a2, $a3, 0x19c4d70        
+019c4bdc:  24110001  addiu $s1, $zero, 1            
+019c4be0:  9202002a  lbu $v0, 0x2a($s0)             
+019c4be4:  00000000  nop                            
+019c4be8:  10510037  beq $v0, $s1, 0x19c4cc8        
+019c4bec:  00000000  nop                            
+019c4bf0:  8f99ea88  lw $t9, -0x1578($gp)           ; GOT[-0x1578] -> CmFirmwareCheckHeader
+019c4bf4:  00000000  nop                            
+019c4bf8:  0320f809  jalr $t9                       ; call CmFirmwareCheckHeader
+019c4bfc:  02002021  move $a0, $s0                  
+019c4c00:  8fbc0010  lw $gp, 0x10($sp)              
+019c4c04:  1451003d  bne $v0, $s1, 0x19c4cfc        
+019c4c08:  02408021  move $s0, $s2                  
+019c4c0c:  02a0c821  move $t9, $s5                  
+019c4c10:  0320f809  jalr $t9                       ; call nmhGetCmFwReasonCode+0xdc
+019c4c14:  02002021  move $a0, $s0                  
+019c4c18:  24030001  addiu $v1, $zero, 1            
+019c4c1c:  8fbc0010  lw $gp, 0x10($sp)              
+019c4c20:  1043ffdc  beq $v0, $v1, 0x19c4b94        
+019c4c24:  24020001  addiu $v0, $zero, 1            
+019c4c28:  12820038  beq $s4, $v0, 0x19c4d0c        
+019c4c2c:  00000000  nop                            
+019c4c30:  8f82be64  lw $v0, -0x419c($gp)           ; GOT[-0x419c] -> gi4MsrSysLogId
+019c4c34:  8f9917b4  lw $t9, 0x17b4($gp)            ; GOT[0x17b4] -> CmSysLogMsg
+019c4c38:  8c450000  lw $a1, ($v0)                  
+019c4c3c:  00003821  move $a3, $zero                
+019c4c40:  24040004  addiu $a0, $zero, 4            
+019c4c44:  0320f809  jalr $t9                       ; call CmSysLogMsg
+019c4c48:  2406000d  addiu $a2, $zero, 0xd          
+019c4c4c:  8fbc0010  lw $gp, 0x10($sp)              
+019c4c50:  2406002d  addiu $a2, $zero, 0x2d         
+019c4c54:  8f858164  lw $a1, -0x7e9c($gp)           ; GOT[-0x7e9c] -> crc32_table+0x95f0
+019c4c58:  8f99c080  lw $t9, -0x3f80($gp)           ; GOT[-0x3f80] -> CmCdpApiTrapMsgNotify
+019c4c5c:  24a5b4ac  addiu $a1, $a1, -0x4b54        ; $a1 = 0x1d6b4ac -> 'Illegal file causes firmware upgrade failure.'
+019c4c60:  0320f809  jalr $t9                       ; call CmCdpApiTrapMsgNotify
+019c4c64:  2404138b  addiu $a0, $zero, 0x138b       
+019c4c68:  8fbc0010  lw $gp, 0x10($sp)              
+019c4c6c:  00000000  nop                            
+019c4c70:  8f992534  lw $t9, 0x2534($gp)            ; GOT[0x2534] -> CmFirmwareUpgradeSnmpTrap
+019c4c74:  00000000  nop                            
+019c4c78:  0320f809  jalr $t9                       ; call CmFirmwareUpgradeSnmpTrap
+019c4c7c:  24040040  addiu $a0, $zero, 0x40         
+019c4c80:  8fbc0010  lw $gp, 0x10($sp)              
+019c4c84:  240502e6  addiu $a1, $zero, 0x2e6        
+019c4c88:  8f8480e8  lw $a0, -0x7f18($gp)           ; GOT[-0x7f18] -> DES_SPtrans+0x9e90
+019c4c8c:  8f99f898  lw $t9, -0x768($gp)            ; GOT[-0x768] -> CmAPIMockFun
+019c4c90:  00000000  nop                            
+019c4c94:  0320f809  jalr $t9                       ; call CmAPIMockFun
+019c4c98:  24845f24  addiu $a0, $a0, 0x5f24         
+019c4c9c:  8fbc0010  lw $gp, 0x10($sp)              
+019c4ca0:  8fbf0038  lw $ra, 0x38($sp)              
+019c4ca4:  8fb50034  lw $s5, 0x34($sp)              
+019c4ca8:  8fb40030  lw $s4, 0x30($sp)              
+019c4cac:  8fb3002c  lw $s3, 0x2c($sp)              
+019c4cb0:  8fb20028  lw $s2, 0x28($sp)              
+019c4cb4:  8fb10024  lw $s1, 0x24($sp)              
+019c4cb8:  8fb00020  lw $s0, 0x20($sp)              
+019c4cbc:  00001021  move $v0, $zero                
+019c4cc0:  03e00008  jr $ra                           <return>
+019c4cc4:  27bd0040  addiu $sp, $sp, 0x40           
+019c4cc8:  8f99fc20  lw $t9, -0x3e0($gp)            ; GOT[-0x3e0] -> CmFWImgDecryptHandler
+019c4ccc:  00000000  nop                            
+019c4cd0:  0320f809  jalr $t9                       ; call CmFWImgDecryptHandler
+019c4cd4:  27a50018  addiu $a1, $sp, 0x18           
+019c4cd8:  8fbc0010  lw $gp, 0x10($sp)              
+019c4cdc:  00000000  nop                            
+019c4ce0:  8f99ea88  lw $t9, -0x1578($gp)           ; GOT[-0x1578] -> CmFirmwareCheckHeader
+019c4ce4:  00000000  nop                            
+019c4ce8:  0320f809  jalr $t9                       ; call CmFirmwareCheckHeader
+019c4cec:  02002021  move $a0, $s0                  
+019c4cf0:  8fbc0010  lw $gp, 0x10($sp)              
+019c4cf4:  1051ffc5  beq $v0, $s1, 0x19c4c0c        
+019c4cf8:  02408021  move $s0, $s2                  
+019c4cfc:  0000a021  move $s4, $zero                
+019c4d00:  24020001  addiu $v0, $zero, 1            
+019c4d04:  1682ffca  bne $s4, $v0, 0x19c4c30        
+019c4d08:  00000000  nop                            
+019c4d0c:  8f9946d4  lw $t9, 0x46d4($gp)            ; GOT[0x46d4] -> CmAPISetFwSizeWithLock
+019c4d10:  00000000  nop                            
+019c4d14:  0320f809  jalr $t9                       ; call CmAPISetFwSizeWithLock
+019c4d18:  00132282  srl $a0, $s3, 0xa              
+019c4d1c:  8fbc0010  lw $gp, 0x10($sp)              
+019c4d20:  24050080  addiu $a1, $zero, 0x80         
+019c4d24:  8f83e3c0  lw $v1, -0x1c40($gp)           ; GOT[-0x1c40] -> gu4MsrTrcFlag
+019c4d28:  8f86813c  lw $a2, -0x7ec4($gp)           ; GOT[-0x7ec4] -> MMIGROUP_ALL_privilege+0x2d9c4
+019c4d2c:  8f878164  lw $a3, -0x7e9c($gp)           ; GOT[-0x7e9c] -> crc32_table+0x95f0
+019c4d30:  8f99d11c  lw $t9, -0x2ee4($gp)           ; GOT[-0x2ee4] -> UtlTrcLog
+019c4d34:  8c640000  lw $a0, ($v1)                  
+019c4d38:  24c623d4  addiu $a2, $a2, 0x23d4         ; $a2 = 0x1b923d4 -> 'MSR'
+019c4d3c:  0320f809  jalr $t9                       ; call UtlTrcLog
+019c4d40:  24e7b4dc  addiu $a3, $a3, -0x4b24        
+019c4d44:  8fbc0010  lw $gp, 0x10($sp)              
+019c4d48:  8fbf0038  lw $ra, 0x38($sp)              
+019c4d4c:  8fb50034  lw $s5, 0x34($sp)              
+019c4d50:  8fb40030  lw $s4, 0x30($sp)              
+019c4d54:  8fb3002c  lw $s3, 0x2c($sp)              
+019c4d58:  8fb20028  lw $s2, 0x28($sp)              
+019c4d5c:  8fb10024  lw $s1, 0x24($sp)              
+019c4d60:  8fb00020  lw $s0, 0x20($sp)              
+019c4d64:  24020001  addiu $v0, $zero, 1            
+019c4d68:  03e00008  jr $ra                           <return>
+019c4d6c:  27bd0040  addiu $sp, $sp, 0x40           
+019c4d70:  8f82e3c0  lw $v0, -0x1c40($gp)           ; GOT[-0x1c40] -> gu4MsrTrcFlag
+019c4d74:  8f878164  lw $a3, -0x7e9c($gp)           ; GOT[-0x7e9c] -> crc32_table+0x95f0
+019c4d78:  8f86813c  lw $a2, -0x7ec4($gp)           ; GOT[-0x7ec4] -> MMIGROUP_ALL_privilege+0x2d9c4
+019c4d7c:  8f99d11c  lw $t9, -0x2ee4($gp)           ; GOT[-0x2ee4] -> UtlTrcLog
+019c4d80:  8c440000  lw $a0, ($v0)                  
+019c4d84:  24e7b4ec  addiu $a3, $a3, -0x4b14        ; $a3 = 0x1d6b4ec -> 'Image checksum fail !'
+019c4d88:  24c623d4  addiu $a2, $a2, 0x23d4         ; $a2 = 0x1b923d4 -> 'MSR'
+019c4d8c:  0320f809  jalr $t9                       ; call UtlTrcLog
+019c4d90:  24050080  addiu $a1, $zero, 0x80         
+019c4d94:  8fbc0010  lw $gp, 0x10($sp)              
+019c4d98:  24060034  addiu $a2, $zero, 0x34         
+019c4d9c:  8f858164  lw $a1, -0x7e9c($gp)           ; GOT[-0x7e9c] -> crc32_table+0x95f0
+019c4da0:  8f99c080  lw $t9, -0x3f80($gp)           ; GOT[-0x3f80] -> CmCdpApiTrapMsgNotify
+019c4da4:  24a5b504  addiu $a1, $a1, -0x4afc        ; $a1 = 0x1d6b504 -> 'Wrong file checksum causes firmware upgrade failure.'
+019c4da8:  0320f809  jalr $t9                       ; call CmCdpApiTrapMsgNotify
+019c4dac:  2404138d  addiu $a0, $zero, 0x138d       
+019c4db0:  8fbc0010  lw $gp, 0x10($sp)              
+019c4db4:  240502c1  addiu $a1, $zero, 0x2c1        
+019c4db8:  8f8480e8  lw $a0, -0x7f18($gp)           ; GOT[-0x7f18] -> DES_SPtrans+0x9e90
+019c4dbc:  8f99f898  lw $t9, -0x768($gp)            ; GOT[-0x768] -> CmAPIMockFun
+019c4dc0:  00000000  nop                            
+019c4dc4:  0320f809  jalr $t9                       ; call CmAPIMockFun
+019c4dc8:  24845f24  addiu $a0, $a0, 0x5f24         
+019c4dcc:  8fbc0010  lw $gp, 0x10($sp)              
+019c4dd0:  00000000  nop                            
+019c4dd4:  8f992534  lw $t9, 0x2534($gp)            ; GOT[0x2534] -> CmFirmwareUpgradeSnmpTrap
+019c4dd8:  00000000  nop                            
+019c4ddc:  0320f809  jalr $t9                       ; call CmFirmwareUpgradeSnmpTrap
+019c4de0:  24040010  addiu $a0, $zero, 0x10         
+019c4de4:  8fbc0010  lw $gp, 0x10($sp)              
+019c4de8:  24040004  addiu $a0, $zero, 4            
+019c4dec:  8f82be64  lw $v0, -0x419c($gp)           ; GOT[-0x419c] -> gi4MsrSysLogId
+019c4df0:  8f9917b4  lw $t9, 0x17b4($gp)            ; GOT[0x17b4] -> CmSysLogMsg
+019c4df4:  8c450000  lw $a1, ($v0)                  
+019c4df8:  2406000f  addiu $a2, $zero, 0xf          
+019c4dfc:  0320f809  jalr $t9                       ; call CmSysLogMsg
+019c4e00:  00003821  move $a3, $zero                
+019c4e04:  1000ffa5  b 0x19c4c9c                    
+019c4e08:  00000000  nop                            

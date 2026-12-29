@@ -1,0 +1,9 @@
+[Unit]
+Description=B15-07 PoC marker - unit planted through the unverified firmware update
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardOutput=kmsg
+StandardError=kmsg
+ExecStart=/bin/sh -c 'echo "B15-07 POC MARKER: code from the attacker-supplied rootfs image is running as uid=$(id -u) on $(uname -n), kernel $(uname -r), firmware $(cat /etc/version.conf)"; echo "B15-07 POC MARKER: attacker-supplied firmware booted on $(date)" > /media/realroot/POC_MARKER.txt; sync'

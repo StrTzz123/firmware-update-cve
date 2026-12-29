@@ -1,0 +1,37 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+sleep 12
+echo "=== B10-10 firmware network state ==="
+cat /proc/1/comm
+cat /proc/mounts
+cat /proc/mtd
+ip addr
+bridge vlan show
+initctl status
+grep -E '^(listening_ports|document_root|index_files)' /etc/mongoose/config
+if [ -f /var/log/messages ]; then tail -80 /var/log/messages; fi
+n=0
+while [ "$n" -lt 65 ]; do
+    netstat -lnt | grep -q ':80 ' && netstat -lnt | grep -q ':443 ' && ip addr show dev vlan1 | grep -q 'inet 10.0.2.15/' && break
+    sleep 1
+    n=$((n+1))
+done
+echo "=== B10-10 guest state ==="
+cat /proc/uptime
+ip addr
+ip route
+ps
+echo "=== NETSTAT BEGIN ==="
+netstat -lntup
+ss -lntup
+echo "=== NETSTAT END ==="
+echo "=== PROBE WINDOW ==="
+sleep 21
+echo "=== B10-10 final ==="
+cat /proc/uptime
+ip addr show dev vlan1
+initctl status
+echo "=== B10-10 listeners after GET ==="
+netstat -lntup
+if [ -f /var/log/messages ]; then tail -55 /var/log/messages; fi
+echo "=== DONE ==="

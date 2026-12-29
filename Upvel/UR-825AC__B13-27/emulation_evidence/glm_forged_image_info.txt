@@ -1,0 +1,23 @@
+# host-side record of the forged image and its negative control
+92d64d6b1453eaaf4bdb3b3559689c8f  poc_evil.bin
+8666be090a0d735359dd853f80e864fe  poc_bad.bin
+847fc43858e9633382e5d7aaf8705c0a9b22a2392f7026c5575191a2fa5a2674  poc_evil.bin
+62eb32ec280a0ee4aa4f6c5f36a20251eccf8f694e41cc4d14e89a0293f3f176  poc_bad.bin
+
+# attacker rootfs = vendor rootfs + bin/poc_backdoor + 3 appended lines in etc/init.d/rcS (mksquashfs 4.7.5, xz)
+drwxrwxr-x root/root              3054 2016-07-12 20:51 squashfs-root/bin
+-rwxr-xr-x root/root               193 2026-12-28 19:39 squashfs-root/bin/poc_backdoor
+drwxrwxr-x root/root               756 2016-07-12 20:51 squashfs-root/etc
+drwxrwxr-x root/root                46 2016-07-12 20:51 squashfs-root/etc/init.d
+-rwxr-xr-x root/root              3488 2026-12-28 19:39 squashfs-root/etc/init.d/rcS
+
+# diff vendor rcS vs attacker rcS
+144a145,147
+> 
+> # planted by attacker (B13-27 PoC)
+> poc_backdoor &
+
+# attacker file bin/poc_backdoor
+#!/bin/sh
+# B13-27 PoC marker: file planted by the attacker inside the forged rootfs (runs as root from rcS)
+echo "poc_backdoor: attacker code running as uid=$(id -u) at $(date)" >/dev/console

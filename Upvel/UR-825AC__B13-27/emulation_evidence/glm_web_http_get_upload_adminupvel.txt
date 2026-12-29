@@ -1,0 +1,280 @@
+<html>
+<head>
+<meta http-equiv="Pragma" content="no-cache">
+<meta HTTP-equiv="Cache-Control" content="no-cache">
+<meta HTTP-EQUIV="Expires" CONTENT="Mon, 01 Jan 1990 00:00:01 GMT">
+
+<title>Обновление прошивки</title>
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8">
+<link rel="stylesheet" href="/css/dark.css" title="dark">
+<link rel="stylesheet" href="/css/light.css" title="light" disabled>
+<link rel="stylesheet" href="/css/onlime.css" title="onlime" disabled>
+<script type="text/javascript" src="util_gw.js"> </script>
+<script type="text/javascript" src="js/jquery-1.11.2.min.js"></script>
+
+<script>
+var MWJ_progBar = 0;
+var time=0;
+var delay_time=1000;
+var loop_num=0;
+
+var Routerconfig={ "printer": { "enable": "no", "device": "\/dev\/usb\/lp0", "access": "LAN" }, "yandex": { "enable": "no", "defaultgroup": "children", "client": [ { } ] }, "norton": { "enable": "no", "defaultgroup": "children", "client": [ { } ] } };
+
+
+var usb_update_img_enabled=0;
+
+function show_usb_update_img()
+{
+
+if(Routerconfig.updatetimeenable == "on") 
+{
+document.getElementsByName("updatetimeenable")[0].checked = true;
+}
+
+document.getElementsByName("updatetime")[0].selectedIndex = Routerconfig.updatetime;
+
+  if(usb_update_img_enabled == 0)
+  { 
+	get_by_id("usb_update_img_ln").style.display = "none";
+	get_by_id("usb_update_img_nt").style.display = "none";
+	get_by_id("usb_update_img_bt").style.display = "none";
+	return false;
+  }
+  else
+  {
+	get_by_id("usb_update_img_ln").style.display = "";
+	get_by_id("usb_update_img_nt").style.display = "";
+	get_by_id("usb_update_img_bt").style.display = "";
+	return true;
+  }
+}
+
+function usb_img_upload(F)
+{
+  if(show_usb_update_img() == false)
+  {
+	alert("usb update image function is not enabled!");
+          return false;
+  }
+
+  F.submit();
+  show_div(true, "progress_div");   
+  progress();
+}
+
+function progress()
+{
+  if (loop_num == 3) {
+	alert(upload_up_failed);
+	return false;
+  }
+  if (time < 1) 
+	time = time + 0.033;
+  else {
+	time = 0;
+	loop_num++;
+  }
+  setTimeout('progress()',delay_time);  
+  myProgBar.setBar(time); 
+}
+
+
+function sendClicked(F)
+{
+  if(document.upload.binary.value == ""){
+      	document.upload.binary.focus();
+  	alert(upload_send_file_empty);
+  	return false;
+  }
+  F.submit();
+  show_div(true, "progress_div");   
+  progress();
+}
+
+</script>
+
+</head>
+<body onload="show_usb_update_img();">
+<h1><script>dw(upload_header)</script></h1>
+<hr >
+<form method="post" action="boafrm/formUpload" enctype="multipart/form-data" name="upload">
+<table border=0 width=550 cellpadding=0 cellspacing=0 >
+ <tr><td>
+ <script>dw(upload_header_explain)</script>
+ </td></tr>
+</table>
+<br>
+<table border=0 width=550 cellpadding=0 cellspacing=0 class="form">
+<tr>
+                                        <td class="title" colspan="2" id="uploadFW"><script>dw(upload_header_manual)</script></td>
+                                    </tr>
+<tr>
+                <td width ="30%" align="right" class="itemdesc_td"><script>dw(upload_version)</script>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td width ="70%" class="item_td">v1.1.0.5RU</td>
+</tr>
+  <tr>
+      <td width ="30%"  align="right" class="itemdesc_td"><script>dw(upload_file_select)</script>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+      <td width ="70%" class="item_td"><input type="file" name="binary" size=20></td>
+  </tr>
+  </table> 
+     <input onclick=sendClicked(this.form) type=button  name="send">&nbsp;&nbsp;    
+    <script>document.upload.send.value=upload_send;</script>
+    <input type="hidden" value="/upload.htm" name="submit-url">
+	
+ </form>
+
+<br />
+<br />
+<h1><script>dw(upload_header_auto)</script></h1>
+<hr >
+<form method="post" name="UploadFirmwareShedule" action="boafrm/UploadFirmwareShedule">
+<table border=0 width=550 cellpadding=0 cellspacing=0 >
+ <tr><td>
+ <script>dw(upload_header_auto_explain)</script>
+ </td></tr>
+</table>
+<br>
+                            <table border="1" cellpadding="2" cellspacing="1" width="95%" class="form">
+                                <tbody>
+                                    <tr>
+                                        <td class="title" colspan="2" id="uploadFW"><script>dw(upload_header_auto)</script>   </td>
+                                    </tr>
+				    <tr>
+					<td class="head" ><script>dw(route_enable)</script></td>
+					<td><input type="checkbox" name="updatetimeenable"></td>
+				    </tr>
+                                    <tr>
+                                        <td class="head" id="uploadFWLocation"><script>dw(upload_time)</script></td>
+                                        <td> <select name="updatetime">
+						<option value="0">0</option>
+						<option value="1">1</option>
+						<option value="2">2</option>
+						<option value="3">3</option>
+						<option value="4">4</option>
+						<option value="5">5</option>
+						<option value="6">6</option>
+						<option value="7">7</option>
+						<option value="8">8</option>
+						<option value="9">9</option>
+						<option value="10">10</option>
+						<option value="11">11</option>
+						<option value="12">12</option>
+						<option value="13">13</option>
+						<option value="14">14</option>
+						<option value="15">15</option>
+						<option value="16">16</option>
+						<option value="17">17</option>
+						<option value="18">18</option>
+						<option value="19">19</option>
+						<option value="20">20</option>
+						<option value="21">21</option>
+						<option value="22">22</option>
+						<option value="23">23</option>
+						</select>  <script>dw(upload_time_hourse);</script></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <input value="Apply" id="uploadFWApply" name="UploadFirmwareSubmit" type="submit"> &nbsp;&nbsp;
+ <script>document.UploadFirmwareShedule.uploadFWApply.value=wlmap_apply;</script>
+                        </form>
+                        <br />
+
+    <a href="updatefirmwareinternet" style="display:none;"><h3>Обновить прошивку из интернета</h3></a>&nbsp;&nbsp;    
+
+<form  method="post" action="boafrm/formUploadFromUsb" enctype="multipart/form-data" name="usb_upload">
+<table border="0" cellspacing="4" width="500">
+  <tr><hr size=1 noshade align=top></tr>
+ <tr ><font size=2>
+ <td id="usb_update_img_nt"  style="display:none"  >This page allows you upgrade the  firmware from usb storage device(ex. /tmp/usb/sda1/fw.bin). Please note,
+ do not power off the device during the upload because it may crash the system.</td>
+ </tr>
+
+  </table> 
+    <p> <input id="usb_update_img_bt"  style="display:none" onclick=usb_img_upload(this.form) type=button value="Upload from usb" name="submit_usb">&nbsp;&nbsp;  
+    </p>
+ </form>
+
+<tr><td colspan=2> <hr  id="usb_update_img_ln"  style="display:" size=1 noshade align=top></td></tr>
+
+ <script type="text/javascript" language="javascript1.2">
+		var myProgBar = new progressBar(
+			1,         //border thickness
+			'#000000', //border colour
+			'#ffffff', //background colour
+			'#043db2', //bar colour
+			550,       //width of bar (excluding border)
+			15,        //height of bar (excluding border)
+			1          //direction of progress: 1 = right, 2 = down, 3 = left, 4 = up
+		);
+	
+	function click_dual_fw(clickValue)
+	{
+
+		if(clickValue)
+		{
+			document.formDualFirmware.boot_2bank.disabled =false;			
+		}
+		else
+		{
+ 			document.formDualFirmware.boot_2bank.disabled =true;			
+		}
+		
+	}
+	
+	function load_dual_fw()
+	{
+		if(get_by_id("enable_dual_bank").value == 1)
+			get_by_id("dualFw").checked = true;
+		else
+			get_by_id("dualFw").checked = false;
+			
+		get_by_id("act_bank").innerHTML = get_by_id("currFwBank").value;
+		get_by_id("bak_bank").innerHTML = get_by_id("backFwBank").value;		
+	}
+	function saveChanges(actValue)
+	{
+		get_by_id("active").value = actValue;		
+	}
+</script>
+
+<form action=/boafrm/formDualFirmware method=POST name="formDualFirmware" style="display: none;">
+<input type="hidden" value="/upload.htm" name="submit-url">	
+<input type="hidden" value="1" name="enable_dual_bank" id="enable_dual_bank">	
+<input type="hidden" value="1" name="currFwBank" id="currFwBank">	
+<input type="hidden" value="2" name="backFwBank" id="backFwBank">	
+<input type="hidden" value="no" name="active" id="active">
+
+ 
+<table border="0" class="form" >
+	<tr><td colspan=2><font size=2><b>
+	   	<input type="checkbox" id="dualFw" name="dualFw" value="ON">&nbsp;&nbsp;Enable Dual Firmware</b><br>
+	    </td>
+	</tr>
+	
+	<tr>
+		<td width="10%"></td>
+		<td><font size=2>Active Bank: <SPAN id=act_bank></SPAN></td>
+	</tr>
+	<tr>
+		<td width="10%"></td>
+		<td><font size=2>Backup Bank: <SPAN id=bak_bank></SPAN></td>
+	</tr>
+
+
+
+</table>
+<p>
+<input type="submit" value="Apply Changes" name="save" onClick="return saveChanges('save')">&nbsp;&nbsp;
+<input type="submit" id="boot_2bank" name="boot_2bank" value="Reboot Form Backup Bank Now" onClick="return saveChanges('reboot')">
+<script>
+	load_dual_fw();
+	click_dual_fw(1*get_by_id("enable_dual_bank").value);
+	
+	
+</script>
+
+ 
+</form> 
+
+</body>
+</html>

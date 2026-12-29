@@ -1,0 +1,166 @@
+{
+ "stage": "inject2",
+ "rootfs": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Tenda/AC15__B13-30/_work/emu/rootfs",
+ "events": [
+  {
+   "t": 37.47,
+   "kind": "boot",
+   "name": "info",
+   "data": {
+    "outcome": "Hollow200",
+    "boot_s": 37.414,
+    "host_port": 46413,
+    "readiness": {
+     "ready": false,
+     "tcp_listening": true,
+     "http_status": null,
+     "body_bytes": 0,
+     "hollow": true,
+     "reason": "probe failed: E_PROBE_NO_RESPONSE Guest listener returned no bytes"
+    }
+   }
+  },
+  {
+   "t": 37.96,
+   "kind": "guest",
+   "name": "uname -a; ps | grep -v -E '^ *[0-9]+ 0 ' ; netstat -ltn 2>/dev/null",
+   "data": {
+    "rc": 0,
+    "out": "Linux (none) 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l GNU/Linux\nPID   USER     TIME   COMMAND\nActive Internet connections (only servers)\nProto Recv-Q Send-Q Local Address           Foreign Address         State       \ntcp        0      0 192.168.0.1:80          0.0.0.0:*               LISTEN"
+   }
+  },
+  {
+   "t": 38.04,
+   "kind": "guest",
+   "name": "ifconfig -a 2>/dev/null | grep -E '^(br0|eth1|lo) '; cat /proc/net/packet",
+   "data": {
+    "rc": 0,
+    "out": "ifconfig -a 2>/dev/null | grep -E '^(br0|eth1|lo) '; cat /proc/n# ifconfig -a 2>/dev/null | grep -E '^(br0|eth1|lo) '; cat /proc/net/packet\nbr0       Link encap:Ethernet  HWaddr 52:54:00:12:34:57  \neth1      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  \nlo        Link encap:Local Loopback  \nsk       RefCnt Type Proto  Iface R Rmem   User   Inode"
+   }
+  },
+  {
+   "t": 38.54,
+   "kind": "inject",
+   "name": "connected",
+   "data": {
+    "port": 47311,
+    "idle_frames": []
+   }
+  },
+  {
+   "t": 39.81,
+   "kind": "guest",
+   "name": "/bin/tendaupload & sleep 1; ps | grep tendaupload; cat /proc/net/packet",
+   "data": {
+    "rc": 0,
+    "out": "# /bin/tendaupload & sleep 1; ps | grep tendaupload; cat /proc/net/packet\n\n######## STARTING PROGRAM #########\n######## RECEIVING DATA #########\n  242 0          0:00 /bin/tendaupload\n  245 0          0:00 grep tendaupload\nsk       RefCnt Type Proto  Iface R Rmem   User   Inode\n31c13ea4 3      10   5151   2     1 0      0      10142 \n330f52cd 3      10   5252   2     1 0      0      10143"
+   }
+  },
+  {
+   "t": 42.31,
+   "kind": "inject",
+   "name": "ethertype=0x5151 type=1",
+   "data": {
+    "tx_len": 1116,
+    "rx_frames": [
+     {
+      "len": 1116,
+      "head_hex": "021122334455525400123457515154454e44415f5550475241444500000000000000000000000000000000000000000000030000000000000000000000000000",
+      "ascii@14": "TENDA_UPGRADE.....................................",
+      "ethertype": "5151",
+      "type": "0003"
+     }
+    ]
+   }
+  },
+  {
+   "t": 44.81,
+   "kind": "inject",
+   "name": "ethertype=0x5252 type=4",
+   "data": {
+    "tx_len": 1116,
+    "rx_frames": []
+   }
+  },
+  {
+   "t": 45.98,
+   "kind": "guest",
+   "name": "sleep 1; echo MARK; ps | grep tendaupload; ls -l /var/image 2>&1",
+   "data": {
+    "rc": 1,
+    "out": "# Set All Led Blink !!!\n######## CONGRATULATIONS, UPDATED  #########\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nsleep 1; echo MARK; ps | grep tendaupload; ls -l /var/image 2>&1\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nbcm47xxx_reg_gpio_tokernel(open): failed .\nMARK\n  242 0          0:02 /bin/tendaupload\n  251 0          0:00 grep tendaupload\nls: /var/image: No such file or directory"
+   }
+  },
+  {
+   "t": 46.0,
+   "kind": "guest",
+   "name": "cat /proc/net/packet",
+   "data": {
+    "rc": 0,
+    "out": "sk       RefCnt Type Proto  Iface R Rmem   User   Inode\n330f52cd 3      10   5252   2     1 0      0      10143"
+   }
+  },
+  {
+   "t": 46.04,
+   "kind": "close",
+   "name": "runtime",
+   "data": "closed"
+  }
+ ],
+ "profile": {
+  "arch": "armel",
+  "libc": [
+   "uClibc"
+  ],
+  "bus_mode": "cfm",
+  "web_daemon": "/bin/httpd",
+  "web_daemon_cmd": "/bin/httpd",
+  "supported": true
+ },
+ "boot": {
+  "ok": false,
+  "boot_outcome": "Hollow200",
+  "family_id": "auto_rootfs",
+  "firmware_id": "auto_rootfs",
+  "arch": "armel",
+  "bus_mode": "cfm",
+  "boot_s": 37.414,
+  "qemu_boot_s": 7.712796002626419,
+  "host_port": 46413,
+  "guest_ip": "192.168.0.1",
+  "port_forwards": {
+   "80": 46413,
+   "443": 58733,
+   "8080": 36727
+  },
+  "tracefs_available": true,
+  "readiness": {
+   "ready": false,
+   "tcp_listening": true,
+   "http_status": null,
+   "body_bytes": 0,
+   "hollow": true,
+   "reason": "probe failed: E_PROBE_NO_RESPONSE Guest listener returned no bytes"
+  },
+  "shims_failed": [],
+  "daemons_failed_count": 0,
+  "resource_closure_ledger": {
+   "recovered_count": 0,
+   "attempted_dirty_count": 0,
+   "rejected_count": 0,
+   "recovered": [],
+   "attempted_dirty_paths": [],
+   "rejected": [],
+   "closure_residual_entries": []
+  },
+  "snapshots": [
+   "Snap_init",
+   "Snap_pre"
+  ],
+  "vendor_binaries_modified": 0,
+  "witness_probes_registered": 0,
+  "witness_probes_failed": 0,
+  "error_code": "E_HOLLOW_200"
+ },
+ "host_port": 46413
+}

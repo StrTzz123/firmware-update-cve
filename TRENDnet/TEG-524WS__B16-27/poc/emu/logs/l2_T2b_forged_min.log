@@ -1,0 +1,12 @@
+[drv] B16-27 harness: ISS.exe v2.10.024 update gate (unmodified), ELF entry replaced
+
+[drv] image /img/T2b_forged_min.hex size=4160 buf=0x02ba5000
+[drv] call CmFirmwareWriteFile(buf) @0x019c611c  (board_version stand-in: NVRAM unavailable -> vendor default 4, gu1FwUpgradeImageId=1, model name="TEG-524WS")
+[before] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[after ] squashfs enc=0 size=4096 hdr.sum=0x000513f3 payload[0..7]=41 54 54 41 43 4b 45 52
+[vendor trace] MSR: "Checksum ok!
+"
+[hooks] OsixTskDelay=2 CmAPISetFwSizeWithLock(4)=2 CmSetFwStatus(3)=1 CmSysLogMsg(code 0)=0 CmCdpApiTrapMsgNotify=0 nvram_get_board_version=1
+[hooks] CmFirmwareWriteDataToFlash reached=1 (buf=0x02ba5000)  [stubbed: no erase/write performed]
+[drv] CmFirmwareWriteFile() returned 0x600d600d
+[verdict] ACCEPTED - image passed CmFirmwareVerifyChecksum + CmFirmwareCheckHeader and was handed to the flash writer

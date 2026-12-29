@@ -1,0 +1,13 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/TP-Link/Deco_X50_X50_3.0_V3_MT7981__B16-30/image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  8,
+  9,
+  12,
+  20
+ ],
+ "title": "rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua @0x21c-0x947 - RSA-2048 private key embedded in the constant pool of the (byte-compiled) LuCI module luci.model.tmp_decrypt",
+ "code": "$ xxd -l 16 -p rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua\n  1b4c7561510001040404080400000000      # 1b 4c 75 61 = ESC 'Lua', version byte 0x51 = Lua 5.1 bytecode (byte-compiled, not plain text)\n$ sha256sum rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua\n  d58527879393a5443d5072ff4f66351c30166aca06f804a8934db0bada8cebc3  rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua\n$ strings -a -t x -n 12 rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua | sed -n '3,6p;30,32p'\n    1c1 openssl rsautl -decrypt %s %s\n    1ff etc/tmp_private_key.pem\n    21c -----BEGIN RSA PRIVATE KEY-----\n    242 MIIEpAIBAAKCAQEAwl9IoJBfkDjORrwnFkE8+gykYmjyOU9XjLaglwX0kDvSsGWk\n      [... 24 base64 lines at 0x289-0x85c omitted here (K14..K36) ...]\n    8ea ozRwZKahQTImPgyktZaSlbruqB7v9a3dSGnJ5SZiact6XFOZHM/Faw==\n    929 -----END RSA PRIVATE KEY-----\n    94d tmp_handle_string\n$ python3 -I poc/extract_key.py rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua shots/k1.pem | grep -v '^  K'\nsource      : rootfs/usr/lib/lua/luci/model/tmp_decrypt.lua (3282 bytes)\nconstants   : K12..K38 of the main chunk (27 string constants)\nwrote shots/k1.pem: 1679 bytes, 27 PEM lines\ncross-check : all 27 PEM lines found verbatim in the raw file at 0x021c..0x947\n$ qemu-aarch64 -L rootfs rootfs/usr/bin/openssl rsa -in shots/k1.pem -check -noout\nRSA key ok\n"
+}

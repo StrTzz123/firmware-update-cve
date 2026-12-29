@@ -1,0 +1,21 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/USRobotics/USR3513_Courier_4G_LTE_Cat_1_Cellular_Gateway_FW_0153_Intel___B15-07/image/3.png",
+ "lang": "bash",
+ "start_line": 61,
+ "hl_lines": [
+  [
+   79,
+   79
+  ],
+  [
+   82,
+   93
+  ],
+  [
+   105,
+   105
+  ]
+ ],
+ "title": "/etc/custscripts/writefw.sh:61-105 - unzip (CRC only), overwrite the boot files of both slots (cp result unchecked), reboot",
+ "code": "default_boot_title=$(create_boot_part_in_grub_conf)\nWANNA_BE_WRITE=1\nif [ ${default_boot_title} -eq 3 ]; then\n\tWANNA_BE_WRITE=0\nfi\n\nkillall -9 ipstack; systemctl stop ipstack\nkillall -9 mdcheck; systemctl stop modemmanager\nsystemctl stop ipsec\nsystemctl stop openvpn\nsystemctl stop rsyslogd\n\nif [ ! -d ${TMPEXTRACTDIR} ]; then\n\tmkdir -p ${TMPEXTRACTDIR}\nfi\necho \"write firmware in ${TMPEXTRACTDIR}\" >> ${FW_LOG_IN_EMMC}\ntmp_buf=$(remove_firmware_files_from_dir ${TMPEXTRACTDIR})\nrm -rf ${TMPEXTRACTDIR}/*\nunzip ${Firmware_in_RAM_disk} -d ${TMPEXTRACTDIR} >> ${FW_LOG_IN_EMMC}\necho \"Extracted all file to ${TMPEXTRACTDIR}\" >> ${FW_LOG_IN_EMMC}\n\nif [ ${WANNA_BE_WRITE} -eq 1 ]; then\n\techo \"write firmware from ${TMPEXTRACTDIR} to ${SECBOOTDIR}\" >> ${FW_LOG_IN_EMMC}\n\ttmp_buf=$(remove_firmware_files_from_dir ${SECBOOTDIR})\n\ttmp_buf=$(copy_firmware_files_dir ${TMPEXTRACTDIR} ${SECBOOTDIR})\n\tsed -i -- 's/default 2/default 3/g' ${GRUBCONF}\n\tcat ${GRUBCONF} >> ${FW_LOG_IN_EMMC}\nfi\n\necho \"write firmware from ${TMPEXTRACTDIR} to ${ORGBOOTDIR}\" >> ${FW_LOG_IN_EMMC}\ntmp_buf=$(remove_firmware_files_from_dir ${ORGBOOTDIR})\ntmp_buf=$(copy_firmware_files_dir ${TMPEXTRACTDIR} ${ORGBOOTDIR})\nsed -i -- 's/default 3/default 2/g' ${GRUBCONF}\n\ncat ${GRUBCONF} >> ${FW_LOG_IN_EMMC}\n\nsync\n\necho \"[`date`] repairing /medial/realroot\" >> ${FW_LOG_IN_EMMC}\ndosfsck -w -r -l -a -v -t /dev/mmcblk0p1 >> ${FW_LOG_IN_EMMC}\necho \"[`date`] repaired /medial/realroot\" >> ${FW_LOG_IN_EMMC}\nrm -rf /media/realroot/FSCK*\nsync\n\nreboot\n"
+}

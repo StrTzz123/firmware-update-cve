@@ -1,0 +1,18 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+for t in 3 5 8 10 12 15 15; do
+  sleep "$t"
+  echo '### SNAPSHOT'
+  cat /proc/uptime /proc/1/comm
+  ps
+  ifconfig -a
+  cat /proc/net/route
+  ls -l /var/run /var/log
+  echo '### SOCKETS'
+  netstat -lntup || ss -lntu
+  for p in tcp udp tcp6 udp6 unix; do
+    echo "/proc/net/$p"
+    if [ -f "/proc/net/$p" ]; then cat "/proc/net/$p"; fi
+  done
+  echo '### END'
+done

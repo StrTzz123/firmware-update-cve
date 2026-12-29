@@ -1,0 +1,16 @@
+{
+ "output": "image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  2,
+  7,
+  13,
+  [
+   26,
+   32
+  ]
+ ],
+ "title": "rootfs/program/www/cgi-bin/main-cgi (web upgrade triggers, file offsets) + Program.bin header @0x0 (CRC field @0x25), compat list @0x100, component table @0x800 - checksum only, no signature field",
+ "code": "$ strings -a -t x -n 6 rootfs/program/www/cgi-bin/main-cgi | grep -E \"update -local|update check|Failed to update check|Program.bin success\"\n 17f69c update -local /tmp -check 1>/dev/null 2>&1\n 17f6c8 update check = %d\n 17f6dc SDK3.0 Failed to update check\n 17f6fc Failed to update check\n 17f714 check Program.bin success, then upgrade.\n 17f740 update -local /tmp all -force 1>/dev/null 2>&1 &\n\n$ xxd -l 64 Latest\\ version/Program.bin      # 0x0: version line; CRC field at 0x25\n$ xxd -s 0x100 -l 160 Program.bin                      # 0x100: compat model list\n00000000: 474e 5652 5633 3030 5230 3032 4231 3144  GNVRV300R002B11D\n00000010: 3033 3153 5034 3624 454e 5652 2442 3332  031SP46$ENVR$B32\n00000020: 3331 5034 3624 3231 3838 3038 3536 3834  31P46$2188085684\n00000030: 244e 5652 2d42 3332 3131 2e33 312e 3436  $NVR-B3211.31.46\n00000100: 4e56 5233 3032 2d30 3853 2d50 3824 4e56  NVR302-08S-P8$NV\n00000110: 5233 3032 2d31 3653 2d50 3824 4e56 5233  R302-16S-P8$NVR3\n00000120: 3032 2d31 3653 2d50 3136 244e 5652 3330  02-16S-P16$NVR30\n00000130: 322d 3136 5324 4e56 5233 3031 2d30 342d  2-16S$NVR301-04-\n00000140: 5724 4e56 5233 3032 2d30 3953 244e 5652  W$NVR302-09S$NVR\n00000150: 2d42 3230 302d 4531 4031 362d 4324 4e56  -B200-E1@16-C$NV\n00000160: 522d 4232 3030 2d45 3140 382d 4324 4e56  R-B200-E1@8-C$NV\n00000170: 522d 4232 3030 2d45 3140 342d 4324 4e56  R-B200-E1@4-C$NV\n00000180: 522d 4232 3030 2d45 3240 3136 2d43 244e  R-B200-E2@16-C$N\n00000190: 5652 2d42 3230 302d 4532 4039 2d43 2430  VR-B200-E2@9-C$0\n$ python3 -I unpack_latest.py Program.bin out   # component table @0x800: name,len,file_off,flash_off only\ntable@0x800 count = 11\n[ 0] @0x0804 u-boot.bin                 size=336116    file_off=4096      flash=0x002c0000\n[ 1] @0x0894 bootlogo_zh.gz             size=15443     file_off=340212    flash=0x001c0000\n[ 2] @0x0924 config.img                 size=0         file_off=0         flash=0x00340000\n[ 3] @0x09b4 uImage                     size=2738991   file_off=355655    flash=0x00d40000\n[ 4] @0x0a44 program.img                size=29382144  file_off=3094646   flash=0x01ec0000\n[ 5] @0x0ad4 activex.img                size=1381248   file_off=32476790  flash=0x01540000\n[ 6] @0x0b64 bootlogo_en.gz             size=19341     file_off=33858038  flash=0x00000000\n[ 7] @0x0bf4 bootlogo_non.gz            size=18671     file_off=33877379  flash=0x00000000\n[ 8] @0x0c84 update                     size=1483692   file_off=33896050  flash=0x00000000\n[ 9] @0x0d14 res_compress.tar.gz        size=0         file_off=0         flash=0x01dc0000\n[10] @0x0da4 custom.zip                 size=0         file_off=0         flash=0x00000000\n"
+}

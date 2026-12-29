@@ -1,0 +1,180 @@
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.10
+Release-Date: 2026-01-07, security patched: 8.18.0-1ubuntu2.8
+Protocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt pop3 pop3s rtmp rtsp scp sftp smb smbs smtp smtps telnet tftp ws wss
+Features: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTPS-proxy IDN IPv6 Kerberos Largefile libz NTLM PSL SPNEGO SSL threadsafe TLS-SRP UnixSockets zstd
+0d9c84c7ce3dd24599bbf94c976ee77c3059e762526cb385a3536b8ca9f895ae  _work/Dagger/boot/zImage
+1ae18b60e4720ef744afac6fb51d18a1cd377521072dab55772c2fc09ed290d4  /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp
+_work/Dagger/boot/5001-rfir-228-t28g/device-tree.dtb: Device Tree Blob version 17, size=36691, boot CPU=0, string block size=1431, DT structure block size=35204
+wmo,RFIR-<SWCLASS>28-T28G
+wmo,cerebrum
+marvell,armadaxp-98dx3336
+marvell,armadaxp
+marvell,armada-370-xp
+,RedFox
+aliases
+3/soc/internal-regs/serial@12000
+;/soc/internal-regs/serial@12100
+C/soc/internal-regs/gpio@18100
+Dagger /boot/zImage IKCONFIG (selection)
+CONFIG_VLAN_8021Q=y
+# CONFIG_VLAN_8021Q_GVRP is not set
+# CONFIG_VLAN_8021Q_MVRP is not set
+CONFIG_MTD_CMDLINE_PARTS=y
+CONFIG_MTD_PHYSMAP=y
+# CONFIG_MTD_PHYSMAP_COMPAT is not set
+CONFIG_MTD_PHYSMAP_OF=y
+CONFIG_MTD_PHYSMAP_OF_VERSATILE=y
+# CONFIG_MTD_PHYSMAP_OF_GEMINI is not set
+CONFIG_VIRTIO_BLK=y
+# CONFIG_VIRTIO_BLK_SCSI is not set
+CONFIG_VIRTIO_NET=y
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+CONFIG_VIRTIO_CONSOLE=y
+# CONFIG_HW_RANDOM is not set
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MENU=y
+CONFIG_VIRTIO_PCI=y
+CONFIG_VIRTIO_PCI_LEGACY=y
+# CONFIG_VIRTIO_BALLOON is not set
+# CONFIG_VIRTIO_INPUT is not set
+# CONFIG_VIRTIO_MMIO is not set
+# CONFIG_EXT2_FS is not set
+CONFIG_EXT3_FS=y
+# CONFIG_EXT3_FS_POSIX_ACL is not set
+# CONFIG_EXT3_FS_SECURITY is not set
+CONFIG_EXT4_FS=y
+# CONFIG_EXT4_FS_POSIX_ACL is not set
+# CONFIG_EXT4_FS_SECURITY is not set
+CONFIG_OVERLAY_FS=y
+CONFIG_OVERLAY_FS_REDIRECT_DIR=y
+CONFIG_OVERLAY_FS_REDIRECT_ALWAYS_FOLLOW=y
+# CONFIG_OVERLAY_FS_INDEX is not set
+# CONFIG_OVERLAY_FS_XINO_AUTO is not set
+# CONFIG_OVERLAY_FS_METACOPY is not set
+CONFIG_JFFS2_FS=y
+CONFIG_JFFS2_FS_DEBUG=0
+CONFIG_JFFS2_FS_WRITEBUFFER=y
+# CONFIG_JFFS2_FS_WBUF_VERIFY is not set
+# CONFIG_JFFS2_FS_XATTR is not set
+CONFIG_SQUASHFS=y
+CONFIG_SQUASHFS_FILE_CACHE=y
+# CONFIG_SQUASHFS_FILE_DIRECT is not set
+CONFIG_SQUASHFS_DECOMP_SINGLE=y
+# CONFIG_SQUASHFS_DECOMP_MULTI is not set
+# CONFIG_SQUASHFS_DECOMP_MULTI_PERCPU is not set
+# CONFIG_SQUASHFS_XATTR is not set
+CONFIG_SQUASHFS_ZLIB=y
+# CONFIG_SQUASHFS_LZ4 is not set
+CONFIG_SQUASHFS_LZO=y
+CONFIG_SQUASHFS_XZ=y
+# CONFIG_SQUASHFS_ZSTD is not set
+# CONFIG_SQUASHFS_4K_DEVBLK_SIZE is not set
+CONFIG_SQUASHFS_EMBEDDED=y
+CONFIG_SQUASHFS_FRAGMENT_CACHE_SIZE=3
+=== Dagger /etc/finit.conf and services ===
+# Default runlevel
+runlevel 2
+
+# System patch or extension scripts, see run-parts(8).
+runparts /mnt/start.d
+task     [2]    /sbin/bootagent -r 3 -l notice -- Starting Boot Agent
+run     :1 [S]    <boot/probed> /sbin/confd -b -- Bootstrapping configuration
+service :2 [1239]               /sbin/confd -n -- Configuration daemon
+task  [23]                         /lib/system/verify-ssh-keys.sh --
+task  [23] <boot/ssh-keys-missing> /lib/system/gen-ssh-keys.sh    -- Generating SSH host keys
+# Allow login on system default console, when available
+tty [12345789] @console 115200 linux noclear
+service  [1239]  <svc/sbin/setupd>  /sbin/linkd -n -s -- Link monitor daemon
+task :1 [3] /bin/mtd-chksum -q Linux_main  -- Checking integrity of primary image
+task :2 [3] /bin/mtd-chksum -q Linux_backup  -- Checking integrity of secondary image
+task [S] <svc/sbin/syslogd> /sbin/probe -- Probing device
+service  [239]  /sbin/setupd -n -s -- System configuration daemon
+# Initial syslogd.conf. This file will be overwritten from WeOS.
+#
+service [S123456789] /sbin/syslogd -s -Fn -r 102400:2 -m0 -- System log daemon
+
+service  [239]  /sbin/zebra -A 127.0.0.1  -- Zebra routing daemon
+=== Dagger /etc/fstab and preparefs ===
+# /etc/fstab: static file system information.
+# <file system>	<mount point> <type> <options> <dump> <pass>
+
+# Virtual filesystems
+none  /sys/kernel/debug  debugfs  defaults  0  0
+
+# RAM resident filesystems for temporary and runtime-generated
+# files. When adding an entry here, ALWAYS cap the maximum size to a
+# reasonable percentage of total RAM.
+none  /tmp               tmpfs    size=20%                            0  0
+none  /rw                tmpfs    size=20%                            0  0
+none  /var               tmpfs    size=20%,noatime,nodiratime,nosuid  0  0
+
+# Overlays to make some parts of the root filesystem writable.  This
+# requires some directories to be created so we use "noauto" and defer
+# actual mounting.
+none  /etc   overlay  noauto,lowerdir=/etc,upperdir=/rw/etc,workdir=/rw/.etc     0  0
+none  /root  overlay  noauto,lowerdir=/root,upperdir=/rw/root,workdir=/rw/.root  0  0
+none  /home  overlay  noauto,lowerdir=/home,upperdir=/rw/home,workdir=/rw/.home  0  0
+none  /www   overlay  noauto,lowerdir=/www,upperdir=/rw/www,workdir=/rw/.www     0  0
+/mnt/dpkg    /var/lib/dpkg	none	noauto,bind				 0  0
+
+# System configuration partition. This is either a disk partition or a
+# FLASH partition so use "noauto" defer action for later.
+mtd:Config    /mnt  jffs2,auto  noauto,noatime,nodiratime  0  0
+LABEL=Config  /mnt  auto        noauto,noatime,nodiratime  0  0
+#!/bin/sh
+
+# Prevent init from re-executing this script
+[ -e /tmp/.fsprepared ] && exit 0
+touch /tmp/.fsprepared
+
+
+# Setup overlays for writable parts of the root filesystem.
+for dir in etc root home www; do
+    mkdir /rw/$dir
+    mkdir /rw/.$dir
+    mount /$dir
+done
+
+
+# If there's a disk partition with label "Config", prefer using that
+# for configuration storage.
+if findfs LABEL=Config >/dev/null && mount LABEL=Config; then
+    exit 0
+fi
+
+# Otherwise, try a FLASH partition labeled "Config".
+if mount mtd:Config; then
+    mkdir -p /var/lib/dpkg
+    mkdir -p /mnt/dpkg
+    mount /mnt/dpkg
+    touch /var/lib/dpkg/status
+    mkdir -p /var/lib/dpkg/info
+    /lib/finit/theme-apply.sh
+    exit 0
+fi
+
+# If that also fails, but there is a FLASH partition called "Config",
+# erase it and reboot.
+dev=$(grep Config /proc/mtd | cut -f1 -d:)
+if [ -n "$dev" ]; then
+    echo "Configuration partition corrupt, erasing."
+
+    flash_unlock   /dev/$dev
+    flash_eraseall /dev/$dev
+
+    echo "Configuration partition erased, rebooting."
+    reboot
+fi
+
+=== Dagger /etc/default/factory-config.cfg (Web) ===
+       "http": {
+           "enabled": true,
+           "port": 80
+       },
+       "https": {
+           "enabled": true,
+           "port": 443
+       }

@@ -1,0 +1,65 @@
+; ipc_server @ 0x25a34-0x25a38  do_upgrade -> upload_handler(conn, 0x1002)
+; ipc_server @ 0x25a88-0x25a90  worker thread: pthread_create(upgrade_proc)
+ 25a34:  ldr      r1, [pc, #0x7c]   ; literal: 0x1002
+ 25a38:  bl       #0x251bc
+ 25a88:  ldr      r2, [pc, #0x38]   ; literal: 0x247b0
+ 25a90:  bl       #0xb2d8
+; ---- ipc_server @ 0x247f8-0x24854  upgrade_proc: cp -f the updater ELF to tmpfs, then run it ----
+ 247f8:  ldr      r1, [pc, #0x6c]   ; = 'cp -f %s %s' @ 0x78178
+ 247fc:  ldr      r2, [pc, #0x6c]   ; = '/mnt/mtd/ipc/upgrade' @ 0x78184
+ 24800:  mov      r0, r4
+ 24804:  bl       #0xae60   <sprintf@plt>
+ 24808:  mov      r0, r4
+ 2480c:  bl       #0xa764   <system@plt>
+ 24810:  mov      r2, r6
+ 24814:  mov      r0, r4
+ 24818:  mov      r1, #0
+ 2481c:  bl       #0xa800   <memset@plt>
+ 24820:  ldm      r5!, {r0, r1, r2, r3}
+ 24824:  mov      ip, r4
+ 24828:  stm      ip!, {r0, r1, r2, r3}
+ 2482c:  ldm      r5, {r0, r1, r2}
+ 24830:  mov      r3, ip
+ 24834:  lsr      ip, r2, #0x10
+ 24838:  stm      r3!, {r0, r1}
+ 2483c:  strh     r2, [r3], #2
+ 24840:  mov      r1, r4
+ 24844:  strb     ip, [r3]
+ 24848:  ldr      r0, [pc, #0x24]   ; = 'upgrade: %s\n' @ 0x781b8
+ 2484c:  bl       #0xaa88   <printf@plt>
+ 24850:  mov      r0, r4
+ 24854:  bl       #0xa764   <system@plt>
+; ---- mnt/mtd/ipc/upgrade (vendor updater ELF) main @ 0x8784-0x8804: unpack over /, no check ----
+  8784:  ldr      r1, [pc, #0x134]   ; = 'unzip -o %s -d %s' @ 0x8b6c
+  8788:  ldr      r3, [pc, #0x134]   ; literal: 0xffff7e48
+  878c:  mov      r2, r8
+  8790:  add      r1, r4, r1
+  8794:  add      r3, r4, r3
+  8798:  mov      r0, sp
+  879c:  bl       #0x85dc   <sprintf@plt>
+  87a0:  ldr      r0, [pc, #0x120]   ; = 'upgrade: %s\n' @ 0x8b84
+  87a4:  mov      r1, sp
+  87a8:  add      r0, r4, r0
+  87ac:  bl       #0x85ac   <printf@plt>
+  87b0:  mov      r0, sp
+  87b4:  bl       #0x8564   <system@plt>
+  87b8:  ldr      r0, [pc, #0x10c]   ; = '/mnt/mtd/ipc/web' @ 0x8b94
+  87bc:  mov      r1, sl
+  87c0:  add      r0, r4, r0
+  87c4:  bl       #0x8570   <fopen@plt>
+  87c8:  cmp      r0, #0
+  87cc:  beq      #0x8874
+  87d0:  bl       #0x8558   <fclose@plt>
+  87d4:  mov      r1, #0
+  87d8:  mov      r2, #0x64
+  87dc:  mov      r0, sp
+  87e0:  bl       #0x857c   <memset@plt>
+  87e4:  ldr      ip, [pc, #0xe4]   ; = 'chmod -R a+x /mnt/mtd/ipc/*' @ 0x8bd0
+  87e8:  mov      lr, r5
+  87ec:  add      ip, r4, ip
+  87f0:  ldm      ip!, {r0, r1, r2, r3}
+  87f4:  stm      lr!, {r0, r1, r2, r3}
+  87f8:  ldm      ip, {r0, r1, r2}
+  87fc:  stm      lr, {r0, r1, r2}
+  8800:  mov      r0, sp
+  8804:  bl       #0x8564   <system@plt>

@@ -1,0 +1,46 @@
+# Unicorn 2.x, ARM mode, unmodified decoded firmware MB4S.bin (sha256 418173e0…) loaded at 0x20000000
+# host: manakaao, 2026-12-28T15:18:46Z
+# cmd: python emu_fuse_unicorn.py MB4S.bin --job --tiny MB4S_VA2.12A.1_EZD.NEW forged.NEW badsum.NEW
+
+== vendor print-job handler 0x20347A00 fed a bad-sum 32-byte stream  (68 stream bytes)
+   console  '\r\n [Fuse Flash]'
+   console  '\r\n Receive Data...'
+   compare additive_sum(payload)=0000099A  header CheckSum=0000099C  -> DIFFERENT
+   console  '\r\n Fuse CheckSum Error'
+   halt    vendor error loop at 0x2037bfd4 (dead loop `b 0x2037bfd4`)
+   (11 stubbed peripheral/LED calls omitted)
+   consumed 68 stream bytes; RESULT: REJECTED
+== attacker image with no valid firmware at all (32 arbitrary bytes)  (68 stream bytes)
+   console  '\r\n [Fuse Flash]'
+   console  '\r\n Receive Data...'
+   compare additive_sum(payload)=0000099A  header CheckSum=0000099A  -> EQUAL
+   flash   NAND writer 0x2037c468 called: src=21D47040 address=00100000 length=32 (0x20) flag=1
+           first payload bytes in RAM buffer: b'AHOVCJQXELSZGNUBIPWDKRYFMTAHOVCJ'
+   (8 stubbed peripheral/LED calls omitted)
+   consumed 68 stream bytes; RESULT: ACCEPTED -> flash writer
+== MB4S_VA2.12A.1_EZD.NEW  (2490404 stream bytes)
+   console  '\r\n [Fuse Flash]'
+   console  '\r\n Receive Data...'
+   compare additive_sum(payload)=11D37D9F  header CheckSum=11D37D9F  -> EQUAL
+   flash   NAND writer 0x2037c468 called: src=21D47040 address=00100000 length=2490368 (0x260000) flag=1
+           first payload bytes in RAM buffer: b'\xeby\xd3\x11\xb6\x91%\x00TS01\xaf\x18\xf0\x9f\xe5\xee\xfd\x00\x02\x00\x14\xfc\xef\xf0\x06\x01P\xf4K L\xfeW3'
+   (45 stubbed peripheral/LED calls omitted)
+   consumed 2490404 stream bytes; RESULT: ACCEPTED -> flash writer
+== forged.NEW  (2490404 stream bytes)
+   console  '\r\n [Fuse Flash]'
+   console  '\r\n Receive Data...'
+   compare additive_sum(payload)=11D37B04  header CheckSum=11D37B04  -> EQUAL
+   flash   NAND writer 0x2037c468 called: src=21D47040 address=00100000 length=2490368 (0x260000) flag=1
+           first payload bytes in RAM buffer: b'\x1ex\xd3\x11\xb6\x91%\x00TS01\xaf\x18\xf0\x9f\xe5\xee\xfd\x00\x02\x00\x14\xfc\xef\xf0\x06\x01P\xf4K L\xfeW3'
+   (45 stubbed peripheral/LED calls omitted)
+   consumed 2490404 stream bytes; RESULT: ACCEPTED -> flash writer
+== badsum.NEW  (2490404 stream bytes)
+   console  '\r\n [Fuse Flash]'
+   console  '\r\n Receive Data...'
+   compare additive_sum(payload)=11D37BD2  header CheckSum=11D37D9F  -> DIFFERENT
+   console  '\r\n Fuse CheckSum Error'
+   halt    vendor error loop at 0x2037bfd4 (dead loop `b 0x2037bfd4`)
+   (44 stubbed peripheral/LED calls omitted)
+   consumed 2490404 stream bytes; RESULT: REJECTED
+SUMMARY: job handler + bad sum => REJECTED; tiny arbitrary payload => ACCEPTED -> flash writer; MB4S_VA2.12A.1_EZD.NEW => ACCEPTED -> flash writer; forged.NEW => ACCEPTED -> flash writer; badsum.NEW => REJECTED
+# exit=0

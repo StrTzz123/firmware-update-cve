@@ -1,0 +1,28 @@
+sample.fw 8388608 bytes, sha256 0e27dd35860dad7ec9c029a025d47d3e17f26ffb646c506de07e4a8a33f679a9
+64 KiB units from sysinfo/mtd (end offsets exclusive)
+bootstrap      0x00000000 .. 0x00010000    65536 bytes
+uboot-env      0x00010000 .. 0x00020000    65536 bytes
+uboot          0x00020000 .. 0x00050000   196608 bytes
+rtt-arc        0x00050000 .. 0x00090000   262144 bytes
+kernel         0x00090000 .. 0x002a0000  2162688 bytes
+data.bin       0x002a0000 .. 0x002c0000   131072 bytes
+user.jffs2     0x002c0000 .. 0x00600000  3407872 bytes
+0x600000 .. 0x800000 outside table: all FF
+Board marker b'ANLIAN-FH8856'
+U-Boot 2010.06-dirty (Sep 24 2019 - 10:56:47)
+bootcmd=ucimg a0000000 90000; go a0000000
+ELF magic occurrences in raw flash: 0
+CIMG @0x50000 header 64, type=3, stored=0x3d7de, decoded=0x79a64, field[0x10]=0xa466a656 -> rtt-arc.bin
+CIMG @0x90000 header 64, type=0, stored=0x33000, decoded=0x33000, field[0x10]=0x4ad3853b -> rtthread.bin.0
+CIMG @0xc3040 header 64, type=4, stored=0x139b61, decoded=0x250000, field[0x10]=0x1580c47d -> rtthread.bin.1
+Traceback (most recent call last):
+  File "/home/tangzhizhuo/lab_runs/B07-10/out/unpack.py", line 68, in <module>
+    b=cimg(0xc3040,'rtthread.bin.1')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tangzhizhuo/lab_runs/B07-10/out/unpack.py", line 61, in cimg
+    elif typ==4: data=unlzo(data)
+                      ^^^^^^^^^^^
+  File "/home/tangzhizhuo/lab_runs/B07-10/out/unpack.py", line 26, in unlzo
+    assert int.from_bytes(z[17:21],'big')==1  # this stream uses per-block Adler-32
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

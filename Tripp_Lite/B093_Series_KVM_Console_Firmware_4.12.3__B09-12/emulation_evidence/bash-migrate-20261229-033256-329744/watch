@@ -1,0 +1,25 @@
+#!/bin/sh
+sleep 5
+echo "=== interpreter check ==="
+/bin/sh -n /etc/scripts/migrate; echo "sh -n rc=$?"
+/bin/bash -n /etc/scripts/migrate; echo "bash -n rc=$?"
+if [ ! -e /dev/fd ]; then ln -s /proc/self/fd /dev/fd && echo "[B09-12] added /dev/fd"; fi
+while :; do
+    echo "=== SNAP $(cat /proc/uptime) ==="
+    cat /etc/version
+    readlink /proc/1/exe
+    ip addr show
+    ip route show
+    echo '=== NETSTAT ==='
+    netstat -lntup
+    echo '=== END NETSTAT ==='
+    ps -eo pid,ppid,state,comm
+    echo "migrations: $(ls /etc/config/migrate 2>/dev/null | wc -l)"
+    if [ -f /etc/config/migrate/https.005 ]; then
+        echo "last marker: https.005"
+        [ -L /etc/config/openssl.cnf ] && echo "openssl.cnf symlink exists"
+        config -g config.version
+    fi
+    echo '=== END SNAP ==='
+    sleep 8
+done

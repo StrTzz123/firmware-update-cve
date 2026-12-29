@@ -1,0 +1,53 @@
+firmware: D136CP_XC_350221_171006.bin size=101428399 sha256=e169106434a2523f
+MiniOS ROM image: 0x80000 bytes at flash 0xfff00000, sha256=d354fbecdb52bccb
+
+[checksum] vendor routine 0xFFF1A794(base=0xf8000020, size=0x11d0d2, unit=4) -> 0x7F2A231F
+[checksum] stored in dlID record -> 0x7F2A231F  (EQUAL: field is this additive word sum)
+
+[shipped] dlID record: tag=b'dlID' id=0x20 size=0x11d0d2 stored CheckSum=0x7f2a231f
+  stub  | inflate(src=0xf8000020, dst=0x00010000, len=0x11d0d2) -> OK, 3101088 bytes written
+  stop  | blrl @0xfff056a0: control transferred to r31 = 0x00010000
+  image | 3101088 bytes loaded at 0x00010000: sha256=f470f097ae639389, marker n/a
+
+[forged, stale CheckSum] dlID record: tag=b'dlID' id=0x20 size=0x11b960 stored CheckSum=0x7f2a231f
+  stub  | inflate(src=0xf8000020, dst=0x00010000, len=0x11b960) -> OK, 3101088 bytes written
+  stop  | blrl @0xfff056a0: control transferred to r31 = 0x00010000
+  image | 3101088 bytes loaded at 0x00010000: sha256=ffaf3c96537c7bba, marker found at 0x002a175c
+
+[checksum] vendor routine on forged payload -> 0x4AB0E7B2, written into record
+
+[forged, new CheckSum] dlID record: tag=b'dlID' id=0x20 size=0x11b960 stored CheckSum=0x4ab0e7b2
+  stub  | inflate(src=0xf8000020, dst=0x00010000, len=0x11b960) -> OK, 3101088 bytes written
+  stop  | blrl @0xfff056a0: control transferred to r31 = 0x00010000
+  image | 3101088 bytes loaded at 0x00010000: sha256=ffaf3c96537c7bba, marker found at 0x002a175c
+
+[corrupted stream] dlID record: tag=b'dlID' id=0x20 size=0x11d0d2 stored CheckSum=0x7f2a231f
+  stub  | inflate(src=0xf8000020, dst=0x00010000, len=0x11d0d2) -> zlib error
+         | Error -3 while decompressing data: incorrect data check
+  serial| [OS] inflate error
+  serial| [OS] CheckSum    = 0x7ee0231f
+  serial| [OS] download ID = 0x646c4944, Adrs = 0xf8000020, Size = 0x11d0d2, CheckSum = 0x7f2a231f
+  serial| [OS] downLoad.bin ERROR (116, 317) 
+  stop  | fatal error handler (pc=0xfff283a0, r3=0x74, r4=0x13d)
+
+[wrong tag] dlID record: tag=b'dlXd' id=0x20 size=0x11d0d2 stored CheckSum=0x7f2a231f
+  stop  | blrl @0xfff056a0: control transferred to r31 = 0xfff80000
+
+== stage 2: downLdrSumCheckForOuter @0x000dc7e0 in downLoad.bin loaded at 0x00010000 ==
+
+[shipped data, byte mode] hdr[0x10]=0 hdr[0x49]=0 expected=0x008aa0f7 len=0x10000
+  serial| downLdr:<SumCheckForOuter>check sum is OK. sum(0x8aa0f7 - 0x8aa0f7)
+  return| downLdrSumCheckForOuter -> 0  (returned to caller)
+
+[shipped data, le16 mode] hdr[0x10]=0 hdr[0x49]=1 expected=0x45b244e6 len=0x10000
+  serial| downLdr:<SumCheckForOuter>check sum is OK. sum(0x45b244e6 - 0x45b244e6)
+  return| downLdrSumCheckForOuter -> 0  (returned to caller)
+
+[tampered data, old sum] hdr[0x10]=0 hdr[0x49]=1 expected=0x45b244e6 len=0x10000
+  serial| downLdr:<SumCheckForOuter>check sum(0x45b244c0 - 0x45b244e6) is ERROR
+  stub  | downLdr error-state routine 0x000dbc88 called
+  return| downLdrSumCheckForOuter -> -1  (returned to caller)
+
+[tampered data, sum recomputed by attacker] hdr[0x10]=0 hdr[0x49]=1 expected=0x45b244c0 len=0x10000
+  serial| downLdr:<SumCheckForOuter>check sum is OK. sum(0x45b244c0 - 0x45b244c0)
+  return| downLdrSumCheckForOuter -> 0  (returned to caller)

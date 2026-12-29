@@ -1,0 +1,54 @@
+helper: NoWebDaemon exit 1
+vendor kernel console: 0 bytes
+
+ out PID 1930649 start 2026-12-28T13:11:55+00:00 end 2026-12-28T13:12:32+00:00 QEMU exit 0
+guest 192.168.0.13 guest port -> 127.0.0.1 port {'80': 46721, '443': 56073}
+early
+tcp        0      0 :::23                   :::*                    LISTEN      178/telnetd
+  curl early-80 rc 56 bytes 0
+  curl early-443 rc 35 bytes 0
+middle
+tcp        0      0 :::23                   :::*                    LISTEN      178/telnetd
+  curl middle-80 rc 56 bytes 0
+  curl middle-443 rc 35 bytes 0
+late
+tcp        0      0 :::23                   :::*                    LISTEN      178/telnetd
+  curl late-80 rc 56 bytes 0
+  curl late-443 rc 35 bytes 0
+
+ out/diagnostic PID 2406968 start 2026-12-28T13:12:44+00:00 end 2026-12-28T13:13:22+00:00 QEMU exit 0
+guest 192.168.0.13 guest port -> 127.0.0.1 port {'80': 49927, '443': 39523}
+early
+tcp        0      0 :::23                   :::*                    LISTEN      173/telnetd
+  curl early-80 rc 56 bytes 0
+  curl early-443 rc 35 bytes 0
+middle
+tcp        0      0 :::23                   :::*                    LISTEN      173/telnetd
+udp        0      0 0.0.0.0:7788            0.0.0.0:*                           460/maintain
+  curl middle-80 rc 56 bytes 0
+  curl middle-443 rc 35 bytes 0
+late
+tcp        0      0 :::23                   :::*                    LISTEN      173/telnetd
+udp        0      0 0.0.0.0:7788            0.0.0.0:*                           460/maintain
+  curl late-80 rc 56 bytes 0
+  curl late-443 rc 35 bytes 0
+
+ out/factory PID 3021821 start 2026-12-28T13:13:48+00:00 end 2026-12-28T13:14:27+00:00 QEMU exit 0
+guest 192.168.0.13 guest port -> 127.0.0.1 port {'80': 56803, '443': 47565}
+early
+tcp        0      0 :::23                   :::*                    LISTEN      173/telnetd
+  curl early-80 rc 56 bytes 0
+  curl early-443 rc 35 bytes 0
+middle
+tcp        0      0 :::23                   :::*                    LISTEN      173/telnetd
+  curl middle-80 rc 56 bytes 0
+  curl middle-443 rc 35 bytes 0
+late
+tcp        0      0 :::23                   :::*                    LISTEN      173/telnetd
+  curl late-80 rc 56 bytes 0
+  curl late-443 rc 35 bytes 0
+ MWARE System Initializing.........[lab] mwareserver wait rc=1
+12-28 21:14:06 879[F(1)][mw_ctrl_main.c-57466]DRV_Load Base fail
+2026-12-28 21:14:06 068456 drv_manuparse.c     @fun:drv_GetManuparseInfo          line:80    --[ERROR]Open /dev/manuparse failed [No such file or directory]
+2026-12-28 21:14:06 107097 drv_fixipc.c        @fun:drv_PlatInit                  line:824   --[ERROR]Product Info Init Fail!
+Verified 3 runs, 9 netstat snapshots, 18 curl captures.

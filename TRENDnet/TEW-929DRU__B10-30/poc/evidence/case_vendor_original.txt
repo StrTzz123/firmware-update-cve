@@ -1,0 +1,32 @@
+# 2026-12-29 12:56:47 +0800 host=manakaao qemu=qemu-aarch64 version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# jail: bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --uid 0 --gid 0 --ro-bind <jail> / --dev /dev --tmpfs /tmp --bind <jail>/proc /proc --ro-bind <images dir> /images -- /xh /bin/busybox sh /poc_case.sh vendor_original /images/TEW-929DRU_v1.0.0.15.bin
+### case: vendor_original   (image: /images/TEW-929DRU_v1.0.0.15.bin)
+$ ls -l /tmp/firmware.img; head -c 18 /tmp/firmware.img; echo; md5sum /tmp/firmware.img
+-rw-r--r--    1 root     root      47167222 Dec 29 04:56 /tmp/firmware.img
+UR_C013501156995de
+29f08e997e47a933e7adbbd17c6da90a  /tmp/firmware.img
+$ um_handle_header remove image /tmp/firmware.img
+file size = 47167222
+board id = '013501'
+crc = 156995de
+rc=0
+$ cat /tmp/image_result 2>&1
+cat: can't open '/tmp/image_result': No such file or directory
+$ head -c 4 /tmp/firmware.img | hexdump -C | head -1; ls -l /tmp/firmware.img
+00000000  d0 0d fe ed                                       |....|
+-rw-r--r--    1 root     root      47167204 Dec 29 04:56 /tmp/firmware.img
+$ sysupgrade -T /tmp/firmware.img
+Warning: optional section "sbl2" missing from "/tmp/firmware.img". Continue...
+Warning: optional section "lkboot" missing from "/tmp/firmware.img". Continue...
+Warning: optional section "ssd" missing from "/tmp/firmware.img". Continue...
+Warning: optional section "rpm" missing from "/tmp/firmware.img". Continue...
+Warning: section "mibib" will be ignored from "/tmp/firmware.img". Continue...
+Warning: section "bootconfig" will be ignored from "/tmp/firmware.img". Continue...
+stat: No such file or directory
+/sys/devices/system/qfprom/qfprom0/authenticate: No such file or directory
+rc=0
+$ dumpimage -c /tmp/firmware.img
+stat: No such file or directory
+/sys/devices/system/qfprom/qfprom0/authenticate: No such file or directory
+rc=0
+# harness exit status: 0

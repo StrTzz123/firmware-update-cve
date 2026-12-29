@@ -1,0 +1,39 @@
+{
+  "id": "B10-05",
+  "vendor": "Tenvis",
+  "product": "IPRobot3",
+  "title": "Tenvis IPRobot3 firmware 1.2.1.2.pkg: firmware update packages are not signed - ipc_server's upgrade.cgi only base64-decodes the last 128 bytes of the uploaded file and compares two constant words (type 0x1002, flag 0x46567868); the vendor updater then runs 'unzip -o <zip> -d /' and 'chmod -R a+x /mnt/mtd/ipc/*' as root, so an attacker-chosen zip overwrites any path (e.g. the start script /mnt/mtd/ipc/run); the endpoint needs privilege level 15, which is the factory-default admin/admin account (also hard-coded in ipc_server)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary: CWE-798 / CWE-1392 (factory-default and hard-coded fallback admin/admin)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "armel (ARMv5TE, EABI5 soft-float, interpreter /lib/ld-linux.so.3) under qemu-arm 10.2.1 (TCG) inside a bwrap jail",
+    "command": "python3 -I poc/extract_pkg.py 1.2.1.2.pkg poc/_unpack/rootfs && python3 -I poc/unzip_inner.py poc/_unpack/rootfs/mnt/mtd/ipc/ipc_server poc/_unpack/ipc_server && cd poc/emu && bash getpkgs.sh && bash build.sh && bash run_poc.sh 0   (inside: bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --ro-bind jail1 / --dev /dev --tmpfs /tmp --bind jail1/mnt/mtd/ipc /mnt/mtd/ipc --bind jail1/bin /bin --setenv PATH /bin --setenv POC_MODE 0 --setenv POC_BODY /poc/body.bin --setenv POC_PRE 146 -- /qemu-arm -L / -E LD_PRELOAD=/drv.so -E LD_LIBRARY_PATH=/mnt/mtd/ipc /mnt/mtd/ipc/ipc_server)",
+    "observed": "mode 0 (session privilege 15, forged package evil_V1.2.1.0.0.pkg = zip{mnt/mtd/ipc/run, bin/backdoor} + 128-byte trailer u32 64 + base64(02 10 00 00 68 78 56 46 'Tenvis'): unmodified ipc_server prints 'upload: filename=evil_V1.2.1.0.0.pkg', 'upload: writelen=0, remainlen=602', 'upload: verify vendor(Tenvis) succeed.', 'upload: file end.', answers 'HTTP/1.1 200 OK / Server: Hipcam ... upgrade succeed.', and its worker thread runs the unmodified updater: 'upgrade: unzip -o /mnt/mtd/ipc/tmpfs/upgrade.zip -d /', 'inflating: mnt/mtd/ipc/run', 'inflating: bin/backdoor', 'mv /mnt/mtd/ipc/tmpfs/web /mnt/mtd/ipc/'; afterwards bin/backdoor is a new -rwxr-xr-x file and mnt/mtd/ipc/run differs from the shipped script; tmpfs/upgrade.zip is byte-identical to the attacker's zip (451 bytes). Controls with the same driver: privilege 3 -> 'upload: access forbidden!'; trailer flag 0x46567869 -> 'upload: verify flag(0x46567869) error!' + 'upload: verify failed!'; trailer type 0x1001 -> 'upload: verify type(4098 : 4097) error!' + 'upload: verify failed!'; nothing unpacked in any rejected run.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Package acceptance by the unmodified ipc_server and the root unpack by the unmodified vendor updater were confirmed under qemu-user. Full-system QEMU was tried first (emulation_evidence/): ipc_server stops in PTZ/media-SDK init and never opens its HTTP port, so the HTTP front-end was replaced by a driver that builds the connection descriptor and calls the CGI entry (ipc_server 0x115e0); the admin/admin login itself and the network delivery were not exercised (static only: check_auth 0x446a4, get_user 0x28a34). Lab substitutions: Debian armel glibc 2.36 + busybox 1.35 for the device toolbox, a native wrapper instead of binfmt, a 2-line script that re-enters qemu for the unmodified upgrade ELF, two words of the boot-time config-table entry 6 seeded by the driver, the driver waits for the updater thread itself (pthread_join returns at once under qemu-user). After a rejected upload the vendor error responder (0x43070) faults in the driver context because HTTP connection state is not initialised there; the verdict line is printed before."
+  },
+  "notes": [
+    "Core finding (NO_VERIFY) re-verified against the real firmware: ipc_server (zip-wrapped mnt/mtd/ipc/ipc_server, sha256 60ecea29d30709cac4bc0f498ad612558cc07f1b191f5b192898aafc666ebd51) upload_handler 0x251bc, verify 0x24cbc, do_upgrade 0x25a14, upgrade_proc 0x247b0, HI_CGI_Interface 0x115e0; mnt/mtd/ipc/upgrade main 0x86a0 (sprintf 'unzip -o %s -d %s' 0x8784-0x879c, system 0x87b4, 'chmod -R a+x /mnt/mtd/ipc/*' 0x87e4-0x8804); its imports are only libpthread/libc.",
+    "Correction 1: the privilege failure is HTTP 403 (status constant 0x193 at 0x258b8), not 401 as in the original report.",
+    "Correction 2: the 128-byte 'mark' is the tail of the uploaded file itself (handler subtracts 0x82 bytes before the closing boundary at 0x25834-0x2584c; the web form posts the file unchanged), not a multipart/protocol field. The official trailer cannot be shown because the downloaded pkg is truncated by 1,320,009 bytes.",
+    "Correction 3: the uploaded name must end in '.pkg' ('.bin' for restore.cgi) and contain '_V'; the compared running version is V1.2.1.0, read through config getter 0x28068 -> loader callback 0x2b578 from the shipped files, not softver='V1.0.0.1' of config_sysinfo.ini. The original example name xxx_V1.2.1.2.0.zip would be rejected on both counts; 'evil_V1.0.0.1.0.pkg' was rejected at runtime ('upload: version(1.2.1.0.0 : 1.0.0.1.0) error!').",
+    "Additions to the original report: the body is written to /mnt/mtd/ipc/tmpfs/upgrade.zip before the trailer is checked (fopen 0x25898 precedes verify 0x25620); get_user 0x28a34 carries a hard-coded fallback admin/admin/authtype 0xF (0x28c94-0x28cb8, user/user/3, guest/guest/1); check_auth 0x446a4 accepts usr=/pwd= in the URL or Authorization: Basic and passes &conn[0x2a8] by pointer to a run-time registered verifier (0x44784-0x44790), which is why no direct store to +0x2a8 exists.",
+    "Not verified: HTTP front-end / default-credential login over a network, the device's own libc and busybox unzip, execution of the replaced start script after reboot, restore.cgi, and the cloud update channel of the original report. No device was contacted; the curl line in the README is derived from the web form and the handler and was never sent.",
+    "Observed once and not analysed further: a trailer whose length word is garbage crashes ipc_server in the base64 decoder (SIGSEGV, admin session required).",
+    "CVSS: primary score 7.2 (CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H; 6.8 with AV:A on an isolated LAN) reflects that upload_handler enforces privilege level 15 (administrator); on factory-default devices admin/admin (CWE-1392/CWE-798) grants level 15.",
+    "The job ran directly on the Tsinghua server (this host; the 'Tsinghua' ssh alias does not exist here). Earlier emulation pass reused as evidence for the full-system attempt: emulation_evidence/README_run.md. The PoC was replayed from a clean copy of poc/ with relative paths with the same result; leftover qemu-arm processes of other jobs on the host were not touched."
+  ]
+}

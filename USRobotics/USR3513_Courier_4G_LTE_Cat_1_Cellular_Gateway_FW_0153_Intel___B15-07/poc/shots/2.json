@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/USRobotics/USR3513_Courier_4G_LTE_Cat_1_Cellular_Gateway_FW_0153_Intel___B15-07/image/2.png",
+ "lang": "bash",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   10,
+   10
+  ],
+  [
+   40,
+   44
+  ]
+ ],
+ "title": "/etc/custscripts/firmup_mon.sh:1-49  (root daemon, upgradefw.service) - any /var/volatile/lte57xfw.zip triggers writefw.sh, no verification call",
+ "code": "#! /usr/bin/env bash\n# firmware upgrade monitoring\nFW_LOG_IN_EMMC=${ORGBOOTDIR}/upgradefw.log\nFirmware_in_RAM_disk=/var/volatile/lte57xfw.zip\nModem_Firmware_in_RAM_disk=/var/volatile/le910fw.bin\n\nfirmware_up() {\n\techo \"[`date`] firmware_up detected\" > ${FW_LOG_IN_EMMC}\n\tsleep 3\n\tsh /etc/custscripts/writefw.sh\n}\n\nwhile [ 1 ]; do\n\tCOUNT_GIGA=`df -h | grep realroot | awk -F\"G\" '{print NF-1}'`\n\tCOUNT_GIGA=`expr ${COUNT_GIGA} + 1`\n\tSTORAGE_USE=`df -h | grep realroot | cut -f${COUNT_GIGA} -dG | cut -f1 -d% | sed -e \"s/ //g\"`\n\tif [ ${STORAGE_USE} -gt 80 ]\n\tthen\n\t\t# fix error on FAT systems\n\t\techo \"[`date`] repairing /medial/realroot\" >> ${FW_LOG_IN_EMMC}\n\t\tdosfsck -w -r -l -a -v -t /dev/mmcblk0p1\n\t\techo \"[`date`] repaired /medial/realroot\" >> ${FW_LOG_IN_EMMC}\n\t\trm -rf /media/realroot/FSCK*\n\t\tsync\n\tfi\n\t\n\tloop_cnt=5\n\twhile [ ${loop_cnt} -gt 0 ]; do\n\t\tusleep 500000\n\t\tloop_cnt=`expr ${loop_cnt} - 1`\n\t\tif [ -e /var/volatile/runproc ]; then\n\t\t\tPROC_DATA=`cat /var/volatile/runproc`\n\t\t\trm -rf /var/volatile/runproc\n\t\t\tif [ ${#PROC_DATA} -gt 0 ]; then\n\t\t\t\techo \"[`date`] ${PROC_DATA}\" >> /var/volatile/cmdlist\n\t\t\t\t${PROC_DATA}\n\t\t\tfi\n\t\tfi\n\tdone\n\tif [ -e ${Firmware_in_RAM_disk} ]\n\tthen\n\t\t$(firmware_up)\n\t\texit;\n\tfi\n\tif [ -e ${Modem_Firmware_in_RAM_disk} ]; then\n\t\t/www/pages/scripts/firmup_modem.sh >> ${FW_LOG_IN_EMMC}\n\t\texit;\n\tfi\ndone\n"
+}

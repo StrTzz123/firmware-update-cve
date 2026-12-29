@@ -1,0 +1,15 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/USRobotics/USR3513_Courier_4G_LTE_Cat_1_Cellular_Gateway_FW_0153_Intel___B15-07/image/1.png",
+ "lang": "python",
+ "start_line": 47,
+ "hl_lines": [
+  49,
+  50,
+  [
+   52,
+   79
+  ]
+ ],
+ "title": "/www/pages/cgi-bin/upload.py:47-80  (FW 0153 rootfs image image-lspeed-quark.ext3) - upload stored verbatim, only zip member names / declared sizes checked",
+ "code": "        if os.path.isfile('/var/volatile/lte57xfw.zip') == True: os.remove('/var/volatile/lte57xfw.zip')\n        my_logger.debug('write file');\n        fn = os.path.basename(fileitem.filename)\n        open('/var/volatile/lte57xfw.zip', 'wb').write(fileitem.file.read())\n        errormark = 0\n        zf = zipfile.ZipFile('/var/volatile/lte57xfw.zip')\n        for filename in [ 'boot/grub/grub.conf', 'image-lspeed-quark.ext3', 'core-image-minimal-initramfs-quark.cpio.gz', 'modules-quark.tgz', 'bzImage' ]:\n          try:\n            info = zf.getinfo(filename)\n          except KeyError:\n            message += '<br>Error did not find %s in firmware' % filename\n            errormark += 1\n          else:\n            if info.filename == 'boot/grub/grub.conf':\n              if info.file_size < 512:\n                message += '<br>Error %s size too small in firmware' % info.filename\n                errormark += 1\n            elif info.filename == 'image-lspeed-quark.ext3':\n              if info.file_size < 83886080:\n                message += '<br>Error %s size too small in firmware' % info.filename\n                errormark += 1\n            elif info.filename == 'core-image-minimal-initramfs-quark.cpio.gz':\n              if info.file_size < 2097152:\n                message += '<br>Error %s size too small in firmware' % info.filename\n                errormark += 1\n            elif info.filename == 'modules-quark.tgz':\n              if info.file_size < 1048576:\n                message += '<br>Error %s size too small in firmware' % info.filename\n                errormark += 1\n            elif info.filename == 'bzImage':\n              if info.file_size < 2097152:\n                message += '<br>Error %s size too small in firmware' % info.filename\n                errormark += 1\n        if errormark == 0:\n"
+}

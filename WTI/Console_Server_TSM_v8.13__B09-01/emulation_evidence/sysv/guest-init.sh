@@ -1,0 +1,26 @@
+#!/bin/ash
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+B=/bin/busybox
+$B mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+echo "[lab] preparing ARM virt for firmware SysV init"
+$B mount -t proc proc /proc
+$B mount -t sysfs sysfs /sys
+$B mkdir -p /dev/pts /dev/shm /run /tmp
+$B mount -t devpts devpts /dev/pts
+$B mount -t tmpfs tmpfs /dev/shm
+for m in virtio_mmio failover net_failover virtio_net virtio-rng virtio_console; do
+  $B insmod /lab/$m.ko || echo "[lab] module failure $m"
+done
+$B sleep 1
+$B ifconfig lo 127.0.0.1 up
+$B ifconfig eth0 192.168.76.10 netmask 255.255.255.0 up
+$B ifconfig -a
+if [ -c /dev/hvc0 ]; then
+  /lab/observe </dev/null >/dev/hvc0 2>&1 &
+else
+  echo "[lab] no hvc0, using console"
+  /lab/observe </dev/null >/dev/console 2>&1 &
+fi
+echo "[lab] exec /sbin/init"
+exec /sbin/init

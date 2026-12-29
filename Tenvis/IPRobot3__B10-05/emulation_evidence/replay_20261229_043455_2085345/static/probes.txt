@@ -1,0 +1,804 @@
+
+=== 2026-12-29T04:35:08+08:00 late guest tcp/8081 ===
+$ curl -q --noproxy '*' --http1.1 --raw -i -sS --connect-timeout 2 --max-time 4 -H 'Connection: close' http://127.0.0.1:34825/
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 20:35:08 GMT
+Connection: close
+Content-type: text/html
+Accept-Ranges: bytes
+Last-Modified: Thu, 16 Jan 2014 06:07:12 GMT
+ETag: "52d77710-0"
+Content-Length: 0
+
+
+[stderr]
+[curl exit 0, stdout bytes 207]
+
+=== 2026-12-29T04:35:08+08:00 late guest tcp/8081 ===
+$ curl -q --noproxy '*' --http1.1 --raw -i -sS --connect-timeout 2 --max-time 4 -H 'Connection: close' http://127.0.0.1:34825/mainpage.html
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 20:35:08 GMT
+Connection: close
+Content-type: text/html
+Accept-Ranges: bytes
+Last-Modified: Thu, 16 Jan 2014 06:07:12 GMT
+ETag: "52d77710-841b"
+Content-Length: 33819
+
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<title>IP Camera, Network Camera and Video Server Reviews, Articles, News, Forums, Discussion - Your IP Network Camera Source</title>
+<meta http-equiv="X-UA-Compatible" content="requiresActiveX=true"/>
+<meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+<script src="js/language.js" type="text/javascript"></script>
+<script src="cgi-bin/hi3510/param.cgi?cmd=getvencattr&-chn=11&cmd=getvencattr&-chn=12&cmd=getvencattr&-chn=13&cmd=getsetupflag&cmd=getaudioflag&cmd=getvideoattr&cmd=getimageattr&cmd=getinfrared&cmd=getserverinfo&cmd=getdevices" type="text/javascript"></script>
+<link type="text/css" rel="stylesheet" href="ip3css/newIP3.css"/>
+<script type="text/javascript" src="ip3js/jquery-1.9.1.min.js"></script>
+<script type="text/javascript" src="ip3js/newIP3.js"></script>
+<script type="text/javascript">
+var language0;
+var operator = false;
+var guest = false;
+var multiObj = new Object;
+function do_ch(){
+	setcookie('language0',"0",720);
+	window.location.reload();
+}
+
+function do_en(){
+	setcookie('language0',"1",720);
+	window.location.reload();
+}
+var w;
+var h;
+var streamnum;
+var rtsp;
+var img2345 = new Image();
+/*****************ipod/iphone视频源加载函数************************/
+function update(){
+	var imgObj;
+	imgObj = document.getElementById('rimg12');	
+	imgObj.src = img2345.src;
+	img2345.src = "/tmpfs/auto.jpg?" + (new Date()).getTime();
+}
+/*****************ipod/iphone视频源加载错误处理************************/
+function takeError(){
+	img2345.src = "/tmpfs/auto.jpg?" + (new Date()).getTime();
+}
+/*****************ipod/iphone播放加载函数************************/
+function startonload(){
+	//播放视频源
+	img2345.src = "/tmpfs/auto.jpg?" + (new Date()).getTime();
+	//视频源加载错误处理
+	img2345.onerror=takeError;
+	//视频源加载函数
+	img2345.onload=update;
+}
+
+function ptzout()
+{
+	MM_swapImgRestore();
+}
+
+function load1(){
+	jq("#ocx_note a").html(str_plugin);
+//语言选择
+	if (language=='0')
+		jq("#language").val(language);
+	else
+		jq("#language").val(1);
+//加载语言
+	jq("#multi1 img").attr("title",str_multi1);
+	jq("#multi4 img").attr("title",str_multi4);
+	jq("#multi9 img").attr("title",str_multi9);
+	jq("#ptzUp").attr("title",str_ptzUp);
+	jq("#ptzLeft").attr("title",str_ptzLeft);
+	jq("#ptzRight").attr("title",str_ptzRight);
+	jq("#vpatrol").attr("title",str_snapshot);
+	jq("#ptzDown").attr("title",str_ptzDown);
+	jq("#cpatrol").val(str_center);	
+	jq("#zoomin").attr("title",str_zoomin);
+	jq("#zoomout").attr("title",str_zoomout);
+	jq("#speak_btn").attr("title",str_talk);
+	jq("#voice_btn").attr("title",str_audio);
+	jq("#record_btn").attr("title",str_record);
+	jq("#full_btn").attr("title",str_fullscreen);
+	
+	jq("#patrol_h").attr("title",str_hpatrol);
+	jq("#patrol_v").attr("title",str_vpatrol);
+	jq("#patrol_stop").attr("title",str_stoppatrol);
+	
+	getPresetStatus();
+//初始显示视频框
+	jq(".show_video").show();
+//获取域名
+	var ip=document.location.host;
+	var url = "http://"+ip;
+//界面参数初始化
+	init_params();
+//非IE隐藏录像、录像回放、抓拍按钮
+	if (isIE()){
+
+	}
+//判断语音标志位
+	if (audioflag == 0){
+
+	}
+	multiObj.x = 1;//初始1画面
+	multiObj.choose = 0;//初始选择本机
+//播放设备判断
+	//iPhone/ipod播放
+	if ((navigator.appVersion.indexOf("iPod")!=-1) || (navigator.appVersion.indexOf("iPhone")!=-1)){
+		data="<img src='/tmpfs/auto.jpg' id='rimg12'>";
+		jq(".show_video").html(data);
+	}else if(isMac){//MAC播放
+		var streamselect0=getcookie('streamselect');
+		if (streamselect0==0){
+			w=parseInt(width_1);
+			h=parseInt(height_1);
+			jq("#resolution").val(0)
+			rtsp=url+"/"+"iphone/11"+"?"+name0+":"+password0+"&";
+       	}else if(streamselect0==1){
+			w=parseInt(width_2);
+			h=parseInt(height_2);
+			jq("#resolution").val(1)
+			rtsp=url+"/"+"iphone/12"+"?"+name0+":"+password0+"&";
+			$("DHiMPlayer").style.margin = ""
+       	}else{
+			w=parseInt(width_3);
+			h=parseInt(height_3);
+			jq("#resolution").val(2)
+			rtsp=url+"/"+"iphone/13"+"?"+name0+":"+password0+"&";	
+      	}
+		$("DHiMPlayer").style.marginTop = parseInt((540-h)/2) + "px";
+		$("DHiMPlayer").style.marginLeft = parseInt((960-w)/2) + "px";
+		if (h == 720){
+			w=960;
+			h=540;
+		}else if (h == 960){
+			w=720;
+			h=540;
+		}else if (h == 1072){
+			w=960;
+			h=540;
+		}				
+		h=h+14;
+		data='<embed id="DHiMPlayer" src='+rtsp+' width='+w+' height='+h+' autoplay="true" controller="true" scale="tofit" ShowStatusBar="false" type="video/quicktime"';
+		data=data+' pluginspage="http://www.apple.com/quicktime/download/index.html"> </embed>';
+		jq(".show_video").html(data);
+	}else{
+		//获取码流，初始化尺寸变量
+			streamnum = DHiMPlayer[0].GetStreamNum();
+		if (streamnum == 11){
+			w=parseInt(width_1);
+			h=parseInt(height_1);
+			jq("#resolution").val(0)
+		}else if(streamnum == 12){
+			w=parseInt(width_2);
+			h=parseInt(height_2);
+			jq("#resolution").val(1)
+		}else{
+			w=parseInt(width_3);
+			h=parseInt(height_3);
+			jq("#resolution").val(2);
+		}
+	}
+	//ipod/iphone初始加载
+	if ((navigator.appVersion.indexOf("iPod")!=-1) || (navigator.appVersion.indexOf("iPhone")!=-1)){
+		startonload();
+	}else if(isMac){
+		$("multi1").disabled = true;
+		$("multi4").disabled = true;
+		$("multi9").disabled = true;
+		jq(".banner_btn").hide();
+		jq("#lsgmd").hide();
+	}else{
+		if(jq("#resolution").val() == "0"){
+			if (h == 720){
+				w=960;
+				h=540;
+			}else if (h == 960){
+				w=800;
+				h=600;
+			}else if (h == 1072){
+				w=960;
+				h=540;
+			}
+		}
+		function seturl(){
+			DHiMPlayer[0].SetUrl(url,80,streamnum,name0,password0)
+		}
+		function setWndPos(){
+			DHiMPlayer[0].SetWndPos(0, 0, w, h);
+			DHiMPlayer[0].style.width = w + "px";
+			DHiMPlayer[0].style.height = h + "px";
+			DHiMPlayer[0].style.marginTop = parseInt((540-h)/2) + "px";
+			DHiMPlayer[0].style.marginLeft = parseInt((960-w)/2) + "px";
+		}
+		function setPlay(){
+			DHiMPlayer[0].Play();
+		}		
+		setTimeout(seturl,100);
+		setTimeout(setWndPos,100);
+		setTimeout(setPlay,100);
+		
+		DHiMPlayer[multiObj.choose].style.borderColor = "red";//焦点标识	
+	}
+}
+function init_params(){
+	jq("#mode").val(vinorm);
+	jq(".switch").css("backgroundPosition","0px 0px");
+	jq("#irled_switch").val(infraredstat);
+	if(flip == "on")
+		jq("#orientation_select").css("backgroundPosition","0px -30px");
+	slide.bri = new slide.display("b_pos",255,150,brightness,BrightnessChg);
+	slide.con = new slide.display("c_pos",7,4,contrast,ContrastChg);
+}
+function sd(){
+	var url = "/sd"; 
+	window.open(url,'_blank');
+}
+function snap(){
+	DHiMPlayer.Snapshot();
+}
+function record(){
+	DHiMPlayer.Record(0);
+}
+function playback(){
+	DHiMPlayer.PlayBack();
+}
+/***************云台操作********************/
+var ptzObj = {
+	0 : "stop",
+	1 : "up",
+	2 : "down",
+	3 : "left",
+	4 : "right",
+	23 : "home",
+	24 : "vscan",
+	25 : "hscan"
+	}
+function ptzcmdSubmit(casename){
+	var speed1 = 45;
+	if(isMac){
+		var url ='cgi-bin/hi3510/ptzctrl.cgi?-step=0&-act=' + ptzObj[casename]+'&-speed='+speed1;
+		jq.get(url);
+	}else
+		DHiMPlayer[multiObj.choose].PtzControl(casename,speed1);
+}
+function MM_swapImgRestore() { //v3.0
+  var i,x,a=document.MM_sr; for(i=0;a&&i<a.length&&(x=a[i])&&x.oSrc;i++) x.src=x.oSrc;
+}
+
+function MM_preloadImages() { //v3.0
+  var d=document; if(d.images){ if(!d.MM_p) d.MM_p=new Array();
+    var i,j=d.MM_p.length,a=MM_preloadImages.arguments; for(i=0; i<a.length; i++)
+    if (a[i].indexOf("#")!=0){ d.MM_p[j]=new Image; d.MM_p[j++].src=a[i];}}
+}
+
+function MM_findObj(n, d) { //v4.01
+  var p,i,x;  if(!d) d=document; if((p=n.indexOf("?"))>0&&parent.frames.length) {
+    d=parent.frames[n.substring(p+1)].document; n=n.substring(0,p);}
+  if(!(x=d[n])&&d.all) x=d.all[n]; for (i=0;!x&&i<d.forms.length;i++) x=d.forms[i][n];
+  for(i=0;!x&&d.layers&&i<d.layers.length;i++) x=MM_findObj(n,d.layers[i].document);
+  if(!x && d.getElementById) x=d.getElementById(n); return x;
+}
+
+//-->
+
+function MM_swapImage() { //v3.0
+  var i,j=0,x,a=MM_swapImage.arguments; document.MM_sr=new Array; for(i=0;i<(a.length-2);i+=3)
+   if ((x=MM_findObj(a[i]))!=null){document.MM_sr[j++]=x; if(!x.oSrc) x.oSrc=x.src; x.src=a[i+2];}
+}
+//-->
+//照相设置页面跳转
+function to_email(index,inpage){
+	if(index == 1){
+		if(!inpage)
+			jq("#alarm").click();
+		jq("#lsgemail").click();
+	}else{
+		if(!inpage)
+			jq("#alarm").click();
+		jq("#lsgftp").click();
+	}
+}
+function BrightnessChg(val){
+	var url = "cgi-bin/hi3510/param.cgi?cmd=setimageattr&-brightness=" + val;
+	jq.get(url);
+}
+
+function ContrastChg(val){
+	var url = "cgi-bin/hi3510/param.cgi?cmd=setimageattr&-contrast=" + val;
+	jq.get(url);
+}
+/*************多画面*****************/
+function on_callback_OnLBClick(index){
+    soundstop();
+	change_focus(index);
+	lre();
+}
+function lre(){     //录像?
+	var flag=DHiMPlayer[multiObj.choose].GetRecordState();
+	if(flag==0){
+		
+	} 
+	else{	
+		
+	}
+}
+
+function soundstop(){ 
+	var MuteState = DHiMPlayer[multiObj.choose].GetMuteState;
+  	var TalkState = DHiMPlayer[multiObj.choose].GetTalkState;	
+	if (MuteState == 0){audioctrl();}
+	if (TalkState == 1){talkctrl();}
+	IsMonitorMute();
+	IsTalkState();
+}
+function audioctrl(index){
+	DHiMPlayer[multiObj.choose].SetMuteState();
+}
+function talkctrl(index){
+	DHiMPlayer[multiObj.choose].SetTalkState();
+}
+function IsMonitorMute(index){//监听? 
+  	var MuteState = DHiMPlayer[multiObj.choose].GetMuteState;
+	if (MuteState == 1){
+		
+	}
+	else{
+		
+	}
+}
+function IsTalkState(index){    //对讲? 
+	var TalkState = DHiMPlayer[multiObj.choose].GetTalkState;
+	if (TalkState == 0){	
+		
+	}
+	else{		
+			
+    }
+}
+function multi_click(x,changMenu){
+	if(!changMenu){
+		if(multiObj.x == x) return;
+	}
+	multiObj.x = x;	
+	var obj_arr = "";
+	var url = "http://"+window.location.host;
+	if(x == 1){
+		if(isIE()){
+			obj_arr = ('<object id="DHiMPlayer" name='+0+' classid="clsid:42B182F9-3F08-484E-9913-07193A5D36A4" codebase="TVSWebClientPlus.ocx#version=3,0,4,3" width=960 height=540 viewastext><param name="_Version" value="65536"><param name="_ExtentX" value="8467"><param name="_ExtentY" value="6350"><param name="_StockProps" value="0"><div id="ocx_note" style="font-size:16px; margin:250px 0 0 20px;"><a style=" color:black"href="plugin.exe"></a></div></object>')
+			for(var i=1;i<9;i++){
+				obj_arr += ('<object id="DHiMPlayer" name='+i+' classid="clsid:42B182F9-3F08-484E-9913-07193A5D36A4" codebase="TVSWebClientPlus.ocx#version=3,0,4,3" width=0 height=0 viewastext><param name="_Version" value="65536"><param name="_ExtentX" value="8467"><param name="_ExtentY" value="6350"><param name="_StockProps" value="0"></object>')
+			}
+		}else{
+			obj_arr = ('<object clsid="{42B182F9-3F08-484E-9913-07193A5D36A4}" progid="TVSWebClientPlus.ocx#version=3,0,4,3" width=960 height=540 id="DHiMPlayer" name=0 type="application/x-tvsocx-plugin" viewastext><div id="ocx_note" style="font-size:16px; margin:250px 0 0 20px;"><a style=" color:black"href="plugin.exe"></a></div></object>');
+			for(var i = 1;i<9;i++){
+				obj_arr += ('<object clsid="{42B182F9-3F08-484E-9913-07193A5D36A4}" progid="TVSWebClientPlus.ocx#version=3,0,4,3" width=0 height=0 id="DHiMPlayer" name='+i+' type="application/x-tvsocx-plugin" viewastext></object>');
+			}
+		}
+		jq(".show_video").html(obj_arr);
+		jq("#ocx_note a").html(str_plugin);
+		DHiMPlayer[0].SetUrl(url,80,streamnum,name0,password0);
+		DHiMPlayer[0].SetWndPos(0, 0, w, h);
+		DHiMPlayer[0].Play();
+		DHiMPlayer[0].SetWndPos(0, 0, w, h);//repeat
+		DHiMPlayer[0].style.width = w + "px";
+		DHiMPlayer[0].style.height = h + "px";
+		DHiMPlayer[0].style.marginTop = parseInt((540-h)/2) + "px";
+		DHiMPlayer[0].style.marginLeft = parseInt((960-w)/2) + "px";
+		change_focus(x-1);
+	}else if(x == 4){
+		if(isIE()){
+			for(var i=0;i<4;i++){
+				obj_arr += ('<object id="DHiMPlayer" name='+i+' classid="clsid:42B182F9-3F08-484E-9913-07193A5D36A4" codebase="TVSWebClientPlus.ocx#version=3,0,4,3" width=477 height=268 viewastext><param name="_Version" value="65536"><param name="_ExtentX" value="8467"><param name="_ExtentY" value="6350"><param name="_StockProps" value="0"></object>')
+			}
+		}else{
+			for(var i=0;i<4;i++){
+				obj_arr += ('<object clsid="{42B182F9-3F08-484E-9913-07193A5D36A4}" progid="TVSWebClientPlus.ocx#version=3,0,4,3" width=477 height=268 id="DHiMPlayer" name='+i+' type="application/x-tvsocx-plugin" viewastext></object>');
+			}
+		}	
+		jq(".show_video").html(obj_arr);
+		
+		for(var i=0;i<4;i++){
+			if(i == 0){
+				DHiMPlayer[i].SetUrl(url,80,11,name0,password0)
+			}else{
+				DHiMPlayer[i].SetUrl("http://"+d_host[i-1],d_port[i-1],11,d_username[i-1],d_password[i-1])
+			}
+			DHiMPlayer[i].SetWndPos(0, 0, 475, 266);
+			DHiMPlayer[i].Play();					
+		}
+		DHiMPlayer[0].SetWndPos(0, 0, 475, 266);//repeat
+		if(multiObj.choose > 3)change_focus(3);
+		else change_focus(multiObj.choose);
+	}else if(x == 9){
+		if(isIE()){
+			for(var i=0;i<9;i++){
+				obj_arr += ('<object id="DHiMPlayer" name='+i+' classid="clsid:42B182F9-3F08-484E-9913-07193A5D36A4" codebase="TVSWebClientPlus.ocx#version=3,0,4,3" width=317 height=177 viewastext><param name="_Version" value="65536"><param name="_ExtentX" value="8467"><param name="_ExtentY" value="6350"><param name="_StockProps" value="0"></object>')
+			}
+		}else{
+			for(var i=0;i<9;i++){
+				obj_arr += ('<object clsid="{42B182F9-3F08-484E-9913-07193A5D36A4}" progid="TVSWebClientPlus.ocx#version=3,0,4,3" width=317 height=177 id="DHiMPlayer" name='+i+' type="application/x-tvsocx-plugin" viewastext></object>');
+			}
+		}	
+		jq(".show_video").html(obj_arr);
+		for(var i=0;i<9;i++){
+			if(i == 0){
+				DHiMPlayer[i].SetUrl(url,80,11,name0,password0)
+			}else{
+				DHiMPlayer[i].SetUrl("http://"+d_host[i-1],d_port[i-1],11,d_username[i-1],d_password[i-1])
+			}
+			DHiMPlayer[i].SetWndPos(0, 0, 315, 175);
+			DHiMPlayer[i].Play();					
+		}
+		DHiMPlayer[0].SetWndPos(0, 0, 315, 175);//repeat
+		change_focus(multiObj.choose);
+	}
+}
+function change_focus(x){
+	DHiMPlayer[multiObj.choose].style.borderColor = "#96bad6";
+	multiObj.choose = x;
+	DHiMPlayer[multiObj.choose].style.borderColor = "red";
+}
+function changeMenu_repeatPlay(){
+	if($("multi1").checked){
+		multi_click(1,true);
+	}else if($("multi4").checked){
+		multi_click(4,true);
+	}else if($("multi9").checked){
+		multi_click(9,true);
+	}
+}
+function snapDown(){
+	DHiMPlayer[multiObj.choose].Snapshot();
+	$("ptImg").src = "ip3img/pt_in.png";
+}
+function snapUp(){
+	$("ptImg").src = "ip3img/pt.png";
+}
+function getPresetStatus(){
+	var url = "cgi-bin/hi3510/param.cgi?cmd=preset&-act=get";
+	jq.get(url,function(result){
+			eval(result);
+			for(var i=1;i<5;i++){
+				eval('$("step'+i+'").title = presetOff');
+			}
+			if(preset_enable1 == "1") $("step1").title = presetOn;
+			if(preset_enable2 == "1") $("step2").title = presetOn;
+			if(preset_enable3 == "1") $("step3").title = presetOn;
+			if(preset_enable4 == "1") $("step4").title = presetOn;
+		})
+}
+</script>
+<script LANGUAGE=javascript FOR="DHiMPlayer" EVENT="OnLBClick(ntype,cx,cy)">on_callback_OnLBClick(this.name)</script>
+</head>
+<body onLoad="load1()">
+<div class="all">
+	<div class="top">
+    	<div class="top_left top_banner"></div>
+        <div class="top_center">
+        	<div class="logo"></div>
+            <div class="live_menu_c">
+            	<!-----视频观看----->
+            	<div class="menu_live live_menu font_color2" onClick="menuChange('menu_live');">
+                	<div class="live_icon livemenu_icon"></div>
+                    <span class="livemenu_titile"><script>document.write(str_liveView)</script></span>
+                </div>
+                <!-----设备管理----->
+                <div class="menu_setting live_menu font_color1" onClick="menuChange('menu_setting');">
+                	<div class="setting_icon livemenu_icon "></div>
+                    <span class="livemenu_titile"><script>document.write(str_setting)</script></span>
+                </div>
+                <!-----录像回放----->
+                <div class="menu_backplay live_menu font_color1" onClick="menuChange('menu_backplay');">
+                	<div class="backplay_icon livemenu_icon "></div>
+                    <span class="livemenu_titile "><script>document.write(str_recordback)</script></span>
+                </div>
+            </div>
+        </div>
+        <div class="top_right top_banner"></div>
+    </div>
+    <div class="bottom">
+    	<div class="bottom_left bottom_banner"></div>
+        <div class="bottom_center">
+        	<div class="bottom_slide">
+            	<div class="bottom_slideContainer">
+                	<!-----观看界面操作面板----->
+                    <div class="bottom_operate slide_ch">
+                    	<div class="sel_pro base_margin2">
+                        	<input type="radio" id="multi1" name="multi" onclick="multi_click(1,false)" checked="checked"/><label for="multi1"><img src="ip3img/multi_1.png"/></label>
+                            <input type="radio" id="multi4" name="multi" onclick="multi_click(4,false)"/><label for="multi4"><img src="ip3img/multi_4.png"/></label>
+                            <input type="radio" id="multi9" name="multi" onclick="multi_click(9,false)"/><label for="multi9"><img src="ip3img/multi_9.png"/></label>
+                        </div>
+                        <!--语言选择-->
+          <div class="sel_pro base_margin3">
+                            <span><script>document.write(str_language)</script></span>&nbsp;&nbsp;
+                           	<select id="language" onChange="change_language()">
+                                <option value="0">中文</option>
+                                <option value="1">English</option>
+                            </select>
+                        </div>
+                    	<!--电源频率-->
+                        <div class="sel_pro base_margin6">
+                            <span><script>document.write(str_power)</script></span>&nbsp;&nbsp;
+                            <select id="mode" class="select_w">
+                                <option value="P">50HZ</option>
+                                <option value="N">60HZ</option>
+                            </select>
+                        </div>
+                         <!--分辨率-->
+                        <div class="sel_pro base_margin6">
+                            <span><script>document.write(str_resolution)</script></span>&nbsp;&nbsp;
+                            <select id="resolution" class="select_w">
+                                <option value="0">HD</option>
+                                <option value="1">VGA</option>
+                              	<option value="2">QVGA</option>
+                            </select>
+                        </div>
+                        <!--云台-->
+                        <div class="pt base_margin2">
+                            <img src="ip3img/pt.png" usemap="#pt_map" id="ptImg"/>
+                            <map id="pt_map" name="pt_map">
+                            	<area id="ptzLeftUp" shape="poly" onMouseDown="ptzcmdSubmit(18)"  onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="6,55,26,24,53,7,74,52,61,60,52,73"/>
+                                <area id="ptzUp" shape="poly" onMouseDown="ptzcmdSubmit(1)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="56,8,75,52,89,48,106,52,126,8,88,1"/>
+                                <area id="ptz_RightUp" shape="poly" onMouseDown="ptzcmdSubmit(19)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="124,9,106,52,119,63,127,75,171,56,152,27"/>
+                                <area id="ptzLeft" shape="poly" onMouseDown="ptzcmdSubmit(3)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="7,57,1,90,8,125,51,109,47,90,52,75"/>
+                                <area id="vpatrol" shape="circle" onMouseDown="snapDown()" onmouseup="snapUp()" coords="90,90,39" />
+                                <area id="ptzRight" shape="poly" onMouseDown="ptzcmdSubmit(4)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="171,58,128,76,131,89,128,104,172,123,177,88"/>
+                                <area id="ptzLeftDown" shape="poly" onMouseDown="ptzcmdSubmit(20)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="51,108,9,126,26,154,55,170,73,129,61,120"/>
+                                <area id="ptzDown" shape="poly" onMouseDown="ptzcmdSubmit(2)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="124,171,91,177,55,170,76,127,91,132,107,126"/>
+                                <area id="ptzRightDown" shape="poly" onMouseDown="ptzcmdSubmit(21)" onMouseOut="ptzcmdSubmit(0)" onMouseUp="ptzcmdSubmit(0)" coords="171,126,150,153,124,170,109,126,120,117,128,103"/>
+                            </map>
+                        </div>
+                        <!--巡航-->
+                        <div id="patrol" class="live_btn base_margin2"><span><script>document.write(str_patrol)</script></span></div>
+                        <div id="patrol_content" class="live_btn_content">
+                        	<!--<div class="patrol_line"><div class="hpatrol_div"><script>document.write(str_hpatrol)</script></div><div id="hpatrol_switch" class="switch"></div></div>
+                            <div class="patrol_line"><div class="vpatrol_div"><script>document.write(str_vpatrol)</script></div><div id="vpatrol_switch" class="switch"></div></div>
+                            <div class="patrol_center"><input type="button" value="Center" class="btn" id="cpatrol"/></div> -->    
+                            <div class="patrol_line" id="patrol_h"></div>
+                            <div class="patrol_line" id="patrol_v"></div>
+                            <div class="patrol_line" id="patrol_stop"></div>                    
+                 	 	</div>
+                        <!--预置位-->                              
+                        <div id="preset" class="live_btn"><span><script>document.write(str_preset)</script></span></div>
+                        <div id="preset_content" class="live_btn_content">
+                        	<div class="preset_container">
+                                <script>
+                                	for(var i=1;i<5;i++)
+										document.writeln('<div class="step" id="step'+i+'"><span>'+i+'</span></div>')
+                                </script>
+                                <div id="set" class="set_step"><span><script>document.write(str_set)</script></span></div>
+                                <div id="go" class="set_step"><span><script>document.write(str_go)</script></span></div>
+                            </div>
+                        </div>
+                        <!--红外灯-->             
+                        <div id="irled" class="live_btn"><span><script>document.write(str_ir)</script></span></div>
+                        <div id="irled_content" class="live_btn_content">
+                            <select id="irled_switch" style="margin:15px 0 0 65px">
+                            	<option value="auto"><script>document.write(str_irauto)</script></option>
+                                <option value="open"><script>document.write(str_iropen)</script></option>
+                                <option value="close"><script>document.write(str_irclose)</script></option>
+                            </select>
+                        </div>
+                        <!--色彩调节-->              
+                        <div id="bc" class="live_btn"><span><script>document.write(str_screen)</script></span></div>
+                        <div id="bc_content" class="live_btn_content">
+                        	<div class="bc">
+                            	<div class="bc_icon"></div>
+                                <div class="bar">
+                                	<div id="b_bar_on" class="bar_on"></div>
+                                    <div id="b_pos" class="pos"></div>
+                                </div>                               
+                            </div>
+                            <div class="bc">
+                            	<div id="contr_icon" class="bc_icon"></div>
+                                <div class="bar">
+                                	<div id="c_bar_on" class="bar_on"></div>
+                                    <div id="c_pos" class="pos"></div>
+                                </div>								
+                            </div>
+                        </div>
+                        <!--图像翻转-->               
+                        <div id="orientation" class="live_btn"><span><script>document.write(str_orientation)</script></span></div>
+                        <div id="orientation_content" class="live_btn_content">
+                            <div style="margin-left:30px;clear:both">
+                                <div style="float:left;margin:15px 10px 0 0;"><script>document.write(str_orienNormal)</script></div>
+                                <div id="orientation_select" class="switch"></div>
+                                <div style="float:left;margin:15px 0 0 10px;"><script>document.write(str_orienBoth)</script></div>
+                            </div>  
+                        </div>
+                        <div class="line"></div>
+                    </div>
+                    <!-----设置界面菜单面板----->
+                    <div class="bottom_setting slide_ch">
+                    	<div id="status" class="set_btn base_margin4"><span><script>document.write(str_sys)</script></span></div>
+                        <div id="status_content" class="set_btn_content">
+                        	<ul class="menu_list">
+                            	<li id="lsgdevstate"><script>document.write(str_devstatus)</script></li>
+                                <li id="lsgdevname"><script>document.write(str_devname)</script></li>
+                            	<li id="lsgtime"><script>document.write(str_timeset)</script></li>
+                                <li id="lsguser"><script>document.write(str_userset)</script></li>
+                            	<li id="lsgmultidev"><script>document.write(str_multiset)</script></li>
+                            </ul>
+                        </div>                               
+                        <div id="network" class="set_btn"><span><script>document.write(str_netset)</script></span></div>
+                        <div id="network_content" class="set_btn_content">
+                        	<ul class="menu_list">
+                            	<li id="lsgnetwork"><script>document.write(str_ipset)</script></li>
+                                <li id="lsgport"><script>document.write(str_portset)</script></li>
+                                <li id="lsgwifi"><script>document.write(str_wlset)</script></li>
+                                <li id="lsgupnp"><script>document.write(str_upnpset)</script></li>
+                            	<li id="lsgddns"><script>document.write(str_ddnsset)</script></li>                    	
+                            </ul>
+                        </div>
+                        <div id="alarm" class="set_btn"><span><script>document.write(str_alarmset)</script></span></div>
+                        <div id="alarm_content" class="set_btn_content">
+                        	<ul class="menu_list">
+                            	<li id="lsgmd"><script>document.write(str_mdset)</script></li>
+                                <li id="lsgalarmaudio"><script>document.write(str_voicealarm)</script></li>
+                            	<li id="lsgalarm"><script>document.write(str_alaction)</script></li>
+                                <li id="lsgemail"><script>document.write(str_email)</script></li>
+                                <li id="lsgftp"><script>document.write(str_ftpset)</script></li>                         	
+                            </ul>
+                        </div>
+                        
+                        <div id="recordSet" class="set_btn"><span><script>document.write(str_timeSR)</script></span></div>
+                        <div id="recordSet_content" class="set_btn_content">
+                        	<ul class="menu_list">
+                            	<li id="lsgrecord"><script>document.write(str_timerec)</script></li>
+                            	<li id="lsgautosnapex"><script>document.write(str_timesnap)</script></li>
+                            </ul>
+                        </div>
+                        <div id="videoSet" class="set_btn"><span><script>document.write(str_video)</script></span></div>
+                        <div id="videoSet_content" class="set_btn_content">
+                        	<ul class="menu_list">
+                            	<li id="lsgvideo"><script>document.write(str_videoa)</script></li>
+                            	<li id="lsgdisplay"><script>document.write(str_videoquality)</script></li>
+                            	<li id="lsgaudio"><script>document.write(str_audioa)</script></li>
+                            </ul>
+                        </div>
+                        <div id="system" class="set_btn"><span><script>document.write(str_sysset)</script></span></div>
+                        <div id="system_content" class="set_btn_content">
+                        	<ul class="menu_list">
+                            	<li id="lsgterminal"><script>document.write(str_ptzset)</script></li>
+                            	<li id="lsgsystemback"><script>document.write(str_sysConfig)</script></li>
+                            </ul>
+                        </div>
+                        <div class="line2"></div>
+                    </div>
+                    <!-----录像回放界面操作面板----->
+                    <div class="bottom_playback slide_ch base_color2"></div>
+                </div>
+            </div>
+            <div class="bottom_video">
+            	<!-----实时视频窗口----->
+            	<div class="show_video showWin base_margin3">
+                	<script type="text/javascript">
+						if(isIE()){
+							document.write('<object id="DHiMPlayer" name=0 classid="clsid:42B182F9-3F08-484E-9913-07193A5D36A4" codebase="TVSWebClientPlus.ocx#version=3,0,4,3" width=960 height=540 viewastext><param name="_Version" value="65536"><param name="_ExtentX" value="10954"><param name="_ExtentY" value="6826"><param name="_StockProps" value="0"><div id="ocx_note" style="font-size:16px; margin:250px 0 0 20px;"><a style=" color:black"href="plugin.exe"></a></div></object>')
+							for(var i = 1;i<9;i++){
+								document.write('<object id="DHiMPlayer" name='+i+' classid="clsid:42B182F9-3F08-484E-9913-07193A5D36A4" codebase="TVSWebClientPlus.ocx#version=3,0,4,3" width=0 height=0 viewastext><param name="_Version" value="65536"><param name="_ExtentX" value="10954"><param name="_ExtentY" value="6826"><param name="_StockProps" value="0"></object>')
+							}
+						}else{
+							document.write('<object clsid="{42B182F9-3F08-484E-9913-07193A5D36A4}" progid="TVSWebClientPlus.ocx#version=3,0,4,3" width=960 height=540 id="DHiMPlayer" name=0 type="application/x-tvsocx-plugin" viewastext><div id="ocx_note" style="font-size:16px; margin:250px 0 0 20px;"><a style=" color:black"href="plugin.exe"></a></div></object>');
+							for(var i = 1;i<9;i++){
+								document.write('<object clsid="{42B182F9-3F08-484E-9913-07193A5D36A4}" progid="TVSWebClientPlus.ocx#version=3,0,4,3" width=0 height=0 id="DHiMPlayer" name='+i+' type="application/x-tvsocx-plugin" viewastext></object>');
+							}	
+						}							
+                    </script>
+                </div>
+                <!-----设置页面框架窗口----->
+                <div class="show_setting showWin base_margin3">
+                	<!--<iframe name="CfgIFrame" id="CfgIFrame" width="100%" height="100%" src="lsgdevstate.html" scrolling="auto" frameborder="0"></iframe>-->
+                </div>
+                <!-----录像回放框架窗口----->
+                <div class="show_playback showWin base_margin3">
+                	<div style="width:100%;height:100%;background-color:#069;"></div>
+                </div>
+                 <!-----视频观看下放操作条----->
+                <div class="video_banner">
+                	<div class="banner banner_left"></div>
+                    <div class="banner_container">
+                    	<div id="tflook" class="banner_btn base_margin5"></div>
+                    	<div id="zoomin" class="banner_btn base_margin5"></div>
+                        <div id="zoomout" class="banner_btn base_margin5"></div>
+                        <div id="speak_btn" class="banner_btn base_margin5"></div>
+                        <div id="voice_btn" class="banner_btn base_margin5"></div>
+                        <div id="record_btn" class="banner_btn base_margin5"></div>                       
+                        <div id="full_btn" class="banner_btn base_margin5"></div>
+                    </div>
+                    <div class="banner banner_right"></div>
+                </div>
+            </div>
+        </div>
+        <div class="bottom_right bottom_banner"></div>
+    </div>
+</div>
+<img src="ip3img/pt_in.png" style="display:none;"/>
+</body>
+</html>
+[stderr]
+[curl exit 0, stdout bytes 34033]
+
+=== 2026-12-29T04:35:08+08:00 late guest tcp/8081 ===
+$ curl -q --noproxy '*' --http1.1 --raw -i -sS --connect-timeout 2 --max-time 4 -H 'Connection: close' http://127.0.0.1:34825/ip3js/systemupdate.js
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 20:35:08 GMT
+Connection: close
+Content-type: application/javascript
+Accept-Ranges: bytes
+Last-Modified: Thu, 16 Jan 2014 06:07:12 GMT
+ETag: "52d77710-525"
+Content-Length: 1317
+
+﻿var initLength = 1;
+var speed = 2;
+var intval = 1000;
+var maxLength = 1000;
+var maxTimes = 0;
+var maxMilliSeconds = 350000;
+var intID;
+var currentLength = initLength;
+var currentTimes = 0;
+var currentMilliSeconds = 0;
+	
+function addMore() {
+	currentLength += speed;
+	currentTimes ++;
+	currentMilliSeconds += intval;
+	
+	if (maxLength > 0 && currentLength > maxLength)
+		currentLength = initLength;
+	if (maxTimes > 0 && currentTimes>= maxTimes )
+		stopIt();
+	if (maxMilliSeconds > 0 && currentMilliSeconds > maxMilliSeconds ) 
+		stopIt();
+}
+
+function startIt() {			 
+	intID = window.setInterval(addMore, intval);
+}
+
+function stopIt() {
+	window.clearInterval(intID);
+	alert(str_note_upgradeok);
+	window.location="http://"+window.location.host;
+}
+
+
+function do_upgrade() 
+{
+	var f = document.getElementById("form_sysfile");
+	var s = document.getElementById("form_upgrade");
+
+	var filename;
+
+	if (f.value == "") 
+	{
+	    alert(str_ask_syspath);
+	    return false;
+	}
+
+	filename = f.value;
+	filename = filename.substr(filename.lastIndexOf('\\') + 1);
+
+	if (confirm(str_ask_upgradesys) == true) 
+	{
+	    s.action = "cgi-bin/hi3510/upgrade.cgi?-filename=" + filename;
+	    setTimeout("startIt()", 500);
+	    return true;
+	}
+	else 
+	{
+	    return false;
+	}
+}
+
+
+[stderr]
+[curl exit 0, stdout bytes 1542]

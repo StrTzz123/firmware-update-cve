@@ -1,0 +1,171 @@
+# guest: armv7l / Angstrom v2012.12 (Core edition) Built from branch: angstrom-staging-yocto1.3 Revision: 93f9f674059d8003a84ef1caad39339c2d940d4d Target system: arm-angstrom-linux-gnueabi  user=root uid=0
+# vendor checker : /bin/brmd5     sha256 ada672409556f1459b1f8f9310697a7f68cd022264bd03fa3b6212e9a2db6f2c
+# vendor debug   : /bin/brmd5_dbg sha256 ea4f8c19cca6046547d79e5103d37c2dcd968dd6843760d0fcf805b36fdcfd4d (shipped in this firmware)
+# /etc/WTI.unit as shipped in the ramdisk (before the main program rewrites it at start-up):
+#     TSM Version 6.59
+#     RSM8R4********1A
+#     RSM***********1A
+#     TSM***********1A
+
+=== case: official with /etc/WTI.unit=vmr_8bit ===
+$ cat /etc/WTI.unit
+    FLASH8BIT*******
+    VMR Version 4.08
+    VMR***********1A
+    UARTINTEL*******
+$ ls -l /tmp/ramdisk1/name.binary
+    39791879 bytes  /tmp/ramdisk1/name.binary
+$ /bin/brmd5 /tmp/ramdisk1/name.binary
+brmd5 exit code: 0
+/tmp/parseOK.txt: PRESENT
+/tmp/parseFAIL.txt: absent
+/tmp/unittypeextract.txt: [VMR***********1A]
+VENDOR VERDICT: ACCEPTED (would be renamed to image.binary1 and flashed)
+--- same image, vendor debug build /bin/brmd5_dbg (prints each check) ---
+brmd5: md5 unit type tag VMR***********1A
+brmd5: md5 flash8bit tag FLASH8BIT*******
+brmd5: md5 flashw5r0 tag FLASHW5R0*******
+brmd5: new version tag v4.08***********, major 4, minor 8.
+brmd5: md5 version lock tag VERSIONLOCK*2309
+brmd5: md5 uart intel tag UARTINTEL*******
+brmd5: /etc/WTI.unit = 
+FLASH8BIT*******
+VMR Version 4.08
+VMR***********1A
+UARTINTEL*******
+¹brmd5: unit type matched, VMR***********1A
+brmd5: unit has FLASH8BIT******* tag
+brmd5: FLASH8BIT******* valid
+brmd5: unit does not have FLASHW5R0******* tag
+brmd5: FLASHW5R0******* valid
+brmd5: current version string 4.08, major 4, minor 8.
+brmd5: version upgrade on with higher or equal version
+brmd5: unit has UARTINTEL******* tag
+brmd5: UARTINTEL******* valid
+brmd5: version lock match: (on), version lock bypass = (off)
+brmd5: md5sum tag 83ddd78ec82e2934 3713cd12422a017f
+       md5sum cal 83ddd78ec82e2934 3713cd12422a017f
+brmd5: upgrade file /tmp/ramdisk1/name.binary pass
+brmd5_dbg exit code: 0
+
+=== case: forged with /etc/WTI.unit=vmr_8bit ===
+$ cat /etc/WTI.unit
+    FLASH8BIT*******
+    VMR Version 4.08
+    VMR***********1A
+    UARTINTEL*******
+$ ls -l /tmp/ramdisk1/name.binary
+    39861703 bytes  /tmp/ramdisk1/name.binary
+$ /bin/brmd5 /tmp/ramdisk1/name.binary
+brmd5 exit code: 0
+/tmp/parseOK.txt: PRESENT
+/tmp/parseFAIL.txt: absent
+/tmp/unittypeextract.txt: [VMR***********1A]
+VENDOR VERDICT: ACCEPTED (would be renamed to image.binary1 and flashed)
+--- same image, vendor debug build /bin/brmd5_dbg (prints each check) ---
+brmd5: md5 unit type tag VMR***********1A
+brmd5: md5 flash8bit tag FLASH8BIT*******
+brmd5: md5 flashw5r0 tag FLASHW5R0*******
+brmd5: new version tag v4.08***********, major 4, minor 8.
+brmd5: md5 version lock tag VERSIONLOCK*2309
+brmd5: md5 uart intel tag UARTINTEL*******
+brmd5: /etc/WTI.unit = 
+FLASH8BIT*******
+VMR Version 4.08
+VMR***********1A
+UARTINTEL*******
+¹brmd5: unit type matched, VMR***********1A
+brmd5: unit has FLASH8BIT******* tag
+brmd5: FLASH8BIT******* valid
+brmd5: unit does not have FLASHW5R0******* tag
+brmd5: FLASHW5R0******* valid
+brmd5: current version string 4.08, major 4, minor 8.
+brmd5: version upgrade on with higher or equal version
+brmd5: unit has UARTINTEL******* tag
+brmd5: UARTINTEL******* valid
+brmd5: version lock match: (on), version lock bypass = (off)
+brmd5: md5sum tag 2e8caa15d961983e 328c1afe156927dc
+       md5sum cal 2e8caa15d961983e 328c1afe156927dc
+brmd5: upgrade file /tmp/ramdisk1/name.binary pass
+brmd5_dbg exit code: 0
+
+=== case: forged_stale with /etc/WTI.unit=vmr_8bit ===
+$ cat /etc/WTI.unit
+    FLASH8BIT*******
+    VMR Version 4.08
+    VMR***********1A
+    UARTINTEL*******
+$ ls -l /tmp/ramdisk1/name.binary
+    39861703 bytes  /tmp/ramdisk1/name.binary
+$ /bin/brmd5 /tmp/ramdisk1/name.binary
+brmd5 exit code: 1
+/tmp/parseOK.txt: absent
+/tmp/parseFAIL.txt: PRESENT
+/tmp/unittypeextract.txt: [VMR***********1A]
+VENDOR VERDICT: REJECTED (parseFAIL.txt -> 'File failed MD5 unpacking, aborting.')
+--- same image, vendor debug build /bin/brmd5_dbg (prints each check) ---
+brmd5: md5 unit type tag VMR***********1A
+brmd5: md5 flash8bit tag FLASH8BIT*******
+brmd5: md5 flashw5r0 tag FLASHW5R0*******
+brmd5: new version tag v4.08***********, major 4, minor 8.
+brmd5: md5 version lock tag VERSIONLOCK*2309
+brmd5: md5 uart intel tag UARTINTEL*******
+brmd5: /etc/WTI.unit = 
+FLASH8BIT*******
+VMR Version 4.08
+VMR***********1A
+UARTINTEL*******
+¹brmd5: unit type matched, VMR***********1A
+brmd5: unit has FLASH8BIT******* tag
+brmd5: FLASH8BIT******* valid
+brmd5: unit does not have FLASHW5R0******* tag
+brmd5: FLASHW5R0******* valid
+brmd5: current version string 4.08, major 4, minor 8.
+brmd5: version upgrade on with higher or equal version
+brmd5: unit has UARTINTEL******* tag
+brmd5: UARTINTEL******* valid
+brmd5: version lock match: (on), version lock bypass = (off)
+brmd5: md5sum tag 83ddd78ec82e2934 3713cd12422a017f
+       md5sum cal b1fc709a29cf26f5 be3f6c05dc5ddc86
+Error (-1)
+brmd5_dbg exit code: 1
+
+=== case: forged with /etc/WTI.unit=stock ===
+$ cat /etc/WTI.unit
+    TSM Version 6.59
+    RSM8R4********1A
+    RSM***********1A
+    TSM***********1A
+$ ls -l /tmp/ramdisk1/name.binary
+    39861703 bytes  /tmp/ramdisk1/name.binary
+$ /bin/brmd5 /tmp/ramdisk1/name.binary
+brmd5 exit code: 93
+/tmp/parseOK.txt: absent
+/tmp/parseFAIL.txt: PRESENT
+/tmp/unittypeextract.txt: [VMR***********1A]
+VENDOR VERDICT: REJECTED (parseFAIL.txt -> 'File failed MD5 unpacking, aborting.')
+--- same image, vendor debug build /bin/brmd5_dbg (prints each check) ---
+brmd5: md5 unit type tag VMR***********1A
+brmd5: md5 flash8bit tag FLASH8BIT*******
+brmd5: md5 flashw5r0 tag FLASHW5R0*******
+brmd5: new version tag v4.08***********, major 4, minor 8.
+brmd5: md5 version lock tag VERSIONLOCK*2309
+brmd5: md5 uart intel tag UARTINTEL*******
+brmd5: /etc/WTI.unit = 
+TSM Version 6.59
+RSM8R4********1A
+RSM***********1A
+TSM***********1A
+¹brmd5: unit does not have FLASH8BIT******* tag
+brmd5: FLASH8BIT******* valid
+brmd5: unit does not have FLASHW5R0******* tag
+brmd5: FLASHW5R0******* valid
+brmd5: current version string 6.59, major 6, minor 59.
+brmd5: version upgrade failed
+brmd5: unit does not have UARTINTEL******* tag
+brmd5: UARTINTEL******* valid
+brmd5: version lock match: (off), version lock bypass = (off)
+Error (-93)
+brmd5_dbg exit code: 93
+=== B09-02 L2 DONE ===
+# jail exit status: 0
