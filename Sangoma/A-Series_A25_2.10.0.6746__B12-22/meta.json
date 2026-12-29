@@ -1,0 +1,29 @@
+{
+  "id": "B12-22",
+  "vendor": "Sangoma",
+  "product": "A-Series (A25) 2.10.0.6746",
+  "title": "Sangoma A25 2.10.0.6746 — RSA-2048 private key of the device-issuing CA \"Fanvil Equipment Issuing (CA)\" shipped in the public firmware; the phone uses it at boot to issue its own TLS client certificate (CWE-321)",
+  "cwe": "CWE-321 (Use of Hard-coded Cryptographic Key)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "mipseb",
+    "command": "bash poc/emu/rerun.sh 2_10_0_6746_A25_firmware.z <scratch> 90  ->  qemu-system-mips -M malta -cpu 24Kf -m 32M -accel tcg,thread=single -nodefaults -S -qmp stdio -device loader,file=extended.bin,addr=0x4000,force-raw=on -device loader,addr=0x80004000,cpu-num=0 -bios mask.bin -device loader,file=status.be,addr=0x01ffc008,force-raw=on -device loader,file=read.bin,addr=0x1900000,force-raw=on -device loader,file=nor.bin,addr=0x1000000,force-raw=on -nic user,model=pcnet,restrict=on,net=10.0.2.0/24,hostfwd=tcp:127.0.0.1:0-10.0.2.15:80 -d in_asm,unimp,guest_errors,invalid_mem ; then curl http://127.0.0.1:<forwarded port>/ and QMP pmemsave of the firmware console ring buffer. (IotAgentQemu live harness: emu_boot_probe.py -> UnsupportedArch; qemu-user not applicable: VxWorks image, no Linux binaries)",
+    "observed": "Unmodified decoded image.z (VxWorks 5.5.1, MIPS32 BE): TLB load exception at 0x8000a5f4 on 0xFF400008. Adapted copy, 90 s run 2026-12-28 19:25:02-19:26:38 CST, VM reaped rc=0: firmware console from guest RAM 'Installing driver for ... OK', 'Opening /xdrv/eth0... OK', 'BCM1190 detected.', 'Attached TCP/IP interface to bcm unit 0', 'Detected unsupported serial flash 0x0000', 'tffsDevCreate failed.', '/sflash config error', 'Unable to open /romfs/etc.tar.gz', '00:00:32.620000 (CC) ERROR: EPT initialization failed', 'callClientMain: EXIT'. -d in_asm trace: 0x8007c0d0 jal 0x800a0790 (a0=\"/romfs/etc.tar.gz\", a1=\"/sflash/etc\" -> j 0x8009f044); 0x8007c0d8 jal 0x800a64b0 (`certManager`): a0=\"/sflash/etc/ca\", a1=\".crt\", opendir (0x803006e8) returns NULL -> routine returns; certGenerate 0x800a66b0 and CA loader 0x800a70cc never executed. HTTP GET / via 127.0.0.1:40477 -> 'Operation timed out after 6002 milliseconds with 0 bytes received', curl rc=28. Repeated 3 times with the same result; all 12 derived image hashes identical to the recorded Codex run.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "The vendor RTOS boots to multi-tasking and demonstrably runs the routine that extracts etc.tar.gz (the archive holding ca/ca.key) and the routine that consumes ca/*.crt + ca/*.key; but the serial-flash/TFFS peripheral of the phone is not modelled, so /romfs and /sflash never mount: the key is never loaded inside the emulator, the web server never starts and no HTTP PoC request is answered. Key usability is proven by the offline PoC (poc/forge_device_cert.sh), the device-side use by the firmware code (poc/static_evidence.txt)."
+  },
+  "notes": "Re-verified against the firmware (read-only): sha256 c2497b44...; container = PHON01MIMG (magic '+<_>)<(>*<&>^<%>', version 2c1621) with RFS_HTML [0x66,0xDB186) 177 files/3 dirs, RFS_FONT [0xDB1AB,0x1784DB), entry image.z (header 0x1784DB, LZMA1 [0x178537,0x3AC013) -> 8,745,712 bytes, sha256 aff91c3b...), entry backup.mmiset (header 0x3AC017, [0x3AC073,EOF)). etc.tar.gz at file offset 0x03B7E2 (9,727 B, gzip magic stored as 11 11, raw deflate at 0x03B7EC) -> 30,720 B tar: ca/ca.crt (1,489 B, sha256 6a8b3a38..., self-signed CN=Fanvil Equipment Issuing (CA), CA:TRUE, 2018-02-09..2038-02-09, serial B46766C3A86761A6), ca/ca.key (1,675 B, sha256 ff492999..., RSA-2048, modulus == ca.crt), defTrustCert/ = 6 public roots (StartCom ca.crt, AddTrust, COMODO RSA CA, COMODO RSA DV, DST Root CA X3, LE X3 cross-signed). CORRECTIONS to analysis_batch_12/runs/B12-22/report.md: (1) the report states the package contains no executable code at all - wrong: image.z is the bootable VxWorks 5.5.1 runtime (Broadcom BCM1190 BSP, OpenSSL 1.0.2h); (2) the cve_note assumes the attacker can issue server certificates the phone trusts (MITM of provisioning/upgrade/management) - not supported: the Fanvil CA is not in defTrustCert/, the firmware uses it to issue the device's own client certificate; impact restated as device-certificate forgery / PKI trust-anchor compromise; (3) the report lists the device-side use of the key as open - now located: boot init 0x8007C0D0 -> sub_800a0790 (untar /romfs/etc.tar.gz -> /sflash/etc), 0x8007C0D8 -> sub_800a64b0 (`certManager` in this report: first *.crt and *.key in /sflash/etc/ca) -> certGenerate sub_800a66b0 (jal sub_800a70cc loads CA cert+key, RSA key + cert with ST=GuangDong, L=ShenZhen, O=Fanvil Technology Co., Ltd, OU=Device, CA:FALSE, fopen 'w+', X509_STORE check); (4) RFS1 names live in directory records (type byte = low byte of inode mode): 177 files, all 47 .lz + 15 .gz decode incl. mcast/dialPlan/config.htm the report left undecoded; LZMA props at entry+92, stream at +97 (upgrade.htm.lz 0x67ABF, report: 0x67ABD). Confirmed unchanged: three .htm.lz entries share id 0x5F366BF0; ca.crt/ca.key hashes. The signed-key material itself is NOT stored in the report directory (poc deletes it). No contact with vendor servers or devices; ssh Tsinghua is not configured on this host, the work was done directly on the server."
+}

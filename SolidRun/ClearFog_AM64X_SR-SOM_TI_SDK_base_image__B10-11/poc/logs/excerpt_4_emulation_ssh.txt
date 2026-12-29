@@ -1,0 +1,30 @@
+# QEMU (full system, TCG): qemu-system-aarch64 -M virt -m 2048 -accel tcg,thread=multi -cpu cortex-a53 -smp 4 -kernel <vendor /boot/Image>
+#   -append 'console=ttyAMA0,115200 root=/dev/vda2 rootwait rw' -drive <the .wic through a qcow2 overlay> -device virtio-blk-device
+#   -netdev user,restrict=on,hostfwd=tcp:127.0.0.1:22312-:22,hostfwd=tcp:127.0.0.1:23312-:23 -device virtio-net-device,netdev=n0   (full cmd: poc/logs/vm_launch_r2.txt)
+# source: poc/logs/ssh_session.txt   (OpenSSH 10.2 client under a pty, host 127.0.0.1:22312 -> emulated device dropbear :22)
+
+debug1: Local version string SSH-2.0-OpenSSH_10.2p1 Ubuntu-2ubuntu3.8
+debug1: Remote protocol version 2.0, remote software version dropbear_2022.83
+debug1: Authenticating to 127.0.0.1:22312 as 'root'
+debug1: SSH2_MSG_SERVICE_ACCEPT received
+Authenticated to 127.0.0.1 ([127.0.0.1]:22312) using "none".
+debug1: Sending command: id; uname -n; head -n 1 /etc/shadow
+uid=0(root) gid=0(root) groups=0(root)
+am64xx-sr-som
+root::15069:0:99999:7:::
+# --- from the telnet root shell (poc/logs/telnet_session.txt) ---
+root@am64xx-sr-som:~# ps -ef 2>/dev/null | grep '[d]ropbear' || ps | grep '[d]ropbear'
+  454 root      2972 S    /usr/sbin/dropbear -i -r /etc/dropbear/dropbear_rsa_host_key -B
+root@am64xx-sr-som:~# journalctl -b --no-pager -o short 2>/dev/null | grep -i 'dropbear\[' | tail -n 6
+Oct 09 15:19:26 am64xx-sr-som dropbear[413]: Exit before auth from <::ffff:10.0.2.2:52344>: Exited normally
+Oct 09 15:22:03 am64xx-sr-som dropbear[448]: Child connection from ::ffff:10.0.2.2:37116
+Oct 09 15:22:03 am64xx-sr-som dropbear[448]: Auth succeeded with blank password for 'root' from ::ffff:10.0.2.2:37116
+Oct 09 15:22:03 am64xx-sr-som dropbear[448]: Exit (root) from <::ffff:10.0.2.2:37116>: Disconnect received
+Oct 09 15:22:04 am64xx-sr-som dropbear[454]: Child connection from ::ffff:10.0.2.2:37124
+Oct 09 15:22:04 am64xx-sr-som dropbear[454]: Auth succeeded with blank password for 'root' from ::ffff:10.0.2.2:37124
+root@am64xx-sr-som:~# journalctl -b --no-pager -o short 2>/dev/null | grep -iE 'login\[' | tail -n 5
+Oct 09 15:19:33 am64xx-sr-som login[415]: pam_unix(login:session): session opened for user root(uid=0) by LOGIN(uid=0)
+Oct 09 15:19:36 am64xx-sr-som login[424]: ROOT LOGIN  on '/dev/pts/0' from '[::ffff:10.0.2.2]:38848'
+Oct 09 15:22:00 am64xx-sr-som login[432]: pam_unix(login:auth): user [root] has blank password; authenticated without it
+Oct 09 15:22:00 am64xx-sr-som login[432]: pam_unix(login:session): session opened for user root(uid=0) by LOGIN(uid=0)
+Oct 09 15:22:02 am64xx-sr-som login[441]: ROOT LOGIN  on '/dev/pts/0' from '[::ffff:10.0.2.2]:58488'

@@ -1,0 +1,11 @@
+#!/lab/sh
+/lab/busybox mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+/lab/busybox mount -t proc proc /proc
+/lab/busybox mount -t sysfs sysfs /sys
+/lab/busybox mkdir -p /dev/pts /dev/shm
+/lab/busybox mount -t devpts devpts /dev/pts
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin
+export LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib
+echo "[lab] PID $$ exec /sbin/init"
+exec /sbin/init

@@ -1,0 +1,64 @@
+#!/b12/busybox sh
+# Runlevel-3 reporter inside the guest (added to the firmware inittab by the initramfs /init).
+# Runs as root, prints state to the serial console, waits for the host-side PoC and then
+# records what the accepted update package changed inside the guest.
+exec > /dev/console 2>&1
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+b=/b12/busybox
+$b touch /b12/ready
+echo '[B12] PoC reporter'
+$b sha256sum /usr/sbin/init /bin/busybox /kvmapp/kvm_system/kvm_system /kvmapp/server/NanoKVM-Server /tmp/server/NanoKVM-Server /tmp/server/dl_lib/libkvm.so /b12/video/libkvm.so
+i=0
+while [ "$i" -lt 90 ]; do
+    if $b pidof NanoKVM-Server >/dev/null 2>&1 && $b timeout 5 ss -lnt | $b grep -q ':80 '; then
+        break
+    fi
+    $b sleep 2
+    i=$((i+1))
+done
+$b sleep 5
+echo '[B12] WEB_READY'
+echo '[B12] STATE_BEGIN'
+$b date -u
+$b uname -a
+$b readlink /proc/1/exe
+$b cat /kvmapp/version
+for pid in $($b pidof NanoKVM-Server); do
+    echo "NanoKVM-Server pid=$pid exe=$($b readlink /proc/$pid/exe) uid=$($b awk '/^Uid:/{print $2}' /proc/$pid/status)"
+    $b grep 'libkvm.so' /proc/$pid/maps
+done
+$b ps
+ip addr show
+echo '[B12] STATE_END'
+echo '[B12] SOCKETS_BEGIN'
+$b timeout 5 ss -lntup
+$b timeout 5 /usr/bin/netstat -lntu
+echo '[B12] SOCKETS_END'
+echo '[B12] SYSTEM_ACCOUNT_BEGIN'
+echo "shadow root line (after first boot, before the PoC): $($b grep '^root:' /etc/shadow)"
+$b ls -la /etc/shadow
+$b ls -la /etc/kvm
+echo '[B12] SYSTEM_ACCOUNT_END'
+$b sync
+# wait for the update hook marker written by the PoC package's S95nanokvm
+i=0
+while [ "$i" -lt 200 ]; do
+    [ -f /tmp/poc-update-hook.txt ] && break
+    $b sleep 2
+    i=$((i+1))
+done
+$b sleep 25
+echo '[B12] AFTER_UPDATE_BEGIN'
+$b cat /tmp/poc-update-hook.txt
+echo "installed version file: $($b cat /kvmapp/version)"
+$b head -8 /kvmapp/system/init.d/S95nanokvm
+$b ls /root/old /root/.kvmcache
+$b ls -la /root/old/version /kvmapp/version
+$b ps
+for pid in $($b pidof NanoKVM-Server); do
+    echo "NanoKVM-Server pid=$pid exe=$($b readlink /proc/$pid/exe) uid=$($b awk '/^Uid:/{print $2}' /proc/$pid/status)"
+done
+$b sha256sum /tmp/server/NanoKVM-Server /kvmapp/server/NanoKVM-Server /kvmapp/server/dl_lib/libkvm.so
+$b grep -c 'PoC hook' /kvmapp/system/init.d/S95nanokvm /tmp/server/system/init.d/S95nanokvm
+echo '[B12] AFTER_UPDATE_END'
+$b sleep 3600

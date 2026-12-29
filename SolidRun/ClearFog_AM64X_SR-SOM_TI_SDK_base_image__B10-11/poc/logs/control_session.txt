@@ -1,0 +1,124 @@
+��������
+ _____                    _____           _         _   
+|  _  |___ ___ ___ ___   |  _  |___ ___  |_|___ ___| |_ 
+|     |  _| .'| . | . |  |   __|  _| . | | | -_|  _|  _|
+|__|__|_| |__,|_  |___|  |__|  |_| |___|_| |___|___|_|  
+              |___|                    |___|            
+
+Arago Project am64xx-sr-som
+
+Arago 2023.10 am64xx-sr-som
+
+am64xx-sr-som login: 
+[PoC 18:17:43 SENT] 'root\r'
+root
+root@am64xx-sr-som:~# 
+[PoC 18:17:46 SENT] 'stty cols 200 rows 50; echo EOC66915$?\r'
+stty cols 200 rows 50; echo EOC66915$?
+EOC669150
+
+[PoC 18:17:46 SENT] 'kill $(cat /run/ctl-A.pid) $(cat /run/ctl-B.pid) 2>/dev/null; rm -f /run/ctl-?.pid; echo cleaned; echo EOC66977$?\r'
+root@am64xx-sr-som:~# kill $(cat /run/ctl-A.pid) $(cat /run/ctl-B.pid) 2>/dev/null; rm -f /run/ctl-?.pid; echo cleaned; echo EOC66977$?
+cat: can't open '/run/ctl-A.pid': No such file or directory
+cat: can't open '/run/ctl-B.pid': No such file or directory
+cleaned
+EOC669770
+
+[PoC 18:17:47 SENT] '/usr/sbin/dropbear -p 127.0.0.1:2222 -r /etc/dropbear/dropbear_rsa_host_key -P /run/ctl-A.pid; echo EOC67125$?\r'
+root@am64xx-sr-som:~# /usr/sbin/dropbear -p 127.0.0.1:2222 -r /etc/dropbear/dropbear_rsa_host_key -P /run/ctl-A.pid; echo EOC67125$?
+EOC671250
+
+[PoC 18:17:47 SENT] '/usr/sbin/dropbear -p 127.0.0.1:2223 -r /etc/dropbear/dropbear_rsa_host_key -B -w -P /run/ctl-B.pid; echo EOC67200$?\r'
+root@am64xx-sr-som:~# /usr/sbin/dropbear -p 127.0.0.1:2223 -r /etc/dropbear/dropbear_rsa_host_key -B -w -P /run/ctl-B.pid; echo EOC67200$?
+EOC672000
+
+[PoC 18:17:47 SENT] "sleep 2; ps -ef 2>/dev/null | grep '[d]ropbear'; echo EOC67254$?\r"
+root@am64xx-sr-som:~# sleep 2; ps -ef 2>/dev/null | grep '[d]ropbear'; echo EOC67254$?
+EOC672541
+
+[PoC 18:17:49 SENT] "netstat -ltn | grep -E ':(2222|2223) '; echo EOC69349$?\r"
+root@am64xx-sr-som:~# netstat -ltn | grep -E ':(2222|2223) '; echo EOC69349$?
+tcp        0      0 127.0.0.1:2222          0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:2223          0.0.0.0:*               LISTEN      
+EOC693490
+
+[PoC 18:17:49 SENT] "dbclient -y -p 2222 root@127.0.0.1 'id; echo CTLA_LOGIN_OK'; echo CTLA_RC=$?\r"
+dbclient -y -p 2222 root@127.0.0.1 'id; echo CTLA_LOGIN_OK'; echo CTLA_RC=$?
+root@am64xx-sr-som:~# dbclient -y -p 2222 root@127.0.0.1 'id; echo CTLA_LOGIN_OK'; echo CTLA_RC=$?
+dbclient: 
+Host '127.0.0.1' key accepted unconditionally.
+(ssh-rsa fingerprint SHA256:mF26ygwctzEjzXPjP+aNrqAykX76iM7AD/BynZwAaGo)
+
+root@127.0.0.1's password: 
+[PoC 18:17:49 SENT] '\r'
+
+uid=0(root) gid=0(root) groups=0(root)
+CTLA_LOGIN_OK
+CTLA_RC=0
+
+[PoC 18:17:49 SENT] "dbclient -y -p 2223 root@127.0.0.1 'id; echo CTLB_LOGIN_OK'; echo CTLB_RC=$?\r"
+root@am64xx-sr-som:~# dbclient -y -p 2223 root@127.0.0.1 'id; echo CTLB_LOGIN_OK'; echo CTLB_RC=$?
+dbclient: 
+Host '127.0.0.1' key accepted unconditionally.
+(ssh-rsa fingerprint SHA256:mF26ygwctzEjzXPjP+aNrqAykX76iM7AD/BynZwAaGo)
+
+root@127.0.0.1's password: 
+[PoC 18:17:50 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:50 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:50 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:51 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:51 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:51 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:51 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:52 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:52 SENT] '\r'
+
+root@127.0.0.1's password: 
+[PoC 18:17:52 SENT] '\r'
+
+
+dbclient: Connection to root@127.0.0.1:2223 exited: Remote closed the connection
+CTLB_RC=1
+
+[PoC 18:17:53 SENT] "journalctl --no-pager -o short 2>/dev/null | grep -E 'dropbear\\[[0-9]+\\]' | tail -n 40 | grep -vE 'Child connection|blank password|pam_unix' ; journalctl --no-pager -o short | grep -c 'pam_unix(dropbear:auth).*blank password' ; echo EOC73136$?\r"
+journalctl --no-pager -o short 2>/dev/null | grep -E 'dropbear\[[0-9]+\]' | tail -n 40 | grep -vE 'Child connection|blank password|pam_unix' ; journalctl --no-pager -o short | grep -c 'pam_unix(dropbear:auth).*blank password' ; echo EOC73136$?
+root@am64xx-sr-som:~# <ion|blank password|pam_unix' ; journalctl --no-pager -o short | grep -c 'pam_unix(dropbear:auth).*blank password' ; echo EOC73136$?
+Oct 09 15:30:49 am64xx-sr-som dropbear[534]: Running in background
+Oct 09 15:30:49 am64xx-sr-som dropbear[536]: Running in background
+Oct 09 15:30:52 am64xx-sr-som dropbear[544]: PAM password auth succeeded for 'root' from 127.0.0.1:43536
+Oct 09 15:30:52 am64xx-sr-som dropbear[544]: Exit (root) from <127.0.0.1:43536>: Exited normally
+Oct 09 15:30:52 am64xx-sr-som dropbear[548]: root login rejected
+Oct 09 15:30:55 am64xx-sr-som dropbear[548]: Exit before auth from <127.0.0.1:57380>: (user 'root', 10 fails): Max auth tries reached - user 'root'
+Oct 09 15:30:56 am64xx-sr-som dropbear[536]: Early exit: Terminated by signal
+Oct 09 15:30:56 am64xx-sr-som dropbear[534]: Early exit: Terminated by signal
+Oct 09 15:31:23 am64xx-sr-som dropbear[579]: Running in background
+Oct 09 15:31:23 am64xx-sr-som dropbear[581]: Running in background
+Oct 09 15:31:26 am64xx-sr-som dropbear[588]: PAM password auth succeeded for 'root' from 127.0.0.1:58028
+Oct 09 15:31:26 am64xx-sr-som dropbear[588]: Exit (root) from <127.0.0.1:58028>: Exited normally
+Oct 09 15:31:26 am64xx-sr-som dropbear[592]: root login rejected
+Oct 09 15:31:29 am64xx-sr-som dropbear[592]: Exit before auth from <127.0.0.1:52358>: (user 'root', 10 fails): Max auth tries reached - user 'root'
+26
+EOC731360
+
+[PoC 18:17:54 SENT] 'kill $(cat /run/ctl-A.pid) $(cat /run/ctl-B.pid) 2>/dev/null; rm -f /run/ctl-A.pid /run/ctl-B.pid; echo stopped; echo EOC74111$?\r'
+root@am64xx-sr-som:~# kill $(cat /run/ctl-A.pid) $(cat /run/ctl-B.pid) 2>/dev/null; rm -f /run/ctl-A.pid /run/ctl-B.pid; echo stopped; echo EOC74111$?
+stopped
+EOC741110
+
+[PoC 18:17:54 SENT] 'exit\r'

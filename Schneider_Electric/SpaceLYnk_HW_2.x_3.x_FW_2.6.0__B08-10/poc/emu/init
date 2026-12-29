@@ -1,0 +1,22 @@
+#!/bin/sh
+# B08-10 lab init (NOT vendor code), run by the kernel as rdinit=/init.
+# Goal: hand the unmodified vendor boot chain (/etc/preinit -> /sbin/init -> rcS) a root
+# filesystem that is a real mount, because the vendor upgrade script pivots the root.
+# The generic kernel has no block file-system driver built in, so the "rootfs partition" is a
+# tmpfs populated from the initramfs copy of the vendor rootfs.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+for name in virtio_mmio failover net_failover virtio_net virtio-rng virtio_blk; do
+    /lab/module < /lab/$name.ko
+    echo "B08-10 finit_module $name rc=$?"
+done
+mount -t tmpfs -o size=192m tmpfs /newroot || exec /bin/sh
+for d in bin etc lib mnt root sbin tmp usr www lab var; do
+    cp -a "$d" /newroot/ || echo "B08-10 copy $d failed"
+done
+mkdir -p /newroot/proc /newroot/sys /newroot/dev
+echo "B08-10 rootfs partition (tmpfs) populated: $(ls /newroot | tr '\n' ' ')"
+echo 'B08-10 exec switch_root /newroot /etc/preinit'
+exec switch_root /newroot /etc/preinit

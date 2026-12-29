@@ -1,0 +1,322 @@
+=== B14-29 guest observer ===
+Linux NET 5.4.210 #2 SMP PREEMPT Thu Nov 5 17:45:18 CST 2026 aarch64 GNU/Linux
+NAME=Buildroot
+VERSION=2021.02.1
+ID=buildroot
+VERSION_ID=2021.02.1
+PRETTY_NAME="Buildroot 2021.02.1"
+=== GUEST SNAPSHOT early ===
+20.37 44.47
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:160 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:160 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:12160 (11.8 KiB)  TX bytes:12160 (11.8 KiB)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5355            0.0.0.0:*               LISTEN      177/systemd-resolve
+tcp        0      0 127.0.0.53:53           0.0.0.0:*               LISTEN      177/systemd-resolve
+tcp        0      0 :::5355                 :::*                    LISTEN      177/systemd-resolve
+udp        0      0 127.0.0.53:53           0.0.0.0:*                           177/systemd-resolve
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           177/systemd-resolve
+udp        0      0 :::5355                 :::*                                177/systemd-resolve
+=== end netstat ===
+/proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:14EB 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11741 1 00000000f7dee6ad 100 0 0 10 0                     
+   1: 3500007F:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11747 1 000000000ae7ed4a 100 0 0 10 0                     
+/proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11744 1 0000000004cb7af4 100 0 0 10 0
+/proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  377: 3500007F:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11746 2 00000000eff0a646 0         
+  559: 00000000:14EB 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11740 2 0000000000ccf352 0         
+/proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+  559: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11743 2 00000000fb459b89 0
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== status ===
+  b14-observe.service         loaded active running B14-29 guest boot observati…
+  collectd.service            loaded active running Statistics collection and m…
+  dbus.service                loaded active running D-Bus System Message Bus    
+  serial-getty@ttyAMA0.servi… loaded active running Serial Getty on ttyAMA0     
+  systemd-journald.service    loaded active running Journal Service             
+  systemd-networkd.service    loaded active running Network Service             
+  systemd-resolved.service    loaded active running Network Name Resolution     
+  systemd-timesyncd.service   loaded active running Network Time Synchronization
+  systemd-udevd.service       loaded active running Rule-based Manager for Devi…
+inactive
+ls: /dev/mtdblock3: No such file or directory
+ls: /dev/mmcblk0p1: No such file or directory
+-rw-------    1 root     root      11837440 Feb  2 15:30 [0;0m/nos[m
+-rw-rw-r--    1 1033     1033         21808 Nov  4  2026 [0;0m/webs/index.html[m
+dev:    size   erasesize  name
+=== END SNAPSHOT early ===
+=== GUEST SNAPSHOT middle ===
+46.98 125.61
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:162 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:162 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:12260 (11.9 KiB)  TX bytes:12260 (11.9 KiB)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+=== netstat -lntup ===
+netstat: showing only processes with your user ID
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5355            0.0.0.0:*               LISTEN      177/systemd-resolve
+tcp        0      0 127.0.0.53:53           0.0.0.0:*               LISTEN      177/systemd-resolve
+tcp        0      0 :::5355                 :::*                    LISTEN      177/systemd-resolve
+udp        0      0 127.0.0.53:53           0.0.0.0:*                           177/systemd-resolve
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           177/systemd-resolve
+udp        0      0 :::5355                 :::*                                177/systemd-resolve
+=== end netstat ===
+/proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:14EB 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11741 1 00000000f7dee6ad 100 0 0 10 0                     
+   1: 3500007F:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11747 1 000000000ae7ed4a 100 0 0 10 0                     
+/proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11744 1 0000000004cb7af4 100 0 0 10 0
+/proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  377: 3500007F:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11746 2 00000000eff0a646 0         
+  559: 00000000:14EB 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11740 2 0000000000ccf352 0         
+/proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+  559: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11743 2 00000000fb459b89 0
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== status ===
+  b14-observe.service         loaded active running B14-29 guest boot observati…
+  collectd.service            loaded active running Statistics collection and m…
+  dbus.service                loaded active running D-Bus System Message Bus    
+  serial-getty@ttyAMA0.servi… loaded active running Serial Getty on ttyAMA0     
+  systemd-journald.service    loaded active running Journal Service             
+  systemd-networkd.service    loaded active running Network Service             
+  systemd-resolved.service    loaded active running Network Name Resolution     
+  systemd-timesyncd.service   loaded active running Network Time Synchronization
+  systemd-udevd.service       loaded active running Rule-based Manager for Devi…
+inactive
+ls: /dev/mtdblock3: No such file or directory
+ls: /dev/mmcblk0p1: No such file or directory
+-rwxrwxr-x    1 1033     1033     148320984 Nov  5  2026 [1;32m/nos[m
+-rw-rw-r--    1 1033     1033         21808 Nov  4  2026 [0;0m/webs/index.html[m
+dev:    size   erasesize  name
+=== END SNAPSHOT middle ===
+=== GUEST SNAPSHOT late ===
+94.58 244.16
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:174 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:174 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:12860 (12.5 KiB)  TX bytes:12860 (12.5 KiB)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5355            0.0.0.0:*               LISTEN      177/systemd-resolve
+tcp        0      0 127.0.0.53:53           0.0.0.0:*               LISTEN      177/systemd-resolve
+tcp        0      0 :::5355                 :::*                    LISTEN      177/systemd-resolve
+udp        0      0 127.0.0.53:53           0.0.0.0:*                           177/systemd-resolve
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           177/systemd-resolve
+udp        0      0 :::5355                 :::*                                177/systemd-resolve
+=== end netstat ===
+/proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:14EB 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11741 1 00000000f7dee6ad 100 0 0 10 0                     
+   1: 3500007F:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11747 1 000000000ae7ed4a 100 0 0 10 0                     
+/proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 11744 1 0000000004cb7af4 100 0 0 10 0
+/proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  377: 3500007F:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11746 2 00000000eff0a646 0         
+  559: 00000000:14EB 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11740 2 0000000000ccf352 0         
+/proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+  559: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 11743 2 00000000fb459b89 0
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== status ===
+  b14-observe.service         loaded active running B14-29 guest boot observati…
+  collectd.service            loaded active running Statistics collection and m…
+  dbus.service                loaded active running D-Bus System Message Bus    
+  serial-getty@ttyAMA0.servi… loaded active running Serial Getty on ttyAMA0     
+  systemd-journald.service    loaded active running Journal Service             
+  systemd-networkd.service    loaded active running Network Service             
+  systemd-resolved.service    loaded active running Network Name Resolution     
+  systemd-timesyncd.service   loaded active running Network Time Synchronization
+  systemd-udevd.service       loaded active running Rule-based Manager for Devi…
+  telemetry.service           loaded active running telemetry server            
+inactive
+ls: /dev/mtdblock3: No such file or directory
+ls: /dev/mmcblk0p1: No such file or directory
+-rwxrwxr-x    1 1033     1033     148320984 Nov  5  2026 [1;32m/nos[m
+-rw-rw-r--    1 1033     1033         21808 Nov  4  2026 [0;0m/webs/index.html[m
+dev:    size   erasesize  name
+=== END SNAPSHOT late ===
+=== processes ===
+ps: invalid option -- 'w'
+BusyBox v1.32.0 (2022-05-18 09:45:28 CST) multi-call binary.
+
+Usage: ps [-o COL1,COL2=HEADER] [-T]
+
+Show list of processes
+
+	-o COL1,COL2=HEADER	Select columns for display
+	-T			Show threads
+=== modules ===
+feeddog 16384 0 - Live 0xffffaf5fc4a37000 (O)
+i2c_mux_accton_cpld 16384 0 - Live 0xffffaf5fc4a32000 (O)
+i2c_wishbone_cpld 16384 0 - Live 0xffffaf5fc4a2d000 (O)
+accton_cpld_i2c_driver 16384 1 feeddog, Live 0xffffaf5fc4a28000 (O)
+accton_cpld_driver 16384 2 i2c_mux_accton_cpld,i2c_wishbone_cpld, Live 0xffffaf5fc4a23000 (O)
+interrupt_kernel 24576 0 - Live 0xffffaf5fc4a1c000 (O)
+reserved_ram_kernel 20480 0 - Live 0xffffaf5fc4a16000 (O)
+mvcpss 81920 0 - Live 0xffffaf5fc4a01000 (O)
+=== journal ===
+-- Journal begins at Tue 2021-02-02 15:29:49 UTC, ends at Tue 2021-02-02 15:31:12 UTC. --
+-- No entries --
+=== kernel tail ===
+[    6.348559] Unpacking initramfs...
+[    6.353807] Freeing initrd memory: 4K
+[    6.361040] hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 counters available
+[    6.380489] Initialise system trusted keyrings
+[    6.382824] workingset: timestamp_bits=44 max_order=19 bucket_order=0
+[    6.396446] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    6.397374] jffs2: version 2.2. (NAND) © 2001-2006 Red Hat, Inc.
+[    6.409534] Key type asymmetric registered
+[    6.409793] Asymmetric key parser 'x509' registered
+[    6.410236] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+[    6.410532] io scheduler mq-deadline registered
+[    6.410737] io scheduler kyber registered
+[    6.430484] pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+[    6.434527] pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+[    6.435304] pci-host-generic 4010000000.pcie:    IO 0x3eff0000..0x3effffff -> 0x00000000
+[    6.436016] pci-host-generic 4010000000.pcie:   MEM 0x10000000..0x3efeffff -> 0x10000000
+[    6.436281] pci-host-generic 4010000000.pcie:   MEM 0x8000000000..0xffffffffff -> 0x8000000000
+[    6.437449] pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+[    6.438839] pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+[    6.439200] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    6.439457] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    6.439621] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    6.439790] pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+[    6.441349] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000
+[    6.445855] pci 0000:00:01.0: [1b36:0002] type 00 class 0x070002
+[    6.446358] pci 0000:00:01.0: reg 0x10: [io  0x0000-0x0007]
+[    6.449085] pci 0000:00:01.0: BAR 0: assigned [io  0x1000-0x1007]
+[    6.474430] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    6.481178] serial 0000:00:01.0: enabling device (0000 -> 0001)
+[    6.511763] 0000:00:01.0: ttyS0 at I/O 0x1000 (irq = 42, base_baud = 115200) is a 16550A
+[    6.515158] SuperH (H)SCI(F) driver initialized
+[    6.516210] msm_serial: driver initialized
+[    6.523957] cacheinfo: Unable to detect cache hierarchy for CPU 0
+[    6.535075] tun: Universal TUN/TAP device driver, 1.6
+[    6.537468] sky2: driver version 1.30
+[    6.538625] VFIO - User Level meta-driver version: 0.3
+[    6.542408] ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+[    6.542664] ehci-pci: EHCI PCI platform driver
+[    6.543038] ehci-platform: EHCI generic platform driver
+[    6.543398] ehci-orion: EHCI orion driver
+[    6.543663] ehci-exynos: EHCI EXYNOS driver
+[    6.543923] ohci_hcd: USB 1.1 'Open' Host Controller (OHCI) Driver
+[    6.544274] ohci-pci: OHCI PCI platform driver
+[    6.544648] ohci-platform: OHCI generic platform driver
+[    6.545216] ohci-exynos: OHCI EXYNOS driver
+[    6.546372] usbcore: registered new interface driver usb-storage
+[    6.550257] udc-core: couldn't find an available UDC - added [g_mass_storage] to list of pending drivers
+[    6.551284] i2c /dev entries driver
+[    6.562150] sdhci: Secure Digital Host Controller Interface driver
+[    6.562366] sdhci: Copyright(c) Pierre Ossman
+[    6.562995] Synopsys Designware Multimedia Card Interface Driver
+[    6.564232] sdhci-pltfm: SDHCI platform and OF driver helper
+[    6.582161] NET: Registered protocol family 10
+[    6.592297] Segment Routing with IPv6
+[    6.593037] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+[    6.596664] NET: Registered protocol family 17
+[    6.598524] Key type dns_resolver registered
+[    6.600067] registered taskstats version 1
+[    6.600214] Loading compiled-in X.509 certificates
+[    6.605152] hctosys: unable to open rtc device (rtc0)
+[    6.609260] Warning: unable to open an initial console.
+[    6.743256] Freeing unused kernel memory: 100480K
+[    6.744289] Run /init as init process
+[    6.893262] uart-pl011 9000000.pl011: no DMA platform data
+[    6.991452] systemd[1]: System time before build time, advancing clock.
+[    7.059679] systemd[1]: Configuration file /etc/systemd/system.conf is marked executable. Please remove executable permission bits. Proceeding anyway.
+[    7.060237] systemd[1]: Configuration file /etc/systemd/system.conf is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+[   10.905256] proc: Bad value for 'hidepid'
+[   16.245070] uart-pl011 9040000.pl011: no DMA platform data
+[   16.456685] proc: Bad value for 'hidepid'
+[   16.999788] proc: Bad value for 'hidepid'
+[   40.575099] mvcpss: loading out-of-tree module taints kernel.
+[   40.593745] mvcpss: Function PCI loaded
+[   40.596313] mvDmaDrv mvDmaDrv: Device created, major 235, minor 1
+[   40.611092] mvcpss: Function DMA loaded
+[   40.616694] mvMbusDrv mvMbusDrv: Device created, major 234, minor 1
+[   40.617844] mvcpss: Function MBUS loaded
+[   40.619559] Version: 1.02
+[   40.620598] mvcpss: Function ETH loaded
+[   40.631738] mvIntDrv mvIntDrv: Device created, major 511, minor 1
+[   40.632399] mvcpss: Function INT loaded
+[   41.246828] Initializing watchdog...
+[   41.247316] Workqueue initialized
+[   90.505953] mvDmaDrv: mvDmaDrv_open(file=000000004f50be03) data=00000000acbc6adc
+[   90.510051] mvDmaDrv: Using PCI device 0000:00:00.0
+[   90.515489] pci 0000:00:00.0: mvDmaDrv_mmap(file=000000004f50be03) data=00000000acbc6adc LINUX_VMA_DMABASE=0x60000000
+[   90.516010] pci 0000:00:00.0: allocating for device 000000003637905d 0000:00:00.0
+[   91.469963] sched: RT throttling activated
+[   91.883334] pci 0000:00:00.0: dma_alloc_coherent is not aligned. Reallocating
+[   91.883691] mvDmaDrv: dma_free_coherent(000000003637905d, 0x5000000, 00000000ad797958, 0xb8100000)
+[   92.057569] mvDmaDrv: dma_free_coherent(000000003637905d, 0xf00000, 00000000ad797958, 0xb8100000)
+[   92.062446] pci 0000:00:00.0: dma_alloc_coherent virt=000000003783c29e dma=0xb9000000
+[   92.062841] pci 0000:00:00.0: dma_mmap_coherent(vma=0xffffa6f00000, c=000000003783c29e, dma=0xb9000000, size=0x5000000)
+[   92.079704]  gpio 39 intvec -22
+[   92.079881]  gpio 37 intvec -22
+[   92.079984]  gpio 40 intvec -22
+[   92.192187] Setting feeddog status to 1
+[   92.365838] audit: type=1701 audit(1612279872.372:2): auid=4294967295 uid=0 gid=0 ses=4294967295 pid=552 comm="nos" exe="/nos" sig=11 res=1
+[   92.583896] mvDmaDrv: mvDmaDrv_release(file=000000004f50be03) data=00000000acbc6adc
+[   92.584288] mvDmaDrv: dma_free_coherent(000000003637905d, 0x5000000, 000000003783c29e, 0xb9000000)
+=== DONE ===

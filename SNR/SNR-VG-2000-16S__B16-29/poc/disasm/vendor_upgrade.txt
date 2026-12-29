@@ -1,0 +1,33 @@
+# ---- upgrade (package member, gzip -> POSIX shell script), lines 18-34 ----
+  18  upgrade_gerneal()
+  19  {
+  20      local flname=$1
+  21  
+  22      rm -f $PACKAGE_DIR/$flname
+  23  
+  24      #在回滚的时候，会出现upgrade文件夹中没有文件存在情况
+  25      if [ -f $UPGRADE_DIR/$flname ]; then
+  26      	#迁移新的文件到程序区
+  27      	echo "upgrade_gerneal: upgrade $flname"
+  28      	cp $UPGRADE_DIR/$flname $PACKAGE_DIR/$flname
+  29  
+  30      	return $?
+  31      else
+  32      	return 0
+  33      fi
+  34  }
+# ---- upgrade, lines 124-128: the member that becomes the boot script ----
+ 124                  ;;
+ 125              rc.start)
+ 126                  mv $PACKAGE_DIR/$file /flash/etc/
+ 127                  chmod +x /flash/etc/rc.start
+ 128                  ;;
+# ---- upgrade, lines 286-293 ----
+ 286  case $1 in
+ 287      start)
+ 288          upgrade_start
+ 289          ;;
+ 290      *)
+ 291          echo "please input valid param"
+ 292          exit 1
+ 293  esac

@@ -1,0 +1,43 @@
+; ---- firmware (app ELF, ARM EABI5 hard-float, sha256 894b4ac7e5bb...) ----
+; vendor application, Thumb code, annotated with llvm-objdump --triple=thumbv7 + .dynsym (poc/emu/od.py)
+; ---- http_upload_save @0x14179c (load_linux.c): upload type dispatch ----
+001417d2  ldr      r3, [r7, #0xc]
+001417d4  cmp      r3, #0x20
+001417d6  beq.w    0x141ae8 <http_upload_save+0x34c> @ imm = #0x30e
+001417da  ldr      r3, [r7, #0xc]
+001417dc  cmp      r3, #0x26
+;      ... (types other than 0x20 fall through to the ldf header checks:)
+00141860  add.w    r3, r7, #0x14
+00141864  movs     r2, #0x30
+00141866  ldr      r1, [r7, #0x8]
+00141868  mov      r0, r3
+0014186a  bl       0x1323e4 <aos_memcpy>   @ imm = #-0xf48a
+0014186e  add.w    r3, r7, #0x14
+00141872  mov      r0, r3
+00141874  bl       0x146a2c <load_convert_filehead_n2h> @ imm = #0x51b4
+00141878  ldr      r3, [r7, #0xc]
+0014187a  cmp      r3, #0x33
+;      ...
+00141ac8  mov      r1, r3
+00141aca  mov      r0, r2
+00141acc  bl       0x1469ac <load_calc_crc> @ imm = #0x4edc
+00141ad0  mov      r3, r0
+00141ad2  strh.w   r3, [r7, #0x52]
+00141ad6  ldrh.w   r2, [r7, #0x52]
+00141ada  ldr      r3, [r7, #0x2c]
+00141adc  cmp      r2, r3
+00141ade  beq      0x141ae8 <http_upload_save+0x34c> @ imm = #0x6
+00141ae0  mvn      r3, #0xef
+00141ae4  b.w      0x1426b2 <http_upload_save+0xf16> @ imm = #0xbca
+; ---- common tail 0x141ae8 (reached for type 0x20 BEFORE the two blocks above) ----
+00141b48  ldr      r3, [r7, #0xc]
+00141b4a  cmp      r3, #0x20
+00141b4c  bne      0x141b6a <http_upload_save+0x3ce> @ imm = #0x1a
+00141b4e  ldr      r1, [r7, #0x4]
+00141b50  movw     r0, #0xcc3c
+00141b54  movt     r0, #0x5b  ; r0=0x5bcc3c  ; "/tmp/package.tar.gz"
+00141b58  bl       0x1b4fa0 <web_set_upgrade_start> @ imm = #0x73444
+00141b5c  ldr      r1, [r7, #0x4]
+00141b5e  ldr      r0, [r7, #0x8]
+00141b60  bl       0x148b50 <load_package_data_proc> @ imm = #0x6fec
+00141b64  mov      r3, r0

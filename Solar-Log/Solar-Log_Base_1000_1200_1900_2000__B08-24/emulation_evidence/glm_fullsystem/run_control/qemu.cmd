@@ -1,0 +1,35 @@
+qemu-system-arm \
+  -name \
+  B08-24-48895 \
+  -machine \
+  mcimx6ul-evk \
+  -m \
+  512M \
+  -accel \
+  tcg \
+  -nodefaults \
+  -no-reboot \
+  -display \
+  none \
+  -monitor \
+  none \
+  -kernel \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Solar-Log/Solar-Log_Base_1000_1200_1900_2000__B08-24/_work/clean/root/boot/zImage-6.12.85-solar-log-gbf51287352e8 \
+  -dtb \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Solar-Log/Solar-Log_Base_1000_1200_1900_2000__B08-24/_work/clean/root/boot/imx6ul-sds-sl60.dtb \
+  -initrd \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Solar-Log/Solar-Log_Base_1000_1200_1900_2000__B08-24/_work/clean/boot_pristine.cpio \
+  -append \
+  console=ttymxc0,115200 rdinit=/lab/start loglevel=4 panic=1 \
+  -serial \
+  file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Solar-Log/Solar-Log_Base_1000_1200_1900_2000__B08-24/_work/clean/run_control/console.raw \
+  -serial \
+  null \
+  -serial \
+  null \
+  -serial \
+  file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Solar-Log/Solar-Log_Base_1000_1200_1900_2000__B08-24/_work/clean/run_control/tty3.log \
+  -nic \
+  user,restrict=on,ipv6=off,net=192.168.76.0/24,dhcpstart=192.168.76.10,mac=52:54:00:08:24:01,hostfwd=tcp:127.0.0.1:48895-:22 \
+  -pidfile \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Solar-Log/Solar-Log_Base_1000_1200_1900_2000__B08-24/_work/clean/run_control/qemu.pid

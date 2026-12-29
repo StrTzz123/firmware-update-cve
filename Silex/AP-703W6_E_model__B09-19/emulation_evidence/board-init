@@ -1,0 +1,15 @@
+#!/bin/sh
+# Provide volatile board identity in the VM only, keeping the supplied init sequence.
+cat > /lib/preinit/99_98_lab <<'EOF'
+lab_board() {
+ mkdir -p /tmp/etc/sysconfig
+ echo '[lab] initialize volatile board identification' >/dev/console
+ dd if=/dev/zero of=/etc/sysconfig/system.dat bs=4096 count=1
+ sxromconf -c SET_MACHINE -o AP-703W6_Em
+ echo "[lab] SET_MACHINE rc=$?" >/dev/console
+ sxromconf -c SET_MACHINE2 -o SX-ND-7350W6
+ echo "[lab] SET_MACHINE2 rc=$?" >/dev/console
+ echo "[lab] machine=$(sxromconf -c GET_MACHINE) family=$(sxromconf -c GET_MACHINE2)" >/dev/console
+}
+boot_hook_add initramfs lab_board
+EOF

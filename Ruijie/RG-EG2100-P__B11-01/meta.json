@@ -1,0 +1,28 @@
+{
+  "id": "B11-01",
+  "vendor": "Ruijie",
+  "product": "RG-EG2100-P (RGOS 11.9(4)B12P3, Release 08181723)",
+  "title": "RGOS firmware update packages are never cryptographically verified: unsigned RPM accepted, bootloader replaceable",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "mipsel (MIPS32r2 little-endian, glibc 2.19) under qemu-mipsel 10.2.1 -cpu 74Kf in a bubblewrap jail (vendor rootfs as /)",
+    "command": "poc/emu/run_emulation.sh <rootfs> <packages_dir> <work_dir>  ==  bwrap --unshare-user --unshare-pid --unshare-net --uid 0 --gid 0 --ro-bind <rootfs> / --dev /dev --ro-bind /proc /proc --tmpfs /tmp --ro-bind <packages> /tmp/pkg -- /tmp/qemu-mipsel -cpu 74Kf /usr/bin/rpm2cpio /tmp/pkg/<package>.bin",
+    "observed": "The firmware's own /usr/bin/rpm2cpio (librpm.so.2.0.0, RPM 4.9.0) emits the full payload (exit 0, 236168816 bytes) for the official package (whose payload MD5 tag is stale), for poc_lazy.bin (tampered bootloader, stale digests), for poc_restamped.bin (tampered bootloader, all unkeyed digests re-computed) and for a control with 4 flipped payload bytes whose digest does not match. The extracted u-boot-nbr900e-emmc.bin of both PoC packages (sha256 928b4ac3...) carries the marker at offset 0x800. Level 1 full-system attempt: emu_boot_probe.py -> outcome NoWebDaemon (arch mipsel, glibc, web_daemon ''), so no end-to-end flash was possible.",
+    "screenshots": [
+      "image/3_emulation.png"
+    ],
+    "reason": "Partially confirmed: the vendor RPM reader used by the update path's shell-out (rpm2cpio %s | cpio -idv) accepts unsigned and tampered packages, but pkg_mgmt_install_pkg() itself (RGOS CLI/IPC entry, needs /dev/emmcblk0p* and MTD) and the raw partition write were not executed dynamically; the firmware's rpm -K CLI does not run under qemu-user (Exec format error). The return-code handling in libupgrade.so.1.1 (0x457e4) is established statically."
+  },
+  "notes": "Verified against the real firmware (sha256 matches). Corrections to the original analysis: (1) RPMSIGTAG_PAYLOADSIZE (tag 1007) = 236168816 equals the decompressed size, contrary to the claimed 236,169,136 mismatch; only the payload MD5 tag (643d76d1... vs recomputed 62c65c86...) is stale. (2) rpmRC handling at 0x457e4: rc=3 prints 0x79ee8 'Signature is OK, but key is not trusted.', rc=4 prints 0x79f20 'Public key is unavailable.', rc=5 prints nothing; all continue to install (the original mapped rc=4/5 to the second text). (3) rpmReadPackageFile has a single call site in libupgrade.so.1.1 (0x45794, only from rpmlib_upgrade_cmn at 0x46f68, the RPM component/patch path); the main firmware path pkg_mgmt_install_pkg -> static routine 0x325a4 -> system(\"rpm2cpio %s | cpio -idv >/dev/null 2>&1\") never calls rpmReadPackageFile or rpmtsRun, i.e. there is no verification to bypass there. (4) The 'bit 0x2 = RPMVSF_NOSIGNATURES' label at 0x4525c could not be confirmed against the customised librpm (upstream rpm 4.9: 0x2 = RPMVSF_NEEDPAYLOAD, NOSIGNATURES = 0xC0); it does not change the result. Not covered: the low-confidence system() command injection and TR-069 details of the original report. The ssh alias 'Tsinghua' is not configured on this host; the work was done directly on the server filesystem.",
+  "status_original": "cve_pending"
+}

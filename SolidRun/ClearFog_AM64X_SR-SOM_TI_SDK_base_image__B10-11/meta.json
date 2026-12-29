@@ -1,0 +1,36 @@
+{
+  "id": "B10-11",
+  "vendor": "SolidRun",
+  "product": "ClearFog AM64X SR-SOM (tisdk-base-image)",
+  "title": "Blank root password with telnetd and dropbear (-B) enabled by default gives unauthenticated remote root",
+  "cwe": "CWE-1391 (Use of Weak Credentials); CWE-287 (Improper Authentication); CWE-1188 (Initialization of a Resource with an Insecure Default)",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "tisdk-base-image-am64xx-sr-som.rootfs.wic.xz",
+    "version": "Arago 2023.10 / Yocto scarthgap (scarthgap-tisdk-10, build 2025-01-27_a6e64a8); kernel 6.6.58-ti-01497-ga7758da17c28-dirty; dropbear 2022.83; busybox 1.36.1",
+    "sha256": "3cc420b4952a7ea6f5745a48c90b47f47a9ee47fa6595ceb8d29e7ff366f44a4",
+    "url": "https://solid-run-images.sos-de-fra-1.exo.io/AM64X/meta-solidrun-arm-am64/scarthgap-tisdk-10/2025-01-27_a6e64a8/tisdk-base-image-am64xx-sr-som.rootfs.wic.xz"
+  },
+  "screenshots": [
+    "image/1_root_cause.png",
+    "image/2_services_enabled.png",
+    "image/3_emulation.png",
+    "image/4_emulation_ssh.png",
+    "image/5_emulation_control.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64 (TI AM64X SR-SOM; qemu-system-aarch64 -M virt -accel tcg,thread=multi -cpu cortex-a53 -smp 4 -m 2048, QEMU 10.2.1; vendor kernel Image-6.6.58-ti-01497-ga7758da17c28-dirty passed with -kernel; unmodified .wic as virtio disk through a qcow2 overlay; root=/dev/vda2)",
+    "command": "poc/emu/vm_launch.sh /tmp/b10-11/r2 <rootfs>/boot/Image-6.6.58-ti-01497-ga7758da17c28-dirty <image.wic> 22312 23312\npoc/emu/wait_services.py 127.0.0.1 23312 22312 150\npython3 poc/emu/login_poc.py --telnet-port 23312 --ssh-port 22312 --out-dir <dir>\npython3 poc/emu/control_poc.py --telnet-port 23312 --out-dir <dir>\npoc/emu/vm_quit.sh /tmp/b10-11/r2",
+    "observed": "Unmodified vendor image boots under TCG; telnetd and dropbear answer ~75 s after launch (telnet IAC + Arago banner; 'SSH-2.0-dropbear_2022.83'). Telnet: sending only 'root<CR>' at 'am64xx-sr-som login:' gives 'root@am64xx-sr-som:~#'; whoami=root, id='uid=0(root) gid=0(root) groups=0(root)', who am i='root pts/0 ...', head -1 /etc/shadow='root::15069:0:99999:7:::', cat /etc/default/dropbear='DROPBEAR_EXTRA_ARGS=\" -B\"', systemctl is-enabled dropbear.socket telnetd.service=enabled/enabled, netstat: :::22 and :::23 LISTEN; journal: 'login[432]: pam_unix(login:auth): user [root] has blank password; authenticated without it', 'login[441]: ROOT LOGIN on '/dev/pts/0' from '[::ffff:10.0.2.2]:58488''. SSH: OpenSSH 10.2 client 'Authenticated to 127.0.0.1 ([127.0.0.1]:22312) using \"none\".' with 0 password prompts and output 'uid=0(root) gid=0(root) groups=0(root)'; journal 'dropbear[448]: Auth succeeded with blank password for 'root' from ::ffff:10.0.2.2:37116'; live process '/usr/sbin/dropbear -i -r /etc/dropbear/dropbear_rsa_host_key -B'. Controls: dropbear without -B -> prompted, empty password still accepted ('uid=0(root)', journal 'dropbear[588]: PAM password auth succeeded for 'root' from 127.0.0.1:58028'); dropbear -B -w -> 10 empty passwords rejected, 'dbclient: Connection to root@127.0.0.1:2223 exited: Remote closed the connection', exit 1, journal 'dropbear[592]: root login rejected' and 'Max auth tries reached - user 'root''. Impact step: mount /dev/vda1 and create B10-11-POC.TXT next to tiboot3*.bin, tispl.bin, u-boot.img, uEnv.txt. All PoC steps reported OK (poc/logs/result.json).",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation_ssh.png",
+      "image/5_emulation_control.png"
+    ],
+    "reason": "Full-system QEMU was run by hand instead of tools/emu/emu_boot_probe.py: the harness has no aarch64 kernel (UnsupportedArch). The server's qemu-system-aarch64 provides TCG only (no KVM), so boot took ~75 s. The vendor kernel has no PL011 driver (CONFIG_SERIAL_AMBA_PL011 is not set), so the virt serial console produced no output and boot evidence comes from the guest journal (unsynchronised clock, 'Oct 09' timestamps). The SoC boot chain (boot ROM, R5 SPL/SYSFW, U-Boot) is not emulated because QEMU loads the kernel directly; a reboot with modified boot files was not attempted. Networking was QEMU user-mode with restrict=on (no access beyond the host loopback)."
+  },
+  "notes": "Verified against the firmware (sha256 matches the queue entry) on 2026-12-28. Finding: /etc/shadow:1 has an empty root password hash; PAM pam_unix.so nullok (/etc/pam.d/common-auth:11, included by login:37 and dropbear:3) accepts it; dropbear is started with -B (/etc/default/dropbear:1, dropbear@.service:9, no -w/-g); dropbear.socket and telnetd.service are enabled by default, /etc/iptables rules are empty. Confirmed dynamically in full-system QEMU (telnet root shell with no password; SSH 'none' auth without prompt). CORRECTIONS vs the original analysis (analysis_batch_10/runs/B10-11/report.md): (1) the original attributes the blank-password SSH login to dropbear -B; emulation shows -B only enables the prompt-less 'none' method — with the same binary WITHOUT -B an empty password is still accepted through PAM (control A), so the empty root password (+ nullok) is the root cause and removing -B alone does not fix SSH; -w does block root (control B). (2) The original omits the PAM stack that implements nullok; login is /usr/bin/login.shadow (PAM build) and dropbear uses PAM for password auth. (3) Precision: partition 1 is type 0x0c but formatted FAT16; in u-boot.img only uboot, fdt-0 and fdt-2 have hash subnodes (fdt-1/fdt-3 have none); the U-Boot binary also contains a second default 'boot_targets=ti_mmc mmc0 mmc1 usb0 pxe dhcp' (0xc1b84) besides the quoted one (0xc04ce). Confirmed unchanged: partition table, all quoted file paths/line numbers, 9 pts/* entries in /etc/securetty, dropbear 2022.83 and the blank-password string at 0x3cdf0, opkg (plain-HTTP feeds, check_signature commented out, no signature support in the binary), no signature nodes in u-boot.img/tispl.bin, U-Boot bootcmd_pxe/bootcmd_dhcp strings. NOT re-verified: absence of a certificate in the GP tiboot3 variant; which boot_targets default is effective. CONTEXT CAVEAT: this is a TI SDK base image (tisdk-base-image) whose behaviour matches Yocto's debug-tweaks features (empty-root-password, allow-empty-password); whether SolidRun documents these default credentials or ships this image on production units was not checked — a maintainer may classify it as an insecure default of a development image. Screenshot transcripts are excerpts of the raw logs in poc/logs (poc/emu/make_excerpts.py): telnet IAC bytes, end-of-command markers and duplicated tty echoes removed, repeated prompt/answer pairs collapsed with an explicit note; no other edits."
+}

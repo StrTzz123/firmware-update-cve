@@ -1,0 +1,51 @@
+== stream D_ram_exec.bin: 88 bytes
+   header: magic=1b 2a 6e 10 type=0xD1 id=0xD1 checksum=0x000003F2 size=0x40 load=0x02800000 target=0x02800000
+   data byte sum = 0x000003F2 -> == header checksum
+[flash model] 16 MiB flash holds the vendor image; boot loader version record at 0x58 = 65 00 aa 55
+[model]  state gate @0x0034a9f8 -> 0  (idle device; no credential involved)
+[model]  state gate @0x003357d4 -> 0  (idle device; no credential involved)
+[model]  state gate @0x0034fb50 -> 0  (idle device; no credential involved)
+[model]  state gate @0x00299ef8 -> 0  (idle device; no credential involved)
+[model]  state gate @0x002227bc -> 0  (idle device; no credential involved)
+[model]  state gate @0x001f7bc0 -> 1  (idle device; no credential involved)
+[model]  state gate @0x001f7c7c -> 1  (idle device; no credential involved)
+[model]  state gate @0x00238390 -> 0  (idle device; no credential involved)
+[model]  state gate @0x00343f24 -> 0  (idle device; no credential involved)
+[stream] host data read(24 bytes into 0x01a8680c) -> 24 bytes copied from stream offset 0x0..0x18, returns 0
+[model]  panel/UI helper @0x0031e188 -> no-op
+[model]  panel/UI helper @0x003425bc -> no-op
+[model]  panel/UI helper @0x00342a28 -> no-op
+[model]  malloc(88) @0x001e9750 -> 0x02000000
+[vendor logger 0x35cc14] RDFirmwareData 0x2000000 size 88
+[stream] host data read(64 bytes into 0x02000018) -> 64 bytes copied from stream offset 0x18..0x58, returns 0
+[vendor logger 0x35cc14] RDFirmwareData: ReceivingFWFlag = 0
+[vendor logger 0x35cc14] Firmware header (24 bytes) is valid
+[vendor logger 0x35cc14] Header[0]  = 0x106E2A1B
+[vendor logger 0x35cc14] Header[4]  = 0xD10000D1
+[vendor logger 0x35cc14] Header[8]  = 0x000003F2
+[vendor logger 0x35cc14] Header[12] = 0x00000040
+[vendor logger 0x35cc14] Header[16] = 0x02800000
+[vendor logger 0x35cc14] Reading 64 bytes of firmware data
+[vendor logger 0x35cc14] ReadFirmwareData: 1010 1010
+[vendor logger 0x35cc14] ReadFirmwareData: Firmware checksum correct
+[model]  panel/UI helper @0x0031e188 -> no-op
+[model]  panel/UI helper @0x0031e188 -> no-op
+[model]  panel/UI helper @0x003425bc -> no-op
+[model]  panel/UI helper @0x003425bc -> no-op
+[vendor log via empty stub 0x1ea690] Firmware header (24 bytes) is valid
+[vendor log via empty stub 0x1ea690] FWAddress = 0x2800000
+[vendor log via empty stub 0x1ea690] Reading 64 bytes of firmware data
+[vendor log via empty stub 0x1ea690] UpdateFirmware: Firmware checksum correct
+[vendor log via empty stub 0x1ea690] Loading firmware from RAM address 0x02000018
+[vendor log via empty stub 0x1ea690] Loading firmware of length 0x00000040
+[model]  OS/arch service @0x001eb08c (interrupt mask) -> no-op
+[vendor log via empty stub 0x1ea690] BIOSfirmwareExecute - 64 bytes at 0x02800000
+[model]  OS/arch service @0x001ecbe0 (interrupt controller reconfiguration) -> no-op
+[model]  stack/RAM top @0x1eaf20 -> 0x02ff0000
+[model]  OS/arch service @0x001eb0cc (arch service) -> no-op
+[model]  OS/arch service @0x001eb028 (cache service) -> no-op
+[model]  OS/arch service @0x001eb054 (arch service) -> no-op
+[DMA model] memory-controller DMA: copied 64 bytes 0x02000018 -> 0x02800000 (first 8: e3 a0 00 42 e1 2f ff 1e)
+[trace]  PC = 0x02800000  <-- vendor code now executes the attacker-supplied section (bytes e3 a0 00 42 e1 2f ff 1e)
+[result] firmware_Update returned 0x02800000; update state byte [0x1a867a4+0x60] = 0x67
+[result] emulated flash unchanged

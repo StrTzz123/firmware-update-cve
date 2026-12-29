@@ -1,0 +1,38 @@
+qemu-system-aarch64 \
+  -name \
+  B15-13-poc \
+  -accel \
+  tcg \
+  -cpu \
+  cortex-a53 \
+  -smp \
+  2 \
+  -m \
+  1024M \
+  -nodefaults \
+  -no-user-config \
+  -display \
+  none \
+  -monitor \
+  none \
+  -no-reboot \
+  -pidfile \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SNR/SNR-AP622-I__B15-13/_work/run3/vm.pid \
+  -machine \
+  virt,gic-version=2 \
+  -dtb \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SNR/SNR-AP622-I__B15-13/_work/board.dtb \
+  -kernel \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SNR/SNR-AP622-I__B15-13/_work/debian/linux \
+  -initrd \
+  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SNR/SNR-AP622-I__B15-13/_work/boot.cpio \
+  -append \
+  console=ttyAMA0,115200 rdinit=/init rootfstype=ramfs panic=0 loglevel=7 net.ifnames=0 \
+  -serial \
+  file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SNR/SNR-AP622-I__B15-13/_work/run3/console.log \
+  -serial \
+  file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SNR/SNR-AP622-I__B15-13/_work/run3/guest.log \
+  -netdev \
+  user,id=n0,ipv6=off,restrict=off,hostfwd=tcp:127.0.0.1:57881-10.0.2.15:22 \
+  -device \
+  virtio-net-device,netdev=n0,mac=52:54:00:15:13:01

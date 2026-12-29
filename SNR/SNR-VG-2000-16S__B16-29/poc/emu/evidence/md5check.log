@@ -1,0 +1,21 @@
+Tue Dec 29 08:03:15 AM UTC 2026
+vendor firmware sha256 894b4ac7e5bbc6979ea3cb7a9bcfe74c5555b217cf8260f9c2392faf97950f2e  -
+$ qemu-arm -L <guest> [LD_PRELOAD=md5check_hook.so POC_TAG=official POC_DIR=<dir> POC_XML=<manifest> POC_FILES=d_remote;firmware;web] /tmp/app
+POC_TAG official manifest=<report_dir>/_work/lab/_work/rootfs/package files_dir=<report_dir>/_work/lab/_work/rootfs
+POC_RESULT official d_remote manifest_md5=ADDE7744766BB5F44CB8C32EE0C2C205 calc_md5=ADDE7744766BB5F44CB8C32EE0C2C205 -> ret=4 ACCEPT
+POC_RESULT official firmware manifest_md5=5500C099D6A623A5D104209CAA6BC807 calc_md5=5500C099D6A623A5D104209CAA6BC807 -> ret=4 ACCEPT
+POC_RESULT official web manifest_md5=32945EB031D118B56F1BF205C852D734 calc_md5=32945EB031D118B56F1BF205C852D734 -> ret=4 ACCEPT
+$ qemu-arm -L <guest> [LD_PRELOAD=md5check_hook.so POC_TAG=poc-pkg POC_DIR=<dir> POC_XML=<manifest> POC_FILES=d_remote;firmware;web] /tmp/app
+POC_TAG poc-pkg manifest=<report_dir>/_work/run/md5/t/poc/package files_dir=<report_dir>/_work/run/md5/t/poc
+POC_RESULT poc-pkg d_remote manifest_md5=ADDE7744766BB5F44CB8C32EE0C2C205 calc_md5=ADDE7744766BB5F44CB8C32EE0C2C205 -> ret=4 ACCEPT
+POC_RESULT poc-pkg firmware manifest_md5=5500C099D6A623A5D104209CAA6BC807 calc_md5=5500C099D6A623A5D104209CAA6BC807 -> ret=4 ACCEPT
+POC_RESULT poc-pkg web manifest_md5=32945EB031D118B56F1BF205C852D734 calc_md5=32945EB031D118B56F1BF205C852D734 -> ret=4 ACCEPT
+$ qemu-arm -L <guest> [LD_PRELOAD=md5check_hook.so POC_TAG=poc-pkg-rc.start POC_DIR=<dir> POC_XML=<manifest> POC_FILES=rc.start] /tmp/app
+POC_TAG poc-pkg-rc.start manifest=<report_dir>/_work/run/md5/t/poc/package files_dir=<report_dir>/_work/run/md5/t/poc
+POC_RESULT poc-pkg-rc.start rc.start manifest_md5=40E365A73E4A4C80705921B66DF2ABE1 calc_md5=AB7E114DA24FEE9E195488E1E119CD7A -> ret=3 DAMAGED
+$ qemu-arm -L <guest> [LD_PRELOAD=md5check_hook.so POC_TAG=tampered-official-manifest POC_DIR=<dir> POC_XML=<manifest> POC_FILES=firmware] /tmp/app
+POC_TAG tampered-official-manifest manifest=<report_dir>/_work/lab/_work/rootfs/package files_dir=<report_dir>/_work/run/md5/t/tampered
+POC_RESULT tampered-official-manifest firmware manifest_md5=5500C099D6A623A5D104209CAA6BC807 calc_md5=9D3B42A881663112D23F28BFCD6CB846 -> ret=3 DAMAGED
+$ qemu-arm -L <guest> [LD_PRELOAD=md5check_hook.so POC_TAG=tampered-attacker-manifest POC_DIR=<dir> POC_XML=<manifest> POC_FILES=firmware] /tmp/app
+POC_TAG tampered-attacker-manifest manifest=<report_dir>/_work/run/md5/t/attacker_manifest.xml files_dir=<report_dir>/_work/run/md5/t/tampered
+POC_RESULT tampered-attacker-manifest firmware manifest_md5=9D3B42A881663112D23F28BFCD6CB846 calc_md5=9D3B42A881663112D23F28BFCD6CB846 -> ret=4 ACCEPT

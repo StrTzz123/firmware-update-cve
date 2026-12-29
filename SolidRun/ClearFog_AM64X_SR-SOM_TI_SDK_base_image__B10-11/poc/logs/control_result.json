@@ -1,0 +1,54 @@
+{
+ "t0": "2026-12-28 18:17:46",
+ "outputs": {
+  "stale": {
+   "cmd": "kill $(cat /run/ctl-A.pid) $(cat /run/ctl-B.pid) 2>/dev/null; rm -f /run/ctl-?.pid; echo cleaned",
+   "rc": 0,
+   "out": "cat: can't open '/run/ctl-A.pid': No such file or directory\ncat: can't open '/run/ctl-B.pid': No such file or directory\ncleaned"
+  },
+  "start": {
+   "cmd": "/usr/sbin/dropbear -p 127.0.0.1:2222 -r /etc/dropbear/dropbear_rsa_host_key -P /run/ctl-A.pid",
+   "rc": 0,
+   "out": ""
+  },
+  "start_w": {
+   "cmd": "/usr/sbin/dropbear -p 127.0.0.1:2223 -r /etc/dropbear/dropbear_rsa_host_key -B -w -P /run/ctl-B.pid",
+   "rc": 0,
+   "out": ""
+  },
+  "servers": {
+   "cmd": "sleep 2; ps -ef 2>/dev/null | grep '[d]ropbear'",
+   "rc": 1,
+   "out": ""
+  },
+  "listen": {
+   "cmd": "netstat -ltn | grep -E ':(2222|2223) '",
+   "rc": 0,
+   "out": "tcp        0      0 127.0.0.1:2222          0.0.0.0:*               LISTEN      \ntcp        0      0 127.0.0.1:2223          0.0.0.0:*               LISTEN      "
+  },
+  "A_no_B": {
+   "port": 2222,
+   "password_prompts_answered_blank": 1,
+   "transcript": "dbclient -y -p 2222 root@127.0.0.1 'id; echo CTLA_LOGIN_OK'; echo CTLA_RC=$?\nroot@am64xx-sr-som:~# dbclient -y -p 2222 root@127.0.0.1 'id; echo CTLA_LOGIN_OK'; echo CTLA_RC=$?\ndbclient: \nHost '127.0.0.1' key accepted unconditionally.\n(ssh-rsa fingerprint SHA256:mF26ygwctzEjzXPjP+aNrqAykX76iM7AD/BynZwAaGo)\n\nroot@127.0.0.1's password: \nuid=0(root) gid=0(root) groups=0(root)\nCTLA_LOGIN_OK\nCTLA_RC=0\n"
+  },
+  "B_w": {
+   "port": 2223,
+   "password_prompts_answered_blank": 10,
+   "transcript": "root@am64xx-sr-som:~# dbclient -y -p 2223 root@127.0.0.1 'id; echo CTLB_LOGIN_OK'; echo CTLB_RC=$?\ndbclient: \nHost '127.0.0.1' key accepted unconditionally.\n(ssh-rsa fingerprint SHA256:mF26ygwctzEjzXPjP+aNrqAykX76iM7AD/BynZwAaGo)\n\nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \nroot@127.0.0.1's password: \n\ndbclient: Connection to root@127.0.0.1:2223 exited: Remote closed the connection\nCTLB_RC=1\n"
+  },
+  "journal": {
+   "cmd": "journalctl --no-pager -o short 2>/dev/null | grep -E 'dropbear\\[[0-9]+\\]' | tail -n 40 | grep -vE 'Child connection|blank password|pam_unix' ; journalctl --no-pager -o short | grep -c 'pam_unix(dropbear:auth).*blank password' ",
+   "rc": 0,
+   "out": "root@am64xx-sr-som:~# <ion|blank password|pam_unix' ; journalctl --no-pager -o short | grep -c 'pam_unix(dropbear:auth).*blank password' ; echo EOC73136$?\nOct 09 15:30:49 am64xx-sr-som dropbear[534]: Running in background\nOct 09 15:30:49 am64xx-sr-som dropbear[536]: Running in background\nOct 09 15:30:52 am64xx-sr-som dropbear[544]: PAM password auth succeeded for 'root' from 127.0.0.1:43536\nOct 09 15:30:52 am64xx-sr-som dropbear[544]: Exit (root) from <127.0.0.1:43536>: Exited normally\nOct 09 15:30:52 am64xx-sr-som dropbear[548]: root login rejected\nOct 09 15:30:55 am64xx-sr-som dropbear[548]: Exit before auth from <127.0.0.1:57380>: (user 'root', 10 fails): Max auth tries reached - user 'root'\nOct 09 15:30:56 am64xx-sr-som dropbear[536]: Early exit: Terminated by signal\nOct 09 15:30:56 am64xx-sr-som dropbear[534]: Early exit: Terminated by signal\nOct 09 15:31:23 am64xx-sr-som dropbear[579]: Running in background\nOct 09 15:31:23 am64xx-sr-som dropbear[581]: Running in background\nOct 09 15:31:26 am64xx-sr-som dropbear[588]: PAM password auth succeeded for 'root' from 127.0.0.1:58028\nOct 09 15:31:26 am64xx-sr-som dropbear[588]: Exit (root) from <127.0.0.1:58028>: Exited normally\nOct 09 15:31:26 am64xx-sr-som dropbear[592]: root login rejected\nOct 09 15:31:29 am64xx-sr-som dropbear[592]: Exit before auth from <127.0.0.1:52358>: (user 'root', 10 fails): Max auth tries reached - user 'root'\n26"
+  },
+  "stop": {
+   "cmd": "kill $(cat /run/ctl-A.pid) $(cat /run/ctl-B.pid) 2>/dev/null; rm -f /run/ctl-A.pid /run/ctl-B.pid; echo stopped",
+   "rc": 0,
+   "out": "stopped"
+  }
+ },
+ "verdict": {
+  "A_no_B_login_ok": true,
+  "B_w_login_ok": false
+ }
+}

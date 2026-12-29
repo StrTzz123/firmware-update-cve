@@ -1,0 +1,201 @@
+#!/bin/sh
+
+start() {
+if test -e /proc/version
+then
+ echo
+else
+ HOME=/root
+fi
+
+mkdir -m 777 -p /mnt/mmc
+mkdir -m 777 -p /mnt/usb
+mkdir -m 777 -p /mnt/flash
+/sbin/mdev -s
+
+if [ ! -e "/dev/reservedramdrv" ]; then
+    mknod -m 777 /dev/reservedramdrv c 10 100 > /dev/null
+fi
+
+if [ ! -e "/dev/intdrv" ]; then
+    mknod -m 777 /dev/intdrv c 10 101 > /dev/null
+fi
+
+if [ ! -e "/dev/cpld" ]; then
+    mknod -m 777 /dev/cpld c 10 102 > /dev/null
+fi
+
+fs_mount() {
+    local fs_type="$1"
+    local device_type="$2"
+    local mount_point="$3"
+    local max_attempts="$4"
+    local mount_attempts=0
+
+    # 循环尝试挂载文件系统
+    while [ $mount_attempts -lt $max_attempts ]; do
+        mount -t $fs_type $device_type $mount_point
+        if [ $? -eq 0 ]; then
+            return 0
+        else
+            #echo "mount $mount_point $mount_attempts time failed, retrying in 2 seconds..."
+            sleep 2
+            mount_attempts=$((mount_attempts+1))
+        fi
+    done
+
+    echo "mount $mount_point failed $max_attempts times, reboot..."
+    reboot
+    return 1
+}
+
+mount -a
+echo "[lab] volatile /mnt/flash instead of NOR"
+mount -t tmpfs tmpfs /mnt/flash || exit 1
+
+if test -e /webs.tar
+then
+	tar -xf /webs.tar -C / 2> /dev/null
+	rm -rf /webs.tar
+
+fi
+
+lzma -d nos.lzma
+
+chmod +x /etc/automountusb_insert.sh
+chmod +x /etc/automountusb_remove.sh
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+/sbin/mdev -s
+
+#echo "insmod mvcpss.ko"
+if test -e /lib/modules/mvcpss.ko 
+then
+insmod /lib/modules/mvcpss.ko > /dev/null
+
+if [ ! -e "/dev/mvMbusDrv" ]; then
+    mknod -m 777 /dev/mvMbusDrv c 234 1 > /dev/null 2>&1
+fi
+
+if [ ! -e "/dev/mvDmaDrv" ]; then
+    mknod -m 777 /dev/mvDmaDrv  c 235 1 > /dev/null 2>&1
+fi
+
+if [ ! -e "/dev/mvIntDrv" ]; then
+    mknod -m 777 /dev/mvIntDrv  c 511 1 > /dev/null 2>&1
+fi
+
+fi
+
+if test -e /lib/modules/mvDmaDrv.ko
+then
+	insmod /lib/modules/mvDmaDrv.ko > /dev/null
+fi
+ 
+if test -e /lib/modules/mvMbusDrv.ko
+then
+	insmod /lib/modules/mvMbusDrv.ko > /dev/null
+fi
+
+if test -e /lib/modules/mvIntDrv.ko
+then
+	insmod /lib/modules/mvIntDrv.ko > /dev/null
+fi
+ 
+#echo "insmod reserved_ram_kernel"
+if test -e /lib/modules/reserved_ram_kernel.ko 
+then
+	insmod /lib/modules/reserved_ram_kernel.ko dma_reserved_size=0x0 user_reserved_size=0x800000 > /dev/null
+fi
+
+#echo "insmod interrupt kernel.ko"
+if test -e /lib/modules/interrupt_kernel.ko 
+then
+	insmod /lib/modules/interrupt_kernel.ko > /dev/null
+fi
+
+if test -e /lib/modules/gpio_kernel.ko 
+then
+	insmod /lib/modules/gpio_kernel.ko > /dev/null
+fi
+
+if test -e /lib/modules/cpld_kernel.ko 
+then
+	insmod /lib/modules/cpld_kernel.ko > /dev/null
+fi
+
+if test -e /lib/modules/accton-cpld-driver.ko 
+then
+	insmod /lib/modules/accton-cpld-driver.ko > /dev/null
+fi
+
+if test -e /lib/modules/accton-cpld-i2c-driver.ko 
+then
+	insmod /lib/modules/accton-cpld-i2c-driver.ko > /dev/null
+fi
+
+if test -e /lib/modules/i2c-wishbone-cpld.ko 
+then
+	insmod /lib/modules/i2c-wishbone-cpld.ko > /dev/null
+fi
+
+if test -e /lib/modules/i2c-mux-accton-cpld.ko 
+then
+	insmod /lib/modules/i2c-mux-accton-cpld.ko > /dev/null
+fi
+
+if test -e /lib/modules/feeddog.ko
+then
+	insmod /lib/modules/feeddog.ko > /dev/null
+	mknod -m 777 /dev/feeddog c 100 0 > /dev/null
+fi
+
+/sbin/mdev -s
+
+#mac serdes clock positively basis
+i2ctransfer -y 64 w4@0x76 0x0 0x1a 0x2 0x1C  > /dev/null
+# delete tmpfile
+#find /mnt/ -name tmpfile -print |xargs rm -rf > /dev/null
+
+echo 1 > /proc/sys/vm/overcommit_memory
+echo 0 > /proc/sys/kernel/printk
+
+#ifconfig lo 127.0.0.1
+ifconfig eth1 192.168.12.34
+ethtool -K eth1 gro off > /dev/null 2>&1
+
+dmesg >/tmp/chipinfo.txt
+
+sleep 10
+echo "[lab] volatile /mnt/mmc instead of eMMC"
+mount -t tmpfs tmpfs /mnt/mmc || exit 1
+#/nos &
+#/nos_console
+}
+
+stop() {
+#	umount /mnt/nandflash
+	umount /mnt/ssd
+	umount /mnt/flash
+	nospid=`ps -ef | grep -w "nos"|grep -v grep|awk '{ print $1 }' `
+	if [ $nospid -gt 0 ]
+	then
+		kill -9 $nospid
+		printf "kill $nospid"
+	fi
+	ifconfig eth0 down
+	printf ""
+}
+
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	*)
+		echo "Usage: $0 {start|stop}"
+		exit 1
+esac
+
+exit $?

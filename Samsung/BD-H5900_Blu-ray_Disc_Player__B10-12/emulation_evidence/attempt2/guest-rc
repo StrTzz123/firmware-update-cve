@@ -1,0 +1,87 @@
+#!/lab/sh
+exec </dev/console >/dev/console 2>&1
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin
+export LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib
+bb=/lab/busybox
+ulimit -c 0
+echo "=== guest diagnostics ==="
+$bb cat /proc/1/comm
+$bb readlink /proc/1/exe
+$bb uname -a
+/bin/bash -c 'echo "firmware bash $BASH_VERSION"'
+$bb hostname b10-12
+for name in virtio_mmio failover net_failover virtio_net virtio-rng; do
+    $bb insmod /lab/$name.ko
+done
+$bb sleep 1
+$bb ip link set lo up
+$bb ip link set eth0 up
+$bb ip addr add 10.0.2.15/24 dev eth0
+$bb ip route add default via 10.0.2.2
+$bb ip addr show
+$bb ip route show
+$bb ls -l /usr/local/lib/libaacs.so /usr/local/lib/libbdplus.so
+$bb ls -l /mnt/rootfs_enc_it/usr/local/lib/
+for name in /usr/local/bin/bdpprog /usr/local/bin/dialserver; do
+    echo "=== LD_TRACE_LOADED_OBJECTS $name ==="
+    LD_TRACE_LOADED_OBJECTS=1 "$name"
+done
+snapshot() {
+    echo "=== process $1 ==="
+    $bb cat /proc/uptime
+    $bb ps -o pid,ppid,stat,comm,args | $bb awk 'NR == 1 || ($2 != 2 && $1 != 2)'
+    echo "=== netstat $1 ==="
+    $bb netstat -lntue
+    $bb netstat -lxn
+    echo "=== end netstat $1 ==="
+    for table in tcp tcp6 udp udp6 unix; do
+        echo "=== /proc/net/$table ==="
+        $bb cat /proc/net/$table
+    done
+    for pid in $($bb pidof ipcd netinfd dialserver bdpprog); do
+        name=$($bb cat /proc/$pid/comm)
+        echo "=== guest sockets pid=$pid comm=$name ==="
+        $bb ls -l /proc/$pid/fd/ | $bb grep 'socket:'
+        if [ "$name" = dialserver ]; then
+            for fd in /proc/$pid/fd/*; do
+                key=$($bb readlink "$fd" | $bb sed -n 's/^socket:\[\([0-9]*\)\]$/\1/p')
+                if [ -n "$key" ]; then
+                    $bb awk -v ino="$key" '$10==ino && $4=="0A" {print "[lab] dial-listen", $2}' /proc/net/tcp /proc/net/tcp6
+                fi
+            done
+        fi
+    done
+}
+$bb ls -l /dev/kmem
+snapshot baseline
+echo "=== starting firmware ipcd + netinfd ==="
+/sbin/ipcd &
+$bb sleep 1
+( /sbin/netinfd; echo "[lab] netinfd exit=$?" ) &
+$bb sleep 1
+echo "=== launching bdpprog ==="
+( /usr/local/bin/bdpprog; echo "[lab] bdpprog exit=$?" ) &
+$bb sleep 2
+snapshot system
+echo "=== invoking stock run_dialserver.sh ==="
+( /usr/local/bin/run_dialserver.sh; echo "[lab] run_dialserver.sh exit=$?" ) &
+$bb sleep 5
+snapshot dial
+if [ ! -e /dev/kmem ] && ! $bb pidof dialserver >/dev/null; then
+    echo "=== trial: guest RAM-backed regular file only, no device ==="
+    $bb dd if=/dev/zero of=/dev/kmem bs=1M count=0 seek=256
+    $bb ls -l /dev/kmem
+    if ! $bb pidof netinfd >/dev/null; then
+        ( /sbin/netinfd; echo "[lab] ramfile netinfd exit=$?" ) &
+    fi
+    $bb sleep 1
+    ( /usr/local/bin/run_dialserver.sh; echo "[lab] ramfile dial exit=$?" ) &
+    $bb sleep 6
+    snapshot ramfile
+fi
+echo "=== READY ==="
+$bb sleep 12
+snapshot later
+echo "=== FINAL ==="
+$bb sleep 50
+$bb poweroff -f

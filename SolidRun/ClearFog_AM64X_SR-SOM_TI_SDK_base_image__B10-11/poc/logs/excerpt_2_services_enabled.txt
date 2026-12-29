@@ -1,0 +1,26 @@
+# output of poc/verify_static.sh <rootfs> <boot>  (R = extracted rootfs, read-only)
+
+$ ls -l $R/etc/systemd/system/sockets.target.wants/dropbear.socket $R/etc/systemd/system/multi-user.target.wants/telnetd.service
+lrwxrwxrwx 1 tangzhizhuo users 39 Dec 28 17:51 etc/systemd/system/multi-user.target.wants/telnetd.service -> /usr/lib/systemd/system/telnetd.service
+lrwxrwxrwx 1 tangzhizhuo users 39 Dec 28 17:51 etc/systemd/system/sockets.target.wants/dropbear.socket -> /usr/lib/systemd/system/dropbear.socket
+$ grep -n -E "ListenStream|Accept" $R/usr/lib/systemd/system/dropbear.socket
+5:ListenStream=22
+6:Accept=yes
+$ grep -n ExecStart $R/usr/lib/systemd/system/telnetd.service
+26:ExecStart=/usr/sbin/telnetd
+$ ls -l $R/usr/sbin/telnetd $R/usr/bin/login
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 17:51 usr/bin/login -> /usr/bin/login.shadow
+lrwxrwxrwx 1 tangzhizhuo users 23 Dec 28 17:51 usr/sbin/telnetd -> /usr/bin/busybox.nosuid
+$ strings -t x $R/usr/bin/busybox.nosuid | grep -E "/bin/login|telnetd"
+  900d8 /bin/login
+  a0cc3 telnetd
+$ grep -c "^pts/" $R/etc/securetty; grep -n "^pts/" $R/etc/securetty | tail -n 5
+9
+242:pts/0
+243:pts/1
+244:pts/2
+245:pts/3
+246:pts/4
+$ wc -c $R/etc/iptables/iptables.rules $R/etc/iptables/ip6tables.rules
+0 etc/iptables/iptables.rules
+0 etc/iptables/ip6tables.rules

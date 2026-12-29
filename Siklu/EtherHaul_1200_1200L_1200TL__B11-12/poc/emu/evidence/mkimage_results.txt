@@ -1,0 +1,22 @@
+$ qemu-mips64 -cpu Octeon68XX -L <rootfs> <rootfs>/usr/bin/mkimage -l siklu-uimage-3.7.1-17201
+rc=0
+Image Name:   3.7.1.17201 2016-06-05 15:46:02
+Created:      Sun Jun  5 20:46:08 2016
+Image Type:   MIPS Linux Kernel Image (lzma compressed)
+Data Size:    13928795 Bytes = 13602.34 kB = 13.28 MB
+Load Address: 0x00BD1000
+Entry Point:  0x00662708
+
+$ qemu-mips64 -cpu Octeon68XX -L <rootfs> <rootfs>/usr/bin/mkimage -l corrupted_crc
+rc=1
+<rootfs>/usr/bin/mkimage: ERROR: "corrupted_crc" has corrupted data!
+
+$ qemu-mips64 -cpu Octeon68XX -L <rootfs> <rootfs>/usr/bin/mkimage -l tampered_crc_fixed
+rc=0
+Image Name:   3.7.1.17201 2016-06-05 15:46:02
+Created:      Sun Jun  5 20:46:08 2016
+Image Type:   MIPS Linux Kernel Image (lzma compressed)
+Data Size:    13928795 Bytes = 13602.34 kB = 13.28 MB
+Load Address: 0x00BD1000
+Entry Point:  0x00662708
+

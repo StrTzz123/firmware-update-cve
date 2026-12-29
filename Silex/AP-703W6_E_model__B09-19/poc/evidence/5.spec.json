@@ -1,0 +1,26 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Silex/AP-703W6_E_model__B09-19/image/5.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   2,
+   13
+  ],
+  [
+   21,
+   22
+  ],
+  [
+   47,
+   51
+  ],
+  [
+   57,
+   62
+  ],
+  69
+ ],
+ "title": "firm_check_head 0xe024-0xe0e4 (no version, no signature) and /etc/init.d/firmware:118-126,178 (staged 0:APPSBL/rootfs/0:WIFIFW are flashed by 4-byte magic only)",
+ "code": "# /usr/lib/libsxsys.so.2.0  firm_check_head @ 0xe020 -- only \".VUP\" magic and the model string are compared\n  e024: adrp  x1, #0xf000\n  e028: mov  x2, #4\n  e02c: mov  x29, sp\n  e030: add  x1, x1, #0xbb0  ; \".VUP\"\n  e034: stp  x19, x20, [sp, #0x10]\n  e038: stp  x21, x22, [sp, #0x20]\n  e03c: str  x23, [sp, #0x30]\n  e040: mov  x19, x0\n  e044: stp  xzr, xzr, [x29, #0x40]\n  e048: stp  xzr, xzr, [x29, #0x50]\n  e04c: bl  #0x3430  ; memcmp\n  e050: cbnz  w0, #0xe150\n        ...\n  e054: add  x20, x29, #0x40\n  e058: adrp  x22, #0xf000\n  e05c: mov  w21, w0\n  e060: mov  x3, x20\n  e064: mov  x2, #0x10\n  e068: mov  x1, #0x30\n  e06c: add  x0, x22, #0xb90  ; \"/etc/sysconfig/system.dat\"\n  e070: bl  #0x3170  ; sxsysc_file_epread\n  e074: tbnz  w0, #0x1f, #0xe134\n  e078: mov  x0, x20\n  e07c: add  x19, x19, #6\n  e080: bl  #0x36c0  ; strlen\n  e084: mov  x23, x0\n  e088: mov  x0, x19\n  e08c: bl  #0x36c0  ; strlen\n  e090: cmp  x23, x0\n  e094: b.eq  #0xe100\n  e098: mov  x3, x20\n  e09c: mov  x2, #0x10\n  e0a0: mov  x1, #0x70\n  e0a4: add  x0, x22, #0xb90  ; \"/etc/sysconfig/system.dat\"\n  e0a8: stp  xzr, xzr, [x29, #0x40]\n  e0ac: stp  xzr, xzr, [x29, #0x50]\n  e0b0: bl  #0x3170  ; sxsysc_file_epread\n  e0b4: tbnz  w0, #0x1f, #0xe134\n  e0b8: mov  x0, x20\n  e0bc: bl  #0x36c0  ; strlen\n  e0c0: mov  x22, x0\n  e0c4: mov  x0, x19\n  e0c8: bl  #0x36c0  ; strlen\n  e0cc: cmp  x22, x0\n  e0d0: b.ne  #0xe150\n  e0d4: mov  x2, x22\n  e0d8: mov  x1, x20\n  e0dc: mov  x0, x19\n  e0e0: bl  #0x3430  ; memcmp\n  e0e4: cbnz  w0, #0xe150\n\n# /etc/init.d/firmware (vendor init script; stop() runs at reboot/shutdown after an upload)\n  118  \tif [ -f ${file} ]; then\n  119  \t\techo \"Updating ${file} to /dev/${mtddev}\" > /dev/console\n  120\n  121  \t\tlocal file_type=$(identify $file)\n  122\n  123  \t\tcase \"$file_type\" in\n  124  \t\t\t\"elf\")\t\tdo_flash_partition  $file $mtdname;;\n  125  \t\t\t\"ubi\")\t\tdo_upgrade_ubinized $file $mtddev;;\n  126  \t\t\t\"squashfs\")\tdo_flash_partition  $file $mtdname;;\n        ...\n  173  firmware_update() {\n  174  \t# Firmware Update\n  175  \t# \"0:APPSBL\"   u-boot\n  176  \t# \"rootfs\"     rootfs + kernel\n  177  \t# \"0:WIFIFW\"   wififw\n  178  \tFIRM_LIST=\"0:APPSBL rootfs 0:WIFIFW\"\n  179  \tsuccess=0"
+}

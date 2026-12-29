@@ -1,0 +1,41 @@
+{
+  "id": "B10-12",
+  "vendor": "Samsung",
+  "product": "BD-H5900 Blu-ray Disc Player (B-HM60BSPWWB-1016.3, MTK MT8560)",
+  "title": "Samsung BD-H5900 .RUF check routine (bdpprog sub_82CE34) validates only an embedded trailer MD5 without signature verification",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "6.6 CVSS:3.1/AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "partially_confirmed",
+  "firmware_file": "B-HM60BSPWWB-1016.3.zip (single member B-HM60BSPWWB-1016.3.RUF, 110615050 bytes)",
+  "sha256": "2b97ed6753dc506d2b87f3a7a1b725ce4cc3186fa30207d368fdc3d52dc2960b",
+  "sha256_ruf": "c68c58d0319f210bd311356d746fc46f5992da11f1addfef2a733440d74fc221",
+  "file_url": "https://downloadcenter.samsung.com/content/FM/201711/20171101211329071/B-HM60BSPWWB-1016.3.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_fullsystem.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "bdpprog sub_82CE34 @0x82CE5A-0x82CF14: reads the last 10000 bytes, memcmp CHECKSUM_HEADER/CHECKSUM_TAIL, memcpy of the embedded digest",
+    "image/2.png": "bdpprog sub_82CE34 @0x82CF18-0x82D008: MD5 over file[0:CHECKSUM_HEADER), compare, returns 1 / 0 / -2 / -1",
+    "image/3.png": "host re-verification: md5(RUF[0:0x697D9CE]) == shipped digest; tamper_ruf.py re-'signs' a modified image without any key",
+    "image/4_emulation.png": "qemu-arm run of the unmodified vendor check: original -> 1, tampered -> 0, tampered + recomputed MD5 -> 1, controls 254 / 255",
+    "image/5_fullsystem.png": "Level-1 full-system boot (Codex pass, re-checked): NoWebDaemon, vendor init runlevel 3, bdpprog cannot load (libaacs.so), exit 127"
+  },
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv6KZ EABI5 userland, glibc 2.12.2, libcrypto.so.0.9.8) under static x86-64 qemu-arm 10.2.1",
+    "command": "cd <report_dir> && python3 -I poc/tamper_ruf.py _work/x/B-HM60BSPWWB-1016.3.RUF _work/t && ln -s ../x/B-HM60BSPWWB-1016.3.RUF _work/t/original.RUF && bash poc/emu/run_l2.sh _work/rootfs _work/rootfs/usr/local/bin/bdpprog _work/t _work   # -> unshare -Urmnpf --kill-child=SIGKILL python3 jail_run.py <jail> --ro-bind <rootfs>/{lib,usr/lib,usr/local/lib} --bindfile /dev/{null,zero,urandom} --bindfile <image>:/data/image.ruf -- /tmp/qemu-arm -L / -E LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib /lab/bdpprog.md5",
+    "observed": "Vendor sub_82CE34 (.RUF check, byte-identical in the entry-patch harness) called via qemu-arm with the firmware's own loader/libc/libcrypto. Exit status (= return value & 0xff): original.RUF -> 1 (digest matches - ACCEPTED); tampered_no_md5.RUF (rootfs byte 0x2000000 changed, D2->92) -> 0 (digest mismatch - REJECTED); tampered_remd5.RUF (same byte, trailer rewritten to md5(file[0:0x697D9CE]) = 8f01dc1f0ad4b5089606f8c429952a9b) -> 1 (ACCEPTED); controls: file without CHECKSUM tags -> 254 (-2), missing file -> 255 (-1). Level 1 (full system, Codex pass, verify.py PASS x2): emu_boot_probe.py outcome NoWebDaemon; vendor zImage silent on -M virt; generic 6.1 kernel + vendor rootfs as initramfs boots the vendor SysV init to runlevel 3 (ipcd, netinfd, dialserver run; DIAL /dd.xml -> HTTP 200) but bdpprog, which owns the update path, fails in the dynamic loader (libaacs.so / libbdplus.so are dangling symlinks into the encrypted /mnt/rootfs_enc_it), exit 127 - the end-to-end USB upgrade cannot be driven in the lab.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_fullsystem.png"
+    ],
+    "reason": "Core claim confirmed dynamically: the only integrity gate in bdpprog is an MD5 taken from the image's own trailer, so a modified image with a recomputed trailer is accepted by the vendor code. Not executed: the U-Boot XoRS comparison, the NAND write/activation and the USB detection/prompt on a real device (static evidence only); the Level-1 lab boots only part of the vendor user space. Lab deviations (off the executed path): empty stand-in files for libaacs.so/libbdplus.so, sparse /dev/kmem for the libskmem.so constructor, e_entry + 47 bytes of the unused version-compare helper at 0x82C97C replaced by the call stub."
+  },
+  "notes": "Status set to partially_confirmed to reflect exact verification boundaries: sub_82CE34 (0x82CE34-0x82D008) and adjacent <UPG> helpers (0x82C58C-0x82CDE6) are verified by disassembly and sub_82CE34 is confirmed dynamically under qemu-arm (original -> 1, tampered -> 0, tampered + recomputed trailer MD5 -> 1), while upper-level UI/USB/OTN callers into sub_82CE34, full call-graph exclusion of bdpprog's OpenSSL RSA_*/SHA1 imports, U-Boot XoRS code, and the encrypted 66,944-byte first-stage loader were not exhaustively re-verified end-to-end. CVSS 6.6 (AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H) models physical USB update delivery."
+}

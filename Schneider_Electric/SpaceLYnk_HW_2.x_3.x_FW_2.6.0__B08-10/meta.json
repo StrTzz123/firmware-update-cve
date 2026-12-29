@@ -1,0 +1,34 @@
+{
+  "id": "B08-10",
+  "vendor": "Schneider Electric",
+  "product": "SpaceLYnk (HW 2.x/3.x, FW 2.6.0)",
+  "title": "Firmware update has no signature verification: SLX6 magic + gzip CRC only, forged image accepted by the web upgrade and flashed (kernel partition overwritten, no anti-rollback)",
+  "cwe": "CWE-347",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "affected_firmware": "FW2_6_0-HW_2_X_X_HW_3_X_X-sL.zip / spaceLYnk-2.6.0_hw2.xx_hw3.xx.img",
+  "sha256": "01b7dd092d5e6cd43ae5901c93e3f9d59bbb69510ae460bdfe9ecf5b534066f3",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (ARM Cortex-A15 virt, hard-float musl userland, LuaJIT 2.0.5, nginx)",
+    "command": "python3 -I poc/emu/run_poc.py --lab <lab: initrd.cpio + kernelpart.img> --img forged.img --out <out>   (qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M -accel tcg -kernel vmlinuz-6.1.0-50-armmp -initrd initrd.cpio -append 'console=ttyAMA0,115200 rdinit=/init net.ifnames=0 loglevel=7 panic=-1' -netdev user,restrict=on with hostfwd 127.0.0.1->guest:80/443 -device virtio-net-device -drive file=kernelpart.img,format=raw,if=none -device virtio-blk-device -no-reboot); Level 2: sh poc/fwsplit_check.sh <rootfs> <stock.img> forged.img",
+    "observed": "Full system, vendor boot chain unmodified: GET /flashsys/upgrade/main without credentials -> 401; with default password admin/admin over HTTP port 80 -> 200 (page reports HW spaceLYnk (i.MX6), SW 2.6.0); cookie x-login=1 only -> 401; POST /flashsys/upgrade/save with an invalid file -> '0'; with the forged SLX6 image (18270521 bytes, vendor rootfs + marker file + attacker kernel segment) -> '1'; POST /flashsys/upgrade/start -> 200; console 'reboot: Restarting system' 18 s later; the virtual kernel partition image changed from md5 9f98f0d455dd537f793c01c05d0ecf20 to 886d15af97bc895e1f77de9635012179, offsets 0..1637812 now hold 'ATTACKER-CONTROLLED KERNEL SEGMENT - B08-10 PoC'. Repeated 4 times (18-30 s to reboot). Level 2 (qemu-arm, vendor /sbin/fwsplit): stock and forged image pass 'fwsplit data SLX6 | gzip -t' (rc=0), 245-byte image and SLX7 magic rejected (rc=1). Not directly observed: the rootfs erase/extract step (platform.sh:16,20) - sysupgrade kills syslogd before printing progress, the tmpfs rootfs is lost at reset and the lab observer script printed nothing.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence_dir": "emulation_evidence/poc_run/",
+    "lab_modifications": "rootfs on tmpfs populated from the initramfs (/init) because the generic kernel has no block file-system driver; virtio disk aliased as /dev/mmcblk0p1 by /lab/lab.sh; two lines appended to /etc/inittab; all vendor files byte-identical",
+    "reason": "forged firmware accepted ('1') and flashed (kernel partition overwritten, device rebooted) by the unmodified vendor userland in full-system QEMU"
+  },
+  "notes": "Re-verified against the zip -> spaceLYnk-2.6.0_hw2.xx_hw3.xx.img (SLX6 + ASCII length 1637813 + kernel + gzip tar rootfs): lib/upgrade/common.sh:152-159 check_image() = 4-byte header (/lib/upgrade/header = SLX6) + 'fwsplit data | gunzip -t'; lib/flashsys/upgrade/check.sh:3; lib/upgrade/platform.sh:9 kernel dd'd unchecked, :16 erase, :20 tar extract; sbin/sysupgrade:25/42; no version or signature logic in lib/upgrade/*.sh or sysupgrade; fwsplit imports only malloc/free/strlen/read/write/open/close/lseek/memcmp/fputs/stat/atoi. Consistent with the original analysis. Corrections: (1) fwsplit 'main@0x568' is a file offset (PIE base 0x10000 -> vaddr 0x10568), size rule 2 MiB..32 MiB at vaddr 0x1061c-0x10624. (2) The original report claims hashed (replayable) credentials and a cookie-based login; in emulation the login is HTTP Basic and a request with only Cookie: x-login=1 gets 401. Additions: /flashsys/* requires X-Requested-With: XMLHttpRequest (else 404); invalid upload -> '0'. The Codex emu_boot_probe.py result is BootFail (nginx start script not run); the Codex custom VM only reached 401 on /apps/. Not verified: whether remote/remote can reach the upgrade, content of the high-entropy stock kernel segment, bootloader behaviour. CVSS uses PR:H (web administrator account); the unchanged factory default admin/admin, verified in emulation, is a separate weakness (CWE-798) and is not folded into this score. Job ran on the Tsinghua server itself (ssh alias not available here)."
+}

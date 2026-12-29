@@ -1,0 +1,39 @@
+#!/b12/busybox sh
+exec > /dev/console 2>&1
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+b=/b12/busybox
+$b touch /b12/ready
+echo '[B12] init runlevel 3 reporter'
+$b sha256sum /usr/sbin/init /bin/busybox /kvmapp/kvm_system/kvm_system /kvmapp/server/NanoKVM-Server /tmp/server/NanoKVM-Server
+snapshot() {
+    echo "[B12] PHASE $1"
+    echo '[B12] STATE_BEGIN'
+    $b date -u
+    $b uptime
+    $b uname -a
+    $b readlink /proc/1/exe
+    $b cat /proc/mounts
+    $b ps
+    ip addr show
+    ip route show
+    for pid in $($b pidof NanoKVM-Server); do
+        $b readlink /proc/$pid/exe
+        $b grep 'libkvm.so' /proc/$pid/maps
+    done
+    echo '[B12] STATE_END'
+    echo '[B12] SOCKETS_BEGIN'
+    $b timeout 5 ss -lntup
+    $b timeout 5 /usr/bin/netstat -lntu
+    echo '[B12] SOCKETS_END'
+    $b sync
+}
+$b sleep 7
+
+echo '[B12] Verify S95nanokvm application and video library'
+$b sha256sum /tmp/server/NanoKVM-Server /tmp/server/dl_lib/libkvm.so /b12/video/libkvm.so
+$b cat /sys/kernel/config/usb_gadget/g0/bcdDevice
+$b ls /sys/class/udc
+snapshot automatic-no-video
+$b sleep 20
+snapshot automatic-no-video
+echo '[B12] DONE'

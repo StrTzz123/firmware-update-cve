@@ -1,0 +1,37 @@
+# Level-1 full-system QEMU evidence (emulation_evidence/): verbatim excerpts, file:line prefixed
+$ grep -nH -e arch -e outcome boot.json
+boot.json:3: "arch": "armel",
+boot.json:10: "outcome": "NoWebDaemon"
+
+$ grep -nH INIT: console.init.log
+console.init.log:193:INIT: version 2.88 booting
+console.init.log:194:INIT: No inittab file found
+
+$ wc -c console.vendor.log; cat qemu.vendor.exit
+console.vendor.log: 0 bytes; qemu.vendor.exit=124 (vendor zImage, 12 s timeout)
+
+$ grep -nH -e runlevel -e "=> not found" -e "loading shared" -e "bdpprog exit" console.log
+console.log:194:INIT: Entering runlevel: 3
+console.log:241:	libaacs.so => not found
+console.log:242:	libbdplus.so => not found
+console.log:311:/usr/local/bin/bdpprog: error while loading shared libraries: libaacs.so: cannot open shared object file: No such file or directory
+console.log:312:[lab] bdpprog exit=127
+
+$ grep -o hostfwd_add... run.log
+hostfwd_add n0 tcp:127.0.0.1:38707-10.0.2.15:4096
+hostfwd_add n0 tcp:127.0.0.1:48671-10.0.2.15:35633
+
+$ grep -nH -e ^HTTP/ -e ^Application-URL get-35633-dd.xml.http
+get-35633-dd.xml.http:1:HTTP/1.1 200 OK
+get-35633-dd.xml.http:3:Application-URL: http://10.0.2.15:4096/apps/
+
+$ grep -nH "Recv failure" get-80-root.curl
+get-80-root.curl:11:* Recv failure: Connection reset by peer
+get-80-root.curl:13:curl: (56) Recv failure: Connection reset by peer
+
+$ grep -nH -e PASS -e ^out -e ^replay- verify.txt
+verify.txt:2:out 2026-12-29T04:38:03+08:00 2026-12-29T04:45:51+08:00
+verify.txt:5:PASS
+verify.txt:6:replay-20261229-044551-56299 2026-12-29T04:45:51+08:00 2026-12-29T04:47:40+08:00
+verify.txt:9:PASS
+

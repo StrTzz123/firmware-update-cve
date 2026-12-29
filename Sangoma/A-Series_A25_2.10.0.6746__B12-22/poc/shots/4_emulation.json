@@ -1,0 +1,20 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/image/4_emulation.png",
+ "code": "$ qemu-system-mips -M malta -cpu 24Kf -m 32M -accel tcg,thread=single -nodefaults -display none -monitor none -nic\nuser,model=pcnet,restrict=on,net=10.0.2.0/24,hostfwd=tcp:127.0.0.1:0-10.0.2.15:80 -no-reboot -S -qmp stdio -serial\nfile:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/out/extended/console.log -serial\nfile:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/out/extended/serial1.log -serial\nfile:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/out/extended/serial2.log -d\nin_asm,unimp,guest_errors,invalid_mem -device\n    loader,file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/w/extended.bin,addr=0x4000,force-raw=on\n-device loader,addr=0x80004000,cpu-num=0 -bios\n/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/w/mask.bin -device\n    loader,file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/w/status.be,addr=0x01ffc008,force-raw=on\n    -device\n    loader,file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/w/read.bin,addr=0x1900000,force-raw=on\n    -device\n    loader,file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/_work/emu/w/nor.bin,addr=0x1000000,force-raw=on\n\n[emulation_evidence/rerun_glm/vm.txt]\n2026-12-28T19:25:02.139+08:00 pid=1136654 started\n2026-12-28T19:25:02.745+08:00 ss -H -lntup, rc=0, pid=1136654, matching_bytes=98\n\n[HTTP probe through the host-forwarded port]\n$ curl -q --noproxy '*' --http1.1 --connect-timeout 2 --max-time 6 -i -v -sS -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:40477/\n* Operation timed out after 6002 milliseconds with 0 bytes received\n* closing connection #0\n[curl.rc] 28        (exit status saved by the driver: 28 = timeout)\n2026-12-28T19:26:38.347+08:00 pid=1136654 reaped rc=0\n\n[firmware log ring buffer, read from guest RAM via QMP pmemsave -> guest-tty.log, selected lines]\nInstalling driver for dma... OK\nInstalling driver for eth... OK\nInstalling driver for gpio... OK\nInstalling driver for tmr... OK\nInstalling driver for apm... OK\nInstalling driver for kpd... OK\nInstalling driver for spi... OK\nInstalling driver for wd... OK\nusing mtu len is 1500\nOpening /xdrv/eth0... OK\nInternal PHY enabled\nBCM1190 detected.\n----->equal++bcm\n------>inaterface name bcm unit 0\nAttached TCP/IP interface to bcm unit 0\nAttaching interface lo0...done\nDetected unsupported serial flash 0x0000\ntffsDevCreate failed.\nFormatting /sflash... (this may take a couple of minutes)\nDetected unsupported serial flash 0x0000\nDetected unsupported serial flash 0x0000\n/sflash Format error\nDetected unsupported serial flash 0x0000\ntffsDevCreate failed.\n/sflash config error\nBOS: Enter bosInit \nBOS: Exit bosInit \nwriting to 0x80841fd4\nfree memory pool part!\nUnable to open /romfs/etc.tar.gz\nrobo_read: timeoutrobo_read: timeoutrobo_read: timeoutgiga init ret 0\nCall ICP calibrate \nSelf priority = 32771, self Id =0x80c8a1a0\nself new priority = 254, self Id =0x80c8a1a0\ncalibduration = 50\nsignalStandardChange 11\n00:00:00.910000 (CC) INFO: Initializing EPT\n        ... (peripheral time-outs, hapiIOctl ERROR x138) ...\n00:00:32.620000 (CC) ERROR: EPT initialization failed\n00:00:32.620000 (CC) INFO: callClientMain: EXIT\n",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  1,
+  17,
+  22,
+  24,
+  25,
+  42,
+  45,
+  51,
+  52,
+  57,
+  66
+ ],
+ "title": "Emulation (full system, qemu-system-mips 10.2.1 -M malta): VxWorks image booted for 90 s, real captured output of the 2026-12-28 19:25 CST run"
+}

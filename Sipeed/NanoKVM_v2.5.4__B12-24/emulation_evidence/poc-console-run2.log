@@ -1,0 +1,835 @@
+qemu-system-riscv64: warning: disabling zfa extension for hart 0x0000000000000000 because privilege spec version does not match
+
+OpenSBI v1.8
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name               : riscv-virtio,qemu
+Platform Features           : medeleg
+Platform HART Count         : 1
+Platform HART Protection    : pmp
+Platform IPI Device         : aclint-mswi
+Platform Timer Device       : aclint-mtimer @ 10000000Hz
+Platform Console Device     : uart8250
+Platform HSM Device         : ---
+Platform PMU Device         : ---
+Platform Reboot Device      : syscon-reboot
+Platform Shutdown Device    : syscon-poweroff
+Platform Suspend Device     : ---
+Platform CPPC Device        : ---
+Firmware Base               : 0x80000000
+Firmware Size               : 321 KB
+Firmware RW Offset          : 0x40000
+Firmware RW Size            : 65 KB
+Firmware Heap Offset        : 0x47000
+Firmware Heap Size          : 37 KB (total), 0 KB (reserved), 12 KB (used), 23 KB (free)
+Firmware Scratch Size       : 4096 B (total), 416 B (used), 3680 B (free)
+Runtime SBI Version         : 3.0
+Standard SBI Extensions     : ipi,pmu,srst,sse,hsm,rfnc,fwft,time,base,legacy,dbcn,dbtr
+Experimental SBI Extensions : none
+
+Domain0 Name                : root
+Domain0 Boot HART           : 0
+Domain0 HARTs               : 0*
+Domain0 Region00            : 0x0000000080040000-0x000000008005ffff M: (F,R,W) S/U: ()
+Domain0 Region01            : 0x0000000080000000-0x000000008003ffff M: (F,R,X) S/U: ()
+Domain0 Region02            : 0x0000000000100000-0x0000000000100fff M: (I,R,W) S/U: (R,W)
+Domain0 Region03            : 0x0000000010000000-0x0000000010000fff M: (I,R,W) S/U: (R,W)
+Domain0 Region04            : 0x0000000002000000-0x000000000200ffff M: (I,R,W) S/U: ()
+Domain0 Region05            : 0x000000000c400000-0x000000000c5fffff M: (I,R,W) S/U: (R,W)
+Domain0 Region06            : 0x000000000c000000-0x000000000c3fffff M: (I,R,W) S/U: (R,W)
+Domain0 Region07            : 0x0000000000000000-0xffffffffffffffff M: () S/U: (R,W,X)
+Domain0 Next Address        : 0x0000000080200000
+Domain0 Next Arg1           : 0x00000000bfe00000
+Domain0 Next Mode           : S-mode
+Domain0 SysReset            : yes
+Domain0 SysSuspend          : yes
+
+Boot HART ID                : 0
+Boot HART Domain            : root
+Boot HART Priv Version      : v1.11
+Boot HART Base ISA          : rv64imafdcg
+Boot HART ISA Extensions    : zicntr,zihpm,sdtrig
+Boot HART PMP Count         : 16
+Boot HART PMP Granularity   : 2 bits
+Boot HART PMP Address Bits  : 54
+Boot HART MHPM Info         : 16 (0x0007fff8)
+Boot HART Debug Triggers    : 2 triggers
+Boot HART MIDELEG           : 0x0000000000000222
+Boot HART MEDELEG           : 0x000000000004b109
+[    0.000000] Linux version 6.12.117+deb13-riscv64 (debian-kernel@lists.debian.org) (riscv64-linux-gnu-gcc-14 (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 SMP Debian 6.12.117-1 (2026-11-12)
+[    0.000000] random: crng init done
+[    0.000000] Machine model: riscv-virtio,qemu
+[    0.000000] SBI specification v3.0 detected
+[    0.000000] SBI implementation ID=0x1 Version=0x10008
+[    0.000000] SBI TIME extension detected
+[    0.000000] SBI IPI extension detected
+[    0.000000] SBI RFENCE extension detected
+[    0.000000] SBI SRST extension detected
+[    0.000000] SBI DBCN extension detected
+[    0.000000] earlycon: sbi0 at I/O port 0x0 (options '')
+[    0.000000] printk: legacy bootconsole [sbi0] enabled
+[    0.000000] efi: UEFI not found.
+[    0.000000] OF: reserved mem: 0x0000000080000000..0x000000008003ffff (256 KiB) nomap non-reusable mmode_resv1@80000000
+[    0.000000] OF: reserved mem: 0x0000000080040000..0x000000008005ffff (128 KiB) nomap non-reusable mmode_resv0@80040000
+[    0.000000] NUMA: Faking a node at [mem 0x0000000080000000-0x00000000bfffffff]
+[    0.000000] NODE_DATA(0) allocated [mem 0xbfff3a80-0xbfff5ebf]
+[    0.000000] Zone ranges:
+[    0.000000]   DMA32    [mem 0x0000000080000000-0x00000000bfffffff]
+[    0.000000]   Normal   empty
+[    0.000000]   Device   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x000000008005ffff]
+[    0.000000]   node   0: [mem 0x0000000080060000-0x00000000bfffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x00000000bfffffff]
+[    0.000000] SBI HSM extension detected
+[    0.000000] riscv: base ISA extensions acdfim
+[    0.000000] riscv: ELF capabilities acdfim
+[    0.000000] percpu: Embedded 32 pages/cpu s90712 r8192 d32168 u131072
+[    0.000000] Kernel command line: console=ttyS0,115200 earlycon=sbi loglevel=7 rdinit=/init panic=3 net.ifnames=0 root=/dev/vda2 rw
+[    0.000000] Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 262144
+[    0.000000] Policy zone: DMA32
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB
+[    0.000000] software IO TLB: area num 1.
+[    0.000000] software IO TLB: mapped [mem 0x00000000bcb00000-0x00000000bcc00000] (1MB)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] ftrace: allocating 39608 entries in 155 pages
+[    0.000000] ftrace: allocated 155 pages with 5 groups
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=128 to nr_cpu_ids=1.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.000000] RCU Tasks Rude: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+[    0.000000] RCU Tasks Trace: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] riscv-intc: 64 local interrupts mapped
+[    0.000000] riscv: providing IPIs using SBI IPI extension
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.000000] clocksource: riscv_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+[    0.000083] sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
+[    0.011553] Console: colour dummy device 80x25
+[    0.015057] Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=40000)
+[    0.015689] pid_max: default: 32768 minimum: 301
+[    0.018379] LSM: initializing lsm=lockdown,capability,landlock,yama,apparmor,tomoyo,bpf,ipe,ima,evm
+[    0.020478] landlock: Up and running.
+[    0.020865] Yama: disabled by default; enable with sysctl kernel.yama.*
+[    0.025717] AppArmor: AppArmor initialized
+[    0.027165] TOMOYO Linux initialized
+[    0.035085] LSM support for eBPF active
+[    0.039269] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.039696] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.090416] ASID allocator using 16 bits (65536 entries)
+[    0.091862] rcu: Hierarchical SRCU implementation.
+[    0.092124] rcu: 	Max phase no-delay instances is 1000.
+[    0.099757] EFI services will not be available.
+[    0.101307] smp: Bringing up secondary CPUs ...
+[    0.102425] smp: Brought up 1 node, 1 CPU
+[    0.120749] node 0 deferred pages initialised in 12ms
+[    0.121840] Memory: 953528K/1048576K available (10749K kernel code, 5217K rwdata, 10240K rodata, 2691K init, 708K bss, 91532K reserved, 0K cma-reserved)
+[    0.140305] devtmpfs: initialized
+[    0.157329] futex hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    0.160864] pinctrl core: initialized pinctrl subsystem
+[    0.171085] DMI not present or invalid.
+[    0.177274] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.182298] DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+[    0.182812] DMA: preallocated 128 KiB GFP_KERNEL|GFP_DMA32 pool for atomic allocations
+[    0.183349] audit: initializing netlink subsys (disabled)
+[    0.185849] audit: type=2000 audit(0.172:1): state=initialized audit_enabled=0 res=1
+[    0.193688] thermal_sys: Registered thermal governor 'fair_share'
+[    0.193746] thermal_sys: Registered thermal governor 'bang_bang'
+[    0.193980] thermal_sys: Registered thermal governor 'step_wise'
+[    0.194165] thermal_sys: Registered thermal governor 'user_space'
+[    0.194345] thermal_sys: Registered thermal governor 'power_allocator'
+[    0.195185] cpuidle: using governor ladder
+[    0.195694] cpuidle: using governor menu
+[    0.221620] cpu0: Ratio of byte access time to unaligned word access is 6.66, unaligned accesses are fast
+[    0.252628] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.252958] HugeTLB: 16380 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.253182] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.253385] HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.277278] ACPI: Interpreter disabled.
+[    0.279684] iommu: Default domain type: Translated
+[    0.279910] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.285520] pps_core: LinuxPPS API ver. 1 registered
+[    0.285734] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.286071] PTP clock support registered
+[    0.313562] NetLabel: Initializing
+[    0.313776] NetLabel:  domain hash size = 128
+[    0.313926] NetLabel:  protocols = UNLABELED CIPSOv4 CALIPSO
+[    0.315133] NetLabel:  unlabeled traffic allowed by default
+[    0.324474] vgaarb: loaded
+[    0.326378] clocksource: Switched to clocksource riscv_clocksource
+[    0.397877] VFS: Disk quotas dquot_6.6.0
+[    0.398459] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.405531] AppArmor: AppArmor Filesystem Enabled
+[    0.406736] pnp: PnP ACPI: disabled
+[    0.434951] NET: Registered PF_INET protocol family
+[    0.436643] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.499682] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    0.500184] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.500531] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    0.501114] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    0.501559] TCP: Hash tables configured (established 8192 bind 8192)
+[    0.503596] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
+[    0.504212] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    0.504715] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    0.506984] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.507657] NET: Registered PF_XDP protocol family
+[    0.508032] PCI: CLS 0 bytes, default 64
+[    0.517819] Trying to unpack rootfs image as initramfs...
+[    0.518978] Initialise system trusted keyrings
+[    0.521850] Key type blacklist registered
+[    0.527895] workingset: timestamp_bits=44 max_order=18 bucket_order=0
+[    0.528342] zbud: loaded
+[    0.535143] fuse: init (API version 7.41)
+[    0.543999] integrity: Platform Keyring initialized
+[    0.544609] integrity: Machine keyring initialized
+[    0.863474] Key type asymmetric registered
+[    0.863940] Asymmetric key parser 'x509' registered
+[    0.959876] Freeing initrd memory: 4400K
+[    0.973024] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)
+[    0.974264] io scheduler mq-deadline registered
+[    0.991478] riscv-plic: plic@c000000: mapped 95 interrupts with 1 handlers for 2 contexts.
+[    0.995463] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.997425] pci-host-generic 30000000.pci: host bridge /soc/pci@30000000 ranges:
+[    0.998762] pci-host-generic 30000000.pci:       IO 0x0003000000..0x000300ffff -> 0x0000000000
+[    0.999655] pci-host-generic 30000000.pci:      MEM 0x0040000000..0x007fffffff -> 0x0040000000
+[    1.000010] pci-host-generic 30000000.pci:      MEM 0x0400000000..0x07ffffffff -> 0x0400000000
+[    1.000889] pci-host-generic 30000000.pci: Memory resource size exceeds max for 32 bits
+[    1.001673] pci-host-generic 30000000.pci: ECAM at [mem 0x30000000-0x3fffffff] for [bus 00-ff]
+[    1.003863] pci-host-generic 30000000.pci: PCI host bridge to bus 0000:00
+[    1.004445] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.004758] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    1.005001] pci_bus 0000:00: root bus resource [mem 0x40000000-0x7fffffff]
+[    1.005212] pci_bus 0000:00: root bus resource [mem 0x400000000-0x7ffffffff]
+[    1.007264] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
+[    1.013984] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
+[    1.014326] pci_bus 0000:00: resource 5 [mem 0x40000000-0x7fffffff]
+[    1.014534] pci_bus 0000:00: resource 6 [mem 0x400000000-0x7ffffffff]
+[    1.019043] SBI CPPC extension NOT detected!!
+[    1.024569] Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+[    1.050788] printk: legacy console [ttyS0] disabled
+[    1.055403] 10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 12, base_baud = 230400) is a 16550A
+[    1.057790] printk: legacy console [ttyS0] enabled
+[    1.057790] printk: legacy console [ttyS0] enabled
+[    1.059017] printk: legacy bootconsole [sbi0] disabled
+[    1.059017] printk: legacy bootconsole [sbi0] disabled
+[    1.067858] mousedev: PS/2 mouse device common for all mice
+[    1.072856] goldfish_rtc 101000.rtc: registered as rtc0
+[    1.073854] goldfish_rtc 101000.rtc: setting system clock to 2026-12-28T11:22:01 UTC (1798456921)
+[    1.080947] riscv-pmu-sbi: SBI PMU extension is available
+[    1.081791] riscv-pmu-sbi: 16 firmware and 18 hardware counters
+[    1.086867] NET: Registered PF_INET6 protocol family
+[    1.104946] Segment Routing with IPv6
+[    1.105508] In-situ OAM (IOAM) with IPv6
+[    1.106491] mip6: Mobile IPv6
+[    1.107040] NET: Registered PF_PACKET protocol family
+[    1.107769] mpls_gso: MPLS GSO support
+[    1.133006] registered taskstats version 1
+[    1.139221] Loading compiled-in X.509 certificates
+[    1.262586] Loaded X.509 cert 'Build time autogenerated kernel key: 67b4279fe9280db7b29048c57a75a27453c28533'
+[    1.284825] Demotion targets for Node 0: null
+[    1.286149] Key type .fscrypt registered
+[    1.286352] Key type fscrypt-provisioning registered
+[    1.311901] Key type encrypted registered
+[    1.312249] AppArmor: AppArmor sha256 policy hashing enabled
+[    1.313557] ima: No TPM chip found, activating TPM-bypass!
+[    1.313985] ima: Allocated hash algorithm: sha256
+[    1.316856] ima: No architecture policies found
+[    1.318067] evm: Initialising EVM extended attributes:
+[    1.318651] evm: security.selinux
+[    1.318852] evm: security.SMACK64 (disabled)
+[    1.319039] evm: security.SMACK64EXEC (disabled)
+[    1.319236] evm: security.SMACK64TRANSMUTE (disabled)
+[    1.319450] evm: security.SMACK64MMAP (disabled)
+[    1.319652] evm: security.apparmor
+[    1.319806] evm: security.ima
+[    1.319939] evm: security.capability
+[    1.320115] evm: HMAC attrs: 0x1
+[    1.554969] clk: Disabling unused clocks
+[    1.555476] PM: genpd: Disabling unused power domains
+[    1.695215] Freeing unused kernel image (initmem) memory: 2688K
+[    1.818946] Run /init as init process
+[B12] Debian initramfs
+[    2.263783] virtio_blk virtio0: 1/0/0 default/read/poll queues
+[    2.274245] virtio_blk virtio0: [vda] 3211265 512-byte logical blocks (1.64 GB/1.53 GiB)
+[    2.297444]  vda: vda1 vda2
+[    6.052159] usbcore: registered new interface driver usbfs
+[    6.052753] usbcore: registered new interface driver hub
+[    6.053147] usbcore: registered new device driver usb
+[    6.106720] dummy_hcd dummy_hcd.0: USB Host+Gadget Emulator, driver 02 May 2005
+[    6.107471] dummy_hcd dummy_hcd.0: Dummy host controller
+[    6.107917] dummy_hcd dummy_hcd.0: new USB bus registered, assigned bus number 1
+[    6.113693] usb usb1: New USB device found, idVendor=1d6b, idProduct=0002, bcdDevice= 6.12
+[    6.113981] usb usb1: New USB device strings: Mfr=3, Product=2, SerialNumber=1
+[    6.114293] usb usb1: Product: Dummy host controller
+[    6.114460] usb usb1: Manufacturer: Linux 6.12.117+deb13-riscv64 dummy_hcd
+[    6.114683] usb usb1: SerialNumber: dummy_hcd.0
+[    6.119053] hub 1-0:1.0: USB hub found
+[    6.119830] hub 1-0:1.0: 1 port detected
+major minor  #blocks  name
+
+ 254        0    1605632 vda
+ 254        1      32768 vda1
+ 254        2    1572864 vda2
+[    6.213980] EXT4-fs (vda2): mounted filesystem 4e688c92-0b57-4d8f-a43f-ed652b03fc30 r/w with ordered data mode. Quota mode: none.
+[B12] Bind firmware generic riscv64 musl over v0p7 loader
+[B12] Use same generic loader for non-vector T-Head binaries
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+[B12] Testing original userspace
+[B12] firmware BusyBox OK
+[B12] BusyBox rc=0
+[B12] Copy no-video library into this snapshot guest for S95nanokvm
+[B12] Select static ash for shell scripts in this snapshot
+[B12] switch_root /sbin/init
+[    6.755954] Not activating Mandatory Access Control as /sbin/tomoyo-init does not exist.
+INIT: version  booting
+INIT: No inittab.d directory found
+[    6.854975] EXT4-fs (vda2): re-mounted 4e688c92-0b57-4d8f-a43f-ed652b03fc30.
+INIT: Entering runlevel: 3
+load kernel module: [    7.148323] module soph_sys: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.151676] module soph_sys: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_sys.ko': invalid module format
+[    7.160644] module soph_base: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.165401] module soph_base: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_base.ko': invalid module format
+[    7.173773] module soph_rtos_cmdqu: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.175955] module soph_rtos_cmdqu: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_rtos_cmdqu.ko': invalid module format
+[    7.183654] module soph_fast_image: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.185746] module soph_fast_image: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_fast_image.ko': invalid module format
+[    7.193703] module soph_mipi_rx: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.197515] module soph_mipi_rx: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_mipi_rx.ko': invalid module format
+[    7.205237] module soph_snsr_i2c: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.207068] module soph_snsr_i2c: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_snsr_i2c.ko': invalid module format
+[    7.220837] module soph_vi: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.239728] module soph_vi: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_vi.ko': invalid module format
+[    7.254022] module soph_vpss: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.264765] module soph_vpss: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_vpss.ko': invalid module format
+[    7.273585] module soph_dwa: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.276364] module soph_dwa: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_dwa.ko': invalid module format
+[    7.284114] module soph_vo: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.288198] module soph_vo: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_vo.ko': invalid module format
+[    7.296654] module soph_rgn: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.300288] module soph_rgn: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_rgn.ko': invalid module format
+[    7.308049] module soph_wdt: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.309442] module soph_wdt: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_wdt.ko': invalid module format
+[    7.316742] module soph_clock_cooling: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.318279] module soph_clock_cooling: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_clock_cooling.ko': invalid module format
+[    7.326012] module soph_tpu: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.328305] module soph_tpu: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_tpu.ko': invalid module format
+[    7.336004] module soph_vcodec: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.338014] module soph_vcodec: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_vcodec.ko': invalid module format
+[    7.345318] module soph_jpeg: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.347615] module soph_jpeg: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_jpeg.ko': invalid module format
+[    7.386295] module soph_vc_driver: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.404047] module soph_vc_driver: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_vc_driver.ko': invalid module format
+[    7.412719] module soph_rtc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.414406] module soph_rtc: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_rtc.ko': invalid module format
+[    7.422716] module soph_ive: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.429017] module soph_ive: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_ive.ko': invalid module format
+[    7.437170] module soph_mon: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.439264] module soph_mon: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_mon.ko': invalid module format
+[    7.446990] module soph_pwm: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.448425] module soph_pwm: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_pwm.ko': invalid module format
+[    7.455850] module soph_wiegand: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[    7.457394] module soph_wiegand: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'soph_wiegand.ko': invalid module format
+OK
+i2cget: can't open '/dev/i2c/4': No such file or directory
+Error: Could not stat device /dev/mmcblk0 - No such file or directory.
+Error: Could not stat device /dev/mmcblk0 - No such file or directory.
+                                                                                                                                                    Retry/Cancel? yes
+parted: invalid token: yes
+                                                                          Retry/Cancel?                 8192MB
+parted: invalid token: 8192MB
+                                                                          Retry/Cancel?                 
+                                                                          Retry/Cancel? mounting filesystem : resize2fs 1.47.0 (5-Feb-2023)
+open: No such file or directory while opening /dev/mmcblk0p2
+Error: Could not stat device /dev/mmcblk0 - No such file or directory.
+exfatprogs version : 1.2.2
+open failed : /dev/mmcblk0p3, No such file or directory
+
+exFAT format fail!
+OK
+Saving 256 bits of creditable seed for next boot
+Starting syslogd: OK
+copy config file from /boot:  beta OK
+Starting klogd: OK
+Running sysctl: OK
+usb mode: device
+sha512sum: can't open '/sys/class/cvi-base/base_uid': No such file or directory
+/etc/init.d/S03usbdev: line 94: can't create functions/hid.GS0/wakeup_on_write: Permission denied
+/etc/init.d/S03usbdev: line 109: can't create functions/hid.GS1/wakeup_on_write: Permission denied
+/etc/init.d/S03usbdev: line 124: can't create functions/hid.GS2/wakeup_on_write: Permission denied
+[   10.369209] Mass Storage Function, version: 2009/09/11
+[   10.369668] LUN: removable file: (no medium)
+[   10.393692] mass_storage.disk0/lun.0: unable to open backing file: /dev/mmcblk0p3
+sh: write error: No such file or directory
+[   10.420013] configfs-gadget.g0 gadget.0: HOST MAC aa:45:7a:ab:b1:1f
+[   10.420524] configfs-gadget.g0 gadget.0: MAC 22:70:33:cd:c8:b1
+/etc/init.d/S03usbdev: line 162: can't create /proc/cviusb/otg_role: nonexistent directory
+Populating /dev using udev: [   10.559003] udevd[340]: starting version 3.2.14
+[   10.648826] udevd[341]: starting eudev-3.2.14
+[   10.658820] usb 1-1: new high-speed USB device number 2 using dummy_hcd
+[   11.220497] usb 1-1: config 1 interface 5 altsetting 0 has a duplicate endpoint with address 0x1, skipping
+[   11.223492] usb 1-1: New USB device found, idVendor=3346, idProduct=1009, bcdDevice= 6.12
+[   11.223856] usb 1-1: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[   11.224091] usb 1-1: Product: NanoKVM
+[   11.224222] usb 1-1: Manufacturer: sipeed
+[   11.224362] usb 1-1: SerialNumber: 0123456789ABCDEF
+[B12] early observer
+11.69 1.99
+1 (init) S ppid=0 utime=5 stime=98
+init [3]   
+
+200 (busybox) S ppid=1 utime=2 stime=2
+/b12/busybox sh /b12/observe 
+
+239 (rcS) S ppid=1 utime=1 stime=2
+/bin/sh /etc/init.d/rcS 
+
+288 (syslogd) S ppid=1 utime=1 stime=1
+/sbin/syslogd -n 
+
+301 (klogd) S ppid=1 utime=1 stime=1
+/sbin/klogd -n 
+
+339 (S10udev) S ppid=239 utime=0 stime=1
+/bin/sh /etc/init.d/S10udev start 
+
+341 (udevd) R ppid=1 utime=6 stime=17
+/sbin/udevd -d 
+
+343 (udevd) S ppid=341 utime=0 stime=2
+/sbin/udevd -d 
+
+345 (udevd) S ppid=341 utime=4 stime=8
+/sbin/udevd -d 
+
+346 (udevd) S ppid=341 utime=2 stime=2
+/sbin/udevd -d 
+
+347 (udevd) S ppid=341 utime=0 stime=0
+/sbin/udevd -d 
+
+348 (udevadm) S ppid=339 utime=1 stime=2
+udevadm settle --timeout=30 
+
+devtmpfs /dev devtmpfs rw,relatime,size=478520k,nr_inodes=119630,mode=755,inode64 0 0
+/dev/vda2 / ext4 rw,relatime 0 0
+/dev/vda2 /usr/lib/ld-musl-riscv64v0p7_xthead.so.1 ext4 rw,relatime 0 0
+/dev/vda2 /usr/lib/ld-musl-riscv64xthead.so.1 ext4 rw,relatime 0 0
+proc /b12/proc proc rw,relatime 0 0
+proc /proc proc rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620,ptmxmode=666 0 0
+tmpfs /dev/shm tmpfs rw,relatime,mode=777,inode64 0 0
+tmpfs /tmp tmpfs rw,relatime,inode64 0 0
+tmpfs /run tmpfs rw,nosuid,nodev,relatime,mode=755,inode64 0 0
+done
+sha512sum: can't open '/sys/class/cvi-base/base_uid': No such file or directory
+hostname: kvm-
+hexdump: /sys/class/cvi-base/base_efuse_shadow: No such file or directory
+sha512sum: can't open '/sys/class/cvi-base/base_uid': No such file or directory
+sha512sum: can't open '/sys/class/cvi-base/base_uid': No such file or directory
+rndis mac address: 06:06:06:06:06:06
+rm: can't remove '/etc/kvm/hw': No such file or directory
+/etc/kvm/hw not exist
+/etc/kvm/ exist
+[   13.739856] export_store: invalid GPIO 506
+sh: write error: Invalid argument
+/etc/init.d/S15kvmhwd: line 115: can't create /sys/class/gpio/gpio506/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 116: can't create /sys/class/gpio/gpio506/value: nonexistent directory
+[   13.831994] export_store: invalid GPIO 371
+sh: write error: Invalid argument
+/etc/init.d/S15kvmhwd: line 129: can't create /sys/class/gpio/gpio371/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 130: can't create /sys/class/gpio/gpio371/value: nonexistent directory
+i2cdetect: can't open '/dev/i2c/1': No such file or directory
+[   13.862946] unexport_store: invalid GPIO 371
+sh: write error: Invalid argument
+[   13.863892] export_store: invalid GPIO 502
+sh: write error: Invalid argument
+/etc/init.d/S15kvmhwd: line 141: can't create /sys/class/gpio/gpio502/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 142: can't create /sys/class/gpio/gpio502/value: nonexistent directory
+rmmod: can't unload module 'i2c_gpio': No such file or directory
+rmmod: can't unload module 'i2c_algo_bit': No such file or directory
+[   13.883397] module i2c_algo_bit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.885034] module i2c_algo_bit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '/mnt/system/ko/i2c-algo-bit.ko': invalid module format
+[   13.894881] module i2c_gpio: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   13.896670] module i2c_gpio: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '/mnt/system/ko/i2c-gpio.ko': invalid module format
+i2cdetect: can't open '/dev/i2c/4': No such file or directory
+i2cdetect: can't open '/dev/i2c/4': No such file or directory
+i2cdetect: can't open '/dev/i2c/5': No such file or directory
+/etc/init.d/S15kvmhwd: line 164: can't create /sys/class/gpio/gpio506/value: nonexistent directory
+[   13.987487] unexport_store: invalid GPIO 506
+sh: write error: Invalid argument
+hw = beta!
+[   14.183111] export_store: invalid GPIO 502
+sh: write error: Invalid argument
+/etc/init.d/S15kvmhwd: line 76: can't create /sys/class/gpio/gpio502/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 77: can't create /sys/class/gpio/gpio502/value: nonexistent directory
+[   14.185373] export_store: invalid GPIO 504
+sh: write error: Invalid argument
+[   14.186022] export_store: invalid GPIO 503
+sh: write error: Invalid argument
+[   14.187507] export_store: invalid GPIO 505
+sh: write error: Invalid argument
+[   14.188211] export_store: invalid GPIO 451
+sh: write error: Invalid argument
+/etc/init.d/S15kvmhwd: line 84: can't create /sys/class/gpio/gpio504/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 85: can't create /sys/class/gpio/gpio503/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 86: can't create /sys/class/gpio/gpio505/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 87: can't create /sys/class/gpio/gpio451/direction: nonexistent directory
+/etc/init.d/S15kvmhwd: line 89: can't create /sys/class/gpio/gpio451/value: nonexistent directory
+rmmod: can't unload module 'i2c_gpio': No such file or directory
+rmmod: can't unload module 'i2c_algo_bit': No such file or directory
+[   14.207575] module i2c_algo_bit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   14.208951] module i2c_algo_bit: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '/mnt/system/ko/i2c-algo-bit.ko': invalid module format
+[   14.216333] module i2c_gpio: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   14.217730] module i2c_gpio: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '/mnt/system/ko/i2c-gpio.ko': invalid module format
+Starting haveged: haveged: command socket is listening at fd 3
+OK
+load wifi kernel module: [   14.360240] module cfg80211: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   14.382451] module cfg80211: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert 'cfg80211.ko': invalid module format
+[   14.400293] module aic8800_bsp: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   14.408871] module aic8800_bsp: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '3rd/aic8800_bsp.ko': invalid module format
+[   14.431151] module aic8800_fdrv: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   14.522347] module aic8800_fdrv: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '3rd/aic8800_fdrv.ko': invalid module format
+[   14.575341] module 8733bs: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+[   14.621236] module 8733bs: .gnu.linkonce.this_module section size must match the kernel's built struct module size at run time
+insmod: can't insert '3rd/8733bs.ko': invalid module format
+OK
+Starting system message bus: done
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+start usb rndis: sha512sum: can't open '/sys/class/cvi-base/base_uid': No such file or directory
+udhcpc: broadcasting select for 10.0.2.15, server 10.0.2.2
+sh: invalid number '0x'
+udhcpc: lease of 10.0.2.15 obtained from 10.0.2.2, lease time 86400
+sha512sum: can't open '/sys/class/cvi-base/base_uid': No such file or directory
+sh: invalid number '0x'
+ok
+wifi mode: sta
+Passphrase must be 8..63 characters
+Successfully initialized wpa_supplicant
+nl80211: 'nl80211' generic netlink not found
+Failed to initialize driver 'nl80211'
+rfkill: Cannot get wiphy information
+Could not read interface wlan0 flags: No such device
+WEXT: Could not set interface 'wlan0' UP
+wlan0: Failed to initialize driver interface
+wlan0: CTRL-EVENT-DSCP-POLICY clear_all
+Starting iptables: udhcpc: SIOCGIFINDEX: No such device
+OK
+Starting network: OK
+Starting ntpd: OK
+Starting ser2net: no configuration file
+Starting ssdpd: OK
+SSH does not start
+[B12] Ensure eth0 address for the restricted user network
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 scope global eth0
+       valid_lft forever preferred_lft forever
+cp: can't stat '/etc/resolv.conf': No such file or directory
+'/boot/resolv.conf' -> '/etc/resolv.conf'
+rmmod: can't unload module 'soph_saradc': No such file or directory
+[B12] PoC reporter
+071a65e00fdd8ae99706f14b9f28a029788ff2e3ecd24e5887c9412ba2f46859  /usr/sbin/init
+
+Welcome to Linux
+kvm- login: 4cb640d0ff8e02eeddffd49f64652c9f69e895d2c343254231888036071f6e29  /bin/busybox
+oled not exist
+rm: can't remove '/etc/kvm/oled_exist': No such file or directory
+0086ecb32a45ae35c6f9ef197beb1da0b59d25ca6d1b9122169ac75b139d004f  /kvmapp/kvm_system/kvm_system
+10.0.2.15       
+rm: can't remove '/etc/kvm/wifi_exist': No such file or directory
+[   21.466211] kvm_system[622]: unhandled signal 11 code 0x1 at 0x000000000000008c in ld-musl-riscv64.so.1[4a178,3fbca9c000+97000]
+[   21.467164] CPU: 0 UID: 0 PID: 622 Comm: kvm_system Not tainted 6.12.117+deb13-riscv64 #1  Debian 6.12.117-1
+[   21.467537] Hardware name: riscv-virtio,qemu (DT)
+[   21.467800] epc : 0000003fbcae6178 ra : 0000000000026bf8 sp : 0000003fbc8d9a58
+[   21.468041]  gp : 000000000006ddb8 tp : 0000003fbc8d9bc0 t0 : 0000000000000104
+[   21.468249]  t1 : 0000000000022f1c t2 : 000000000000003a s0 : 0000000000000000
+[   21.468456]  s1 : 0000000000000001 a0 : 0000000000000000 a1 : 0000000000000000
+[   21.468698]  a2 : 0000000000000002 a3 : 00000000000001b6 a4 : 0000000000000072
+[   21.468905]  a5 : fffffffffffff000 a6 : 6565656565656565 a7 : 0000000000000038
+[   21.469112]  s2 : 0000000000000000 s3 : 0000000000023000 s4 : 0000003fbcb36970
+[   21.469317]  s5 : 0000000000026482 s6 : 0000003fbc8d9af8 s7 : 0000000000000000
+[   21.469521]  s8 : 0000003fbc8b7000 s9 : 0000003ff74a3b20 s10: 0000003fbcb34990
+[   21.469736]  s11: 0000003fbc8d9c00 t3 : 0000003fbcae6178 t4 : 0000000000000000
+[   21.469943]  t5 : 0000000000000001 t6 : 0000000000000001
+[   21.470221] status: 0000000200004020 badaddr: 000000000000008c cause: 000000000000000d
+[   21.470673] Code: 8522 e0ef f7af 60e2 6442 6902 8526 64a2 6105 8082 (2783) 08c5 
+2026/12/28 11:22:22 create file /etc/kvm/server.yaml with default configuration
+2026/12/28 11:22:23 using default configuration
+2026/12/28 11:22:23 config loaded successfully
+[2026-12-28 11:22:23.131] [info] [logger.go:50] logger set success
+[2026-12-28 11:22:23.321] [info] [runtime_intent.go:375] PicoClaw disabled runtime intent kept runtime stopped
+[2026-12-28 11:22:23.323] [info] [runtime_intent.go:224] PicoClaw runtime restore skipped because desired_running is false
+[2026-12-28 11:22:24.260] [error] [status.go:236] invalid mode flag: 0x0612
+81685c41c8ed89a322783244e43d4a1ef5c2de8fc9d6be79fe6421fc9099cdf6  /kvmapp/server/NanoKVM-Server
+[2026-12-28 11:22:25.286] [error] [status.go:236] invalid mode flag: 0x0612
+81685c41c8ed89a322783244e43d4a1ef5c2de8fc9d6be79fe6421fc9099cdf6  /tmp/server/NanoKVM-Server
+f3657dc264d5c4bc823c40168bdc82548b3a639f0db235cb24e5adce60fc1597  /tmp/server/dl_lib/libkvm.so
+f3657dc264d5c4bc823c40168bdc82548b3a639f0db235cb24e5adce60fc1597  /b12/video/libkvm.so
+[2026-12-28 11:22:26.297] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:27.303] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:28.316] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:29.326] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:30.339] [error] [status.go:236] invalid mode flag: 0x0612
+[B12] WEB_READY
+[B12] STATE_BEGIN
+Mon Dec 28 11:22:31 UTC 2026
+Linux kvm- 6.12.117+deb13-riscv64 #1 SMP Debian 6.12.117-1 (2026-11-12) riscv64 GNU/Linux
+/usr/sbin/init
+2.5.4
+NanoKVM-Server pid=614 exe=/tmp/server/NanoKVM-Server uid=0
+3f8f201000-3f8f202000 r--p 00000000 00:1b 30                             /tmp/server/dl_lib/libkvm.so
+3f8f202000-3f8f203000 r-xp 00000000 00:1b 30                             /tmp/server/dl_lib/libkvm.so
+3f8f203000-3f8f204000 r--p 00000000 00:1b 30                             /tmp/server/dl_lib/libkvm.so
+PID   USER     COMMAND
+    1 root     init [3]
+    2 root     [kthreadd]
+    3 root     [pool_workqueue_]
+    4 root     [kworker/R-kvfre]
+    5 root     [kworker/R-rcu_g]
+    6 root     [kworker/R-sync_]
+    7 root     [kworker/R-slub_]
+    8 root     [kworker/R-netns]
+    9 root     [kworker/0:0-eve]
+   10 root     [kworker/0:0H-ev]
+   11 root     [kworker/0:1]
+   12 root     [kworker/u4:0-ev]
+   13 root     [kworker/R-mm_pe]
+   14 root     [rcu_tasks_rude_]
+   15 root     [rcu_tasks_trace]
+   16 root     [ksoftirqd/0]
+   17 root     [rcu_sched]
+   18 root     [rcu_exp_par_gp_]
+   19 root     [rcu_exp_gp_kthr]
+   20 root     [migration/0]
+   21 root     [cpuhp/0]
+   23 root     [kdevtmpfs]
+   24 root     [kworker/R-inet_]
+   25 root     [kauditd]
+   26 root     [khungtaskd]
+   27 root     [oom_reaper]
+   28 root     [kworker/u4:1-ex]
+   29 root     [kworker/R-write]
+   30 root     [kcompactd0]
+   31 root     [ksmd]
+   32 root     [khugepaged]
+   33 root     [kworker/R-kinte]
+   34 root     [kworker/R-kbloc]
+   35 root     [kworker/R-blkcg]
+   36 root     [kworker/R-tpm_d]
+   37 root     [kworker/R-devfr]
+   38 root     [kworker/u4:2]
+   39 root     [kworker/R-quota]
+   40 root     [kworker/0:1H-kb]
+   41 root     [kswapd0]
+   45 root     [kworker/u4:3-ev]
+   49 root     [kworker/R-kthro]
+   54 root     [kworker/R-mld]
+   55 root     [kworker/R-ipv6_]
+   60 root     [kworker/R-kstrp]
+   62 root     [kworker/u5:0]
+  134 root     [hwrng]
+  143 root     [kworker/0:2-eve]
+  180 root     [jbd2/vda2-8]
+  181 root     [kworker/R-ext4-]
+  288 root     /sbin/syslogd -n
+  301 root     /sbin/klogd -n
+  333 root     [kworker/R-repor]
+  334 root     [kworker/R-repor]
+  335 root     [kworker/R-repor]
+  336 root     [file-storage]
+  341 root     /sbin/udevd -d
+  485 root     /usr/sbin/haveged -w 1024 -r 0
+  487 root     /usr/sbin/haveged -w 1024 -r 0
+  498 dbus     dbus-daemon --system
+  516 root     udhcpc -i eth0 -t 10 -T 1 -A 5 -b -p /run/udhcpc.eth0.pid
+  519 root     udhcpd -S /etc/udhcpd.usb0.conf
+  544 root     /usr/sbin/ntpd -g -p /var/run/ntpd.pid
+  550 avahi    avahi-daemon: running [kvm-.local]
+  555 nobody   ssdpd
+  614 root     /tmp/server/NanoKVM-Server
+  615 root     /sbin/getty -L console 0 vt100 -l /etc/console_handler.sh
+  617 root     /b12/busybox sh /b12/report
+  652 root     /b12/busybox ps
+  653 root     /sbin/getty -L ttyGS0 0 vt100 -l /etc/ttyGS0_handler.sh
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 scope global eth0
+       valid_lft forever preferred_lft forever
+3: usb0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 06:06:06:06:06:06 brd ff:ff:ff:ff:ff:ff
+    inet 10.1.0.1/24 scope global usb0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::406:6ff:fe06:606/64 scope link 
+       valid_lft forever preferred_lft forever
+[B12] STATE_END
+[B12] SOCKETS_BEGIN
+[2026-12-28 11:22:31.349] [error] [status.go:236] invalid mode flag: 0x0612
+Netid State  Recv-Q Send-Q                 Local Address:Port  Peer Address:PortProcess                                
+udp   UNCONN 0      0                            0.0.0.0:36908      0.0.0.0:*    users:(("ntpd",pid=544,fd=4))         
+udp   UNCONN 0      0                       0.0.0.0%usb0:67         0.0.0.0:*    users:(("udhcpd",pid=519,fd=6))       
+udp   UNCONN 0      0                          10.0.2.15:123        0.0.0.0:*    users:(("ntpd",pid=544,fd=57))        
+udp   UNCONN 0      0                           10.1.0.1:123        0.0.0.0:*    users:(("ntpd",pid=544,fd=51))        
+udp   UNCONN 0      0                          127.0.0.1:123        0.0.0.0:*    users:(("ntpd",pid=544,fd=50))        
+udp   UNCONN 0      0                            0.0.0.0:123        0.0.0.0:*    users:(("ntpd",pid=544,fd=49))        
+udp   UNCONN 0      0                            0.0.0.0:41628      0.0.0.0:*    users:(("avahi-daemon",pid=550,fd=14))
+udp   UNCONN 0      0                            0.0.0.0:5353       0.0.0.0:*    users:(("avahi-daemon",pid=550,fd=12))
+udp   UNCONN 0      0                            0.0.0.0:1900       0.0.0.0:*    users:(("ssdpd",pid=555,fd=7))        
+udp   UNCONN 0      0                            0.0.0.0:1900       0.0.0.0:*    users:(("ssdpd",pid=555,fd=6))        
+udp   UNCONN 0      0                               [::]:56824         [::]:*    users:(("avahi-daemon",pid=550,fd=15))
+udp   UNCONN 0      0      [fe80::406:6ff:fe06:606]%usb0:123           [::]:*    users:(("ntpd",pid=544,fd=53))        
+udp   UNCONN 0      0                              [::1]:123           [::]:*    users:(("ntpd",pid=544,fd=52))        
+udp   UNCONN 0      0                               [::]:123           [::]:*    users:(("ntpd",pid=544,fd=48))        
+udp   UNCONN 0      0                               [::]:5353          [::]:*    users:(("avahi-daemon",pid=550,fd=13))
+tcp   LISTEN 0      10                           0.0.0.0:1901       0.0.0.0:*    users:(("ssdpd",pid=555,fd=3))        
+tcp   LISTEN 0      4096                               *:80               *:*    users:(("NanoKVM-Server",pid=614,fd=3))
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:1901            0.0.0.0:*               LISTEN      
+tcp        0      0 :::80                   :::*                    LISTEN      
+udp        0      0 0.0.0.0:36908           0.0.0.0:*                           
+udp        0      0 0.0.0.0:67              0.0.0.0:*                           
+udp        0      0 10.0.2.15:123           0.0.0.0:*                           
+udp        0      0 10.1.0.1:123            0.0.0.0:*                           
+udp        0      0 127.0.0.1:123           0.0.0.0:*                           
+udp        0      0 0.0.0.0:123             0.0.0.0:*                           
+udp        0      0 0.0.0.0:41628           0.0.0.0:*                           
+udp        0      0 0.0.0.0:5353            0.0.0.0:*                           
+udp        0      0 0.0.0.0:1900            0.0.0.0:*                           
+udp        0      0 0.0.0.0:1900            0.0.0.0:*                           
+udp        0      0 :::56824                :::*                                
+udp        0      0 fe80::406:6ff:fe06:606:123 :::*                                
+udp        0      0 ::1:123                 :::*                                
+udp        0      0 :::123                  :::*                                
+udp        0      0 :::5353                 :::*                                
+[B12] SOCKETS_END
+[2026-12-28 11:22:32.353] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:33.362] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:34.368] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:35.375] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:36.390] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:37.409] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:38.418] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:39.423] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:40.430] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:41.501] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:42.518] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:43.523] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:44.530] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:44.686] [info] [login.go:65] user logged in: admin
+[2026-12-28 11:22:45.535] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:46.550] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:46.660] [error] [update_offline.go:95] failed to verify install package: sha256 checksum mismatch
+[2026-12-28 11:22:47.577] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:48.602] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:49.626] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:50.641] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:51.662] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:52.671] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:53.681] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:54.696] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:55.699] [error] [status.go:236] invalid mode flag: 0x0612
+[2026-12-28 11:22:56.703] [error] [status.go:236] invalid mode flag: 0x0612
+2026/12/28 11:22:56 
+Received signal: interrupt
+[   58.105905] kvm_system[719]: unhandled signal 11 code 0x1 at 0x000000000000008c in ld-musl-riscv64.so.1[4a178,3f95e85000+97000]
+[   58.106675] CPU: 0 UID: 0 PID: 719 Comm: kvm_system Not tainted 6.12.117+deb13-riscv64 #1  Debian 6.12.117-1
+[   58.106971] Hardware name: riscv-virtio,qemu (DT)
+[   58.107112] epc : 0000003f95ecf178 ra : 0000000000026bf8 sp : 0000003f95cc2a58
+[   58.107410]  gp : 000000000006ddb8 tp : 0000003f95cc2bc0 t0 : 0000000000000104
+[   58.107618]  t1 : 0000000000022f1c t2 : 000000000000003a s0 : 0000000000000000
+[   58.107877]  s1 : 0000000000000001 a0 : 0000000000000000 a1 : 0000000000000000
+[   58.108104]  a2 : 0000000000000002 a3 : 00000000000001b6 a4 : 0000000000000072
+[   58.108302]  a5 : fffffffffffff000 a6 : 6565656565656565 a7 : 0000000000000038
+[   58.108511]  s2 : 0000000000000000 s3 : 0000000000023000 s4 : 0000003f95f1f970
+[   58.108713]  s5 : 0000000000026482 s6 : 0000003f95cc2af8 s7 : 0000000000000000
+[   58.108908]  s8 : 0000003f95ca0000 s9 : 0000003fcf121ff0 s10: 0000003f95f1d990
+[   58.109103]  s11: 0000003f95cc2c00 t3 : 0000003f95ecf178 t4 : 0000000000000000
+[   58.109297]  t5 : 0000000000000001 t6 : 0000000000000001
+[   58.109446] status: 0000000200004020 badaddr: 000000000000008c cause: 000000000000000d
+[   58.109692] Code: 8522 e0ef f7af 60e2 6442 6902 8526 64a2 6105 8082 (2783) 08c5 
+
+Welcome to Linux
+kvm- login: root
+kvm- login: root
+Password: 
+Login incorrect
+kvm- login: head -8 /kvmapp/system/init.d/S95nanokvm
+Password: 
+Login incorrectfor p in $(pidof NanoKVM-Server); do echo "server pid=$p exe=$(readlink /proc/$p/exe)"; grep -E "^Uid" /proc/$p/status; done
+
+kvm- login: sha256sum /tmp/server/NanoKVM-Server; grep -c "PoC hook" /kvmapp/system/init.d/S95nanokvm; echo POC_CHECK_END
+
+Welcome to Linux
+kvm- login: INIT: Id "acm" respawning too fast: disabled for 5 minutes
+
+Welcome to Linux
+kvm- login: root
+kvm- login: root
+Password: 
+Login incorrect
+kvm- login: echo POC_CHECK_BEGIN; id; cat /tmp/poc-update-hook.txt; cat /kvmapp/version
+
+Welcome to Linux
+kvm- login: head -8 /kvmapp/system/init.d/S95nanokvm
+kvm- login: ls /root/old /root/.kvmcache; ps | grep -E "NanoKVM|PID"
+Password: 
+sha256sum /tmp/server/NanoKVM-Server /kvmapp/server/dl_lib/libkvm.so; grep -c "PoC hook" /kvmapp/system/init.d/S95nanokvm; echo POC_CHECK_END
+Login incorrect
+kvm- login: 
+Login timed out after 60 seconds
+
+Welcome to Linux
+kvm- login: qemu-system-riscv64: terminating on signal 15 from pid 3587119 (timeout)

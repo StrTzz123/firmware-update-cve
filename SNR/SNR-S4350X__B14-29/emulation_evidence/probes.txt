@@ -1,0 +1,84 @@
+===== guest-observe.log =====
+=== GUEST SNAPSHOT early ===
+20.37 46.28
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+===== guest-storage.log =====
+=== GUEST SNAPSHOT early ===
+20.37 44.47
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== GUEST SNAPSHOT middle ===
+46.98 125.61
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== GUEST SNAPSHOT late ===
+94.58 244.16
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+===== guest-full.log =====
+=== GUEST SNAPSHOT early ===
+24.23 51.44
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== GUEST SNAPSHOT middle ===
+50.82 130.48
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== GUEST SNAPSHOT late ===
+116.28 334.37
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== GUEST SNAPSHOT final ===
+133.21 403.29
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+===== relay.log =====
+127.0.0.1:38089 -> private QEMU PCI serial -> guest 127.0.0.1:80
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      1          127.0.0.1:38089      0.0.0.0:*   
+
+curl -q --noproxy '*' --max-time 18 --http1.1 -v -i --raw -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:38089/
+Guest connection: ConnectionRefusedError [Errno 111] Connection refused HTTP response bytes: 0
+curl exit 52
+===== full.request =====
+GET / HTTP/1.1
+Host: 192.168.0.1
+User-Agent: curl/8.18.0
+Accept: */*
+Connection: close
+
+===== full.curl.stderr =====
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0*   Trying 127.0.0.1:38089...
+* Established connection to 127.0.0.1 (127.0.0.1 port 38089) from 127.0.0.1 port 49138 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0* Empty reply from server
+  0      0   0      0   0      0      0      0                              0
+* shutting down connection #0
+curl: (52) Empty reply from server
+===== full.curl.stdout =====

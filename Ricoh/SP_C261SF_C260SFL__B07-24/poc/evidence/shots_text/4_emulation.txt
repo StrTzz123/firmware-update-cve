@@ -1,0 +1,36 @@
+; same VM, trial 26-forged.  Host sent stream B (correct additive sum, attacker data, target
+; 0xF8000000 = boot-loader area) to TCP port 9100 - no login, no credential:
+$ B_forged: connected to 127.0.0.1:58723 (guest :9100), sent 4120/4120 bytes in 0.02s; holding 30.0s
+---- guest console ----
+2220:[136700]:<t9100dTa>[RawdTask] accept a new connection......
+2221:[136700]:<t9100dTa>Client address is ::ffff:11.22.33.2
+2226:[136712]:<t9100Ser>[RawdWorkTask] begin work task......
+2227:[137912]:<dps_15QM>Get NIC data **********
+2232:[137938]:<dps_22Sy>--------->pjlif_UELCmdProc()<---------4120 bytes
+2238:[138070]:<dps_22Sy>Engine_SetStatus(priority:DWN_DOWNLOAD_LPC_FW_6, value:1)
+2247:[139140]:<dps_22Sy>RDFirmwareData 0x54a5b90 size 4120
+2248:[139142]:<dps_22Sy>RDFirmwareData: ReceivingFWFlag = 0
+2249:[139142]:<dps_22Sy>Firmware header (24 bytes) is valid
+2250:[139142]:<dps_22Sy>Header[0]  = 0x106E2A1B
+2251:[139142]:<dps_22Sy>Header[4]  = 0xAA0000D0
+2252:[139142]:<dps_22Sy>Header[8]  = 0x000A44DD
+2253:[139142]:<dps_22Sy>Header[12] = 0x00001000
+2254:[139142]:<dps_22Sy>Header[16] = 0x00000000
+2255:[139142]:<dps_22Sy>Reading 4096 bytes of firmware data
+2256:[139142]:<dps_22Sy>ReadFirmwareData: 672989 672989
+2257:[139142]:<dps_22Sy>ReadFirmwareData: Firmware checksum correct
+2263:[139186]:<dps_22Sy>Engine_SetStatus(priority:DWN_DOWNLOAD_LPC_FW_6, value:0)
+2273:[139216]:<dps_22Sy>Progress: 100%
+2276:[139242]:<dps_22Sy>Progress: 100%
+2277:[139242]:<dps_22Sy>Done. No errors
+2278:[139242]:<dps_22Sy>Power cycle to continue
+---- flash DMA log of the peripheral model (dma.log line numbers kept) ----
+131:R off=00000058 ram=022c2480 len=00000004 ok=1
+957:R off=00000058 ram=0e900030 len=00000004 ok=1
+958:W off=00000000 ram=0e900030 len=00001000 ok=1
+---- flash_diff.py 1.25.brn state.bin  (emulated flash after the run) ----
+firmware area 0x000000-0xBFFFFF: 1 sector(s) of 0x1000 differ from the vendor image
+  sector 0x000000
+    vendor image : 1b 2a 6d 00 d0 00 00 0b a3 32 8c 00 bc e8 01 00 40 00 80 f0 00 00 00 f8  |.*m......2......@..
+    after run    : 42 30 37 2d 32 34 20 46 4f 52 47 45 44 20 53 45 43 54 49 4f 4e 00 00 00  |B07-24 FORGED SECTI
+    bytes identical to the vendor image inside the sector: 5/4096

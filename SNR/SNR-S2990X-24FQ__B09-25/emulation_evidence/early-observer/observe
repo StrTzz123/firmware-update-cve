@@ -1,0 +1,58 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+cd /
+status() {
+    echo '==== BEGIN STATUS ===='
+    cat /proc/uptime
+    uname -a
+    cat /proc/cmdline
+    cat /proc/mtd
+    mount
+    ls -l /init /nos /nos_console /dev/console /dev/ttyS0 /dev/ttyAMA0 /dev/mtdblock3 /dev/linux-user-bde /dev/cpld
+    cat /proc/modules
+    ps
+    ifconfig -a
+    route -n
+    echo '==== END STATUS ===='
+}
+ports() {
+    echo '==== BEGIN NETSTAT ===='
+    cat /proc/uptime
+    netstat -lntu
+    netstat -ln
+    for t in tcp tcp6 udp udp6; do
+        echo "/proc/net/$t"
+        cat "/proc/net/$t"
+    done
+    echo '==== END NETSTAT ===='
+}
+sleep 3
+echo '==== LAB: configure only emulated eth0 ===='
+ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
+# Let /etc/init.sh finish extracting the unmodified NOS binary.
+n=0
+while [ "$n" -lt 38 ]; do
+    if [ -x /nos ] && [ ! -f /nos.lzma ] && ! pidof unlzma >/dev/null; then break; fi
+    n=$((n+1))
+    sleep 1
+done
+sleep 5
+echo
+echo '==== LAB: after firmware init ===='
+status
+ports
+if [ -x /nos ] && ! pidof nos >/dev/null; then
+    echo '==== LAB: no running nos, repeat ./nos once for exit status ===='
+    ( ulimit -c 0; ./nos; result=$?; echo "==== LAB: ./nos exit $result ====" ) &
+fi
+sleep 5
+status
+ports
+echo '==== PROBE WINDOW ===='
+sleep 13
+status
+ports
+echo '==== BEGIN DMESG ===='
+dmesg
+echo '==== END DMESG ===='
+echo '==== OBSERVER FINISHED ===='

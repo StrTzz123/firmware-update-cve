@@ -1,0 +1,29 @@
+{
+  "id": "B04-20",
+  "vendor": "Sumavision",
+  "product": "IPQAM3 QT242",
+  "title": "Sumavision IPQAM3 QT242 (V4.2.3) — Unauthenticated, unsigned firmware update service on TCP 1023: the only check is the public token 'IPQAM3.0' (shipped in onlineupdata.bat), the raw bytes that follow are erased/written into the NOR flash kernel region 0x10020000 (bootloader 0x10000000 with the IPQAM3.0_loader token) and the card resets; plus VxWorks ftpd with hard-coded default credentials target/target",
+  "cwe": "CWE-347 (primary), CWE-306, CWE-798",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARM926EJS, AT91SAM9G20, VxWorks 5.5.1)",
+    "command": "lab=<report_dir>/_work/lab; (cd $lab && bash prep.sh)   # stages format..populate of emulation_evidence/commands.sh with the Codex board model; then (cd $lab && bash out/qt242/poc.sh poc)   # qemu-system-arm -M none -cpu arm926 -m 4G -accel tcg,thread=single -plugin at91.so ... -netdev user,restrict=on,hostfwd=tcp:127.0.0.1:<p>-192.168.1.101:{80,21,1023,6320}; unmodified vxWorks_romCompress.bin at 0x20000000; driver poc_arm.py/poc_forward.py (emulation_evidence/glm_poc/scripts). emu_boot_probe.py itself returns UnsupportedArch for this non-Linux image.",
+    "observed": "3 independent boots (2 with the built-in probe, 1 running poc/tcp1023_poc.py). Guest inetstatShow: TCP LISTEN 21,23,80,111,554,1023,6069,6320; tasks tUpdata/tFtpdTask/WebServer. TCP 1023: header with token 'IPQAM9.9' -> 'File size error!:0' + close; header 'Updata dm642 rom, device : IPQAM3.0, filesize = 64.' -> 'Start receive data!'; 64 arbitrary bytes -> 'Receive complete!\\nStart updata!\\nStart Erase flash!\\n...\\nUpdata done!\\nNow Rebooting...\\r\\n'. Emulated NOR at 0x10020000: ff before, exactly the 64 sent bytes after; NOR model counters sector erase=7 and +32 half-word programs vs the PoC-free baseline (6062 vs 6030). QEMU in_asm trace has TBs at 0x2018f0f8/0x2018f1d4/0x2018f270/0x2018f35c/0x2018f4a8/0x2018f57c (none in baseline). FTP: root/root -> '530 Login failed.', target/target -> '230 User logged in' (3 of 3 boots). HTTP GET / -> 302 Sumavision-Webs. poc script probe-only mode leaves the service usable. NOT verified: FTP STOR (control channel silent after login in every run, cause not investigated), effect of the TCP 6320 command word 0 (ACKed, no reply/console output), the IPQAM3.0_loader variant, the reset routine itself (model has no reset device), real hardware, main-board Web upgrade path.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Primary finding (TCP 1023, CWE-347) fully confirmed in full-system QEMU incl. byte-level proof of the unverified flash write; secondary items partly/not confirmed as listed. Model is partial (no FPGA fabric, EEPROM, backplane or main board; 163-byte test boot.cfg written by the lab)."
+  },
+  "notes": "Re-verified statically (fresh zlib inflation of the ROM at 0x3045 -> 1,104,104-byte image, base 0x20181000; capstone): all addresses/strings of analysis_batch_04/runs/B04-20/report.md match. Corrections/clarifications: (1) write-error string of the 1023 handler is 'Write to Flash error at %d' ('%lu' belongs to the 6320 path); (2) the _loader variant erases a single 128 KiB sector at 0x10000000; (3) the payload receive loop writes from buffer offset 0, so the payload must follow 'Start receive data!' and the header line is not what is flashed; (4) the reset routine at 0x2018caac never returns; (5) 'dm642' is only a legacy label in the protocol string - the handler is ARM code of the QT242 card kernel (banner: AT91SAM9G20 (ARM926EJS), VxWorks 5.5.1, BSP 1.2/0, built 2016-01-19), the original report's platform line 'TI DM642 (subcard DSP)' is misleading; (6) the target/target literals are referenced by the device's own FTP client (creatNetDrv -> iam() mounting /mHostRoot of the main board); that its ftpd server accepts the same account is shown by emulation, not by those literals; (7) zip entry names are GBK (decode cp437->gbk). The existing emulation_evidence/ (Codex) only proved boot + listening ports; the PoC runs were added under emulation_evidence/glm_poc/ (README_run.md, run1-3, scripts). CVSS assumes the attacker can reach the card's control-network IP. Verdict NO_VERIFY unchanged; the main-board kernel (same upgrade procedure per manual) is not in the package and was not analysed."
+}

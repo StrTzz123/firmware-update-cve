@@ -1,0 +1,38 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+snapshot() {
+  echo "=== BEGIN STATUS $1 ==="
+  cat /proc/uptime
+  echo "PID 1"
+  cat /proc/1/comm
+  cat /proc/modules
+  ls -l /dev/console /dev/null /dev/random /dev/urandom
+  echo "=== BEGIN IFCONFIG ==="
+  ifconfig -a
+  route -n
+  echo "=== END IFCONFIG ==="
+  echo "=== BEGIN NETSTAT ==="
+  netstat -lntup || netstat -lntu
+  echo "=== END NETSTAT ==="
+  echo "=== BEGIN PS ==="
+  ps
+  echo "=== END PS ==="
+  echo "=== BEGIN SYSLOG ==="
+  logread
+  echo "=== END SYSLOG ==="
+  echo "=== BEGIN NGINX LOG ==="
+  cat /tmp/log/nginx/error.log
+  echo "=== END NGINX LOG ==="
+  echo "=== END STATUS $1 ==="
+}
+for t in 1 2 3 4 5 6; do
+  sleep 7
+  if [ -e /tmp/rc-finished ]; then
+    sleep 2
+    snapshot ready
+    break
+  fi
+  snapshot "waiting-$t"
+done
+sleep 12
+snapshot final

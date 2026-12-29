@@ -1,0 +1,86 @@
+#!/bin/sh
+# PID 1 in QEMU only. No guest directory is shared with the host.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/app/bin
+/bin/busybox mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/pts /dev/shm /var/run /var/log /tmp /data /root /mnt /etc
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /tmp
+mount -t tmpfs tmpfs /data
+mount -t tmpfs tmpfs /app/flash
+mode=$(cat /lab/mode)
+echo "== LAB init == $mode"
+uname -a
+cat /proc/cmdline
+for m in virtio_mmio failover net_failover virtio_net; do
+  insmod /lab/$m.ko || echo "insmod $m failed ($?)"
+done
+ifconfig lo up
+ifconfig eth0 192.168.0.1 netmask 255.255.255.0 up
+ifconfig -a
+ls -l /app/bin/spk /lib/ld-uClibc.so.0
+ls -l /lib
+if [ "$mode" = storage ]; then
+  echo '== LAB lab disk with app partition, no vendor flash controller =='
+  insmod /lab/virtio_blk.ko
+  sleep 1
+  ls -l /dev/vda
+  [ -b /dev/vda ] && ln -s /dev/vda /dev/flash0
+  cp /app/data/config.db /data/config.db
+fi
+cat /proc/mtd
+ls -la /dev/flash* /dev/mtd*
+sha256sum /app/bin/spk /app/bin/fwupgrade /app/etc/rc.local
+case "$mode" in
+  control)
+    echo '== LAB vendor rc.local without supplementary libraries =='
+    /bin/sh -x /app/etc/rc.local &
+    ;;
+  vendor|storage)
+    echo '== LAB vendor rc.local with compatibility libraries =='
+    /lab/strace -ff -qq -o /tmp/startup -e trace=execve,open,openat,ioctl,exit_group,bind,listen /bin/sh -x /app/etc/rc.local &
+    ;;
+  ui-only)
+    echo '== LAB STATIC FILE CONTROL ONLY. NO VENDOR SERVICES =='
+    /bin/busybox httpd -f -p 192.168.0.1:80 -h /app/web/www &
+    ;;
+esac
+snapshot() {
+  echo "== LAB snapshot $1 =="
+  cat /proc/uptime
+  ps w | grep -vE " \[[^]]*\]$"
+  ls -l /tmp/web/www/index.html /tmp/web/www/home.html
+  echo "== LAB sockets $1 =="
+  netstat -lntu
+  netstat -lx
+  cat /proc/net/tcp /proc/net/udp /proc/net/tcp6 /proc/net/udp6
+  echo "== LAB sockets end $1 =="
+  ifconfig -a
+}
+sleep 3
+snapshot early
+sleep 7
+cat /proc/mounts
+snapshot ready
+echo '== LAB probe window =='
+sleep 15
+snapshot late
+if [ -x /lab/strace ]; then
+  echo "== LAB app log =="
+  if [ -f /tmp/app.log ]; then cat /tmp/app.log; fi
+  echo "== LAB app log end =="
+  for f in /tmp/startup.*; do
+    if grep -q '^execve("/app/bin/spk",' "$f"; then
+      echo "== LAB spk syscalls $f =="
+      cat "$f"
+      echo '== LAB spk syscalls end =='
+    fi
+  done
+fi
+echo '== LAB finished =='
+sync
+poweroff -f
+while :; do sleep 1; done

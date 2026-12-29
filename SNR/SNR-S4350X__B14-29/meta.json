@@ -1,0 +1,36 @@
+{
+  "id": "B14-29",
+  "vendor": "SNR",
+  "product": "SNR-S4350X",
+  "title": "Unauthenticated root shell on the console port: systemd serial-getty auto-logs in as root (agetty -n -a root), root has an empty password, and /nos_console runs system(\"/bin/sh\") on the hidden Ctrl-^ m a sequence; the queued 'telnetd -l /bin/ash at boot' claim is withdrawn",
+  "cwe": "CWE-306 (Missing Authentication for Critical Function); CWE-258 (Empty Password); CWE-912 (Hidden Functionality)",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_note": "Physical vector (console port). The 9.8/AV:N value implied by the queue entry would require telnetd to be running, which the shipped systemd boot path does not do.",
+  "status": "needs_review",
+  "status_original": "cve_candidate (queue issue #2, CWE-306: 'unauthenticated root telnet shell', implied network reachability)",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_14/snr/SNR-S4350X-24(48)FC_V707R401C008.zip",
+  "sha256": "e32eb42fd5afe918e08ad1aea90af4a413b4c4c850223a1312ea8872ed29a209",
+  "file_url": "https://data.nag.wiki/SNR%20Switches/Firmware/SNR-S4350X/recommended/SNR-S4350X-24(48)FC_V707R401C008.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64",
+    "command": "python3 -I poc/emu/console_session.py run _work _work/emu e32eb42fd5afe918e08ad1aea90af4a413b4c4c850223a1312ea8872ed29a209  (qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a53 -accel tcg -smp 4 -m 2048 -nodefaults -nic none -no-reboot -kernel Image -initrd overlay.cpio; vendor Linux 5.4.210 Image + built-in initramfs)",
+    "observed": "Boot to multi-user.target; 'Started Serial Getty on ttyAMA0' with no login:/Password: prompt (0 occurrences in the raw console log); control channel lists pid=183 uid=0 stdin=/dev/ttyAMA0 cmd=-sh and pid=546 ppid=183 uid=0 cmd=/nos_console; on ttyAMA0 'id' -> uid=0(root) gid=0(root) groups=0(root),10(wheel) both in the serial-getty auto-login shell and in the shell spawned by /nos_console after the bytes 1e 6d 61 (parent=nos_console); netstat: no tcp/23 listener after boot ('listeners on tcp/23: 0'); '/etc/init.d/S50telnet start' -> :::23 LISTEN and a client without credentials gets 'id' -> uid=0(root). /nos itself dies with SIGSEGV in QEMU (no switch silicon).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "aarch64 is rejected by tools/emu/emu_boot_probe.py (UnsupportedArch), so the vendor kernel was booted directly on qemu-system-aarch64 virt. Lab-only changes in the -initrd overlay: tmpfs instead of SPI-NOR/eMMC mounts in /etc/init.sh; a root shell on a second serial port (ttyAMA1) as control channel; a stand-in TCP listener on 127.0.0.1:8686 and a live PID in /tmp/nos_pid so that /nos_console reaches its stdin loop. Not verified: real hardware, the NOS CLI (/nos crashes), the other hidden sequences. Logs: poc/emu/evidence/ (SHA256SUMS); earlier boots by Codex in emulation_evidence/."
+  },
+  "poc": "poc/unpack_fw.py (stdlib unpacker), poc/emu/console_session.py + poc/emu/README.md (QEMU driver), poc/emu/evidence/ (transcript, raw serial logs, overlay)",
+  "notes": "Re-verified statically on the real ZIP (sha256 e32eb42f...2909) with a stdlib-only unpacker (ZIP -> .img 'EFE@SQd\\0' + FIT at 0x10 -> kernelos gzip at 0xe8 -> ARM64 Image sha256 78986e9d6a461f75449f4a1cf4c02dd782e70ad5641e864deb73b5e1e48d9b7c -> newc initramfs sha256 3c9981630554e450c27c5f7e2563a68ccdd62730d1cc8bb33d562e66553d82ae, 8773 entries) and dynamically in full-system QEMU. CONFIRMED: (1) usr/lib/systemd/system/serial-getty@.service:34 ExecStart=-/sbin/agetty -o '-p -f root' -n -a root --keep-baud ... (stock line 33 commented out), DefaultInstance=ttyAMA0 in serial-getty@.service.d/buildroot-console.conf -> unauthenticated root login shell on the console UART; (2) etc/shadow:1 root::10933:0:99999:7::: (empty password); (3) new: /nos_console, started in the foreground of that shell by etc/profile.d/dcn.sh:47, traps SIGINT/SIGTSTP/SIGQUIT and runs system(\"/bin/sh\") (0x4022c4) after the console bytes 1e 6d 61 (key at .rodata 0x402828); further hidden sequences (1e bcm -> dcn_bcm_shell, 1e ctc -> dcn_ctc_shell, 1e con -> console-slot menu, strings exit/xcon/bye/conout/reset/reboot, .data backdoor_key) not analysed. All three confirmed in QEMU (id = uid=0). CORRECTIONS to the batch analysis report: (a) etc/inittab:22 '::sysinit:/usr/sbin/telnetd &' and :41 'ttyAMA0::respawn:-/bin/sh' are dead configuration: /init execs /sbin/init -> systemd 247, not busybox init; no unit or boot script runs rcS/S50telnet, and QEMU shows no tcp/23 listener after boot. The queued statement 'shipped default configuration starts an unauthenticated root telnet shell' is therefore withdrawn (it only becomes true if someone with root runs /etc/init.d/S50telnet). (b) The console root shell is caused by serial-getty@.service:34, a file the earlier report did not cite. (c) Attack vector changes from network to physical/console (CVSS 6.8 AV:P instead of a 9.8 AV:N). (d) An early draft of this report read /nos_console as 'any key four times'; the emulation disproved it and the initialisation at 0x401f44 shows the fixed key. NOT re-verified: the FIT 'crc32-only' / 'no signature verification' statements of the batch report. STATUS needs_review: the finding itself is confirmed, but it differs from the queued candidate (console access instead of telnet), so whether a console-port root shell (AV:P) plus a hidden key sequence should be filed as a CVE needs a human decision."
+}

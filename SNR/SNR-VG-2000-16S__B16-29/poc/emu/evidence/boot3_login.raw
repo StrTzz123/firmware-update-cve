@@ -1,0 +1,324 @@
+HTTP/1.0 200 OK
+Date: Tue Dec 29 07:54:31 2026
+Server: Web Server/4.3.0 MatrixSSL/4.3.0-OPEN
+X-Frame-Options: sameorigin
+Pragma: no-cache
+Cache-Control: no-cache
+Content-type: text/html
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN""http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Login</title>
+<link href="css/main.css" rel="stylesheet" type="text/css">
+<script type="text/javascript" src="lib/jquery-3.6.1.min.js"></script>
+<script type="text/javascript" src="lib/jquery.i18n.properties-1.0.9.js"></script>
+</head>
+<style type="text/css">
+#min_width{
+    min-width:930px;
+    _zoom:1;
+    text-align:center;
+} 
+#logo{
+    color:#0052A4;
+    width:100%;
+    position:absolute;
+    top:0;
+    left:0;
+    text-align:left;
+}
+
+.login
+{
+margin-left:auto;
+margin-right:auto;
+width:300px;
+background-color:#F5F5F5;
+color:#222222;
+font-size: 12px;
+font-family:arial;
+font-weight:bold;
+border-bottom-color: #E5E5E5;
+border-bottom-width: 1px;
+border-bottom-style: solid;
+border-top-color: #E5E5E5;
+border-top-width: 1px;
+border-top-style: solid;
+border-right-color: #E5E5E5;
+border-right-width: 1px;
+border-right-style: solid;
+border-left-color: #E5E5E5;
+border-left-width: 1px;
+border-left-style: solid;
+margin-bottom: 0;
+margin-top: 60px;
+padding-bottom: 50px;
+padding-left: 25px;
+padding-right: 25px;
+padding-top: 20px;
+}
+</style>
+<!--[if IE]>
+<style type="text/css">
+.login {
+padding-bottom: 25px;
+}
+</style>
+<![endif]-->
+<!--[if gt IE 7]>
+<style type="text/css">
+.login {
+padding-top: 30px;
+padding-bottom: 55px;
+}
+</style>
+<![endif]-->
+<style type="text/css">
+.login h2
+{
+font-size: 15px;
+font-weight:normal;
+margin-top:0px;
+margin-bottom:10px;
+text-align:center;	
+}
+.login label
+{
+display: block;
+}
+</style>
+<!--[if IE]>
+<style type="text/css">
+.login label {
+margin-top: 4px;
+margin-bottom:4px;
+}
+</style>
+<![endif]-->
+<style type="text/css">
+#loginname, #loginpass
+{
+width:97%;
+font-size:15px;
+color:#000000;
+border-color:#D9D9D9;
+border-top-color:#C0C0C0;
+display:inline-block;
+background-color:#FFFFFF;
+border-width: 0;
+border-width:1px;	
+border-style: solid;
+margin-top:10px;
+margin-bottom:10px;
+height:32px;
+padding-left:8px;	
+}
+</style>
+<!--[if IE]>
+<style type="text/css">
+#loginname, #loginpass
+{
+margin-top:4px;
+margin-bottom:4px;
+height:24px;
+padding-top:7px;
+}
+</style>
+<![endif]-->
+<style type="text/css">
+#loginname:hover, #loginpass:hover
+{
+border-color:#B9B9B9;
+box-shadow: 0 1px 2px rgba(0,0,0,0.1) inset;
+}
+#loginname:focus, #loginpass:focus
+{
+border-color:#4D90FE;
+box-shadow: 0 1px 2px rgba(0,0,0,0.1) inset;
+}
+
+.btest
+{
+position:absolute;
+left:500px;
+}
+
+.bname
+{
+position:absolute;
+font-size:14px;
+font-family:Trebuchet MS;
+font-weight:bold;
+top:10px;
+right:10px;
+color:#FFF;
+}
+
+.cb
+{
+float: left;
+}
+.cbl
+{
+float: left;
+padding-left:3px;
+font-size:12px;
+color:#666666;
+font-weight:normal;
+}
+</style>
+<!--[if !IE]>-->
+<style type="text/css">
+.cbl
+{
+padding-top:4px;
+}
+</style>
+<!-- <![endif]-->
+<style type="text/css">
+body {
+font-family: arial,sans-serif;
+margin-top:0;
+margin-left:0;
+margin-right:0;
+}
+</style>
+<script>
+var isIE = 0;
+</script>
+<!--[if IE]>
+<script>
+isIE = 1;
+</script>
+<![endif]-->
+<!--[if lt IE 8]>
+<script>
+isIE = 2;
+</script>
+<![endif]-->
+
+<script language="JavaScript" type="text/JavaScript">
+var g_IsOEMWebStytle = "snr";
+var g_ulSupportLanguage = "2";
+var verificationCodeFlag = 0;
+function verification_code()
+{
+  	if (verificationCodeFlag == 1) return;
+	var input = '<input type="text" name="verificationCode" id="verificationCode" value="-m" style="display:none">';
+	document.forms[1].innerHTML += input;
+	verificationCodeFlag = 1;
+}
+
+function LoadHtmlContent()
+{
+    var strKey=["LanSelect","WebLogin","Username","Password"];
+
+    var strID = new Array();
+
+    for (i=0;i<strKey.length;i++)
+    {
+        strID[i] = '#' + "str" + strKey[i];
+        $(strID[i]).html($.i18n.prop(strKey[i]));
+    }
+	
+    //$("#loginname").val($.i18n.prop("User"));    
+    $("#login_button").val($.i18n.prop("Login")); 
+}
+
+function initDiv()
+{
+    verification_code();
+    /** 当前login.htm不是父窗口，那么刷新父窗口 */
+	if (window.parent != window)
+    {
+        window.parent.location.reload();
+        return;
+    }	
+
+    /** 加载资源文件 */
+	var LanguageIndex = parseInt("2");
+    loadProperties(LanguageIndex, "login");
+        	
+	/** 词条翻译完成后，需显示Body*/
+    document.getElementById("LoginBody").style.display="";
+	
+	if ("planet" == g_IsOEMWebStytle || "urmet" == g_IsOEMWebStytle || "snr" == g_IsOEMWebStytle)
+	{
+		document.getElementById("min_width").style.display = "none";
+	}
+	
+	if (g_ulSupportLanguage & 1)
+    {
+		document.getElementById("idLanguageCn").style.display="";
+    }
+    
+    if (g_ulSupportLanguage & 2)
+    {
+		document.getElementById("idLanguageEn").style.display="";
+    }
+	
+	if (g_ulSupportLanguage & 4)
+    {
+		document.getElementById("idLanguageBr").style.display="";
+    }
+    
+    if (g_ulSupportLanguage & 16)
+    {
+		document.getElementById("idLanguageRu").style.display="";
+    }
+}
+
+function onRefresh()
+{
+    var myForm = document.createElement("form");
+    myForm.method = "post";
+    myForm.action = "/goform/LanguageGoto";
+    myForm.innerHTML += '<input type="text" name="verificationCode" id="verificationCode" value="-7" style="display:none">'
+
+    var myInput  = document.createElement("input");
+    myInput.type = "text";
+    myInput.name = "language";
+    myInput.value= form0.CurrentLanguage.value;
+    myForm.appendChild(myInput);
+    
+    document.body.appendChild(myForm);
+    myForm.submit();
+	document.body.removeChild(myForm);
+    return false;
+}
+</script>
+
+<body id="LoginBody" style="display:none" onLoad="initDiv()">
+<div class="achead">
+    <div id="min_width">
+        <img height="80" src="image/web-management-system.png" width="448px" height="94px"/>
+    </div>
+</div>
+<div id="logo">
+    <img height="80" src="image/logo_snr.png" style="display:"/>
+</div>
+<form id="form0" name="form0" class="bname"> 
+<div style="display:none">
+  <strong id="strLanSelect"></strong>
+  <select id="CurrentLanguage" name="CurrentLanguage" onChange="onRefresh()" >
+    <option value="1" id="idLanguageCn" style="display:none" >中文</option>
+    <option value="2" id="idLanguageEn" style="display:none" selected>English</option>
+    <option value="4" id="idLanguageBr" style="display:none" >Português</option>
+    <option value="16" id="idLanguageRu" style="display:none" >русский язык</option>
+  </select>
+</div>
+</form>
+</div>
+<div class="login">
+<form id="form1" name="form1" method="post" action="/goform/IADIdentityAuth">
+  <h2 id="strWebLogin"></h2>
+  <label id="strUsername"></label>
+  <input type="text" name="username" id="loginname" maxlength="18" value="" class="textBox" autocomplete="on" tabindex="1">
+  <label id="strPassword"></label>
+  <input type="password" name="password" id="loginpass" maxlength="18" value="" class="textBox" autocomplete="on" tabindex="2">
+  <input type="submit" id="login_button" value="" tabindex="4" style="color:FFFFFF;background-color:#160822;">
+</form>
+</div>
+</body>

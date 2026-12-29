@@ -1,0 +1,120 @@
+### /etc/pam.d
+total 12
+drwxr-xr-x  2 tangzhizhuo users   19 Mar  9  2018 .
+drwxr-xr-x 31 tangzhizhuo users   77 Mar  9  2018 ..
+-rw-r--r--  1 tangzhizhuo users  427 Mar  9  2018 chfn
+-rw-r--r--  1 tangzhizhuo users  182 Mar  9  2018 chpasswd
+-rw-r--r--  1 tangzhizhuo users  625 Mar  9  2018 chsh
+-rw-r--r--  1 tangzhizhuo users 1208 Mar  9  2018 common-account
+-rw-r--r--  1 tangzhizhuo users  876 Mar  9  2018 common-auth
+-rw-r--r--  1 tangzhizhuo users 1007 Mar  9  2018 common-password
+-rw-r--r--  1 tangzhizhuo users  851 Mar  9  2018 common-session
+-rw-r--r--  1 tangzhizhuo users  818 Mar  9  2018 common-session-noninteractive
+-rw-r--r--  1 tangzhizhuo users   74 Mar  9  2018 dropbear
+-rw-r--r--  1 tangzhizhuo users  107 Mar  9  2018 groupmems
+-rw-r--r--  1 tangzhizhuo users 3059 Mar  9  2018 login
+-rw-r--r--  1 tangzhizhuo users  182 Mar  9  2018 newusers
+-rw-r--r--  1 tangzhizhuo users  816 Mar  9  2018 other
+-rw-r--r--  1 tangzhizhuo users  106 Mar  9  2018 passwd
+-rw-r--r--  1 tangzhizhuo users  129 Mar  9  2018 runuser
+-rw-r--r--  1 tangzhizhuo users   92 Mar  9  2018 runuser-l
+-rw-r--r--  1 tangzhizhuo users 2140 Mar  9  2018 su
+lrwxrwxrwx  1 tangzhizhuo users    2 Dec 28 17:51 su-l -> su
+-rw-r--r--  1 tangzhizhuo users   97 Mar  9  2018 vlock.kbd
+--- /etc/pam.d/login
+9:auth       optional   pam_faildelay.so  delay=3000000
+23:auth       [success=ok ignore=ignore user_unknown=ignore default=die]  pam_securetty.so
+27:auth       requisite  pam_nologin.so
+34:session       required   pam_env.so readenv=1
+37:auth       include      common-auth
+43:auth       optional   pam_group.so
+58:session    required   pam_limits.so
+62:session    optional   pam_motd.so
+72:session    optional   pam_mail.so standard
+75:account    include      common-account
+76:password   include      common-password
+77:session    include      common-session
+--- /etc/pam.d/common-auth
+11:auth	[success=1 default=ignore]	pam_unix.so nullok
+13:auth	requisite			pam_deny.so
+17:auth	required			pam_permit.so
+--- /etc/pam.d/common-account
+17:account	[success=1 new_authtok_reqd=done default=ignore]	pam_unix.so 
+19:account	requisite			pam_deny.so
+23:account	required			pam_permit.so
+--- /etc/pam.d/common-session
+11:session	[default=1]			pam_permit.so
+13:session	requisite			pam_deny.so
+17:session	required			pam_permit.so
+19:session	required	pam_unix.so
+20:session optional pam_systemd.so
+--- /etc/pam.d/other
+14:auth       required     pam_warn.so
+15:auth       required     pam_deny.so
+17:account    required     pam_warn.so
+18:account    required     pam_deny.so
+20:password   required     pam_warn.so
+21:password   required     pam_deny.so
+23:session    required     pam_warn.so
+24:session    required     pam_deny.so
+### opkg
+total 2
+drwxr-xr-x  2 tangzhizhuo users    3 Mar  9  2018 .
+drwxr-xr-x 31 tangzhizhuo users   77 Mar  9  2018 ..
+-rw-r--r--  1 tangzhizhuo users  200 Mar  9  2018 arch.conf
+-rw-r--r--  1 tangzhizhuo users 1163 Mar  9  2018 base-feeds.conf
+-rw-r--r--  1 tangzhizhuo users  925 Mar  9  2018 opkg.conf
+--- opkg.conf
+1:# Must have one or more source entries of the form:
+2:#
+3:#   src <src-name> <source-url>
+4:#
+5:# and one or more destination entries of the form:
+6:#
+7:#   dest <dest-name> <target-path>
+8:#
+9:# where <src-name> and <dest-names> are identifiers that
+10:# should match [a-zA-Z0-9._-]+, <source-url> should be a
+11:# URL that points to a directory containing a Familiar
+12:# Packages file, and <target-path> should be a directory
+13:# that exists on the target system.
+14:
+15:# Proxy Support
+16:#option http_proxy http://proxy.tld:3128
+17:#option ftp_proxy http://proxy.tld:3128
+18:#option proxy_username <username>
+19:#option proxy_password <password>
+20:
+21:# Enable GPGME signature
+22:# option check_signature 1
+23:
+24:# Offline mode (for use in constructing flash images offline)
+25:#option offline_root target
+26:
+27:# Default destination for installed packages
+28:dest root /
+29:option lists_dir   /var/lib/opkg/lists
+30:option info_dir    /var/lib/opkg/info
+31:option status_file /var/lib/opkg/status
+--- base-feeds.conf
+1:src/gz all http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/all
+2:src/gz any http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/any
+3:src/gz noarch http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/noarch
+4:src/gz aarch64 http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/aarch64
+5:src/gz armv8a http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/armv8a
+6:src/gz armv8a-crc http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/armv8a-crc
+7:src/gz armv8a-crypto http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/armv8a-crypto
+8:src/gz armv8a-crc-crypto http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/armv8a-crc-crypto
+9:src/gz cortexa53 http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/cortexa53
+10:src/gz cortexa53-crypto http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/cortexa53-crypto
+11:src/gz am64xx_sr_som http://lcpd.itg.ti.com/builds/arago-master/prod/am64xx-sr-som/latest/packages/am64xx_sr_som
+-rwxr-xr-x 1 tangzhizhuo users 69568 Mar  9  2018 /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SolidRun/ClearFog_AM64X_SR-SOM_TI_SDK_base_image__B10-11/_work/rootfs/usr/bin/opkg
+   2518 	                                comparing the md5sum of each file with the information stored
+   31c8 	--force-checksum                Don't fail on checksum mismatches
+   39d8 force-checksum
+### opkg status: relevant packages
+240:Package: libpam
+682:Package: busybox
+3781:Package: netperf
+4651:Package: dropbear
+6102:Package: shadow

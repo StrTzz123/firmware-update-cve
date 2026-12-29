@@ -1,0 +1,57 @@
+# fw: tisdk-base-image-am64xx-sr-som.rootfs.wic.xz  sha256 3cc420b4952a7ea6f5745a48c90b47f47a9ee47fa6595ceb8d29e7ff366f44a4
+# p2 ext4 (label 'root') -> /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SolidRun/ClearFog_AM64X_SR-SOM_TI_SDK_base_image__B10-11/_work/rootfs ; p1 FAT16 (label 'boot') -> /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/SolidRun/ClearFog_AM64X_SR-SOM_TI_SDK_base_image__B10-11/_work/boot
+
+$ grep -n "" $R/etc/shadow | head -n 1
+1:root::15069:0:99999:7:::
+$ awk -F: '$2==""{print "empty password field: " $1}' $R/etc/shadow
+empty password field: root
+$ grep -n "pam_unix" $R/etc/pam.d/common-auth; grep -n "common-auth" $R/etc/pam.d/login $R/etc/pam.d/dropbear
+11:auth	[success=1 default=ignore]	pam_unix.so nullok
+etc/pam.d/login:37:auth       include      common-auth
+etc/pam.d/dropbear:3:auth     include  common-auth
+$ cat -A $R/etc/default/dropbear
+DROPBEAR_EXTRA_ARGS=" -B"$
+$ grep -n -E "ExecStart|EnvironmentFile" $R/usr/lib/systemd/system/dropbear@.service
+8:EnvironmentFile=-/etc/default/dropbear
+9:ExecStart=-/usr/sbin/dropbear -i -r ${DROPBEAR_RSAKEY_DIR}/dropbear_rsa_host_key $DROPBEAR_EXTRA_ARGS
+$ strings -t x $R/usr/sbin/dropbearmulti | grep -E "blank password|Allow blank|dropbear_20"
+  3a530 SSH-2.0-dropbear_2022.83
+  3a790 SSH-2.0-dropbear_2022.83
+  3cdf0 Auth succeeded with blank password for '%s' from %s
+  3dc8d -B		Allow blank password logins
+
+$ ls -l $R/etc/systemd/system/sockets.target.wants/dropbear.socket $R/etc/systemd/system/multi-user.target.wants/telnetd.service
+lrwxrwxrwx 1 tangzhizhuo users 39 Dec 28 17:51 etc/systemd/system/multi-user.target.wants/telnetd.service -> /usr/lib/systemd/system/telnetd.service
+lrwxrwxrwx 1 tangzhizhuo users 39 Dec 28 17:51 etc/systemd/system/sockets.target.wants/dropbear.socket -> /usr/lib/systemd/system/dropbear.socket
+$ grep -n -E "ListenStream|Accept" $R/usr/lib/systemd/system/dropbear.socket
+5:ListenStream=22
+6:Accept=yes
+$ grep -n ExecStart $R/usr/lib/systemd/system/telnetd.service
+26:ExecStart=/usr/sbin/telnetd
+$ ls -l $R/usr/sbin/telnetd $R/usr/bin/login
+lrwxrwxrwx 1 tangzhizhuo users 21 Dec 28 17:51 usr/bin/login -> /usr/bin/login.shadow
+lrwxrwxrwx 1 tangzhizhuo users 23 Dec 28 17:51 usr/sbin/telnetd -> /usr/bin/busybox.nosuid
+$ strings -t x $R/usr/bin/busybox.nosuid | grep -E "/bin/login|telnetd"
+  900d8 /bin/login
+  a0cc3 telnetd
+$ grep -c "^pts/" $R/etc/securetty; grep -n "^pts/" $R/etc/securetty | tail -n 5
+9
+242:pts/0
+243:pts/1
+244:pts/2
+245:pts/3
+246:pts/4
+$ wc -c $R/etc/iptables/iptables.rules $R/etc/iptables/ip6tables.rules
+0 etc/iptables/iptables.rules
+0 etc/iptables/ip6tables.rules
+
+$ grep -n "" $R/etc/opkg/opkg.conf | sed -n "21,22p"; grep -c "http://lcpd.itg.ti.com" $R/etc/opkg/base-feeds.conf; grep -c "^https" $R/etc/opkg/base-feeds.conf
+21:# Enable GPGME signature
+22:# option check_signature 1
+11
+0
+$ strings $R/usr/bin/opkg | grep -ciE "gpg|signature|opkg-key"; strings -t x $R/usr/bin/opkg | grep -E "md5sum|force-checksum"
+0
+   2518 	                                comparing the md5sum of each file with the information stored
+   31c8 	--force-checksum                Don't fail on checksum mismatches
+   39d8 force-checksum

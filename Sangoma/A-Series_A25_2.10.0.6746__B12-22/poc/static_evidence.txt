@@ -1,0 +1,106 @@
+# B12-22 -- static evidence for the device-side use of the shipped CA key
+# image.bin = container entry "image.z" (header @0x1784DB, LZMA1 props+stream [0x178537,0x3AC013))
+#            -> 8,745,712 bytes, sha256 aff91c3b7a504540cec3160b0d0e26b3cc4c53a92862585e493ce8e49c542d40
+#            VxWorks 5.5.1, MIPS32 big-endian, linked at VA 0x80004000 (VA = file offset + 0x80004000)
+# listing produced with poc/dis_annot.py (capstone linear disassembly; '-> "..."' = string at the
+# address formed by lui/addiu).  Function names are the author's labels, not symbols.
+
+## (A) boot: sub_800a0790 -- extract /romfs/etc.tar.gz (ca/ca.crt, ca/ca.key, defTrustCert/*) into /sflash/etc
+##     (called from boot init: 0x8007C0D0  jal 0x800a0790 -- seen executed in the QEMU trace)
+800a0790  27bdffe8  addiu     $sp, $sp, -0x18
+800a0794  afbf0010  sw        $ra, 0x10($sp)
+800a0798  8fbf0010  lw        $ra, 0x10($sp)
+800a079c  3c04806e  lui       $a0, 0x806e
+800a07a0  24848c60  addiu     $a0, $a0, -0x73a0                        ; -> "/romfs/etc.tar.gz"
+800a07a4  3c05806e  lui       $a1, 0x806e
+800a07a8  24a58c74  addiu     $a1, $a1, -0x738c                        ; -> "/sflash/etc"
+800a07ac  08027c11  j         0x8009f044                               ; jump to VA 0x8009f044
+800a07b0  27bd0018  addiu     $sp, $sp, 0x18
+
+## (B) sub_800a64b0 -- called "certManager" in the report (boot init: 0x8007C0D8  jal 0x800a64b0 -- executed in QEMU)
+##     sub_800a0538(dir, suffix, out, size): opendir(dir) + readdir(); first entry whose name ends in <suffix>,
+##     returned as "%s/%s".  The caller then only checks strlen(path) != 0.
+800a6524  3c04806e  lui       $a0, 0x806e
+800a6528  248494e0  addiu     $a0, $a0, -0x6b20                        ; -> "/sflash/etc/ca"
+800a652c  3c05806e  lui       $a1, 0x806e
+800a6530  24a594f0  addiu     $a1, $a1, -0x6b10                        ; -> ".crt"
+800a6534  02403025  move      $a2, $s2
+800a6538  0c02814e  jal       0x800a0538
+800a653c  24070080  addiu     $a3, $zero, 0x80
+800a6540  0c0bf71f  jal       0x802fdc7c
+800a6544  02402025  move      $a0, $s2
+800a6548  1040004a  beqz      $v0, 0x800a6674
+        ... (CA certificate found; default device certificate present and verifies -> return) ...
+800a6594  3c04806e  lui       $a0, 0x806e
+800a6598  248494e0  addiu     $a0, $a0, -0x6b20                        ; -> "/sflash/etc/ca"
+800a659c  3c05806e  lui       $a1, 0x806e
+800a65a0  24a5951c  addiu     $a1, $a1, -0x6ae4                        ; -> ".key"
+800a65a4  02603025  move      $a2, $s3
+800a65a8  0c02814e  jal       0x800a0538
+800a65ac  24070080  addiu     $a3, $zero, 0x80
+800a65b0  0c0bf71f  jal       0x802fdc7c
+800a65b4  02602025  move      $a0, $s3
+800a65b8  1040002e  beqz      $v0, 0x800a6674
+        ...
+800a6648  02402825  move      $a1, $s2
+800a664c  02602025  move      $a0, $s3
+800a6650  00003025  move      $a2, $zero
+800a6654  02203825  move      $a3, $s1
+800a6658  0c0299ac  jal       0x800a66b0
+800a665c  afb00010  sw        $s0, 0x10($sp)
+
+## (C) sub_800a66b0 -- certGenerate(key_path = s3, crt_path = s2, NULL, out_path = s1, [sp+0x10] = s0)
+800a6724  3c05806e  lui       $a1, 0x806e
+800a6728  0c0c0a4d  jal       0x80302934
+800a672c  24a59574  addiu     $a1, $a1, -0x6a8c                        ; -> "certGenerate"
+        ...
+800a6834  27a50010  addiu     $a1, $sp, 0x10
+800a6838  02602025  move      $a0, $s3
+800a683c  02403025  move      $a2, $s2
+800a6840  0c029c33  jal       0x800a70cc
+800a6844  27a70014  addiu     $a3, $sp, 0x14
+800a6848  1440000b  bnez      $v0, 0x800a6878
+800a684c  8fa40010  lw        $a0, 0x10($sp)
+800a6850  0c0bee88  jal       0x802fba20
+800a6854  00000000  nop
+800a6858  8c440000  lw        $a0, ($v0)
+800a685c  02403025  move      $a2, $s2
+800a6860  3c05806e  lui       $a1, 0x806e
+800a6864  24a59594  addiu     $a1, $a1, -0x6a6c                        ; -> "Failed to load CA certificate and/or key! crt=[%s] key=[%s]\n"
+800a6868  0c0be5da  jal       0x802f9768
+800a686c  02603825  move      $a3, $s3
+800a6870  08029a54  j         0x800a6950                               ; jump to VA 0x800a6950
+800a6874  24020001  addiu     $v0, $zero, 1
+        ... (new key pair and certificate request) ...
+800a68cc  3c05806e  lui       $a1, 0x806e
+800a68d0  24a595f4  addiu     $a1, $a1, -0x6a0c                        ; -> "w+"
+800a68d4  0c0be5ab  jal       0x802f96ac
+800a68d8  02002025  move      $a0, $s0
+        ...
+800a6e08  24e79674  addiu     $a3, $a3, -0x698c                        ; -> "GuangDong"
+800a6e14  0c148d8e  jal       0x80523638
+800a6e24  24a59680  addiu     $a1, $a1, -0x6980                        ; -> "L"
+800a6e30  24e79684  addiu     $a3, $a3, -0x697c                        ; -> "ShenZhen"
+800a6e3c  0c148d8e  jal       0x80523638
+800a6e4c  24a59690  addiu     $a1, $a1, -0x6970                        ; -> "O"
+800a6e58  24e79694  addiu     $a3, $a3, -0x696c                        ; -> "Fanvil Technology Co., Ltd"
+800a6e64  0c148d8e  jal       0x80523638
+800a6e74  24a59650  addiu     $a1, $a1, -0x69b0                        ; -> "OU"
+800a6e80  24e79658  addiu     $a3, $a3, -0x69a8                        ; -> "Device"
+800a6e8c  0c148d8e  jal       0x80523638
+        ...
+800a7344  0c140b9b  jal       0x80502e6c
+800a734c  0c14066c  jal       0x805019b0
+800a7354  0c0bee77  jal       0x802fb9dc
+800a7360  0c140b7f  jal       0x80502dfc
+800a7368  0c1494c9  jal       0x80525324
+800a7380  24a596b4  addiu     $a1, $a1, -0x694c                        ; -> "Error creating X509_STORE_CTX object\n"
+800a7384  0c1411c4  jal       0x80504710
+800a738c  0c148967  jal       0x8052259c
+
+## callees, identified from their code (no symbol table in the image)
+0x803006e8 opendir(name):   open(name, 0, 0) -> fstat -> S_IFDIR (0x4000) check -> calloc(1, 1) -> dd_fd / dd_loc
+0x8030064c readdir(dir):    ioctl(dd_fd, 0x25 = FIOGETDIR, dir); returns &dd_dirent.dd_name or NULL
+0x803ff250 suffix test:     strcmp(name + strlen(name) - strlen(suffix), suffix)
+0x802fdc7c strlen
+0x80523638 X509_NAME_add_entry_by_txt-like: (name, attribute, MBSTRING_ASC 0x1001, value, -1, -1, 0)

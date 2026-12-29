@@ -1,0 +1,26 @@
+{
+  "cmd": "qemu-system-riscv64 -M virt -accel tcg -m 1024M -smp 1 -cpu thead-c906 -display none -serial stdio -monitor none -no-reboot -bios default -kernel /home/tangzhizhuo/lab_runs/B12-24/_work/linux/boot/vmlinux-6.12.117+deb13-riscv64 -initrd /home/tangzhizhuo/lab_runs/B12-24/_work/ram.gz -append 'console=ttyS0,115200 earlycon=sbi loglevel=7 rdinit=/init panic=3 net.ifnames=0 root=/dev/vda2 rw' -drive file=/home/tangzhizhuo/lab_runs/B12-24/_work/disk.img,if=none,format=raw,snapshot=on,id=d0 -device virtio-blk-device,drive=d0 -device virtio-rng-device -netdev user,id=n0,restrict=on,hostfwd=tcp:127.0.0.1:56309-10.0.2.15:80 -device virtio-net-device,netdev=n0",
+  "boot_time_utc": "2026-12-28T10:50:55Z",
+  "host_port": 56309,
+  "guest": "10.0.2.15:80",
+  "probes": [
+    {
+      "command": "curl -q --noproxy '*' --http1.1 --raw -sS -i -v --max-time 7 -H 'Connection: close' http://127.0.0.1:56309/",
+      "rc": 0,
+      "elapsed_s": 40.1,
+      "first_line": "HTTP/1.1 200 OK",
+      "bytes": 1466
+    },
+    {
+      "command": "curl -q --noproxy '*' --http1.1 --raw -sS -i -v --max-time 7 -H 'Connection: close' http://127.0.0.1:56309/",
+      "rc": 0,
+      "elapsed_s": 60.3,
+      "first_line": "HTTP/1.1 200 OK",
+      "bytes": 1466
+    }
+  ],
+  "pid": 2510952,
+  "stop": "reports completed",
+  "rc": 0,
+  "duration_s": 60.3
+}

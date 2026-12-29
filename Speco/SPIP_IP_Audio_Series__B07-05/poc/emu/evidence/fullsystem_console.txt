@@ -1,0 +1,38 @@
+# full-system QEMU console log (qemu-system-arm -M virt -cpu cortex-a15, TCG), trimmed. Guest: Debian armmp kernel
+# 6.1.0-50-armmp, static BusyBox, Debian armel glibc + compat libc.so.0, firmware JFFS2 content mounted as /app,
+# LD_PRELOAD=/lab/labflash.so (answers the /dev/flash0 ioctls of spk).  Vendor rc.local/spk/fwupgrade unmodified.
+[    0.000000] Booting Linux on physical CPU 0x0
+[    0.000000] Linux version 6.1.0-50-armmp (debian-kernel@lists.debian.org) (gcc-12 (Debian 12.2.0-14+deb12u1) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Debian 6.1.176-1 (2026-07-02)
+[    3.825207] Run /init as init process
+== LAB init: 6.1.0-50-armmp armv7l  sha256 spk=3c3ef80f6f917581... fwupgrade=fc4849c17f1d7c0b... ==
+3c3ef80f6f91758120b4bb6faf4a0a7975f68dd9f41935a395e75ca1190a95d6  /app/bin/spk
+fc4849c17f1d7c0bb9f8a9a1fd624ebad157b62db9d3fdb376cd8a684c56c4a4  /app/bin/fwupgrade
+9855c776b4350b39604f0f4ba98fb5257b27c77a5903254c3c52b81c014e8e4e  /app/etc/rc.local
+bea012b670e5f562f224989a08297582cb72608ed3e3d7065c8427a7cd1840ad  /app/bin/upgrade.sh
+== LAB vendor /app/etc/rc.local (unmodified) starting ==
+[    5.577415] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[    5.615956] process '/app/bin/haveged' started with executable stack
+[    6.094032] vmm: module_layout: kernel tainted.
+[    6.094319] Disabling lock debugging due to kernel taint
+== LAB app.log tail ==
+[2026-12-28 22:28:15.968 | INF] [APPM] Version SPIP-V3.5.0 build (Jan 29 2026 18:10:27)
+[2026-12-28 22:28:15.974 | INF] [APPM] date 2026-12-28
+[2026-12-28 22:28:16.013 | INF] [CONFIG] init
+[2026-12-28 22:28:18.392 | INF] [HTTPLS] init
+== LAB listeners ==
+Proto Recv-Q Send-Q Local Address           Foreign Address         State
+
+# later in the same guest: spk traced with strace (started by hand from the lab shell), and the
+# SIGSEGV context logged by a debug build of the shim:
+/ # grep -A42 'lab-segv' /tmp/rc.local.log | cut -c1-150; tail -n 5 /tmp/app.log
+[lab-segv] sig=0x0000000b si=0xbe8a0830 uc=0xbe8a08b0 sp=0xbe8a0808 | pc=0x004891e4 addr=0x00000014 lr=0x00000000 r0=0x00000014 r1=0x003e9300 r2=0x000
+73:155   openat(AT_FDCWD, "/sys/class/net/eth0/carrier", O_RDONLY) = 5
+76:145   --- SIGSEGV {si_signo=SIGSEGV, si_code=SEGV_MAPERR, si_addr=0x14} ---
+77:145   --- SIGSEGV {si_signo=SIGSEGV, si_code=SEGV_MAPERR, si_addr=NULL} ---
+78:158   +++ killed by SIGSEGV +++
+79:157   +++ killed by SIGSEGV +++
+81:156   +++ killed by SIGSEGV +++
+82:155   +++ killed by SIGSEGV +++
+83:154   +++ killed by SIGSEGV +++
+84:145   +++ killed by SIGSEGV +++
+[lab-segv] sig=0x0000000b si=0xbe8a0830 uc=0xbe8a08b0 sp=0xbe8a0808 | pc=0x004891e4 addr=0x00000014 lr=0x00000000 r0=0x00000014 r1=0x003e9300 r2=0x00000000 r3=0x00000001 sp0=0x00000000

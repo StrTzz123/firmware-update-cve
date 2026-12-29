@@ -1,0 +1,20 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Silex/AP-703W6_E_model__B09-19/image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   10,
+   18
+  ],
+  [
+   19,
+   23
+  ],
+  63,
+  68,
+  72
+ ],
+ "title": "libsxsys.so.2.0 firm_parse_data 0xe4e4-0xe5d8: 16-bit additive sum is the only integrity check, then fixed-XOR + open/lseek/write",
+ "code": "# /usr/lib/libsxsys.so.2.0 (aarch64)  firm_parse_data @ 0xe3b0 -- capstone listing, PLT/strings annotated\n# x19 = running strip counter   [x29,#0xa4] = strip flash address   [x29,#0xa8] = strip data length\n# [x29,#0xb0] = malloc'd strip data (as read from the file)   [x29,#0xb8] = sum16 from the strip trailer\n# [x29+0x98]  = fixed 8-byte XOR table 9f c3 f3 bc 8a cc e5 d7\n  e4e4: ldrh  w4, [x29, #0xa8]\n  e4e8: cbz  w4, #0xe750\n  e4ec: ldr  x2, [x29, #0xb0]\n  e4f0: mov  x1, #0\n  e4f4: mov  w0, #0\n  e4f8: ldrb  w3, [x2, x1]\n  e4fc: add  x1, x1, #1\n  e500: cmp  w4, w1\n  e504: add  w0, w0, w3\n  e508: uxth  w0, w0\n  e50c: b.gt  #0xe4f8\n  e510: ldrh  w1, [x29, #0xb8]\n  e514: cmp  w1, w0\n  e518: b.ne  #0xe8c0\n  e51c: sub  x0, x29, #0x1c0\n  e520: and  x1, x19, #7\n  e524: add  x1, x0, x1\n  e528: mov  x0, #0\n  e52c: ldrb  w4, [x1, #0x258]\n  e530: b  #0xe53c\n  e534: nop\n  e538: ldr  x2, [x29, #0xb0]\n  e53c: ldrb  w3, [x2, x0]\n  e540: add  w1, w0, #1\n  e544: eor  w3, w4, w3\n  e548: strb  w3, [x2, x0]\n  e54c: add  x0, x0, #1\n  e550: ldrh  w2, [x29, #0xa8]\n  e554: cmp  w2, w1\n  e558: b.gt  #0xe538\n  e55c: ldr  w2, [x29, #0xa4]\n  e560: mov  w1, w27\n  e564: ldr  x0, [x29, #0x80]\n  e568: bl  #0x35b0  ; sxsysc_find_mtddev_by_offset\n  e56c: mov  x28, x0\n  e570: cbz  x0, #0xe8a4\n  e574: add  x20, x29, #0x100\n  e578: ldr  x3, [x29, #0x88]\n  e57c: adrp  x2, #0xf000\n  e580: mov  x4, x0\n  e584: add  x2, x2, #0xc48  ; \"%s/_%s\"\n  e588: mov  x1, #0x3f\n  e58c: mov  x0, x20\n  e590: bl  #0x30b0  ; snprintf\n  e594: strb  wzr, [x29, #0x13f]\n  e598: mov  w2, #0x1a4\n  e59c: mov  w1, #0x41\n  e5a0: mov  x0, x20\n  e5a4: bl  #0x36d0  ; open\n  e5a8: mov  w23, w0\n  e5ac: tbnz  w0, #0x1f, #0xe91c\n  e5b0: ldr  w3, [x29, #0xa4]\n  e5b4: mov  w2, #0\n  e5b8: ldr  x1, [x28, #0x48]\n  e5bc: sub  w1, w3, w1\n  e5c0: bl  #0x3260  ; lseek\n  e5c4: cmn  w0, #1\n  e5c8: b.eq  #0xe8d8\n  e5cc: ldr  x1, [x29, #0xb0]\n  e5d0: mov  w0, w23\n  e5d4: ldrh  w2, [x29, #0xa8]\n  e5d8: bl  #0x3320  ; write\n        ...\n  e8c0: adrp  x1, #0xf000\n  e8c4: mov  w0, #3\n  e8c8: add  x1, x1, #0xc18  ; \"firm data is brocken\"\n  e8cc: mov  w20, #-0x16\n  e8d0: bl  #0x3520  ; syslog"
+}

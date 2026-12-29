@@ -1,0 +1,16 @@
+#!/bin/sh
+# Inject volatile board metadata in RAM after the stock empty-flash first-boot check.
+# Leave LoadConfig, SetMachineInfo, rc.d, lighttpd, CGI and web resources in place.
+cat > /lab/identity <<'EOF'
+echo '[lab] initializing volatile model data after LoadConfig' >/dev/console
+if [ ! -e /etc/sysconfig/system.dat ]; then
+ dd if=/dev/zero of=/etc/sysconfig/system.dat bs=4096 count=1
+ sxromconf -c SET_MACHINE -o AP-703W6_Em
+ echo "[lab] SET_MACHINE rc=$?" >/dev/console
+ sxromconf -c SET_MACHINE2 -o SX-ND-7350W6
+ echo "[lab] SET_MACHINE2 rc=$?" >/dev/console
+fi
+echo "[lab] machine=$(sxromconf -c GET_MACHINE) family=$(sxromconf -c GET_MACHINE2)" >/dev/console
+EOF
+sed -i '/^[[:space:]]*LoadConfig[[:space:]]*$/a\    /bin/sh /lab/identity' /lib/sxfunctions/sxinit.sh
+grep -n lab/identity /lib/sxfunctions/sxinit.sh

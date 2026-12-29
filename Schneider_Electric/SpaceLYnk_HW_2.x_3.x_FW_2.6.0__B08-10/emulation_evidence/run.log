@@ -1,0 +1,13 @@
+2026-12-29T02:55:35+08:00 qemu-system-arm -name B08-10-spaceLYnk -M virt,highmem=off -cpu cortex-a15 -m 512M -smp 1 -accel tcg -nodefaults -display none -monitor none -no-reboot -serial file:/home/tangzhizhuo/lab_runs/B08-10/out/console.log -pidfile /home/tangzhizhuo/lab_runs/B08-10/_work/qemu.pid -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/lab_runs/B08-10/_work/initrd.cpio -append 'console=ttyAMA0,115200 rdinit=/lab/start net.ifnames=0 loglevel=7 panic=-1' -netdev user,id=lab,restrict=on,net=192.168.0.0/24,host=192.168.0.2,dhcpstart=192.168.0.10,hostfwd=tcp:127.0.0.1:44279-192.168.0.10:80,hostfwd=tcp:127.0.0.1:38445-192.168.0.10:443 -device virtio-net-device,netdev=lab,mac=52:54:00:08:10:01 -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-device,rng=rng0
+2026-12-29T02:55:35+08:00 PID 758762
+2026-12-29T02:56:14+08:00 curl -q --noproxy '*' --http1.1 -v -i --raw --connect-timeout 3 --max-time 7 -H 'Host: 192.168.0.10' -H 'Connection: close' http://127.0.0.1:44279/
+2026-12-29T02:56:14+08:00 http-root exit=0 bytes=323 b'HTTP/1.1 200 OK\r\nDate: Mon, 28 Dec 2026 18:56:13 GMT\r\nContent-Type: te'
+2026-12-29T02:56:14+08:00 curl -q --noproxy '*' --http1.1 -v -i --raw --connect-timeout 3 --max-time 7 -H 'Host: 192.168.0.10' -H 'Connection: close' http://127.0.0.1:44279/apps/
+2026-12-29T02:56:14+08:00 http-apps exit=0 bytes=606 b'HTTP/1.1 401 Unauthorized\r\nDate: Mon, 28 Dec 2026 18:56:14 GMT\r\nConten'
+2026-12-29T02:56:14+08:00 curl -q --noproxy '*' --http1.1 -v -i --raw --connect-timeout 3 --max-time 7 -H 'Host: 192.168.0.10' -H 'Connection: close' -k https://127.0.0.1:38445/
+2026-12-29T02:56:15+08:00 https-root exit=0 bytes=323 b'HTTP/1.1 200 OK\r\nDate: Mon, 28 Dec 2026 18:56:14 GMT\r\nContent-Type: te'
+2026-12-29T02:56:15+08:00 curl -q --noproxy '*' --http1.1 -v -i --raw --connect-timeout 3 --max-time 7 -H 'Host: 192.168.0.10' -H 'Connection: close' -k https://127.0.0.1:38445/apps/
+2026-12-29T02:56:15+08:00 https-apps exit=0 bytes=606 b'HTTP/1.1 401 Unauthorized\r\nDate: Mon, 28 Dec 2026 18:56:14 GMT\r\nConten'
+2026-12-29T02:56:36+08:00 terminating PID 758762
+2026-12-29T02:56:36+08:00 QEMU exit=0
+2026-12-29T02:56:36+08:00 no remaining QEMU matching workspace

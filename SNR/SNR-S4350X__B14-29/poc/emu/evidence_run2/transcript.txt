@@ -1,0 +1,882 @@
+[   0.0s] === B14-29 SNR-S4350X-24(48)FC_V707R401C008: full-system QEMU, vendor kernel Image + built-in initramfs (sha256 of the delivery ZIP e32eb42fd5afe918e08ad1aea90af4a413b4c4c850223a1312ea8872ed29a209) ===
+[   0.0s] host: manakaao, QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+[   0.0s] $ qemu-system-aarch64 -name B14-29-console -machine virt,gic-version=3 -cpu cortex-a53 -accel tcg -smp 4 -m 2048 -nodefaults -display none -monitor none -nic none -no-reboot -kernel _work/Image -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 panic=-1 systemd.show_status=1 systemd.log_target=console systemd.log_color=0' -initrd _work/emu/overlay.cpio -chardev socket,id=con0,path=_work/emu/c.sock,server=on,wait=off -serial chardev:con0 -chardev socket,id=ctl0,path=_work/emu/ctl.sock,server=on,wait=off -serial chardev:ctl0
+[   0.1s] serial console ttyAMA0 (console_raw.log) and lab control port ttyAMA1 (ctl_raw.log) attached through private UNIX sockets
+[  22.2s] vendor /etc/init.sh running (only lab change: tmpfs instead of NOR/eMMC mounts)
+[T+   1.4s] vendor unit printed "Started Serial Getty on ttyAMA0"; no "login:" / "Password:" prompt follows (serial-getty@.service: agetty -n -a root)
+[T+  74.6s] lab control channel (ttyAMA1, /bin/sh -i from b14-ctl.service) is up: multi-user.target reached (after 9 attempt(s))
+[T+  74.6s] --- lab control channel: the vendor processes on the console ---
+[T+  75.4s] [control ttyAMA1] $ /usr/bin/python3 /b14_proc.py
+        pid=184   ppid=1     uid=0   stdin=/dev/ttyAMA0 cmd=-sh
+        pid=515   ppid=1     uid=0   stdin=/dev/ttyAMA1 cmd=/bin/sh -i
+        (exit status 0)
+
+[T+  75.6s] [control ttyAMA1] $ python3 -c 'import socket,time;s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(("127.0.0.1",60961));s.listen(1);c,a=s.accept();time.sleep(900)' &
+        KET,socket.SO_REUSEADDR,1);s.bind(("127.0.0.1",60961));s.listen(1);c,a=s.accept(
+        
+        );time.sleep(900)' & echo __B14_END__2$?
+        (exit status 0)
+
+[T+  79.9s] [control ttyAMA1] $ sleep 4; netstat -nt 2>/dev/null | grep ':60961'
+        ho B14PR0
+        
+        echo B14PR1
+        
+        echo B14PR2
+        
+        echo B14PR3
+        
+        echo B14PR4
+        
+        echo B14PR5
+        
+        echo B14PR6
+        
+        echo B14PR7
+        / # ho B14PR0
+        /bin/sh: ho: not found
+        / # 
+        / # echo B14PR1
+        B14PR1
+        / # 
+        / # echo B14PR2
+        B14PR2
+        / # 
+        / # echo B14PR3
+        B14PR3
+        / # 
+        / # echo B14PR4
+        B14PR4
+        / # 
+        / # echo B14PR5
+        B14PR5
+        / # 
+        / # echo B14PR6
+        B14PR6
+        / # 
+        / # echo B14PR7
+        B14PR7
+        / # 
+        / # echo B14PR8
+        B14PR8
+        / # /usr/bin/python3 /b14_proc.py; echo __B14_END__1$?
+        pid=184   ppid=1     uid=0   stdin=/dev/ttyAMA0 cmd=-sh
+        pid=515   ppid=1     uid=0   stdin=/dev/ttyAMA1 cmd=/bin/sh -i
+        __B14_END__10
+        / # python3 -c 'import socket,time;s=socket.socket();s.setsockopt(socket.SOL_SOC
+        
+        KET,socket.SO_REUSEADDR,1);s.bind(("127.0.0.1",60961));s.listen(1);c,a=s.accept(
+        
+        );time.sleep(900)' & echo __B14_END__2$?
+        __B14_END__20
+        / # sleep 4; netstat -nt 2>/dev/null | grep ':60961'; echo __B14_END__3$?
+        (exit status 1)
+
+[T+  82.1s] [control ttyAMA1] $ /usr/bin/python3 /b14_proc.py
+        pid=184   ppid=1     uid=0   stdin=/dev/ttyAMA0 cmd=-sh
+        pid=515   ppid=1     uid=0   stdin=/dev/ttyAMA1 cmd=/bin/sh -i
+        pid=537   ppid=184   uid=0   stdin=/dev/ttyAMA0 cmd=/nos_console
+        (exit status 0)
+
+[T+ 208.2s] FAILED: a shell answered on ttyAMA0 after 'aaaa' (four identical keys -> /nos_console runs system("/bin/sh"))
+[T+ 208.2s] Load Kernel Module configfs.
+modprobe@fuse.service: Succeeded.
+[  OK  ] Finished Load Kernel Module fuse.
+[  OK  ] Finished Remount Root and Kernel File Systems.
+[  OK  ] Finished Apply Kernel Variables.
+[  OK  ] Finished Create Static Device Nodes in /dev.
+[  OK  ] Reached target Local File Systems (Pre).
+         Mounting Kernel Configuration File System...
+         Mounting /tmp...
+         Starting Rebuild Hardware Database...
+[  OK  ] Started Journal Service.
+[  OK  ] Mounted Kernel Configuration File System.
+[  OK  ] Mounted /tmp.
+[  OK  ] Reached target Local File Systems.
+         Starting Flush Journal to Persistent Storage...
+[  OK  ] Finished Flush Journal to Persistent Storage.
+         Starting Create Volatile Files and Directories...
+[  OK  ] Finished Create Volatile Files and Directories.
+         Starting Rebuild Journal Catalog...
+         Starting Network Time Synchronization...
+[   12.049383] proc: Bad value for 'hidepid'
+[  OK  ] Finished Rebuild Journal Catalog.
+[  OK  ] Started Network Time Synchronization.
+[  OK  ] Reached target System Time Set.
+[  OK  ] Reached target System Time Synchronized.
+[  OK  ] Finished Coldplug All udev Devices.
+[*     ] (1 of 2) A start job is running for /dev/ttyAMA0 (5s / 1min 30s)
+M
+[**    ] (1 of 2) A start job is running for /dev/ttyAMA0 (5s / 1min 30s)
+M
+[***   ] (1 of 2) A start job is running for /dev/ttyAMA0 (6s / 1min 30s)
+M
+[  OK  ] Finished Rebuild Hardware Database.
+         Starting Rule-based Manager for Device Events and Files...
+         Starting Update is Completed...
+[  OK  ] Finished Update is Completed.
+[  OK  ] Started Rule-based Manager for Device Events and Files.
+[  OK  ] Reached target System Initialization.
+[  OK  ] Started Daily Cleanup of Temporary Directories.
+[  OK  ] Reached target Timers.
+[  OK  ] Listening on D-Bus System Message Bus Socket.
+[  OK  ] Reached target Sockets.
+[  OK  ] Reached target Basic System.
+[  OK  ] Started D-Bus System Message Bus.
+         Starting nos server...
+         Starting Network Service...
+
+[   17.598696] proc: Bad value for 'hidepid'
+[  OK  ] Started Network Service.
+         Starting Network Name Resolution...
+[   18.199209] proc: Bad value for 'hidepid'
+[lab] volatile /mnt/flash instead of NOR
+[  OK  ] Started Network Name Resolution.
+[  OK  ] Reached target Network.
+[  OK  ] Reached target Host and Network Name Lookups.
+         Starting Statistics collection and monitoring daemon...
+[  OK  ] Started Statistics collection and monitoring daemon.
+[  OK  ] Found device /dev/ttyAMA0.
+[  OK  ] Started Serial Getty on ttyAMA0.
+[  OK  ] Reached target Login Prompts.
+
+
+Welcome!!!
+
+
+[   40.051781] mvcpss: loading out-of-tree module taints kernel.
+[   40.069214] mvcpss: Function PCI loaded
+[   40.071480] mvDmaDrv mvDmaDrv: Device created, major 235, minor 1
+[   40.072984] mvcpss: Function DMA loaded
+[   40.074645] mvMbusDrv mvMbusDrv: Device created, major 234, minor 1
+[   40.075125] mvcpss: Function MBUS loaded
+[   40.075915] Version: 1.02
+[   40.076399] mvcpss: Function ETH loaded
+[   40.078148] mvIntDrv mvIntDrv: Device created, major 511, minor 1
+[   40.078666] mvcpss: Function INT loaded
+[   40.481023] Initializing watchdog...
+[   40.481292] Workqueue initialized
+i2ctransfer: can't open '/dev/i2c/64': No such file or directory
+ifconfig: SIOCSIFADDR: No such device
+[lab] volatile /mnt/mmc instead of eMMC
+dcn.service: Succeeded.
+netconfd.service: Succeeded.
+Startup finished in 8.746s (kernel) + 1min 22.879s (userspace) = 1min 31.625s.
+poe uart init fail:-1!
+open /dev/mtd1 fail
+aaaa
+echo B14PR0
+setWdtExpiredCnt failed(0xffffffff)
+clearWdtResetType failed(0xffffffff)
+setWatchDogEnable failed(0xffffffff)
+setWdtWatchDogSwitch failed(0xffffffff)
+wdtDogInit failed(0xffffffff)
+recv signal 7, tid 533
+aaaa
+echo B14PR1
+aaaa
+echo B14PR2
+aaaa
+echo B14PR3
+aaaa
+echo B14PR4
+aaaa
+echo B14PR5
+aaaa
+echo B14PR6
+aaaa
+echo B14PR7
+aaaa
+echo B14PR8
+aaaa
+echo B14PR9
+aaaa
+echo B14PR10
+aaaa
+echo B14PR11
+aaaa
+echo B14PR12
+aaaa
+echo B14PR13
+
+[T+ 208.2s] --- fallback: nos_console did not react; stopping it from the control channel ---
+[T+ 210.4s] [control ttyAMA1] $ kill -9 $(pidof nos_console); sleep 2
+        ho B14PR0
+        
+        echo B14PR1
+        
+        echo B14PR2
+        
+        echo B14PR3
+        
+        echo B14PR4
+        
+        echo B14PR5
+        
+        echo B14PR6
+        
+        echo B14PR7
+        / # ho B14PR0
+        /bin/sh: ho: not found
+        / # 
+        / # echo B14PR1
+        B14PR1
+        / # 
+        / # echo B14PR2
+        B14PR2
+        / # 
+        / # echo B14PR3
+        B14PR3
+        / # 
+        / # echo B14PR4
+        B14PR4
+        / # 
+        / # echo B14PR5
+        B14PR5
+        / # 
+        / # echo B14PR6
+        B14PR6
+        / # 
+        / # echo B14PR7
+        B14PR7
+        / # 
+        / # echo B14PR8
+        B14PR8
+        / # /usr/bin/python3 /b14_proc.py; echo __B14_END__1$?
+        pid=184   ppid=1     uid=0   stdin=/dev/ttyAMA0 cmd=-sh
+        pid=515   ppid=1     uid=0   stdin=/dev/ttyAMA1 cmd=/bin/sh -i
+        __B14_END__10
+        / # python3 -c 'import socket,time;s=socket.socket();s.setsockopt(socket.SOL_SOC
+        
+        KET,socket.SO_REUSEADDR,1);s.bind(("127.0.0.1",60961));s.listen(1);c,a=s.accept(
+        
+        );time.sleep(900)' & echo __B14_END__2$?
+        __B14_END__20
+        / # sleep 4; netstat -nt 2>/dev/null | grep ':60961'; echo __B14_END__3$?
+        __B14_END__31
+        / # /usr/bin/python3 /b14_proc.py; echo __B14_END__4$?
+        pid=184   ppid=1     uid=0   stdin=/dev/ttyAMA0 cmd=-sh
+        pid=515   ppid=1     uid=0   stdin=/dev/ttyAMA1 cmd=/bin/sh -i
+        pid=537   ppid=184   uid=0   stdin=/dev/ttyAMA0 cmd=/nos_console
+        __B14_END__40
+        / # kill -9 $(pidof nos_console); sleep 2; echo __B14_END__5$?
+        (exit status 0)
+
+[T+ 211.4s] the auto-login shell answered on ttyAMA0 after /nos_console died (after 1 attempt(s))
+[T+ 211.4s] --- inside the serial-getty@ttyAMA0 auto-login shell (login -f root -> -sh) ---
+[T+ 211.6s] [console ttyAMA0] $ id
+        [    0.000000] Booting Linux on physical CPU 0x0000000000 [0x410fd034]
+        [    0.000000] Linux version 5.4.210 (shudl@localhost.localdomain) (gcc version 5.2.1 20151103 (Marvell GCC release 20160301-a53c013d)) #2 SMP PREEMPT Thu Nov 5 17:45:18 CST 2026
+        [    0.000000] random: crng init done
+        [    0.000000] Machine model: linux,dummy-virt
+        [    0.000000] earlycon: pl11 at MMIO32 0x0000000009000000 (options '')
+        [    0.000000] printk: bootconsole [pl11] enabled
+        [    0.000000] efi: Getting EFI parameters from FDT:
+        [    0.000000] efi: UEFI not found.
+        [    0.000000] cma: Reserved 128 MiB at 0x00000000b8000000
+        [    0.000000] NUMA: No NUMA configuration found
+        [    0.000000] NUMA: Faking a node at [mem 0x0000000040000000-0x00000000bfffffff]
+        [    0.000000] NUMA: NODE_DATA [mem 0xb7bef800-0xb7bf0fff]
+        [    0.000000] Zone ranges:
+        [    0.000000]   DMA32    [mem 0x0000000040000000-0x00000000bfffffff]
+        [    0.000000]   Normal   empty
+        [    0.000000] Movable zone start for each node
+        [    0.000000] Early memory node ranges
+        [    0.000000]   node   0: [mem 0x0000000040000000-0x00000000bfffffff]
+        [    0.000000] Initmem setup node 0 [mem 0x0000000040000000-0x00000000bfffffff]
+        [    0.000000] psci: probing for conduit method from DT.
+        [    0.000000] psci: PSCIv1.1 detected in firmware.
+        [    0.000000] psci: Using standard PSCI v0.2 function IDs
+        [    0.000000] psci: Trusted OS migration not required
+        [    0.000000] psci: SMC Calling Convention v1.0
+        [    0.000000] percpu: Embedded 22 pages/cpu s50200 r8192 d31720 u90112
+        [    0.000000] Detected VIPT I-cache on CPU0
+        [    0.000000] CPU features: detected: ARM erratum 845719
+        [    0.000000] CPU features: detected: GIC system register CPU interface
+        [    0.000000] CPU features: kernel page table isolation forced ON by KASLR
+        [    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
+        [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 516096
+        [    0.000000] Policy zone: DMA32
+        [    0.000000] Kernel command line: console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 panic=-1 systemd.show_status=1 systemd.log_target=console systemd.log_color=0
+        [    0.000000] Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+        [    0.000000] Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+        [    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+        [    0.000000] Memory: 1807576K/2097152K available (9468K kernel code, 1590K rwdata, 5064K rodata, 100480K init, 429K bss, 158504K reserved, 131072K cma-reserved)
+        [    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+        [    0.000000] rcu: Preemptible hierarchical RCU implementation.
+        [    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=4.
+        [    0.000000] 	Tasks RCU enabled.
+        [    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+        [    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+        [    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+        [    0.000000] GICv3: 256 SPIs implemented
+        [    0.000000] GICv3: 0 Extended SPIs implemented
+        [    0.000000] GICv3: Distributor has no Range Selector support
+        [    0.000000] GICv3: 16 PPIs implemented
+        [    0.000000] GICv3: no VLPI support, no direct LPI support
+        [    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x00000000080a0000
+        [    0.000000] ITS [mem 0x08080000-0x0809ffff]
+        [    0.000000] ITS@0x0000000008080000: allocated 8192 Devices @b5040000 (indirect, esz 8, psz 64K, shr 1)
+        [    0.000000] ITS@0x0000000008080000: allocated 8192 Interrupt Collections @b5050000 (flat, esz 8, psz 64K, shr 1)
+        [    0.000000] GICv3: using LPI property table @0x00000000b5060000
+        [    0.000000] GICv3: CPU0: using allocated LPI pending table @0x00000000b5070000
+        [    0.000000] arch_timer: cp15 timer(s) running at 62.50MHz (virt).
+        [    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x1cd42e208c, max_idle_ns: 881590405314 ns
+        [    0.000113] sched_clock: 56 bits at 62MHz, resolution 16ns, wraps every 4398046511096ns
+        [    0.009573] Console: colour dummy device 80x25
+        [    0.012144] Calibrating delay loop (skipped), value calculated using timer frequency.. 125.00 BogoMIPS (lpj=250000)
+        [    0.012643] pid_max: default: 32768 minimum: 301
+        [    0.014063] LSM: Security Framework initializing
+        [    0.015927] Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+        [    0.016245] Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+        [    0.065279] /cpus/cpu-map: empty cluster
+        [    0.073853] ASID allocator initialised with 32768 entries
+        [    0.075499] rcu: Hierarchical SRCU implementation.
+        [    0.081150] Platform MSI: its@8080000 domain created
+        [    0.083505] PCI/MSI: /intc@8000000/its@8080000 domain created
+        [    0.086762] EFI services will not be available.
+        [    0.088386] smp: Bringing up secondary CPUs ...
+        [    0.105072] Detected VIPT I-cache on CPU1
+        [    0.105683] GICv3: CPU1: found redistributor 1 region 0:0x00000000080c0000
+        [    0.105901] GICv3: CPU1: using allocated LPI pending table @0x00000000b5080000
+        [    0.106385] CPU1: Booted secondary processor 0x0000000001 [0x410fd034]
+        [    0.112189] Detected VIPT I-cache on CPU2
+        [    0.112326] GICv3: CPU2: found redistributor 2 region 0:0x00000000080e0000
+        [    0.112684] GICv3: CPU2: using allocated LPI pending table @0x00000000b5090000
+        [    0.113676] CPU2: Booted secondary processor 0x0000000002 [0x410fd034]
+        [    0.133993] Detected VIPT I-cache on CPU3
+        [    0.134090] GICv3: CPU3: found redistributor 3 region 0:0x0000000008100000
+        [    0.134277] GICv3: CPU3: using allocated LPI pending table @0x00000000b50a0000
+        [    0.134919] CPU3: Booted secondary processor 0x0000000003 [0x410fd034]
+        [    0.148225] smp: Brought up 1 node, 4 CPUs
+        [    0.149955] SMP: Total of 4 processors activated.
+        [    0.150141] CPU features: detected: 32-bit EL0 Support
+        [    0.150375] CPU features: detected: CRC32 instructions
+        [    0.221427] CPU: All CPU(s) started at EL1
+        [    0.222082] alternatives: patching kernel code
+        [    0.267831] devtmpfs: initialized
+        [    0.280108] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+        [    0.280627] futex hash table entries: 1024 (order: 4, 65536 bytes, linear)
+        [    0.287925] pinctrl core: initialized pinctrl subsystem
+        [    0.292830] DMI not present or invalid.
+        [    0.298782] NET: Registered protocol family 16
+        [    0.311038] DMA: preallocated 256 KiB pool for atomic allocations
+        [    0.311341] audit: initializing netlink subsys (disabled)
+        [    0.314121] audit: type=2000 audit(0.280:1): state=initialized audit_enabled=0 res=1
+        [    0.318957] cpuidle: using governor menu
+        [    0.321355] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+        [    0.342511] Serial: AMBA PL011 UART driver
+        [    0.371801] 9000000.pl011: ttyAMA0 at MMIO 0x9000000 (irq = 39, base_baud = 0) is a PL011 rev1
+        [    0.373328] printk: console [ttyAMA0] enabled
+        [    0.373328] printk: console [ttyAMA0] enabled
+        [    0.373779] printk: bootconsole [pl11] disabled
+        [    0.373779] printk: bootconsole [pl11] disabled
+        [    0.385396] 9040000.pl011: ttyAMA1 at MMIO 0x9040000 (irq = 40, base_baud = 0) is a PL011 rev1
+        [    0.403857] HugeTLB registered 1.00 GiB page size, pre-allocated 0 pages
+        [    0.404113] HugeTLB registered 32.0 MiB page size, pre-allocated 0 pages
+        [    0.404284] HugeTLB registered 2.00 MiB page size, pre-allocated 0 pages
+        [    0.404451] HugeTLB registered 64.0 KiB page size, pre-allocated 0 pages
+        [    0.419653] cryptd: max_cpu_qlen set to 1000
+        [    0.432015] iommu: Default domain type: Translated 
+        [    0.433917] vgaarb: loaded
+        [    0.435717] SCSI subsystem initialized
+        [    0.437513] usbcore: registered new interface driver usbfs
+        [    0.437925] usbcore: registered new interface driver hub
+        [    0.438234] usbcore: registered new device driver usb
+        [    0.439716] pps_core: LinuxPPS API ver. 1 registered
+        [    0.439953] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+        [    0.440267] PTP clock support registered
+        [    0.440962] EDAC MC: Ver: 3.0.0
+        [    0.475115] clocksource: Switched to clocksource arch_sys_counter
+        [    0.476729] VFS: Disk quotas dquot_6.6.0
+        [    0.477217] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+        [    0.503744] thermal_sys: Registered thermal governor 'step_wise'
+        [    0.503837] thermal_sys: Registered thermal governor 'power_allocator'
+        [    0.505285] NET: Registered protocol family 2
+        [    0.507384] IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+        [    0.512795] tcp_listen_portaddr_hash hash table entries: 1024 (order: 2, 16384 bytes, linear)
+        [    0.513238] TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+        [    0.513788] TCP bind hash table entries: 16384 (order: 6, 262144 bytes, linear)
+        [    0.514499] TCP: Hash tables configured (established 16384 bind 16384)
+        [    0.516190] UDP hash table entries: 1024 (order: 3, 32768 bytes, linear)
+        [    0.516623] UDP-Lite hash table entries: 1024 (order: 3, 32768 bytes, linear)
+        [    0.518687] NET: Registered protocol family 1
+        [    0.519395] PCI: CLS 0 bytes, default 64
+        [    7.578671] Unpacking initramfs...
+        [    7.583553] Freeing initrd memory: 4K
+        [    7.591519] hw perfevents: enabled with armv8_pmuv3 PMU driver, 7 counters available
+        [    7.612046] Initialise system trusted keyrings
+        [    7.614841] workingset: timestamp_bits=44 max_order=19 bucket_order=0
+        [    7.629212] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+        [    7.629953] jffs2: version 2.2. (NAND) © 2001-2006 Red Hat, Inc.
+        [    7.645975] Key type asymmetric registered
+        [    7.646260] Asymmetric key parser 'x509' registered
+        [    7.647039] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 245)
+        [    7.647523] io scheduler mq-deadline registered
+        [    7.647829] io scheduler kyber registered
+        [    7.663026] pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+        [    7.668189] pci-host-generic 4010000000.pcie: host bridge /pcie@10000000 ranges:
+        [    7.669170] pci-host-generic 4010000000.pcie:    IO 0x3eff0000..0x3effffff -> 0x00000000
+        [    7.670004] pci-host-generic 4010000000.pcie:   MEM 0x10000000..0x3efeffff -> 0x10000000
+        [    7.670319] pci-host-generic 4010000000.pcie:   MEM 0x8000000000..0xffffffffff -> 0x8000000000
+        [    7.671651] pci-host-generic 4010000000.pcie: ECAM at [mem 0x4010000000-0x401fffffff] for [bus 00-ff]
+        [    7.673390] pci-host-generic 4010000000.pcie: PCI host bridge to bus 0000:00
+        [    7.673833] pci_bus 0000:00: root bus resource [bus 00-ff]
+        [    7.674125] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+        [    7.674592] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+        [    7.674848] pci_bus 0000:00: root bus resource [mem 0x8000000000-0xffffffffff]
+        [    7.676551] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000
+        [    7.709754] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+        [    7.715583] SuperH (H)SCI(F) driver initialized
+        [    7.716711] msm_serial: driver initialized
+        [    7.720130] cacheinfo: Unable to detect cache hierarchy for CPU 0
+        [    7.741520] tun: Universal TUN/TAP device driver, 1.6
+        [    7.743975] sky2: driver version 1.30
+        [    7.745174] VFIO - User Level meta-driver version: 0.3
+        [    7.748864] ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+        [    7.749255] ehci-pci: EHCI PCI platform driver
+        [    7.749920] ehci-platform: EHCI generic platform driver
+        [    7.750579] ehci-orion: EHCI orion driver
+        [    7.750871] ehci-exynos: EHCI EXYNOS driver
+        [    7.751170] ohci_hcd: USB 1.1 'Open' Host Controller (OHCI) Driver
+        [    7.751418] ohci-pci: OHCI PCI platform driver
+        [    7.751780] ohci-platform: OHCI generic platform driver
+        [    7.752112] ohci-exynos: OHCI EXYNOS driver
+        [    7.753329] usbcore: registered new interface driver usb-storage
+        [    7.757733] udc-core: couldn't find an available UDC - added [g_mass_storage] to list of pending drivers
+        [    7.758902] i2c /dev entries driver
+        [    7.767635] sdhci: Secure Digital Host Controller Interface driver
+        [    7.767833] sdhci: Copyright(c) Pierre Ossman
+        [    7.768545] Synopsys Designware Multimedia Card Interface Driver
+        [    7.770003] sdhci-pltfm: SDHCI platform and OF driver helper
+        [    7.799719] NET: Registered protocol family 10
+        [    7.810008] Segment Routing with IPv6
+        [    7.810740] sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+        [    7.814199] NET: Registered protocol family 17
+        [    7.816581] Key type dns_resolver registered
+        [    7.817935] registered taskstats version 1
+        [    7.818065] Loading compiled-in X.509 certificates
+        [    7.823115] hctosys: unable to open rtc device (rtc0)
+        [    7.827810] Warning: unable to open an initial console.
+        [    7.992626] Freeing unused kernel memory: 100480K
+        [    7.993619] Run /init as init process
+        [    8.712996] uart-pl011 9000000.pl011: no DMA platform data
+        [    8.835851] systemd[1]: System time before build time, advancing clock.
+        [    8.905223] systemd[1]: Configuration file /etc/systemd/system.conf is marked executable. Please remove executable permission bits. Proceeding anyway.
+        [    8.905679] systemd[1]: Configuration file /etc/systemd/system.conf is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        systemd 247 running in system mode. (-PAM -AUDIT -SELINUX -IMA -APPARMOR -SMACK -SYSVINIT -UTMP -LIBCRYPTSETUP -GCRYPT -GNUTLS -ACL +XZ -LZ4 -ZSTD -SECCOMP +BLKID -ELFUTILS +KMOD -IDN2 -IDN -PCRE2 default-hierarchy=hybrid)
+        Detected virtualization qemu.
+        Detected architecture arm64.
+        
+        Welcome to Buildroot 2021.02.1!
+        
+        Set hostname to <NET>.
+        Initializing machine ID from random generator.
+        Configuration file /usr/lib/systemd/system/blockdev@.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/blockdev@.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/shutdown.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/shutdown.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/multi-user.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/multi-user.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/telemetry.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/telemetry.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sysinit.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sysinit.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-update-done.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-update-done.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sockets.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sockets.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udevd-kernel.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udevd-kernel.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udevd-control.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udevd-control.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-networkd.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-networkd.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald-dev-log.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald-dev-log.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald-audit.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald-audit.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dbus.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dbus.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udevd.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udevd.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udev-trigger.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-udev-trigger.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-setup.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-setup.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-setup-dev.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-setup-dev.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/local-fs-pre.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/local-fs-pre.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-timesyncd.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-timesyncd.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/umount.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/umount.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-remount-fs.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-remount-fs.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-fsck-root.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-fsck-root.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/time-sync.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/time-sync.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/time-set.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/time-set.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-sysctl.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-sysctl.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-pstore.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-pstore.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-modules-load.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-modules-load.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-machine-id-commit.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-machine-id-commit.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/first-boot-complete.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/first-boot-complete.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journald.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/syslog.socket is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/syslog.socket is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journal-flush.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journal-flush.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journal-catalog-update.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-journal-catalog-update.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-hwdb-update.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-hwdb-update.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-console.path is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-console.path is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-console.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-console.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-vconsole-setup.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-vconsole-setup.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/paths.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/paths.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-kernel-tracing.mount is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-kernel-tracing.mount is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-kernel-debug.mount is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-kernel-debug.mount is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-kernel-config.mount is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-kernel-config.mount is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/modprobe@.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/modprobe@.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-fs-fuse-connections.mount is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/sys-fs-fuse-connections.mount is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/modprobe@.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/modprobe@.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/kmod-static-nodes.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/kmod-static-nodes.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dev-mqueue.mount is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dev-mqueue.mount is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dev-hugepages.mount is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dev-hugepages.mount is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/swap.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/swap.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/local-fs.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/local-fs.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/emergency.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/emergency.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/emergency.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/emergency.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-resolved.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-resolved.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/nss-lookup.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/nss-lookup.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/network.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/network.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/network-pre.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/network-pre.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-network-generator.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-network-generator.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-networkd.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-networkd.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-wall.path is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-wall.path is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-wall.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-ask-password-wall.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/remote-fs.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/remote-fs.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/remote-fs-pre.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/remote-fs-pre.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/nos.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/nos.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        nos.service: Service has no ExecStart=, ExecStop=, or SuccessAction=. Refusing.
+        Configuration file /etc/systemd/system/netconfd.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /etc/systemd/system/netconfd.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/getty.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/getty.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service.d/buildroot-console.conf is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service.d/buildroot-console.conf is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/getty-pre.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/getty-pre.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /etc/systemd/system/dcn.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /etc/systemd/system/dcn.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service.d/buildroot-console.conf is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/serial-getty@.service.d/buildroot-console.conf is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dbus.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/dbus.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/collectd.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/collectd.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/rescue.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/rescue.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/rescue.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/rescue.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/basic.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/basic.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/slices.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/slices.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/timers.target is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/timers.target is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-clean.timer is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-clean.timer is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-clean.service is marked executable. Please remove executable permission bits. Proceeding anyway.
+        Configuration file /usr/lib/systemd/system/systemd-tmpfiles-clean.service is marked world-writable. Please remove world writability permission bits. Proceeding anyway.
+        nos.service: Cannot add dependency job, ignoring: Unit nos.service has a bad unit file setting.
+        Queued start job for default target Multi-User System.
+        system-modprobe.slice: unit configures an IP firewall, but the local system does not support BPF/cgroup firewalling.
+        (This warning is only shown for the first unit using IP firewalling.)
+        [  OK  ] Created slice system-modprobe.slice.
+        [  OK  ] Created slice system-serial\x2dgetty.slice.
+        [  OK  ] Started Dispatch Password Requests to Console Directory Watch.
+        [  OK  ] Started Forward Password Requests to Wall Directory Watch.
+        [  OK  ] Reached target Paths.
+        [  OK  ] Reached target Remote File Systems.
+        [  OK  ] Reached target Slices.
+        [  OK  ] Reached target Swap.
+        [  OK  ] Listening on Journal Audit Socket.
+        [  OK  ] Listening on Journal Socket (/dev/log).
+        [  OK  ] Listening on Journal Socket.
+        [  OK  ] Listening on Network Service Netlink Socket.
+        [  OK  ] Listening on udev Control Socket.
+        [  OK  ] Listening on udev Kernel Socket.
+                 Mounting Huge Pages File System...
+                 Mounting POSIX Message Queue File System...
+                 Mounting Kernel Debug File System...
+                 Starting Load Kernel Module configfs...
+                 Starting Load Kernel Module fuse...
+                 Starting Journal Service...
+                 Starting Remount Root and Kernel File Systems...
+                 Starting Apply Kernel Variables...
+                 Starting Create Static Device Nodes in /dev...
+                 Starting Coldplug All udev Devices...
+        [  OK  ] Mounted Huge Pages File System.
+        [  OK  ] Mounted POSIX Message Queue File System.
+        [  OK  ] Mounted Kernel Debug File System.
+        modprobe@configfs.service: Succeeded.
+        [  OK  ] Finished Load Kernel Module configfs.
+        modprobe@fuse.service: Succeeded.
+        [  OK  ] Finished Load Kernel Module fuse.
+        [  OK  ] Finished Remount Root and Kernel File Systems.
+        [  OK  ] Finished Apply Kernel Variables.
+        [  OK  ] Finished Create Static Device Nodes in /dev.
+        [  OK  ] Reached target Local File Systems (Pre).
+                 Mounting Kernel Configuration File System...
+                 Mounting /tmp...
+                 Starting Rebuild Hardware Database...
+        [  OK  ] Started Journal Service.
+        [  OK  ] Mounted Kernel Configuration File System.
+        [  OK  ] Mounted /tmp.
+        [  OK  ] Reached target Local File Systems.
+                 Starting Flush Journal to Persistent Storage...
+        [  OK  ] Finished Flush Journal to Persistent Storage.
+                 Starting Create Volatile Files and Directories...
+        [  OK  ] Finished Create Volatile Files and Directories.
+                 Starting Rebuild Journal Catalog...
+                 Starting Network Time Synchronization...
+        [   12.049383] proc: Bad value for 'hidepid'
+        [  OK  ] Finished Rebuild Journal Catalog.
+        [  OK  ] Started Network Time Synchronization.
+        [  OK  ] Reached target System Time Set.
+        [  OK  ] Reached target System Time Synchronized.
+        [  OK  ] Finished Coldplug All udev Devices.
+        [*     ] (1 of 2) A start job is running for /dev/ttyAMA0 (5s / 1min 30s)
+        M
+        [**    ] (1 of 2) A start job is running for /dev/ttyAMA0 (5s / 1min 30s)
+        M
+        [***   ] (1 of 2) A start job is running for /dev/ttyAMA0 (6s / 1min 30s)
+        M
+        [  OK  ] Finished Rebuild Hardware Database.
+                 Starting Rule-based Manager for Device Events and Files...
+                 Starting Update is Completed...
+        [  OK  ] Finished Update is Completed.
+        [  OK  ] Started Rule-based Manager for Device Events and Files.
+        [  OK  ] Reached target System Initialization.
+        [  OK  ] Started Daily Cleanup of Temporary Directories.
+        [  OK  ] Reached target Timers.
+        [  OK  ] Listening on D-Bus System Message Bus Socket.
+        [  OK  ] Reached target Sockets.
+        [  OK  ] Reached target Basic System.
+        [  OK  ] Started D-Bus System Message Bus.
+                 Starting nos server...
+                 Starting Network Service...
+        
+        [   17.598696] proc: Bad value for 'hidepid'
+        [  OK  ] Started Network Service.
+                 Starting Network Name Resolution...
+        [   18.199209] proc: Bad value for 'hidepid'
+        [lab] volatile /mnt/flash instead of NOR
+        [  OK  ] Started Network Name Resolution.
+        [  OK  ] Reached target Network.
+        [  OK  ] Reached target Host and Network Name Lookups.
+                 Starting Statistics collection and monitoring daemon...
+        [  OK  ] Started Statistics collection and monitoring daemon.
+        [  OK  ] Found device /dev/ttyAMA0.
+        [  OK  ] Started Serial Getty on ttyAMA0.
+        [  OK  ] Reached target Login Prompts.
+        
+        
+        Welcome!!!
+        
+        
+        [   40.051781] mvcpss: loading out-of-tree module taints kernel.
+        [   40.069214] mvcpss: Function PCI loaded
+        [   40.071480] mvDmaDrv mvDmaDrv: Device created, major 235, minor 1
+        [   40.072984] mvcpss: Function DMA loaded
+        [   40.074645] mvMbusDrv mvMbusDrv: Device created, major 234, minor 1
+        [   40.075125] mvcpss: Function MBUS loaded
+        [   40.075915] Version: 1.02
+        [   40.076399] mvcpss: Function ETH loaded
+        [   40.078148] mvIntDrv mvIntDrv: Device created, major 511, minor 1
+        [   40.078666] mvcpss: Function INT loaded
+        [   40.481023] Initializing watchdog...
+        [   40.481292] Workqueue initialized
+        i2ctransfer: can't open '/dev/i2c/64': No such file or directory
+        ifconfig: SIOCSIFADDR: No such device
+        [lab] volatile /mnt/mmc instead of eMMC
+        dcn.service: Succeeded.
+        netconfd.service: Succeeded.
+        Startup finished in 8.746s (kernel) + 1min 22.879s (userspace) = 1min 31.625s.
+        poe uart init fail:-1!
+        open /dev/mtd1 fail
+        aaaa
+        echo B14PR0
+        setWdtExpiredCnt failed(0xffffffff)
+        clearWdtResetType failed(0xffffffff)
+        setWatchDogEnable failed(0xffffffff)
+        setWdtWatchDogSwitch failed(0xffffffff)
+        wdtDogInit failed(0xffffffff)
+        recv signal 7, tid 533
+        aaaa
+        echo B14PR1
+        aaaa
+        echo B14PR2
+        aaaa
+        echo B14PR3
+        aaaa
+        echo B14PR4
+        aaaa
+        echo B14PR5
+        aaaa
+        echo B14PR6
+        aaaa
+        echo B14PR7
+        aaaa
+        echo B14PR8
+        aaaa
+        echo B14PR9
+        aaaa
+        echo B14PR10
+        aaaa
+        echo B14PR11
+        aaaa
+        echo B14PR12
+        aaaa
+        echo B14PR13
+        Killed
+        [1]+  Segmentation fault (core dumped) /nos
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR0
+        B14PR0
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR1
+        B14PR1
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR2
+        B14PR2
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR3
+        B14PR3
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR4
+        B14PR4
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR5
+        B14PR5
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR6
+        B14PR6
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR7
+        B14PR7
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR8
+        B14PR8
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR9
+        B14PR9
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR10
+        B14PR10
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR11
+        B14PR11
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR12
+        B14PR12
+        # aaaa
+        -sh: aaaa: not found
+        # echo B14PR13
+        B14PR13
+        # 
+        # echo B14PR0
+        B14PR0
+        # id; echo __B14_END__1$?
+        uid=0(root) gid=0(root) groups=0(root),10(wheel)
+        (exit status 0)
+
+[T+ 211.8s] [console ttyAMA0] $ ps | grep -e console -e ' sh'
+          543 root      0:00 grep -e console -e  sh
+        (exit status 0)
+
+[T+ 212.0s] [console ttyAMA0] $ netstat -lntup 2>/dev/null
+        Active Internet connections (only servers)
+        Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+        tcp        0      0 127.0.0.1:60961         0.0.0.0:*               LISTEN      522/python3
+        tcp        0      0 0.0.0.0:5355            0.0.0.0:*               LISTEN      173/systemd-resolve
+        tcp        0      0 127.0.0.53:53           0.0.0.0:*               LISTEN      173/systemd-resolve
+        tcp        0      0 :::5355                 :::*                    LISTEN      173/systemd-resolve
+        udp        0      0 0.0.0.0:5355            0.0.0.0:*                           173/systemd-resolve
+        udp        0      0 127.0.0.53:53           0.0.0.0:*                           173/systemd-resolve
+        udp        0      0 :::5355                 :::*                                173/systemd-resolve
+        (exit status 0)
+
+[T+ 212.2s] [console ttyAMA0] $ echo "listeners on tcp/23: $(netstat -lnt 2>/dev/null | grep -c ':23 ')"
+         __B14_END__4$?
+        listeners on tcp/23: 0
+        (exit status 0)
+
+[T+ 212.4s] [console ttyAMA0] $ /etc/init.d/S50telnet start
+        Starting telnetd: OK
+        (exit status 0)
+
+[T+ 213.6s] [console ttyAMA0] $ sleep 1; netstat -lntp 2>/dev/null | grep ':23 '
+        tcp        0      0 :::23                   :::*                    LISTEN      550/telnetd
+        (exit status 0)
+
+[ 325.8s] terminating the VM (SIGTERM to qemu pid 3502317)
+[ 326.0s] qemu exit code 0; raw serial logs: console_raw.log (47328 bytes), ctl_raw.log

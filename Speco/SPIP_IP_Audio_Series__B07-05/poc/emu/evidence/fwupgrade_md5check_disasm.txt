@@ -1,0 +1,71 @@
+bin/fwupgrade (ARM EABI5, stripped) 0x15104-0x152c8: MD5(payload) compared with the 16 bytes stored in the image header — the only check
+00015104  mov      r0, #0x1000
+00015108  bl       #0x10e88                                       ; <malloc>
+0001510c  subs     fp, r0, #0
+00015110  beq      #0x1538c
+00015114  add      r7, sp, #0xe0
+00015118  mov      r0, r7
+0001511c  bl       #0x1246c    ; MD5Init(ctx @ sp+0xe0)
+00015120  mov      r4, #0
+00015124  mov      sb, #0x1000
+00015128  mov      r8, #1
+0001512c  b        #0x15144
+00015130  cmp      r5, r4
+00015134  blo      #0x15164
+00015138  mov      r1, fp
+0001513c  mov      r0, r7
+00015140  bl       #0x124a8    ; MD5Update(ctx, buf, n)
+00015144  mov      r2, sb
+00015148  mov      r3, r6
+0001514c  mov      r1, r8
+00015150  mov      r0, fp
+00015154  bl       #0x10f24                                       ; <fread>    ; fread(buf, 1, 0x1000, image)  <- payload from file offset 0x3C
+00015158  subs     r2, r0, #0
+0001515c  add      r4, r4, r2
+00015160  bne      #0x15130
+00015164  mov      r0, r7
+00015168  bl       #0x12640    ; MD5Final(ctx)
+0001516c  add      r3, sp, #0x60
+......
+000151d4  ldr      r7, [pc, #0x208]                               ; =0x1320
+000151d8  add      r7, pc, r7
+000151dc  ldrb     r3, [r4, #1]!
+000151e0  mov      r2, r7
+000151e4  mov      r1, r8
+000151e8  mov      r0, r6
+000151ec  bl       #0x10edc                                       ; <snprintf>    ; snprintf(.., 2, "%02x", computed[i])
+000151f0  mov      r0, r5
+000151f4  ldrb     r3, [sb, #1]!
+000151f8  mov      r2, r7
+000151fc  mov      r1, r8
+00015200  bl       #0x10edc                                       ; <snprintf>    ; snprintf(.., 2, "%02x", header_md5[i])
+00015204  cmp      r4, sl
+00015208  add      r6, r6, #2
+0001520c  add      r5, r5, #2
+00015210  bne      #0x151dc
+00015214  ldr      sl, [sp, #0x14]
+00015218  ldr      r3, [sp, #0x10]
+0001521c  ldrb     r1, [sl, #1]!
+00015220  ldrb     r2, [r3, #1]!
+00015224  cmp      r1, r2
+00015228  bne      #0x152b0    ; mismatch -> 0x152b0 "[fwup] MD5 error! (different) ..."
+0001522c  cmp      sl, r4
+00015230  bne      #0x1521c
+00015234  ldr      r1, [pc, #0x1ac]                               ; =0x12fc    ; all 16 bytes equal -> "[fwup] STEP, MD5 check success!"
+00015238  mov      r0, #4
+0001523c  add      r1, pc, r1
+00015240  bl       #0x1379c
+00015244  mov      r0, fp
+00015248  bl       #0x1102c                                       ; <free>
+0001524c  mov      r0, #0
+00015250  add      sp, sp, #0x13c
+00015254  pop      {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+00015258  bx       lr
+0001525c  ldr      r1, [pc, #0x188]                               ; =0x11f4
+......
+000152b0  ldr      r1, [pc, #0x13c]                               ; =0x1244
+000152b4  ldr      r3, [sp, #0x1c]
+000152b8  ldr      r2, [sp, #0x18]
+000152bc  add      r1, pc, r1
+000152c0  mov      r0, #1
+000152c4  bl       #0x1379c    ; log("[fwup] MD5 error! (different) fw_md5:%s != tmp_md5:%s") ; return -1

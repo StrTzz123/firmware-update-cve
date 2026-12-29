@@ -1,0 +1,41 @@
+$ fit_nodes.py u-boot.img  (FDT magic at offset 0, 15 nodes)
+  /
+  /images
+  /images/uboot
+  /images/uboot/hash
+  /images/fdt-0
+  /images/fdt-0/hash
+  /images/fdt-1
+  /images/fdt-2
+  /images/fdt-2/hash
+  /images/fdt-3
+  /configurations
+  /configurations/conf-0
+  /configurations/conf-1
+  /configurations/conf-2
+  /configurations/conf-3
+  -> properties mentioning sign/key/rsa/algo/value: ['algo', 'value']
+  -> nodes with 'signature' in the name: NONE
+$ fit_nodes.py tispl.bin  (FDT magic at offset 0, 11 nodes)
+  /
+  /images
+  /images/atf
+  /images/tee
+  /images/dm
+  /images/spl
+  /images/fdt-0
+  /images/fdt-1
+  /configurations
+  /configurations/conf-0
+  /configurations/conf-1
+  -> properties mentioning sign/key/rsa/algo/value: NONE
+  -> nodes with 'signature' in the name: NONE
+
+$ strings -t x u-boot.img | grep -E "boot_targets=|bootcmd_pxe=|Failed to verify required signature|signature. subnode"
+  a9de2 Failed to verify required signature '%s'
+  a9e40 No 'signature' subnode found
+  c04ce boot_targets=mmc1 mmc0 usb pxe dhcp
+  c1b84 boot_targets=ti_mmc mmc0 mmc1 usb0 pxe dhcp 
+  c2102 bootcmd_pxe=run boot_net_usb_start; dhcp; if pxe get; then pxe boot; fi
+$ strings -t x u-boot.img | grep -E "bootcmd_dhcp=" | cut -c1-175
+  c214a bootcmd_dhcp=devtype=dhcp; run boot_net_usb_start; if dhcp ${scriptaddr} ${boot_script_dhcp}; then source ${scriptaddr}; fi;setenv efi_fdtfile ${fdtfile}; setenv efi_o

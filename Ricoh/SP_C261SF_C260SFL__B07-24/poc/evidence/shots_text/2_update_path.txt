@@ -1,0 +1,59 @@
+; main.bin (V1.25 application image), VA = file offset.  Excerpts of the update path.
+; (a) UpdateFirmware 0x48FBE4: r7 = header checksum, sb = additive byte sum of the data,
+;     ctx+4 = header type, r8 = header[16] load address, sl = header[20] flash target
+0048fc9c  070059e1  cmp       sb, r7
+0048fca0  0900000a  beq       #0x48fccc
+0048fca4  0770e0e1  mvn       r7, r7
+0048fca8  090057e1  cmp       r7, sb
+0048fcac  0600000a  beq       #0x48fccc
+0048fcb0  e8e09fe5  ldr       lr, [pc, #0xe8]   ; [0048fda0] = 0x01a86804
+0048fcb4  7710a0e3  mov       r1, #0x77
+0048fcb8  e4009fe5  ldr       r0, [pc, #0xe4]   ; [0048fda4] = 0x00a9244c  "Firmware checksum ERROR ... ignoring!\n"
+0048fcbc  00108ee5  str       r1, [lr]
+0048fcc0  726af5eb  bl        #0x1ea690
+0048fcc4  0b00a0e1  mov       r0, fp
+0048fcc8  f88fbde8  pop       {r3, r4, r5, r6, r7, r8, sb, sl, fp, pc}
+0048fccc  d4009fe5  ldr       r0, [pc, #0xd4]   ; [0048fda8] = 0x00a923dc  "%s: Firmware checksum correct\n"
+0048fcd0  d4109fe5  ldr       r1, [pc, #0xd4]   ; [0048fdac] = 0x00b8d0b4  "UpdateFirmware"
+0048fcd4  6d6af5eb  bl        #0x1ea690
+0048fcd8  0430d4e5  ldrb      r3, [r4, #4]
+0048fcdc  d00053e3  cmp       r3, #0xd0
+0048fce0  0300000a  beq       #0x48fcf4
+0048fce4  d10053e3  cmp       r3, #0xd1
+0048fce8  0e00000a  beq       #0x48fd28
+0048fcec  0000a0e3  mov       r0, #0
+0048fcf0  f88fbde8  pop       {r3, r4, r5, r6, r7, r8, sb, sl, fp, pc}
+0048fcf4  0a00a0e1  mov       r0, sl
+0048fcf8  0610a0e1  mov       r1, r6
+0048fcfc  0520a0e1  mov       r2, r5
+0048fd00  71ffffeb  bl        #0x48facc
+; (b) FWprogram 0x48FACC: flash offset = target & ~0xF8000000, data, length -> SPI write
+0048fb88  48009fe5  ldr       r0, [pc, #0x48]   ; [0048fbd8] = 0x00b8d378  "%s, 0x%x\n"
+0048fb8c  48109fe5  ldr       r1, [pc, #0x48]   ; [0048fbdc] = 0x00b8d0a8  "FWprogram"
+0048fb90  002095e5  ldr       r2, [r5]
+0048fb94  bd6af5eb  bl        #0x1ea690
+0048fb98  3e03c8e3  bic       r0, r8, #0xf8000000
+0048fb9c  0510a0e1  mov       r1, r5
+0048fba0  0720a0e1  mov       r2, r7
+0048fba4  0130a0e3  mov       r3, #1
+0048fba8  b63bfbeb  bl        #0x35ea88
+0048fbac  000050e3  cmp       r0, #0
+; (c) SPI_WriteFlash_OverLap 0x35EA88 (flash/flashnvram.c): the only range check is the
+;     16 MiB flash size (global 0x011BF278 = 0x01000000)
+0035ea88  f04f2de9  push      {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+0035ea8c  0cd04de2  sub       sp, sp, #0xc
+0035ea90  0050a0e1  mov       r5, r0
+0035ea94  0170a0e1  mov       r7, r1
+0035ea98  0290a0e1  mov       sb, r2
+0035ea9c  03a0a0e1  mov       sl, r3
+0035eaa0  003082e0  add       r3, r2, r0
+0035eaa4  5c239fe5  ldr       r2, [pc, #0x35c]   ; [0035ee08] = 0x011bf278
+0035eaa8  002092e5  ldr       r2, [r2]
+0035eaac  020053e1  cmp       r3, r2
+0035eab0  0500009a  bls       #0x35eacc
+0035eab4  50039fe5  ldr       r0, [pc, #0x350]   ; [0035ee0c] = 0x00a95dd0  "SPI_WriteFlash_OverLap: offset 0x%x, nBytes 0x%x, total 0x"...
+0035eab8  0510a0e1  mov       r1, r5
+0035eabc  0920a0e1  mov       r2, sb
+0035eac0  53f8ffeb  bl        #0x35cc14
+0035eac4  0000e0e3  mvn       r0, #0
+0035eac8  cc0000ea  b         #0x35ee00

@@ -1,0 +1,70 @@
+# /usr/lib/libsxsys.so.2.0  firm_check_head @ 0xe020 -- only ".VUP" magic and the model string are compared
+  e024: adrp  x1, #0xf000
+  e028: mov  x2, #4
+  e02c: mov  x29, sp
+  e030: add  x1, x1, #0xbb0  ; ".VUP"
+  e034: stp  x19, x20, [sp, #0x10]
+  e038: stp  x21, x22, [sp, #0x20]
+  e03c: str  x23, [sp, #0x30]
+  e040: mov  x19, x0
+  e044: stp  xzr, xzr, [x29, #0x40]
+  e048: stp  xzr, xzr, [x29, #0x50]
+  e04c: bl  #0x3430  ; memcmp
+  e050: cbnz  w0, #0xe150
+        ...
+  e054: add  x20, x29, #0x40
+  e058: adrp  x22, #0xf000
+  e05c: mov  w21, w0
+  e060: mov  x3, x20
+  e064: mov  x2, #0x10
+  e068: mov  x1, #0x30
+  e06c: add  x0, x22, #0xb90  ; "/etc/sysconfig/system.dat"
+  e070: bl  #0x3170  ; sxsysc_file_epread
+  e074: tbnz  w0, #0x1f, #0xe134
+  e078: mov  x0, x20
+  e07c: add  x19, x19, #6
+  e080: bl  #0x36c0  ; strlen
+  e084: mov  x23, x0
+  e088: mov  x0, x19
+  e08c: bl  #0x36c0  ; strlen
+  e090: cmp  x23, x0
+  e094: b.eq  #0xe100
+  e098: mov  x3, x20
+  e09c: mov  x2, #0x10
+  e0a0: mov  x1, #0x70
+  e0a4: add  x0, x22, #0xb90  ; "/etc/sysconfig/system.dat"
+  e0a8: stp  xzr, xzr, [x29, #0x40]
+  e0ac: stp  xzr, xzr, [x29, #0x50]
+  e0b0: bl  #0x3170  ; sxsysc_file_epread
+  e0b4: tbnz  w0, #0x1f, #0xe134
+  e0b8: mov  x0, x20
+  e0bc: bl  #0x36c0  ; strlen
+  e0c0: mov  x22, x0
+  e0c4: mov  x0, x19
+  e0c8: bl  #0x36c0  ; strlen
+  e0cc: cmp  x22, x0
+  e0d0: b.ne  #0xe150
+  e0d4: mov  x2, x22
+  e0d8: mov  x1, x20
+  e0dc: mov  x0, x19
+  e0e0: bl  #0x3430  ; memcmp
+  e0e4: cbnz  w0, #0xe150
+
+# /etc/init.d/firmware (vendor init script; stop() runs at reboot/shutdown after an upload)
+  118  	if [ -f ${file} ]; then
+  119  		echo "Updating ${file} to /dev/${mtddev}" > /dev/console
+  120
+  121  		local file_type=$(identify $file)
+  122
+  123  		case "$file_type" in
+  124  			"elf")		do_flash_partition  $file $mtdname;;
+  125  			"ubi")		do_upgrade_ubinized $file $mtddev;;
+  126  			"squashfs")	do_flash_partition  $file $mtdname;;
+        ...
+  173  firmware_update() {
+  174  	# Firmware Update
+  175  	# "0:APPSBL"   u-boot
+  176  	# "rootfs"     rootfs + kernel
+  177  	# "0:WIFIFW"   wififw
+  178  	FIRM_LIST="0:APPSBL rootfs 0:WIFIFW"
+  179  	success=0

@@ -1,0 +1,113 @@
+# QEMU -d in_asm trace excerpt (blocks are logged when first translated = first executed).
+# source: qemu.log of the rerun (qemu-system-mips 10.2.1, -M malta -cpu 24Kf), 14573 translated blocks total
+
+## [A] firmware extracts /romfs/etc.tar.gz into /sflash/etc  (sub_800a0790 -> untar sub_8009f044)
+----------------
+IN: 
+0x8007c0d0:  jal  0x800a0790
+0x8007c0d4:  nop
+----------------
+IN: 
+0x800a0790:  addiu  sp,sp,-24
+0x800a0794:  sw  ra,16(sp)
+0x800a0798:  lw  ra,16(sp)
+0x800a079c:  lui  a0,0x806e
+0x800a07a0:  addiu  a0,a0,-29600
+0x800a07a4:  lui  a1,0x806e
+0x800a07a8:  addiu  a1,a1,-29580
+0x800a07ac:  j  0x8009f044
+0x800a07b0:  addiu  sp,sp,24
+----------------
+
+## [B] boot init calls the certManager routine, which looks for the CA certificate under /sflash/etc/ca
+0x8009f1e4:  lw  s2,40(sp)
+0x8009f1e8:  lw  s1,36(sp)
+0x8009f1ec:  lw  s0,32(sp)
+0x8009f1f0:  jr  ra
+0x8009f1f4:  addiu  sp,sp,64
+----------------
+IN: 
+0x8007c0d8:  jal  0x800a64b0
+0x8007c0dc:  nop
+----------------
+IN: 
+0x800a64b0:  addiu  sp,sp,-112
+0x800a64b4:  li  a0,128
+0x800a64b8:  sw  s4,104(sp)
+0x800a64bc:  sw  s3,100(sp)
+0x800a64c0:  sw  s2,96(sp)
+0x800a64c4:  sw  s1,92(sp)
+0x800a64c8:  sw  ra,108(sp)
+0x800a64cc:  jal  0x80400870
+0x800a64d0:  sw  s0,88(sp)
+----------------
+IN: 
+0x800a64d4:  li  a0,128
+0x800a64d8:  jal  0x80400870
+0x800a64dc:  move  s2,v0
+----------------
+IN: 
+0x800a64e0:  li  a0,128
+0x800a64e4:  jal  0x80400870
+0x800a64e8:  move  s3,v0
+----------------
+IN: 
+0x800a64ec:  move  s1,v0
+0x800a64f0:  sltiu  v1,s3,1
+0x800a64f4:  sltiu  v0,s2,1
+0x800a64f8:  or  v0,v0,v1
+0x800a64fc:  bnez  v0,0x800a6674
+0x800a6500:  li  s4,-1
+----------------
+IN: 
+0x800a6504:  beqz  s1,0x800a6674
+0x800a6508:  nop
+----------------
+IN: 
+0x800a650c:  addiu  a0,sp,24
+0x800a6510:  jal  0x8031fa70
+0x800a6514:  li  a1,40
+----------------
+IN: 
+0x800a6518:  addiu  a0,sp,64
+0x800a651c:  jal  0x8031fa70
+0x800a6520:  li  a1,20
+----------------
+IN: 
+0x800a6524:  lui  a0,0x806e
+0x800a6528:  addiu  a0,a0,-27424
+0x800a652c:  lui  a1,0x806e
+0x800a6530:  addiu  a1,a1,-27408
+0x800a6534:  move  a2,s2
+0x800a6538:  jal  0x800a0538
+0x800a653c:  li  a3,128
+----------------
+IN: 
+0x800a0538:  addiu  sp,sp,-56
+0x800a053c:  sw  s2,32(sp)
+0x800a0540:  move  s2,a2
+0x800a0544:  sw  s5,44(sp)
+0x800a0548:  sw  s4,40(sp)
+0x800a054c:  sw  s1,28(sp)
+0x800a0550:  sw  ra,48(sp)
+0x800a0554:  sw  s3,36(sp)
+0x800a0558:  sw  s0,24(sp)
+0x800a055c:  move  s1,a1
+0x800a0560:  move  s5,a3
+0x800a0564:  beqz  s2,0x800a0654
+0x800a0568:  move  s4,a0
+----------------
+IN: 
+0x800a056c:  jal  0x803006e8
+0x800a0570:  nop
+----------------
+IN: 
+0x800a0574:  move  s3,v0
+0x800a0578:  beqz  s3,0x800a0614
+0x800a057c:  lw  ra,48(sp)
+----------------
+IN: 
+0x800a0614:  lw  s5,44(sp)
+0x800a0618:  lw  s4,40(sp)
+0x800a061c:  lw  s3,36(sp)
+0x800a0620:  lw  s2,32(sp)

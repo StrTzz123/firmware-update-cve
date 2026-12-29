@@ -1,0 +1,19 @@
+2026-12-28T17:51:19.543+08:00 < {"QMP": {"version": {"qemu": {"micro": 1, "minor": 2, "major": 10}, "package": "Debian 1:10.2.1+ds-1ubuntu3.3"}, "capabilities": ["oob"]}}
+2026-12-28T17:51:19.543+08:00 > {"execute": "qmp_capabilities"}
+2026-12-28T17:51:19.573+08:00 < {"return": {}}
+2026-12-28T17:51:19.573+08:00 > {"execute": "human-monitor-command", "arguments": {"command-line": "info registers"}}
+2026-12-28T17:51:19.574+08:00 < {"return": "\r\nCPU#0\r\npc=0x80004000 HI=0x00000000 LO=0x00000000 ds 10000090 00000000 0\r\nGPR00: r0 00000000 at 00000000 v0 00000000 v1 00000000\r\nGPR04: a0 00000000 a1 00000000 a2 00000000 a3 00000000\r\nGPR08: t0 00000000 t1 00000000 t2 00000000 t3 00000000\r\nGPR12: t4 00000000 t5 00000000 t6 00000000 t7 00000000\r\nGPR16: s0 00000000 s1 00000000 s2 00000000 s3 00000000\r\nGPR20: s4 00000000 s5 00000000 s6 00000000 s7 00000000\r\nGPR24: t8 00000000 t9 00000000 k0 00000000 k1 00000000\r\nGPR28: gp 00000000 sp 00000000 s8 00000000 ra 00000000\r\nCP0 Status  0x00400004 Cause   0x00000000 EPC    0x00000000\r\n    Config0 0x80008482 Config1 0x9e190c8f LLAddr 0x0000000000000000\r\n    Config2 0x80000000 Config3 0x00000000\r\n    Config4 0x00000000 Config5 0x00000000\r\n"}
+2026-12-28T17:51:19.574+08:00 > {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0x4000"}}
+2026-12-28T17:51:19.574+08:00 < {"return": "0000000000004000: 0x3c1c8086 0x279c32e0 0x3c09ffff 0x3529fffe\r\n0000000000004010: 0x3c080040 0x01094024 0x2409fffe 0x01094024\r\n"}
+2026-12-28T17:51:19.574+08:00 > {"execute": "human-monitor-command", "arguments": {"command-line": "xp /4wx 0x1ffc000"}}
+2026-12-28T17:51:19.574+08:00 < {"return": "0000000001ffc000: 0x00000000 0x00000000 0x00000002 0x00000000\r\n"}
+2026-12-28T17:51:19.574+08:00 > {"execute": "human-monitor-command", "arguments": {"command-line": "info mtree -f"}}
+2026-12-28T17:51:19.575+08:00 < {"return": "FlatView #0\r\n AS \"I/O\", root: io\r\n Root memory region: io\r\n  0000000000000000-000000000000ffff (prio 0, i/o): io\r\n\r\nFlatView #1\r\n AS \"memory\", root: system\r\n AS \"cpu-memory-0\", root: system\r\n Root memory region: ram\r\n  0000000000000000-000000001fffffff (prio 0, ram): ram\r\n\r\n"}
+2026-12-28T17:51:19.575+08:00 > {"execute": "human-monitor-command", "arguments": {"command-line": "xp /8wx 0x1fc00200"}}
+2026-12-28T17:51:19.575+08:00 < {"return": "000000001fc00200: 0x401a4000 0x00000000 0x001ad342 0x3c1b0007\r\n000000001fc00210: 0x377bfa00 0x177a0012 0x00000000 0x3c1aff40\r\n"}
+2026-12-28T17:51:19.575+08:00 > {"execute": "query-status"}
+2026-12-28T17:51:19.575+08:00 < {"return": {"status": "prelaunch", "running": false}}
+2026-12-28T17:51:19.575+08:00 > {"execute": "cont"}
+2026-12-28T17:51:19.575+08:00 < {"timestamp": {"seconds": 1798451479, "microseconds": 575678}, "event": "RESUME"}
+2026-12-28T17:51:19.575+08:00 < {"return": {}}
+2026-12-28T17:51:19.625+08:00 > {"execute": "stop"}

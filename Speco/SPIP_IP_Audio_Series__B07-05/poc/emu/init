@@ -1,0 +1,41 @@
+#!/bin/sh
+# PID 1 of the disposable QEMU guest (lab initramfs).  Nothing here is vendor logic:
+#  * Debian armmp kernel + static BusyBox + Debian armel glibc (the firmware ships no libc;
+#    bin/spk and bin/fwupgrade are uClibc binaries, ld-uClibc.so.0 is a symlink to ld-linux.so.3
+#    plus a tiny compat object providing __uClibc_main).
+#  * the firmware's JFFS2 content is mounted as /app, exactly as on the device.
+#  * /sbin/reboot is replaced by an echo stub so the guest cannot reboot itself.
+#  * LD_PRELOAD lab shim answers the two board-flash ioctls of /dev/flash0 (no FH8852 flash
+#    controller in QEMU); vendor spk/fwupgrade binaries and scripts are NOT modified.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/app/bin
+/bin/busybox mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/pts /dev/shm /var/run /var/log /tmp /data /root /mnt /etc /fwup /home
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /tmp
+mount -t tmpfs tmpfs /data
+mount -t tmpfs tmpfs /app/flash
+for m in virtio_mmio failover net_failover virtio_net; do insmod /lab/$m.ko 2>/dev/null; done
+ifconfig lo up
+ifconfig eth0 192.168.0.1 netmask 255.255.255.0 up
+rm -f /sbin/reboot
+printf '#!/bin/sh\necho "[lab] reboot suppressed ($*)"\n' > /sbin/reboot
+chmod +x /sbin/reboot
+cp /app/data/* /data/            # lab: the default DB the vendor mounts from /dev/mtdblock4
+echo "== LAB init: $(uname -rm)  sha256 spk=$(sha256sum /app/bin/spk | cut -c1-16)... fwupgrade=$(sha256sum /app/bin/fwupgrade | cut -c1-16)... =="
+sha256sum /app/bin/spk /app/bin/fwupgrade /app/etc/rc.local /app/bin/upgrade.sh
+export LD_PRELOAD=/lab/labflash.so FLASH0_TOTAL=0x2000000 FLASH0_AVAIL=0x1c00000
+export FLASH0_TOKEN=$(cat /lab/flash_token.txt)   # sha256(total|avail|2 vendor secrets), see labshim.c
+echo "== LAB vendor /app/etc/rc.local (unmodified) starting =="
+/bin/sh /app/etc/rc.local > /tmp/rc.local.log 2>&1 &
+sleep 6
+unset LD_PRELOAD
+echo "== LAB app.log tail =="
+tail -n 12 /tmp/app.log 2>/dev/null
+echo "== LAB listeners =="
+netstat -lntu 2>/dev/null | grep -v "^Active"
+echo "== LAB ready (shell on console) =="
+exec /bin/sh

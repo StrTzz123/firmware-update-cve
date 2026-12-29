@@ -1,0 +1,34 @@
+# variant: reject
+$ qemu-mips64 -cpu Octeon68XX -L /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Siklu/EtherHaul_1200_1200L_1200TL__B11-12/_work/rootfs -strace -E LOGNAME=admin -E HOME=/home/sw -E PATH=/home/sw/bin:/usr/bin:/bin -E SHELL=/bin/sh -E TERM=vt102 -E LD_LIBRARY_PATH=/home/sw/lib64  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Siklu/EtherHaul_1200_1200L_1200TL__B11-12/_work/rootfs/home/sw/bin/cli.bin.emu
+# (qemu wrapped in: bwrap --bind / / --bind /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Siklu/EtherHaul_1200_1200L_1200TL__B11-12/_work/rootfs/tmp /tmp --dev /dev --proc /proc --die-with-parent)
+# cli.bin.emu = scratch copy of cli.bin with the entry trampoline at main():
+1200064e8:     	daddiu	$4, $sp, -0x800
+1200064ec:     	lui	$25, 0x120
+1200064f0:     	dsll	$25, $25, 0x8
+1200064f4:     	daddiu	$25, $25, 0x3260 <_ZN7CliLine35ProcessDualStageAuthentAndExecShellEv>
+1200064f8:     	lui	$ra, 0x120
+1200064fc:     	dsll	$ra, $ra, 0x8
+120006500:     	daddiu	$ra, $ra, 0x6ce0
+120006504:     	jr	$25
+120006508:     	nop
+# (stdin, staged) 'root\n' | 'wrong-password\n'
+# qemu exit code: 176
+
+# ---- pty (guest stdout + typed input) ----
+
+ Debug login: root
+
+ Password: 
+
+# ---- guest syscalls (-strace, filtered) ----
+set_thread_area(0x000078b7bcacf6b0) = 0
+rt_sigprocmask(SIG_UNBLOCK,[32 33],NULL,16) = 0
+write(1,0xbde10000,1) = 1
+write(1,0xbde10000,14) = 14
+write(1,0xbde10000,1) = 1
+ioctl(0,TCGETS,0x000078b7be741130) = 0 ({c_iflag = ICRNL|IXON,c_oflag = OPOST|ONLCR,c_cflag = B38400,CS8,CREAD,c_lflag = ISIG|ICANON|ECHO|ECHOE|ECHOK|ECHOCTL|ECHOKE|IEXTE
+ioctl(0,TCSETS,{c_iflag = ICRNL|IXON,c_oflag = OPOST|ONLCR,c_cflag = B38400,CS8,CREAD,c_lflag = ISIG|ECHOE|ECHOK|ECHOCTL|ECHOKE|IEXTEN,c_cc = "
+write(1,0xbde10000,11) = 11
+ioctl(0,TCSETS,{c_iflag = ICRNL|IXON,c_oflag = OPOST|ONLCR,c_cflag = B38400,CS8,CREAD,c_lflag = ISIG|ICANON|ECHO|ECHOE|ECHOK|ECHOCTL|ECHOKE|IEXTEN,c_cc = "
+write(1,0xbde10000,1) = 1
+exit_group(-1099689296)

@@ -1,0 +1,24 @@
+; full-system QEMU (qemu-system-arm -M none -cpu arm1176 + TCG peripheral model), vendor V1.25
+; guest console (UART 0xF0037010) of trial 25-poc.  Host sent stream A (wrong byte sum,
+; target 0xF8000000) to TCP port 9100 - no login, no credential:
+$ A_bad_checksum: connected to 127.0.0.1:53889 (guest :9100), sent 4120/4120 bytes in 0.03s; holding 1
+---- guest console ----
+2278:[130628]:<t9100dTa>[RawdTask] accept a new connection......
+2279:[130628]:<t9100dTa>Client address is ::ffff:11.22.33.2
+2284:[130678]:<t9100Ser>[RawdWorkTask] begin work task......
+2285:[130862]:<dps_15QM>Get NIC data **********
+2290:[130916]:<dps_22Sy>--------->pjlif_UELCmdProc()<---------4120 bytes
+2296:[130990]:<dps_22Sy>Engine_SetStatus(priority:DWN_DOWNLOAD_LPC_FW_6, value:1)
+2305:[132132]:<dps_22Sy>RDFirmwareData 0x54a5b90 size 4120
+2306:[132132]:<dps_22Sy>RDFirmwareData: ReceivingFWFlag = 0
+2307:[132132]:<dps_22Sy>Firmware header (24 bytes) is valid
+2308:[132132]:<dps_22Sy>Header[0]  = 0x106E2A1B
+2309:[132132]:<dps_22Sy>Header[4]  = 0xAA0000D0
+2310:[132132]:<dps_22Sy>Header[8]  = 0x000ABB22
+2311:[132132]:<dps_22Sy>Header[12] = 0x00001000
+2312:[132132]:<dps_22Sy>Header[16] = 0x00000000
+2313:[132132]:<dps_22Sy>Reading 4096 bytes of firmware data
+2314:[132132]:<dps_22Sy>ReadFirmwareData: 672989 703266
+2315:[132134]:<dps_22Sy>Firmware checksum ERROR ... ignoring!
+2316:[132134]:<dps_22Sy>Engine_SetStatus(priority:DWN_ERR_LPC_FW_0, value:1)
+2321:[132158]:<dps_22Sy>firmware_Update: wait for FW download timeout

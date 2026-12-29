@@ -1,0 +1,14 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Sangoma/A-Series_A25_2.10.0.6746__B12-22/image/5_emulation.png",
+ "code": "$ qemu-system-mips ... -d in_asm,unimp,guest_errors,invalid_mem ...   (qemu.log: 14573 translated blocks)\n\n## [A] the firmware runs sub_800a0790: extract /romfs/etc.tar.gz into /sflash/etc\n0x8007c0d0:  jal  0x800a0790                // boot init calls sub_800a0790\n0x8007c0d4:  nop\n0x800a0790:  addiu  sp,sp,-24\n0x800a079c:  lui  a0,0x806e\n0x800a07a0:  addiu  a0,a0,-29600            // a0 = 0x806d8c60 = \"/romfs/etc.tar.gz\"\n0x800a07a8:  addiu  a1,a1,-29580            // a1 = 0x806d8c74 = \"/sflash/etc\"\n0x800a07ac:  j  0x8009f044                  // jump into the tar/gz extractor\n\n## [B] then routine sub_800a64b0 (\"certManager\") looks for the CA files under /sflash/etc/ca\n0x8007c0d8:  jal  0x800a64b0                // boot init calls sub_800a64b0\n0x8007c0dc:  nop\n0x800a64b0:  addiu  sp,sp,-112\n0x800a6524:  lui  a0,0x806e\n0x800a6528:  addiu  a0,a0,-27424            // a0 = 0x806d94e0 = \"/sflash/etc/ca\"\n0x800a6530:  addiu  a1,a1,-27408            // a1 = 0x806d94f0 = \".crt\"\n0x800a6538:  jal  0x800a0538                // sub_800a0538: find \".crt\" in that directory\n0x800a056c:  jal  0x803006e8                // opens \"/sflash/etc/ca\"\n0x800a0578:  beqz  s3,0x800a0614            // NULL -> returns: no /sflash in the emulator, so certGenerate (0x800a66b0) is never reached\n",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  10,
+  13,
+  17,
+  18,
+  21
+ ],
+ "title": "Emulation: QEMU -d in_asm execution trace of the same run -- the firmware itself executes the etc.tar.gz extraction and the routine that consumes ca/*.crt"
+}

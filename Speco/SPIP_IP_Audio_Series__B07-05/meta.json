@@ -1,0 +1,36 @@
+{
+  "id": "B07-05",
+  "vendor": "Speco",
+  "product": "SPIP IP Audio Series",
+  "title": "Unsigned firmware update: vendor flasher only checks an attacker-controllable MD5 stored in the DVFW image header; upload reachable with the default admin/1234 web account",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (secondary CWE-345, CWE-1392)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "SPIP-V3.5.0-ST1-20260129-app.zip",
+    "version": "SPIP-V3.5.0",
+    "sha256_zip": "03296859ac2deed86a54839b07d0c27137ea147280c0b6e0d08bc88ef64a1511",
+    "sha256_inner_bin": "2ed2b57eb1d7236be10cfbdc78108edbcf78cc89728a280b5ecb043d3c561cee",
+    "url": "https://specotech.com/wp-content/uploads/2026/03/SPIP-V3.5.0-ST1-20260129-app.zip"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "armel (ARM EABI5 soft-float; spk ARMv6KZ, fwupgrade ARMv4T; uClibc binaries, firmware ships no libc)",
+    "command": "bash poc/emu/build_lab.sh <zip> emulation_evidence/support <lab>; python3 -I poc/dvfw_tool.py forge <lab>/orig-app.bin <lab>/forged.bin --file bin/upgrade.sh --at 12 --hex 3e2f746d...202020; bash poc/run_fwupgrade_qemu_user.sh <lab> <lab>/forged.bin   (= qemu-arm -L <lab>/sysroot -E LD_PRELOAD=<lab>/labshim.so <lab>/rootfs/bin/fwupgrade /fw.bin /dev/mtdblock7 1 inside bwrap; full-system attempt: poc/emu/build_guest.sh + poc/emu/vmctl.py, qemu-system-arm -M virt -cpu cortex-a15)",
+    "observed": "Vendor bin/fwupgrade (unmodified, run under bwrap --unshare-all + qemu-arm): forged.bin (sha256 8a31fe33..., 1920/1920 valid JFFS2 inode CRCs, header MD5 restamped to ef3d2065...) -> '[fwup] STEP, MD5 check success!' then '[fwup] STEP, write data to Flash, len(3871KByte)!' / 'write_to_flash ...' (stops at 'Fail to open /proc/mtd!' in sandbox); forged-norestamp.bin (sha256 ab20df8f..., original MD5 3dcf6395... kept) -> '[fwup] MD5 error! (different) fw_md5:e != tmp_md5:3' + '[fwup] error, firmware file MD5 check error!', exit 255. Full-system QEMU: rc.local and spk start (flash-token ioctl emulated), spk logs [CONFIG] init / [HTTPLS] init then SIGSEGV before opening HTTP sockets; web login/upload not exercised.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "qemu-user run confirms the only check of the update chain (MD5 vs header field) and that a restamped modified image passes. The web entry point (default admin/1234 + POST /web-cgi/sessupload) could not be exercised: the vendor spk daemon crashes during start-up in the guest (FH8852 media kernel modules cannot be loaded), and no MTD layer exists for the actual flash write."
+  },
+  "notes": "Re-verified against the real zip. Corrections vs. the original analysis: (1) in fwupgrade's error text fw_md5 is the digest computed over the file and tmp_md5 the header value, and only the first hex digit of each is printed (snprintf size 2); (2) spk does contain SHA-256 but only for its /dev/flash0 start-up token check (sha256(u64 total|'QeYjRmXjFhewoiur'|'dldvjaldkrjlqwdw') vs ioctl 0x80044601 reply), not for firmware; (3) the legacy POST /FirmwareUpgrade handler (0xf1484 -> 0x11aa38) has no session check statically (the session check 0xf2880 has only two callers, 0xf2ab4 and 0xf4404; the latter is a second routine that then calls the same dispatcher, both on the /web-cgi/sess* path) - possibly unauthenticated upload, needs dynamic confirmation; (4) fwupgrade truncates argv[1] to 63 chars, tries MEFU before DVFW and reboots even after init_flash fails. Earlier Codex evidence (emulation_evidence/) showed only a static index page; this report adds the vendor flasher run. Full-system guest: spk crashes (SIGSEGV, NULL deref 0x14, context SP=LR=0) right after [HTTPLS] init, cause not found; a pthread_attr_t-size compat variant did not change it."
+}

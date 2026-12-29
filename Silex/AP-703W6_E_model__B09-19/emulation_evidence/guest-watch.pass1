@@ -1,0 +1,30 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+i=0
+while [ "$i" -lt 36 ]; do
+ sleep 4
+ i=$((i+1))
+ echo "=== guest snapshot $i ==="
+ cat /proc/uptime
+ readlink /proc/1/exe
+ if [ -d /sys/class/net/eth0 ]; then
+  iface=eth0
+  if [ -L /sys/class/net/eth0/master ]; then iface=$(basename "$(readlink /sys/class/net/eth0/master)"); fi
+  if ! ip -4 addr show dev "$iface" | grep -q '10\.0\.2\.15/'; then
+   echo "[lab] restore management IP on $iface"
+   ip link set eth0 up
+   ip link set "$iface" up
+   ip addr add 10.0.2.15/24 dev "$iface"
+  fi
+ fi
+ ip addr
+ ls -l /etc/lighttpd/lighttpd.conf /tmp/boot_progress /tmp/etc/sysconfig/user.cfg
+ [ ! -f /tmp/boot_progress ] || cat /tmp/boot_progress
+ echo '=== netstat begin ==='
+ /bin/busybox netstat -lntup || /bin/busybox netstat -lntu
+ echo '=== netstat end ==='
+ /bin/busybox ps
+ for table in tcp tcp6 udp udp6; do echo "/proc/net/$table"; cat /proc/net/$table; done
+ if [ -f /var/log/lighttpd/error.log ]; then tail -20 /var/log/lighttpd/error.log; fi
+ echo '=== snapshot done ==='
+done

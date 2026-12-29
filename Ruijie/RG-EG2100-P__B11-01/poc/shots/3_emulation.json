@@ -1,0 +1,15 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Ruijie/RG-EG2100-P__B11-01/image/3_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  2,
+  7,
+  11,
+  14,
+  18,
+  22
+ ],
+ "title": "poc/emu/run_emulation.sh - firmware's own /usr/bin/rpm2cpio (librpm.so.2.0.0) under qemu-mipsel -cpu 74Kf, bubblewrap jail",
+ "code": "################ [official] vendor /usr/bin/rpm2cpio (librpm.so.2.0.0 from the firmware, qemu-mipsel user mode)\nexit=0 bytes=236168816 md5=f87d29133f9e61700b3a442edbf6e75d\n    ...\n      size=635120 sha256=6b3058b9d1b70bec365a411e250414e085dd457523b851f9bd4e7c3d38f8477e\n    ...\n################ [poc_lazy] vendor /usr/bin/rpm2cpio (librpm.so.2.0.0 from the firmware, qemu-mipsel user mode)\nexit=0 bytes=236168816 md5=60ad7f6ff2e9282707b2dfcc3f2886b1\n    ...\n      size=635120 sha256=928b4ac34c37cd4c0c6cf1eef696f3e775a2df42aeefd69ac2a4456c68fc124c\n    ...\n      bytes at 0x800: B11-01 POC: attacker-controlled u-boot replaces the vendor bootloader  `\u0010\n    ...\n################ [poc_restamped] vendor /usr/bin/rpm2cpio (librpm.so.2.0.0 from the firmware, qemu-mipsel user mode)\nexit=0 bytes=236168816 md5=60ad7f6ff2e9282707b2dfcc3f2886b1\n    ...\n      size=635120 sha256=928b4ac34c37cd4c0c6cf1eef696f3e775a2df42aeefd69ac2a4456c68fc124c\n    ...\n      bytes at 0x800: B11-01 POC: attacker-controlled u-boot replaces the vendor bootloader  `\u0010\n    ...\n################ control: corrupted payload digest on purpose (byte flipped in payload, digests NOT re-stamped)\n    ...\n    rpm2cpio exit=0 bytes=236168817\n################ done"
+}

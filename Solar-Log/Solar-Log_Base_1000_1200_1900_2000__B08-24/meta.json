@@ -1,0 +1,49 @@
+{
+  "id": "B08-24",
+  "vendor": "Solar-Log",
+  "product": "Solar-Log Base (1000/1200/1900/2000)",
+  "title": "Solar-Log Base firmware 6.4.3_178: the boot script etc/init.d/checkrootlogin.sh (S60checkrootlogin.sh) sets the root password to the hard-coded constant 'irX[T[g:wQkkH4Hia7Q_F' whenever root's password field in /etc/shadow is empty, and sshd runs with 'PermitRootLogin yes' and password authentication - confirmed by full-system QEMU emulation of the unmodified vendor image (root SSH login with the constant succeeds after a boot without /etc/shadow, refused on the pristine image)",
+  "cwe": "CWE-798 (Use of Hard-coded Credentials)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "verdict": "NO_VERIFY",
+  "firmware_file": "firmware_base_6.4.3_178_20261103.bin (35,593,498 bytes: one gzip member of 4 XOR-0xd3 records [u8 name length][name][u32 LE size][payload] = b:/temp/root.ubifs 31,363,072 B + b:/temp/slcore.ubifs 14,602,240 B + b:/temp/fun.json 5,349 B + a://firmware.manifest '06.04.03-178 03.11.26', followed by a 1,850-byte trailer with an RSA-4096 public key; Yocto ktn-solarlog 3.0.3 / deployment-image-solarlog-mx6ul-3.0.3-f394f9e, machine kontron-mx6ul, ARMv7 armhf, vendor kernel 6.12.85)",
+  "sha256": "59d4d7cc850c352755b908b8f872ab71fd81566a4aa4c35c6fa1a5e10e74b9c6",
+  "file_url": "https://www.solar-log.com/fileadmin/user_upload/Firmware/firmware_base_6.4.3_178_20261103.bin",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "root.ubifs etc/init.d/checkrootlogin.sh:3-13 - hard-coded root password written with chpasswd when the password field is empty",
+    "image/2.png": "etc/shadow (root:*), etc/shadow.new (root:: empty) and etc/init.d/check-integrity.sh:12-82 merge logic; grep: the literal occurs in this one script only",
+    "image/3.png": "etc/ssh/sshd_config:38 PermitRootLogin yes, rc5.d boot order (S02check-integrity.sh, S09sshd, S60checkrootlogin.sh), runlevel 5 default",
+    "image/4_emulation.png": "QEMU control boot (pristine image): field stays '*', default password not applied, root SSH login refused",
+    "image/5_emulation.png": "QEMU trigger boot (image without etc/shadow): vendor boot sets the default, root SSH login succeeds, wrong password refused"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (i.MX6UL / Cortex-A7, ARMv7 glibc 2.39 userland); vendor kernel 6.12.85-solar-log-gbf51287352e8 + vendor DTB imx6ul-sds-sl60.dtb on qemu-system-arm -M mcimx6ul-evk -m 512M -accel tcg",
+    "command": "sh poc/run_emulation.sh firmware_base_6.4.3_178_20261103.bin <scratch>   [qemu-system-arm -machine mcimx6ul-evk -m 512M -accel tcg -nodefaults -no-reboot -display none -monitor none -kernel <vendor zImage> -dtb <vendor dtb> -initrd boot_pristine.cpio|boot_dropshadow.cpio -append 'console=ttymxc0,115200 rdinit=/lab/start loglevel=4 panic=1' -serial file:console.raw -serial null -serial null -serial file:tty3.log -nic user,restrict=on,ipv6=off,net=192.168.76.0/24,dhcpstart=192.168.76.10,mac=52:54:00:08:24:01,hostfwd=tcp:127.0.0.1:<port>-:22; then from the host: ssh -p <port> -o PreferredAuthentications=password root@127.0.0.1 with the hard-coded password supplied via SSH_ASKPASS]",
+    "observed": "Run 2026-12-29 08:32-08:41 CST (full line: emulation_evidence/rerun_2026-12-29/run_*/qemu.cmd). Control boot, pristine vendor image: 'Patch password for user root', root field stays '*', 'Root password set'; sshd banner SSH-2.0-OpenSSH_9.6 after 54.5 s; ssh root@127.0.0.1 with 'irX[T[g:wQkkH4Hia7Q_F' -> 'Permission denied (publickey,password)', exit 255. Trigger boot, identical initramfs minus etc/shadow: S02check-integrity.sh merges the shipped /etc/shadow.new and the console snapshot at 50 s uptime shows the intermediate root line 'root::15069:0:99999:7:::' (empty field, as predicted statically), S60checkrootlogin.sh prints 'No root password set. Setting default pasword', final root line root:$6$s8YB1DEF6TMG9h79$TTAejakw...q621:20816:0:99999:7:::; sshd banner after 53.5 s; the same ssh login returns 'uid=0(root) gid=0(root) groups=0(root)', '38:PermitRootLogin yes', '6.12.85-solar-log-gbf51287352e8', exit 0; a wrong password is refused (exit 255). Host check: openssl passwd -6 -salt s8YB1DEF6TMG9h79 '<constant>' reproduces the guest hash byte for byte (hash_check.txt). The same pair of boots had already produced the same result at 08:10-08:18 (emulation_evidence/glm_fullsystem/, same initramfs sha256 151b97ba... / 2aa9afdd...).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "tools/emu/emu_boot_probe.py returns BootFail for this image (lighttpd exits on the missing /etc/lighttpd.d/ssl/solarlog.pem, so no listener on port 80; emulation_evidence/boot.json), therefore the vendor kernel + DTB were booted directly with both vendor file systems as an initramfs and the PoC was run over SSH. Limits: initramfs instead of UBI volumes, no eMMC /opt/sldata, web server down; the lost-shadow state was produced by omitting etc/shadow from the archive; not exercised: the update itself, real flash damage, a device with an active SERVICE_ACCESS license (without it sshd listened from about 50 s after boot and was no longer running at the 95 s snapshot)."
+  },
+  "notes": [
+    "Re-verified against the firmware file (read-only; own container parser + direct UBIFS reads through the ubireader API, output in poc/verify_static.log; scratch in _work/, deleted): package layout; root.ubifs etc/init.d/checkrootlogin.sh (-rwxr-xr-x 0:0, 17 lines, 357 bytes, sha256 3cce5d6363fb70fee36bd181a5c75788e03471fc35f9a965349ddf2cce20b328; password literal at byte offset 232); etc/init.d/check-integrity.sh (92 lines, sha256 14ed7886...); etc/shadow line 1 'root:*:15069:0:99999:7:::'; etc/shadow.new line 1 'root::15069:0:99999:7:::'; etc/ssh/sshd_config (13 active lines, line 38 PermitRootLogin yes, line 89 UsePAM yes, no PasswordAuthentication directive, sshd_config.d absent); etc/inittab:5; rc5.d order S02check-integrity.sh < S09sshd < S60checkrootlogin.sh < S75solarlog; etc/init.d/iptables_init without a port-22 rule. A byte search of all 1,074 non-empty regular files of root.ubifs and 639 of slcore.ubifs finds the constant in checkrootlogin.sh only.",
+    "Correction 1 (line numbers): the batch report cites checkrootlogin.sh:6-9; the file has 17 lines, the decision is at lines 7-13 and the chpasswd call at line 12 (line 6 is blank).",
+    "Correction 2 (trigger): the batch report calls activation an anomaly of the shadow.new merge. In this image /etc/shadow.new line 1 is 'root::', so the merge of check-integrity.sh:9-45 keeps an empty root password field whenever no old root entry supplies one (e.g. /etc/shadow lost); S60checkrootlogin.sh then installs the default in the same boot. slcore.ubifs vfs/b/script/patch_root_partition.sh:13-48 additionally copies an empty root password field of the running system into every newly installed image.",
+    "Correction 3 (package layout, affects the NO_VERIFY verdict): the batch report describes the file as '20-byte header + 4-byte prefix + one raw UBIFS, no manifest/signature/trailer' and says the slcore volume is not in the file. Actually the gzip member holds four records (root.ubifs, slcore.ubifs, fun.json, firmware.manifest), the '4-byte prefix 00 90 de 01' is the little-endian size field of the first record, and 1,850 bytes follow the gzip member (25-byte 'SL' header, PEM RSA-4096 public key, 1,026-byte tail). The slcore application contains checkPublicKey() / verifyFile() and the string 'File rejected: invalid signature' (a:\\master-public.pem). The update-path signature check was not assessed in this report; the NO_VERIFY conclusion of the batch report is not supported by this file and should be re-analysed.",
+    "Correction 4 (SSH precondition): the batch report lists SSH root login as an update entry point without the root password precondition and without noting that slcore (handle_ssh_daemon; strings 'SERVICE_ACCESS license is active' / 'is not active' at file offsets 0x18e558 / 0x18e5d4 of vfs/b/slcore) stops sshd unless a service license is active. init starts sshd unconditionally at every boot (S09sshd) before the application runs (S75solarlog).",
+    "Scope limits: conditional finding - a factory-fresh device of this release (root:*) is not affected; how often field units reach the empty-password state (lost shadow file, upgrade from an installation with an empty root password, cleared password) was not measured. Only this firmware file was examined; the script belongs to the image recipe (etc/buildinfo IMAGE_INSTALL ... checkrootlogin ...), other Solar-Log builds were not checked. Not emulated: the firmware update itself, real flash corruption, a device with an active SERVICE_ACCESS license.",
+    "Emulation: the report job of 08:10-08:18 (emulation_evidence/glm_fullsystem/) and an interrupted re-run of 08:23 (control boot only, exit 255 again) preceded this run; the complete run recorded in emulation_evidence/rerun_2026-12-29/ was executed for this report and gives the same results. No qemu-system process left running."
+  ]
+}

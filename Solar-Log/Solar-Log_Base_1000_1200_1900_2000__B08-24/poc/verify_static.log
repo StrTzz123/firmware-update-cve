@@ -1,0 +1,267 @@
+[container] file firmware_base_6.4.3_178_20261103.bin bytes 35593498 sha256 59d4d7cc850c352755b908b8f872ab71fd81566a4aa4c35c6fa1a5e10e74b9c6
+[container] magic 1f8b08  gzip mtime field 0
+[container] gzip member uncompressed 45970781 bytes, trailing 1850 bytes
+[record] b:/temp/root.ubifs     payload@24        size 31363072  name_len 19 decoded_head 31181006 sha256 79067209e86b995e508397700440c501bba30d2fa06efe135c5d40bb49d88f02
+[record] b:/temp/slcore.ubifs   payload@31363122  size 14602240  name_len 21 decoded_head 31181006 sha256 ed3e059eab51944fd21d568088fc142b783d17cb65486c8b16747d4141404e06
+[record] b:/temp/fun.json       payload@45965384  size 5349      name_len 17 decoded_head 7b0a0922 sha256 f156f676a727a0fb5c46ed798df336fcec5b319f3619776b962b85d5c0626add
+[record] a://firmware.manifest  payload@45970760  size 21        name_len 22 decoded_head 30362e30 sha256 3abeec19682b451587fe74a810966e397d3dc4e80a9e30fe4e2600e1ea92ca67
+          decoded: b'06.04.03-178 03.11.26'
+[container] records end at 45970781 of 45970781
+[trailing] 1850 bytes; header before PEM 25 bytes; PEM key at 25..800 (799 bytes); after PEM 1026 bytes
+[trailing] header hex  : 534c000900008000060403b2030b1a0000000004005d75bd02
+[trailing] header ascii: b'SL\x00\t\x00\x00\x80\x00\x06\x04\x03\xb2\x03\x0b\x1a\x00\x00\x00\x00\x04\x00]u\xbd\x02'
+[trailing] tail 1026 bytes, first 32: 0a0110363cf99f7bbc521743e885afb1588d2bd4397e48ce88cd789e9b6187ae
+[search] b:/temp/root.ubifs: 2037 index entries, 1074 non-empty regular files searched for the password literal; hits: [('etc/init.d/checkrootlogin.sh', 232, 357, '3cce5d6363fb70fee36bd181a5c75788e03471fc35f9a965349ddf2cce20b328')]
+---- etc/init.d/checkrootlogin.sh: -rwxr-xr-x 0:0 357 bytes sha256 3cce5d6363fb70fee36bd181a5c75788e03471fc35f9a965349ddf2cce20b328
+---- etc/init.d/check-integrity.sh: -rwxr-xr-x 0:0 2547 bytes sha256 14ed78867ca0f9dd6c018dc021548054a5826499827899d4ecc39bb621c2ff3c
+---- etc/ssh/sshd_config: -rw-r--r-- 0:0 3405 bytes sha256 c65eb4a0292d4900a1e0c4e91a4bc796944cd992950a29eb0b93259ae5ef91d4
+---- etc/shadow: -r-------- 0:0 584 bytes sha256 5e7d3636deebf4c8311ce1e3cee07c4118b14499ad27502634de779bed122ae1
+---- etc/shadow.new: -r-------- 0:0 583 bytes sha256 709e6b8cc884857086172ec6ec9cbb79295aa525ca8cc845f3b1c7529c8e19b1
+---- etc/passwd: -rw-r--r-- 0:0 951 bytes sha256 cf2689ee64655463920c601353f309191c2626ba00b9efbaccf9ed677ad999a2
+---- etc/inittab: -rw-r--r-- 0:0 1116 bytes sha256 ee88d58891cfd3678f9b9e46c075e52c9ba37ceed47000f2139d78fbdaaff917
+---- etc/init.d/iptables_init: -rwxr-xr-x 0:0 1156 bytes sha256 a82b3e54d7a450b425e6cbfdef94c7bcf9776db9cb89e37973bc53c9d495ee48
+---- etc/pam.d/sshd: -rw-r--r-- 0:0 297 bytes sha256 b9dab14f884999d618e1edb413a0986fccac037bc28fc6f5edb23ab02eabaf24
+---- etc/init.d/sshd: -rwxr-xr-x 0:0 2029 bytes sha256 d82f45ab9f83031030f1182c833c1f055fb4aba6b17da942026b7778733fa8d5
+---- etc/securetty: -r-------- 0:0 1854 bytes sha256 d1992ff6ac5beb7ea77ae32841538b9b8b8e6c55190be257296741c88c0da203
+---- etc/os-release: lrwxrwxrwx 0:0 21 bytes sha256 c90232586b801f9558a76f2f963eccd831d9fe6775e4c8f1446b2331aa2132f2
+---- etc/buildinfo: -rw-r--r-- 0:0 2249 bytes sha256 d2b01f608d79623955e114693c1a36a32990c8dd364396a00ed613ab70adf337
+---- etc/init.d/checkrootlogin.sh (lines 1-30 of 17) ----
+  1  #!/bin/sh
+  2  
+  3  ROOTPASSWD_HASH=$(grep "^root:" /etc/shadow | cut -d ':' -f 2)
+  4  
+  5  echo "$ROOTPASSWD_HASH" 
+  6  
+  7  if [ -n "$ROOTPASSWD_HASH" ]
+  8  then
+  9  	echo "Root password set"
+ 10  else
+ 11  	echo "No root password set. Setting default pasword"
+ 12  	echo "root:irX[T[g:wQkkH4Hia7Q_F" | chpasswd
+ 13  fi
+ 14  
+ 15  # Fix permissions on .ssh so login via SSH-Key is possible
+ 16  chmod go-w /home/root/.ssh
+ 17  
+---- etc/init.d/check-integrity.sh (lines 1-95 of 92) ----
+  1  #!/bin/sh
+  2  
+  3  # check whether the fw update script was too old to handle
+  4  # user management related files correctly
+  5  
+  6  LOG_SSH=/var/log/check_integrity_ssh_keys
+  7  LOG_SLDATA=/var/log/check_integrity_sldata
+  8  
+  9  patch_shadow_file() {
+ 10  	echo "Patch passwords from old shadow file"
+ 11  
+ 12  	for line in $(cat /etc/shadow.new); do
+ 13  		username=$(echo $line | cut -d ":" -f 1)
+ 14  		password=$(echo $line | cut -d ":" -f 2)
+ 15  
+ 16  		if [ "$password" = "" ] || [ "$password" = "*" ] || [ "$password" = "!"  ]; then
+ 17  			# search for user in old shadow file to copy old password
+ 18  			for oldLine in $(cat /etc/shadow); do
+ 19  				oldUsername=$(echo $oldLine | cut -d ":" -f 1)
+ 20  				if [ "$username" = "$oldUsername" ]; then
+ 21  					oldPassword=$(echo $oldLine | cut -d ":" -f 2)
+ 22  
+ 23  					if [ "$password" != "$oldPassword" ]; then
+ 24  						# replace password
+ 25  						echo "Patch password for user $username"
+ 26  						password=$oldPassword
+ 27  					fi
+ 28  
+ 29  					break
+ 30  				fi
+ 31  			done
+ 32  		else
+ 33  			echo "new password for user $username set - use this one"
+ 34  		fi
+ 35  
+ 36  		# write line with potentially replaced password to new file
+ 37  		# password: $id$salt$encrypted
+ 38  		# potential characters for salt and encrypted: [a-zA-Z0-9./] -> so we use | as delimiter for sed command
+ 39  		newline=$(echo $line | sed "s|^$username:[^:]*:|$username:$password:|")
+ 40  		echo $newline >> /etc/shadow.patch
+ 41  	done
+ 42  
+ 43  	mv /etc/shadow.patch /etc/shadow
+ 44  	rm /etc/shadow.new
+ 45  }
+ 46  
+ 47  check_viessmann_certs() {
+ 48  	viessmann_path=/etc/viessmann/ssl
+ 49  	$viessmann_path/verify_viessmann_certs.sh
+ 50  	exitcode=$?
+ 51  	if [ $exitcode -ne 0 ]; then
+ 52  		echo "check-integrity.sh: viessmann certs are invalid -> regenerate"
+ 53  		$viessmann_path/generate_config.sh
+ 54  		$viessmann_path/create_viessmann_certs.sh
+ 55  	fi
+ 56  }
+ 57  
+ 58  save_error_logs() {
+ 59    if grep -E 'ERROR|SYSFAULT|SYSINFO' "${LOG_SSH}" ;
+ 60    then
+ 61      mv -f "${LOG_SSH}" "${LOG_SSH}.error"
+ 62    fi
+ 63  
+ 64    if grep -E 'ERROR|SYSFAULT|SYSINFO' "${LOG_SLDATA}" ;
+ 65    then
+ 66      mv -f "${LOG_SLDATA}" "${LOG_SLDATA}.error"
+ 67    fi
+ 68  }
+ 69  
+ 70  case "$1" in
+ 71  	start)
+ 72  		if [ -f /etc/group.new ]; then
+ 73  			echo "check-integrity.sh: /etc/group.new found -> replace /etc/group"
+ 74  			mv /etc/group.new /etc/group
+ 75  		fi
+ 76  		if [ -f /etc/passwd.new ]; then
+ 77  			echo "check-integrity.sh: /etc/passwd.new found -> replace /etc/passwd"
+ 78  			mv /etc/passwd.new /etc/passwd
+ 79  		fi
+ 80  		if [ -f /etc/shadow.new ]; then
+ 81  			echo "check-integrity.sh: /etc/shadow.new found -> merge with /etc/shadow"
+ 82  			patch_shadow_file
+ 83  		fi
+ 84  		/etc/sl_check_integrity/check_ssh_keys.sh > "${LOG_SSH}"
+ 85  		/etc/sl_check_integrity/check_sldata.sh > "${LOG_SLDATA}"
+ 86  		save_error_logs
+ 87  		check_viessmann_certs
+ 88  		;;
+ 89  	*)
+ 90  		;;
+ 91  esac
+ 92  
+---- etc/shadow (first 3 lines) ----
+    root:*:15069:0:99999:7:::
+    daemon:*:15069:0:99999:7:::
+    bin:*:15069:0:99999:7:::
+---- etc/shadow.new (first 3 lines, 22 lines) ----
+    root::15069:0:99999:7:::
+    daemon:*:15069:0:99999:7:::
+    bin:*:15069:0:99999:7:::
+---- etc/shadow line count 22, etc/shadow.new line count 22
+---- etc/passwd root line ----
+    ['root:x:0:0:root:/home/root:/bin/sh']
+---- etc/ssh/sshd_config: non-comment lines mentioning auth / root / port ----
+  26  HostKeyAlgorithms -ssh-rsa,*nist*
+  38  PermitRootLogin yes
+  47  AuthorizedKeysFile	.ssh/authorized_keys
+  68  KbdInteractiveAuthentication no
+  89  UsePAM yes
+---- etc/ssh/sshd_config: active (non-comment, non-blank) line count 13
+---- etc/ssh/ directory listing ----
+    sshd_config                  -rw-r--r--
+    moduli                       -rw-r--r--
+    sshd_config_readonly         -rw-r--r--
+    ssh_config                   -rw-r--r--
+---- etc/init.d/ssh_config? / drop-in dirs ----
+    etc/ssh/sshd_config.d: not present
+    etc/ssh/ssh_config.d: not present
+    etc/default/sshd: not present
+    etc/sysconfig/sshd: not present
+    etc/pam.d/sshd: file b'#%PAM-1.0\n\nauth       include      common-auth\naccount    required     pam_nologin.so\naccount    include      common-account\npassword   include      common-password\nsession    optional     pam_keyinit.so force revoke\nsession    include      common-session\nsession    required     pam_loginuid.so\n\n'
+    etc/security/access.conf: file b'# Login access control table.\n#\n# Comment line must start with "#", no space at front.\n# Order of lines is important.\n#\n# When someone logs in, the table is scanned for the first entry that\n# matches the (user, host) combination, or, in case of non-networked\n# logins, the first entry that matches the (user, tty) combination.  The\n# permissions field of that table entry determines whether the login will\n# be accepted or refused.\n#\n# Format of the login access control table is three fields separated by a\n# ":" character:\n#\n# [Note, if you supply a \'fieldsep=|\' argument to the pam_access.so\n# mod'
+    etc/security/pam_pwfail.conf: not present
+---- etc/rc5.d ----
+    S01change-if.sh              -> ../init.d/change-if.sh
+    S01networking                -> ../init.d/networking
+    S02check-integrity.sh        -> ../init.d/check-integrity.sh
+    S02dbus-1                    -> ../init.d/dbus-1
+    S09sshd                      -> ../init.d/sshd
+    S10openvpn                   -> ../init.d/openvpn
+    S15mountnfs.sh               -> ../init.d/mountnfs.sh
+    S20ntpd                      -> ../init.d/ntpd
+    S20syslog                    -> ../init.d/syslog
+    S21avahi-daemon              -> ../init.d/avahi-daemon
+    S60checkrootlogin.sh         -> ../init.d/checkrootlogin.sh
+    S60iptables_init             -> ../init.d/iptables_init
+    S70lighttpd                  -> ../init.d/lighttpd
+    S71check-bundles.sh          -> ../init.d/check-bundles.sh
+    S72avahi-publish             -> ../init.d/avahi-publish
+    S75solarlog                  -> ../init.d/solarlog
+    S90crond                     -> ../init.d/crond
+    S99rmnologin.sh              -> ../init.d/rmnologin.sh
+    S99stop-bootlogd             -> ../init.d/stop-bootlogd
+---- other rc dirs mentioning the three scripts ----
+    etc/rc0.d/K09sshd
+    etc/rc0.d/K35checkrootlogin.sh
+    etc/rc1.d/K09sshd
+    etc/rc1.d/K35checkrootlogin.sh
+    etc/rc2.d/S09sshd
+    etc/rc2.d/S60checkrootlogin.sh
+    etc/rc3.d/S09sshd
+    etc/rc3.d/S60checkrootlogin.sh
+    etc/rc4.d/S09sshd
+    etc/rc4.d/S60checkrootlogin.sh
+    etc/rc5.d/S02check-integrity.sh
+    etc/rc5.d/S09sshd
+    etc/rc5.d/S60checkrootlogin.sh
+    etc/rc6.d/K09sshd
+    etc/rc6.d/K35checkrootlogin.sh
+---- etc/inittab ----
+     # /etc/inittab: init(8) configuration.
+     # $Id: inittab,v 1.91 2002/01/25 13:35:21 miquels Exp $
+     
+     # The default runlevel.
+     id:5:initdefault:
+     
+     # Boot-time system configuration/initialization script.
+     # This is run first except when booting in emergency (-b) mode.
+     si::sysinit:/etc/init.d/rcS
+     
+     # What to do in single-user mode.
+     ~~:S:wait:/sbin/sulogin
+     
+     # /etc/init.d executes the S and K scripts upon change
+     # of runlevel.
+     #
+     # Runlevel 0 is halt.
+     # Runlevel 1 is single-user.
+     # Runlevels 2-5 are multi-user.
+     # Runlevel 6 is reboot.
+     
+     l0:0:wait:/etc/init.d/rc 0
+     l1:1:wait:/etc/init.d/rc 1
+     l2:2:wait:/etc/init.d/rc 2
+     l3:3:wait:/etc/init.d/rc 3
+     l4:4:wait:/etc/init.d/rc 4
+     l5:5:wait:/etc/init.d/rc 5
+     l6:6:wait:/etc/init.d/rc 6
+     # Normally not reached, but fallthrough in case of emergency.
+     z6:6:respawn:/sbin/sulogin
+     mxc3:12345:respawn:/usr/sbin/ttyrun ttymxc3 /bin/start_getty 115200 ttymxc3 vt102
+     # /sbin/getty invocations for the runlevels.
+     #
+     # The "id" field MUST be the same as the last
+     # characters of the device (after "tty").
+     #
+     # Format:
+     #  <id>:<runlevels>:<action>:<process>
+     #
+     
+     1:12345:respawn:/sbin/getty 38400 tty1
+     
+---- etc/init.d/iptables_init: 28 lines; lines with sshd/22/[] ----
+---- password literal hits inside etc/init.d/iptables_init: False
+---- etc/os-release ----
+                          
+---- etc/buildinfo ----
+     -----------------------
+     Build Configuration:  |
+     -----------------------
+     DISTRO = ktn-solarlog
+     DISTRO_VERSION = 3.0.3
+     DISTRO_CODENAME = solarlog-scarthgap
+     MACHINE = kontron-mx6ul
+     GCCVERSION = 13.%
+     IMAGE_NAME = deployment-image-solarlog-mx6ul-3.0.3-f394f9e
+     USER = 
+     DISTRO_FEATURES =  	argp 	ext4 	ipv4 	ipv6 	largefile 	pam 	sysvinit 	usbhost 	xattr 	${DISTRO_FEATURES_LIBC}  sysvinit  gobject-introspection-data ldconfig
+     IMAGE_INSTALL = packagegroup-core-boot packagegroup-base kernel-devicetree rng-tools cronie opkg os-release openssl libstdc++ libmhash asio sqlite3 libsocketcan can-utils libmodbus mtd-utils e2fsprogs mmc-utils mtd-utils-ubifs nfs-utils-mount avahi-daemon avahi-utils openssh openvpn curl init-ifupdown ntp fcgi u-boot-fw-utils u-boot-default-env lighttpd lighttpd-module-cgi lighttpd-module-openssl lighttpd-module-extforward iptables iproute2 iptables-init ledoff checkrootlogin slinfo phytool udev-rules-solarlog check-integrity check-bundles avahi-publish slcore libgpiod libgpiod-tools boost-atomic boost-chrono boost-system boost-thread boost-filesystem boost-regex boost-program-options i2c-tools
+---- /etc/shadow mtime 1520598896, /etc/shadow.new mtime 1520598896
+[search] b:/temp/slcore.ubifs: 774 index entries, 639 non-empty regular files searched for the password literal; hits: []

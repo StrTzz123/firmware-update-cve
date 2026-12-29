@@ -1,0 +1,22 @@
+# output of poc/verify_static.sh <rootfs> <boot>  (R = extracted rootfs, read-only)
+
+# fw: tisdk-base-image-am64xx-sr-som.rootfs.wic.xz  sha256 3cc420b4952a7ea6f5745a48c90b47f47a9ee47fa6595ceb8d29e7ff366f44a4
+# p2 ext4 (label 'root') -> $W/rootfs ; p1 FAT16 (label 'boot') -> $W/boot
+$ grep -n "" $R/etc/shadow | head -n 1
+1:root::15069:0:99999:7:::
+$ awk -F: '$2==""{print "empty password field: " $1}' $R/etc/shadow
+empty password field: root
+$ grep -n "pam_unix" $R/etc/pam.d/common-auth; grep -n "common-auth" $R/etc/pam.d/login $R/etc/pam.d/dropbear
+11:auth	[success=1 default=ignore]	pam_unix.so nullok
+etc/pam.d/login:37:auth       include      common-auth
+etc/pam.d/dropbear:3:auth     include  common-auth
+$ cat -A $R/etc/default/dropbear
+DROPBEAR_EXTRA_ARGS=" -B"$
+$ grep -n -E "ExecStart|EnvironmentFile" $R/usr/lib/systemd/system/dropbear@.service
+8:EnvironmentFile=-/etc/default/dropbear
+9:ExecStart=-/usr/sbin/dropbear -i -r ${DROPBEAR_RSAKEY_DIR}/dropbear_rsa_host_key $DROPBEAR_EXTRA_ARGS
+$ strings -t x $R/usr/sbin/dropbearmulti | grep -E "blank password|Allow blank|dropbear_20"
+  3a530 SSH-2.0-dropbear_2022.83
+  3a790 SSH-2.0-dropbear_2022.83
+  3cdf0 Auth succeeded with blank password for '%s' from %s
+  3dc8d -B		Allow blank password logins

@@ -1,0 +1,70 @@
+=== B14-29 guest observer ===
+Linux NET 5.4.210 #2 SMP PREEMPT Thu Nov 5 17:45:18 CST 2026 aarch64 GNU/Linux
+NAME=Buildroot
+VERSION=2021.02.1
+ID=buildroot
+VERSION_ID=2021.02.1
+PRETTY_NAME="Buildroot 2021.02.1"
+=== GUEST SNAPSHOT early ===
+20.37 46.28
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:160 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:160 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:12160 (11.8 KiB)  TX bytes:12160 (11.8 KiB)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 127.0.0.53:53           0.0.0.0:*               LISTEN      179/systemd-resolve
+tcp        0      0 0.0.0.0:5355            0.0.0.0:*               LISTEN      179/systemd-resolve
+tcp        0      0 :::5355                 :::*                    LISTEN      179/systemd-resolve
+udp        0      0 127.0.0.53:53           0.0.0.0:*                           179/systemd-resolve
+udp        0      0 0.0.0.0:5355            0.0.0.0:*                           179/systemd-resolve
+udp        0      0 :::5355                 :::*                                179/systemd-resolve
+=== end netstat ===
+/proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 3500007F:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 9819 1 00000000710cd107 100 0 0 10 0                      
+   1: 00000000:14EB 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 9813 1 00000000bb4fc401 100 0 0 10 0                      
+/proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000  1002        0 9816 1 00000000d52cc336 100 0 0 10 0
+/proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  809: 3500007F:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 9818 2 00000000785ad67a 0          
+  991: 00000000:14EB 00000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 9812 2 000000008d5b912a 0          
+/proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+  991: 00000000000000000000000000000000:14EB 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000  1002        0 9815 2 000000000616cb21 0
+=== guest wget GET / ===
+Connecting to 127.0.0.1:80 (127.0.0.1:80)
+wget: can't connect to remote host (127.0.0.1): Connection refused
+wget exit=1
+=== status ===
+  b14-observe.service         loaded active running B14-29 guest boot observati…
+  collectd.service            loaded active running Statistics collection and m…
+  dbus.service                loaded active running D-Bus System Message Bus    
+  serial-getty@ttyAMA0.servi… loaded active running Serial Getty on ttyAMA0     
+  systemd-journald.service    loaded active running Journal Service             
+  systemd-networkd.service    loaded active running Network Service             
+  systemd-resolved.service    loaded active running Network Name Resolution     
+  systemd-timesyncd.service   loaded active running Network Time Synchronization
+  systemd-udevd.service       loaded active running Rule-based Manager for Devi…
+inactive
+ls: /dev/mtdblock3: No such file or directory
+ls: /dev/mmcblk0p1: No such file or directory
+ls: /nos: No such file or directory
+ls: /webs/index.html: No such file or directory
+dev:    size   erasesize  name
+=== END SNAPSHOT early ===

@@ -1,0 +1,15 @@
+#!/bin/sh
+# This file only runs in a disposable guest. The two NICs use the same base
+# MAC as the virtual board. Leave the original boot progress logic intact.
+mkdir -p /var/lock
+echo '/lab/env.bin 0x0 0x40000 0x40000' >/etc/fw_env.config
+echo "[lab] ethaddr=$(fw_printenv -n ethaddr)" >/dev/console
+/bin/sh /lab/board-late
+cat > /lab/wired-mode <<'EOF'
+echo "[lab] original network mode=$(sxconf NETWORK_MODE)" >/dev/console
+sxconf -w 'Wired only' NETWORK_MODE
+echo "[lab] sxconf exit=$? network mode=$(sxconf NETWORK_MODE)" >/dev/console
+echo "[lab] board MAC=$(fw_printenv -n ethaddr)" >/dev/console
+EOF
+sed -i '/^[[:space:]]*sxInit[[:space:]]*$/a\    /bin/sh /lab/wired-mode' /lib/preinit/99_99_sxinit
+grep -n lab/wired-mode /lib/preinit/99_99_sxinit

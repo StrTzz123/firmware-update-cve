@@ -1,0 +1,78 @@
+# captured on the server 2026-12-28 19:06 CST from the read-only firmware image (commands run in the scratch extraction)
+$ sha256sum EH-1200_1200L_1200TL.ZIP
+90ef1e7b4dda166cc78da79de9e8afb137ea1b54f26eb7d359ab2620289d5f25  EH-1200_1200L_1200TL.ZIP
+
+$ unsquashfs -ll squashfs.bin | grep -E "sw/bin/cli\.bin|usr/bin/cli\.sh|bin/cad$"
+-rwxr-xr-x root/root 4030168 2016-06-05 20:46 squashfs-root/home/sw/bin/cad
+-rwsr-xr-x root/root 36912 2016-06-05 20:46 squashfs-root/home/sw/bin/cli.bin
+-rwxr-xr-x root/root 307 2016-06-05 20:38 squashfs-root/usr/bin/cli.sh
+
+$ unsquashfs -ll squashfs.bin | grep -c -E "^-rws"
+1
+
+$ grep -E "^(root|admin):" etc/passwd etc/shadow
+etc/passwd:root:x:0:0:root:/root:/bin/sh
+etc/passwd:admin:x:501:1100:Linux User,,,:/tmp:/usr/bin/cli.sh
+etc/shadow:root:$1$BkPUZFr/$5I14xd1pd4d9m0Qxvpj7p1:10957:0:99999:9999:::
+etc/shadow:admin:$1$daHB8YaP$6YdAYN7b5EgW0pRMguPv31:10957:0:99999:9999:::
+
+$ grep -E "^root:" etc/group
+root:*:0:root,admin
+
+$ sha256sum home/sw/bin/cli.bin usr/bin/cli.sh
+f989de950069acb730a600e2b827252700a6e9b87af309ba208c6e08e67ac10f  home/sw/bin/cli.bin
+1c75698b0f1edc3723459e2417929e4bdba31a8e43aab2e1aa18a7c33859ef73  usr/bin/cli.sh
+
+$ strings -a home/sw/bin/cli.bin | grep -E "Debug login|Password: |d75289f6|debug login|/bin/sh|USER=root|LOGNAME|^admin$|^root$"
+/bin/sh
+LOGNAME
+admin
+ Debug login: 
+ Password: 
+d75289f6bd0c25ed270541d5657486fd
+USER=root
+SHELL=/bin/sh
+LOGNAME=root
+debug login
+
+$ strings -a home/sw/bin/swupgrd | grep -E "mkimage|image_new_info|compatible to HW|sw_image_burn"
+/usr/bin/mkimage
+mkimage
+/usr/bin/mkimage -l %s > %s
+/tmp/.image_new_info
+The SW image isn't compatible to HW
+/usr/bin/sw_image_burn.sh
+sw_image_burn.sh
+mkimage_termination
+
+$ xxd -g1 -s 0x6f10 -l 0x78 home/sw/bin/cli.bin      # .rodata 0x120006f10.. (file offset = va - 0x120000000)
+00006f10: 4c 4f 47 4e 41 4d 45 00 61 64 6d 69 6e 00 00 00  LOGNAME.admin...
+00006f20: 0a 20 44 65 62 75 67 20 6c 6f 67 69 6e 3a 20 00  . Debug login: .
+00006f30: 0a 57 72 6f 6e 67 20 75 73 65 72 20 6e 61 6d 65  .Wrong user name
+00006f40: 00 00 00 00 00 00 00 00 0a 20 50 61 73 73 77 6f  ......... Passwo
+00006f50: 72 64 3a 20 00 00 00 00 64 37 35 32 38 39 66 36  rd: ....d75289f6
+00006f60: 62 64 30 63 32 35 65 64 32 37 30 35 34 31 64 35  bd0c25ed270541d5
+00006f70: 36 35 37 34 38 36 66 64 00 00 00 00 00 00 00 00  657486fd........
+00006f80: 0a 20 57 72 6f 6e 67 20                          . Wrong 
+$ xxd -g1 -s 0x7090 -l 0x18 home/sw/bin/cli.bin      # 0x120007098 = "root", the tail of "LOGNAME=root" (string tail merging)
+00007090: 4c 4f 47 4e 41 4d 45 3d 72 6f 6f 74 00 00 00 00  LOGNAME=root....
+000070a0: 50 57 44 3d 2f 72 6f 6f                          PWD=/roo
+$ xxd -g1 -s 0x75c0 -l 0x60 home/sw/bin/cli.bin      # .data 0x1201075c0: environment pointer array for execle()
+000075c0: 00 00 00 01 20 00 6f 98 00 00 00 01 20 00 6f a8  .... .o..... .o.
+000075d0: 00 00 00 01 20 00 6f e0 00 00 00 01 20 00 6f f0  .... .o..... .o.
+000075e0: 00 00 00 01 20 00 70 00 00 00 00 01 20 00 70 40  .... .p..... .p@
+000075f0: 00 00 00 01 20 00 70 50 00 00 00 01 20 00 70 70  .... .pP.... .pp
+00007600: 00 00 00 01 20 00 70 90 00 00 00 01 20 00 70 a0  .... .p..... .p.
+00007610: 00 00 00 01 20 00 70 b0 00 00 00 01 20 00 70 d8  .... .p..... .p.
+$ xxd -g1 -s 0x3040 -l 0x20 home/sw/bin/cli.bin      # .text 0x120003040: AthenticateRootUser()
+00003040: 67 bd ff 80 ff bc 00 70 3c 1c 00 11 ff b1 00 58  g......p<......X
+00003050: 03 99 e0 2d 67 9c cd 60 00 80 88 2d df 84 80 20  ...-g..`...-... 
+$ xxd -g1 -s 0x31c4 -l 0x14 home/sw/bin/cli.bin      # .text 0x1200031c4..: strcmp(<hard-coded digest>, digest); beqz
+000031c4: df 99 84 60 00 40 88 2d 03 20 f8 09 64 84 6f 58  ...`.@.-. ..d.oX
+000031d4: 10 40 00 07                                      .@..
+$ xxd -g1 -s 0x3564 -l 0x44 home/sw/bin/cli.bin      # .text 0x120003564..: PerformEnter(): strcmp(line, "debug login")
+00003564: df 85 80 20 df 99 84 60 ff b3 00 88 64 a5 71 c0  ... ...`....d.q.
+00003574: ff bf 00 c0 00 80 98 2d ff be 00 b8 02 00 20 2d  .......-...... -
+00003584: ff b7 00 a8 ff b6 00 a0 ff b5 00 98 ff b4 00 90  ................
+00003594: ff b2 00 80 03 20 f8 09 ff b1 00 78 10 40 01 02  ..... .....x.@..
+000035a4: 24 02 00 20                                      $.. 

@@ -1,0 +1,29 @@
+{
+  "id": "B06-27",
+  "vendor": "Seeed Studio",
+  "product": "SenseCAP WM7628N (EU868-4G) LoRa gateway, OpenWrt 21.02.0 v1.0.0",
+  "title": "SenseCAP WM7628N firmware update signature is never verified: lib/upgrade/fwtool.sh returns 0 when /usr/bin/ucert is missing (not shipped) and REQUIRE_IMAGE_SIGNATURE is never 1, validate_firmware_image reports \"fwtool_signature\": true, and any sysupgrade file carrying the stock metadata block is flashed to the firmware partition; with the factory-empty root password any LuCI password is accepted, so the flash is reachable without credentials",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-287 (empty factory root password)",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel",
+    "command": "export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH; cd ~/IotAgentQemu; ~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu_poc.py --rootfs <squashfs rootfs copy without etc/config/.mwan3.config> --nosig forged_nosig.bin --vendorsig forged_vendorsig.bin --out emu_log.json   (qemu-system-mipsel -M malta -cpu 24Kf -m 256, kernel vmlinux-4.19.0-21-4kc-malta, guest :80 -> 127.0.0.1:38249, boot_outcome=ReachOK in 19.077 s)",
+    "observed": "ls -l /usr/bin/ucert -> No such file or directory; grep -rn REQUIRE_IMAGE_SIGNATURE /lib /etc /sbin -> only fwtool.sh:5,14,17; head -1 /etc/shadow -> root:::0:99999:7:::; POST /cgi-bin/luci root + wrong password -> HTTP/1.1 302 Found + Set-Cookie sysauth (control nosuchuser -> 403); POST /cgi-bin/cgi-upload forged_nosig.bin (4365 B, sha256 bd4e0b68a14cd3c579cac1a13184a7a92eca13d50198f83f50f36e0d9e6723dd) -> 200 OK; fwtool -q -s rc=1; validate_firmware_image -> fwtool_signature: true, fwtool_device_match: true, valid: true; JSON-RPC file.exec sysupgrade --test -> {code:0}; file.exec sysupgrade /tmp/firmware.bin -> 'Commencing upgrade. Closing all shell sessions.' then 'Command failed: Not found' (code 4, ubus system object absent under the harness); default_do_upgrade with a stand-in mtd -> 'mtd write - firmware' received sha256 bd4e0b68...; forged_vendorsig.bin (4897 B): fwtool -q -s rc=0, validate -> fwtool_signature: true, valid: true, sysupgrade --test -> code 0; REQUIRE_IMAGE_SIGNATURE=1 -> fwtool_signature: false, valid: false, sysupgrade --test -> 'Image check failed.' exit 1",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 full-system boot worked (mipsel). Harness differences, all disclosed in README: init is not procd (rpcd started by hand, ubus 'system' object absent so the final 'ubus call system sysupgrade' hand-off returns Not found); Malta has no MT7628 device tree so /tmp/sysinfo/board_name was set by hand to sensecap,wm7628n; no flash, so the write stage used a stand-in mtd that logs its arguments and hashes its input; etc/config/.mwan3.config removed from the emulated copy because the harness profiler cannot parse it. No real flash write was performed. Forged files were built with the firmware's own fwtool under qemu-mipsel (user mode)."
+  },
+  "notes": "Previous partial run of this report left screenshots and PoC scripts but no README/meta.json; all evidence was re-verified and the emulation was re-run. Re-extracted the squashfs from the firmware (slice at 0x1F12B7, 6559106 bytes; sha256 of the file matches 77f2aae9...). Confirmed: no ucert binary/package; REQUIRE_IMAGE_SIGNATURE only read at lib/upgrade/fwtool.sh:5,14,17; validate_firmware_image:42-44,53 reports the skipped check as true; etc/shadow:1 empty root hash; usr/lib/lua/luci/sys.lua:509-525; sbin/sysupgrade:299-305 (http:// download), :322 (validate), :327-334 (--force), :378 (ubus call); www/.../system/flash.js:191,203,210,279-281,333; trailer: metadata JSON at 0x84000C, signature block 0x840101-0x840315 ('signed by key 6da251c72280eafd', pubkey 'Local build key' = etc/opkg/keys/6da251c72280eafd). Corrections to the original report: REQUIRE_IMAGE_METADATA=1 is platform.sh:6 (not :4); platform_check_image() is platform.sh:11-13 (not :10-11); default_do_upgrade is called from the *) case platform.sh:36-38 (line 37), not :30 (alfa-network case); default_do_upgrade spans common.sh:301-310. Not verified: ucert content signature could not be re-checked with the vendor usign under qemu-user (signed byte range unknown), so 'attached signature is invalid for the forged payload' rests on how the file was built; CUPS/station 'No Key. No Sig. UPDATE.' finding (string 0x5D930) is static only; firewall/WAN reachability and bootloader not analysed. Emulation caveat: the 403 control response body is a LuCI theme error page (no boardinfo without procd); status line and X-LuCI-Login-Required header are real."
+}

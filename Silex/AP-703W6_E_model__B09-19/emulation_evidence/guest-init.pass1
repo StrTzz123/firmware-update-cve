@@ -1,0 +1,25 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+echo '[lab] QEMU virt / firmware initramfs'
+uname -a
+for mod in virtio_mmio virtio_console virtio-rng failover net_failover virtio_net; do
+  /lab/ld-linux-aarch64.so.1 --library-path /lab /lab/busybox insmod "/lab/$mod.ko"
+  echo "[lab] insmod $mod status=$?"
+done
+sleep 1
+ls /dev/vport*
+ip link set lo up
+ip link set eth0 up
+ip addr add 10.0.2.15/24 dev eth0
+ip addr
+dst=/dev/vport0p1
+[ -c "$dst" ] || dst=/dev/console
+echo "[lab] diagnostics=$dst"
+if [ -e /lab/prepare ]; then /bin/sh /lab/prepare; fi
+/bin/sh /lab/watch </dev/null >"$dst" 2>&1 &
+echo '[lab] exec original /init'
+exec /init

@@ -1,0 +1,122 @@
+FAT and ext4 extraction
+Everything is Ok
+Files: 9
+Size:       11961141
+debugfs chown warnings: 31204 other messages after banner: 0
+rootfs entries: 32242
+l 1038
+f 26273
+d 4931
+debugfs 1.47.2 (1-Jan-2025)
+Inode: 31655   Type: regular    Mode:  0755   Flags: 0x80000
+Generation: 2879942103    Version: 0x00000000:00000008
+User:     0   Group:     0   Project:     0   Size: 24529656
+File ACL: 0
+Links: 1   Blockcount: 47912
+Fragment:  Address: 0    Number: 0    Size: 0
+ ctime: 0x6b238cf0:63fa65ec -- Thu Dec 17 15:19:12 2026
+ atime: 0x6b238ced:eca8baac -- Thu Dec 17 15:19:09 2026
+ mtime: 0x6af28120:00000000 -- Tue Nov 10 10:27:44 2026
+crtime: 0x6b238cf0:5d9639c0 -- Thu Dec 17 15:19:12 2026
+Size of extra inode fields: 32
+Inode checksum: 0x11a06b1e
+EXTENTS:
+(0-4095):165888-169983, (4096-5988):163938-165830
+debugfs 1.47.2 (1-Jan-2025)
+Inode: 28685   Type: regular    Mode:  0755   Flags: 0x80000
+Generation: 0    Version: 0x00000000:00000000
+User:     0   Group:     0   Project:     0   Size: 36048
+File ACL: 0
+Links: 1   Blockcount: 72
+Fragment:  Address: 0    Number: 0    Size: 0
+ ctime: 0x6b2350f5:00000000 -- Thu Dec 17 11:03:17 2026
+ atime: 0x6b068b8c:00000000 -- Wed Nov 25 15:17:32 2026
+ mtime: 0x6b068b8c:00000000 -- Wed Nov 25 15:17:32 2026
+crtime: 0x6b2350f8:00000000 -- Thu Dec 17 11:03:20 2026
+Size of extra inode fields: 32
+Inode checksum: 0x796185a4
+EXTENTS:
+(0-8):149044-149052
+Vendor module vermagic
+vermagic=5.10.4-tag- preempt mod_unload riscv
+Generic kernel
+/home/tangzhizhuo/lab_runs/B12-24/_work/linux/boot/vmlinux-6.12.117+deb13-riscv64: Linux kernel RISC-V boot executable Image, little-endian
+6666d20333fbc37f4ed797cbce0e790abb73abba0c9a6ca8734e676dbbc05127  /home/tangzhizhuo/lab_runs/B12-24/_work/linux/boot/vmlinux-6.12.117+deb13-riscv64
+CONFIG_VIRTIO_BLK=m
+CONFIG_VIRTIO_NET=m
+CONFIG_SERIAL_OF_PLATFORM=y
+CONFIG_VIRTIO_MMIO=m
+CONFIG_EXT4_FS=m
+Startup order
+# /etc/inittab
+#
+# This inittab is a basic inittab sample for sysvinit, which mimics
+# Buildroot's default inittab for BusyBox.
+id:3:initdefault:
+
+si0::sysinit:/bin/mount -t proc proc /proc
+si1::sysinit:/bin/mount -o remount,rw /
+si2::sysinit:/bin/mkdir -p /dev/pts /dev/shm
+si3::sysinit:/bin/mount -a
+si4::sysinit:/bin/mkdir -p /run/lock/subsys
+si5::sysinit:/sbin/swapon -a
+si6::sysinit:/bin/ln -sf /proc/self/fd /dev/fd 2>/dev/null
+si7::sysinit:/bin/ln -sf /proc/self/fd/0 /dev/stdin 2>/dev/null
+si8::sysinit:/bin/ln -sf /proc/self/fd/1 /dev/stdout 2>/dev/null
+si9::sysinit:/bin/ln -sf /proc/self/fd/2 /dev/stderr 2>/dev/null
+si10::sysinit:/bin/hostname -F /etc/hostname
+rcS:12345:wait:/etc/init.d/rcS
+
+sole::respawn:/sbin/getty -L console 0 vt100 -l /etc/console_handler.sh
+acm::respawn:/sbin/getty -L ttyGS0 0 vt100 -l /etc/ttyGS0_handler.sh
+
+# Stuff to do for the 3-finger salute
+#ca::ctrlaltdel:/sbin/reboot
+
+# Stuff to do before rebooting
+shd0:06:wait:/etc/init.d/rcK
+shd1:06:wait:/sbin/swapoff -a
+shd2:06:wait:/bin/umount -a -r
+
+# The usual halt or reboot actions
+hlt0:0:wait:/sbin/halt -dhp
+reb0:6:wait:/sbin/reboot
+
+S00kmod
+S00pmu
+S01fs
+S01seedrng
+S01syslogd
+S02config
+S02klogd
+S02sysctl
+S03usbdev
+S04fb
+S10udev
+S10uuid
+S15kvmhwd
+S21haveged
+S25wifimod
+S30dbus
+S30eth
+S30rndis
+S30wifi
+S35iptables
+S40network
+S49ntp
+S50avahi-daemon
+S50ser2net
+S50ssdpd
+S50sshd
+S80dnsmasq
+S95nanokvm
+rcK
+rcS
+48:    stop_process NanoKVM-Server || return 1
+53:    if pidof NanoKVM-Server >/dev/null 2>&1 && pidof kvm_system >/dev/null 2>&1; then
+56:    if pidof NanoKVM-Server >/dev/null 2>&1 || pidof kvm_system >/dev/null 2>&1; then
+64:        /tmp/kvm_system/kvm_system --migrate 9>&-
+85:        /tmp/kvm_system/kvm_system 9>&- &
+87:    /tmp/server/NanoKVM-Server 9>&- &
+135:    start_services || exit 1
+145:    start_services || exit 1

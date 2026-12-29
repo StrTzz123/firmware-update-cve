@@ -1,0 +1,29 @@
+{
+  "id": "B04-19",
+  "vendor": "Sumavision",
+  "product": "EMR3.0",
+  "title": "Unauthenticated TCP:22 update service (TaskUpdata) erases and rewrites the main OS NOR flash region with attacker-supplied bytes and reboots - persistent device takeover without credentials",
+  "cwe": "CWE-306",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png"
+  ],
+  "notes": "Re-verified statically against EMR3.0_V3.0.3.9.zip (sha256 1ec3e81b793223ae13e977737cd3db232643f20f31cd80da992f3493faa6a66e, matches the queue entry) with llvm-objdump 21.1.8 on the unstripped vxWorks ELF (ARM, .text file offset 0x138, .data file offset 0xd2c48); no device, no network activity. Every TaskUpdata address cited in analysis_batch_04/runs/B04-19/report.md was confirmed (port 22 @0x20193330, accept @0x201933b0, sscanf formats @0x20256977/0x202569ad/0x202569ea, size checks @0x20193564/0x20193594/0x201935c4, recv loop @0x201937ac-0x20193834, erase @0x20193a7c-0x20193a94, write @0x20193c60-0x20193c84, Reboot @0x20193db0); the complete callee list contains no verification routine. Corrections to the earlier report: (1) the claimed hard-coded FTP password VENT is withdrawn - the password pointer 0x20292e01 is in .bss (sysPara+0x11), a run-time boot-parameter value, and the WTX_EVENT bytes it referred to are at file offset 0x111f39 inside .debug_info (not a loaded section); only the FTP user name literal target (0x20256ce4) is static; (2) the fixed loginLib account sumavision_user/b9eb9RQ9ce is confirmed (loginUserAdd @0x20194d88) but usrAppInit does not spawn telnetd, so its runtime exposure is unconfirmed; (3) the command header is read with recv(fd, bufUpdata, 0xe0000, 0). Not verified: behaviour on a live device, exact header bytes sent by onlineupdate.exe, boot-loader recovery after a bad image, other firmware versions. CVSS 8.8 assumes AV:A (management network); AV:N (9.8) applies if the device address is routable without an ACL. [correction applied 2026-12-28: erase loop is 7 sectors i=0..6 (0xE0000 bytes), not 8; README static text updated to match Emulation Verification]",
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "armel (VxWorks 5.5.1 kernel image VxWorks_V3039/vxWorks, ELF32 ARM little endian; qemu-arm 10.2.1 user mode)",
+    "command": "poc/emu/run_emu.sh full 1 -- python3 poc/emu/emu_client.py update --size 65536  (inside unshare -Urn: qemu-arm -strace -d in_asm poc/emu/vxstub.elf <unpacked>/VxWorks_V3039/vxWorks 1 _work/emu/out/full_flash.bin; the shim maps the unmodified vendor ELF at its link addresses and calls TaskUpdata at 0x20193258, only the 20 kernel/socket/flash callee pointers of its literal pool are redirected to the shim)",
+    "observed": "Unmodified vendor TaskUpdata binds 0.0.0.0:22 and waits in accept(); a new client gets nothing and the first action after accept() is recv() of the command header. Header-only PoC (poc/poc_header_only.py, unmodified): reply 'Start receive data!', after the client closes 'Receive Error!' and return to accept() without any flash call. Negative control: 'hello' -> 'File size error!:0', filesize 917505 -> 'File size error!:917505'. Full flow with 65536 non-image bytes and no credential: 7 x s29glSectorErase(0x10020000 + i*0x20000, i=0..6), 32768 x s29glWrite, 'Updata done! Now Rebooting...', Reboot() called (0x20193db8); flash 0x10020000-0x1002ffff identical to the payload (sha256 e315984960ed471d64d7ccb00a9b85dcd44c59304764e80df6224273fd4d095f). Control runs: genuine vxWorks_romCompress.bin (509100 bytes) written byte-identically (7 erases, 254550 writes); EMR_loader(V3.00) header erases 0x10000000 and writes there. qemu -d in_asm of the full run: 734 distinct vendor instruction words executed, 734 identical to the vendor file, only TaskUpdata (326 of 742 words) and vendor libc callees (sscanf/fioScanV/scanField/scanNum/getbuf, __mul64, strcpy, strlen, bzero/bfill); no verification routine executed.",
+    "screenshots": [
+      "image/6_emulation.png",
+      "image/7_emulation.png"
+    ],
+    "reason": "Level 1 (full-system boot) is not applicable: the firmware is a monolithic VxWorks 5.5.1 image for a custom AT91SAM9G20 board (emu_boot_probe.py: NoWebDaemon / UnsupportedArch; qemu-system-arm has no AT91/SAM9 machine model, direct boot attempts gave no serial output; qemu-arm exits with status 1 on the bare-metal ELF). Level 2 was done with the vendor TaskUpdata machine code unmodified, but the VxWorks kernel, the socket service and the NOR flash are shimmed, so the boot-time taskSpawn of tUpdata, the real network stack and flash driver, the actual reboot and the FP_ARM branch are not exercised, and nothing was tested on a physical device; hence partially_confirmed. Correction to the static text: the erase loop runs 7 times (0x10020000-0x100fffff = 0xE0000 bytes, equal to the size limit), not 8 sectors / 1 MiB. Scripts: poc/emu/; raw logs: poc/emu/evidence_2026-12-28.tar.gz."
+  }
+}

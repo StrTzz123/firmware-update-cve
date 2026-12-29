@@ -1,0 +1,29 @@
+{
+  "id": "B08-23",
+  "vendor": "Supermicro",
+  "product": "X11SPM-F (ASPEED AST2500 BMC, firmware SMT_X11AST2500_171_20.bin 1.71.20)",
+  "title": "BMC firmware update is never signature-checked: the U-Boot KCS update engine (0x27310-0x281dc) burns every host-defined block (BurnAddr/EraseSize/ImageSize taken verbatim, no authentication) after finding nothing but the constant pattern 'SMCIs_FW' + 0x71@+0x12 + 0x17@+0x1b in the received data; a forged 28-byte tag leads to 'ucBurn=1' / 'BURN COMPLETE !!' and persistent replacement of bootloader and kernel (confirmed in full-system QEMU on the unmodified image)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345, CWE-306",
+  "cvss31": "6.4 CVSS:3.1/AV:L/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "arm (ARMv6 ARM1176, ASPEED AST2500 SoC; QEMU 10.2.1 -M ast2500-evb, mx25l25635e 32 MiB flash)",
+    "command": "qemu-system-arm -M ast2500-evb -m 512 -display none -monitor none -no-reboot -drive file=flash.bin,format=raw,if=mtd -serial tcp:127.0.0.1:<p1>,server=on,wait=off -S -gdb tcp:127.0.0.1:<p2>,server=on,wait=off   # then: python3 poc/kcs_burn_poc.py <workdir> SMT_X11AST2500_171_20.bin control,attack wire",
+    "observed": "Unmodified image boots to U-Boot 2013.01 ('KCS: ready') in 3.5 s; stopped at ast#. Per host KCS byte write: VM halted at kcs_poll (0x27f18, hardware breakpoint), IDR1=byte and STR1=IBF(+CD) written, breakpoint stepped over, one poll iteration run; the vendor ISR consumes every byte (poc/evidence/kcs_trace.txt). 2120 KCS messages / 207325 byte writes per session (50-55 s). Control (pattern byte flipped): '[error] Cannot find a FW tag.', 'ReceiveFWData: ucBurn=0 !!', status completion 0xcc, progress 0, flash differs from pristine only by U-Boot's own boot-time writes (pages 0x400000, 0x1700000, 0x1fc0000). Attack (forged tag 'SMCIs_FW 01 71 ATTACKERqFORGED01 17'): 'ReceiveFWData: ucBurn=1 !!', 'FW UPDATE ING: dw_ImageSize=0x10000, dw_BurnAddr=0x1400000 / 0x20000 / 0x16f0000, ucpUpdateBuf=81000000, flash_base=20000000', 'Bypass U-Boot env.', 'BURN COMPLETE !!', status 0x00 / 100 %, 'Ready to reset BMC...', 'resetting ...'; flash vs control: pages 0x2a000-0x2b000, 0x1400000-0x1401000, 0x16f0000-0x1700000 changed exactly as sent (+ env page saved by U-Boot). Fresh boot from that flash: 'U-Boot 2013.01 (UNSIGNED-UPDATE POC 23)', 'Hit any key to stop autoboot:  7', md.b 1400000 shows the attacker uImage header, iminfo 'Verifying Checksum ... Bad Data CRC', printenv verify=no, boot -> 'Image Name: UNSIGNED-UPDATE PoC B08-23' -> 'Starting kernel' -> 'Linux version 3.18.0'. Resulting flash sha256 4d906d1398859e6d7993330ed3d09725470a75641eedc1f60ea58e0c05d5c2ce (identical in an independent rerun with the shipped poc/ scripts).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 harness emu_boot_probe.py is not applicable: the sample is a complete SPI-flash image for the ASPEED AST2500 with its own U-Boot and kernel (rootFS/webpage partitions in Supermicro's encrypted buildFS format, no extractable rootfs directory), so QEMU's aspeed machine was used directly. QEMU's aspeed.lpc device models only the BMC side of the KCS channel, so the host was emulated at register level (IDR1/STR1 written through the gdbstub once per poll iteration); no vendor instruction or data is patched. Not covered: KCS READ phase (status read from the U-Boot context), Web/LAN update path and ipmid (BMC Linux side, encrypted rootFS), recovery mode, real hardware."
+  },
+  "notes": "Re-verified against the real image and AlUpdate; verdict VERIFY_BYPASS confirmed dynamically. Corrections to analysis_batch_08/runs/B08-23/report.md: (1) no 'two tag layouts': flash tag 0x1f2d000 = 'SMCIs_FW 01 71 \"3c33e780qe58082d0\" 17' (17-char string) satisfies the receive-path check (+0x12='q'=0x71, +0x1b=0x17); tag is 28 bytes, not 26. (2) BurnAddr/EraseSize/ImageSize are big-endian on the wire. (3) cmd 0x16 does not start the burn: the readline idle loop (0x16318-0x16328) calls the burn loop as soon as ucBurn=1. (4) A last descriptor of 0x1fc0000 is skipped ('Bypass U-Boot env.'); otherwise block 0 is skipped. The tag scan only runs when the completed-image counter (data messages with byte[4]=1) equals count, i.e. byte[4] flags the last message of a block. (5) verify=no does NOT disable the uImage header CRC (bootm: 'Bad Header Checksum' observed with a broken ih_hcrc); only the payload CRC step is skipped. (6) U-Boot relocates itself to DDR at boot (offset 0x9efa4000 with 512 MiB); flash offsets are link addresses. (7) The report's Issue 3 ('pre-reset 49-byte metadata verification') is a misread of AlUpdate's transfer loop 0x400dd8-0x400ec6 (49 payload bytes per 0x15 message, flag=1 on the last message of a block); the 'Update package verification failed!' strings are printed at 0x401069-0x4010a2 only for transport result 0xcd + response data byte 1/2, which no U-Boot handler produces. (8) A few seconds after 'Ready to reset BMC...' the BMC resets by itself. Unverified: BMC Linux side (Web CGI, ipmid), recovery-mode flow, real hardware. Reachability & CVSS calibration (6.4 AV:L/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H): kcs_poll runs inside U-Boot's readline() prompt loop (PoC interrupts autoboot via BMC serial console to stay at ast# for the ~50 s KCS transfer), and host KCS port 0xCA2/0xCA3 access requires local host root/CAP_SYS_RAWIO (AV:L/PR:H) plus U-Boot update/prompt state (AC:H)."
+}

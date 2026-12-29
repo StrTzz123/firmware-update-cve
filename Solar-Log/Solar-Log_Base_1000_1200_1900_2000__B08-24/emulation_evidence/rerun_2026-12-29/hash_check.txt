@@ -1,0 +1,11 @@
+# offline check (host OpenSSL 3.5.5): is the hash that the vendor chpasswd wrote in the emulated device
+# (poc/run_emulation.sh trigger boot, emulation_evidence/rerun_2026-12-29/run_trigger/ssh_default_pw.txt) the SHA-512-crypt hash of the hard-coded default?
+guest /etc/shadow root hash: $6$s8YB1DEF6TMG9h79$TTAejakw5qg1EzMpgx9TJFWd0PGfuhO7olmdoe72rrn/XI0THyN.3sUIDmME4s2t/kxgNoZu8WHNPwmZJYq621
+openssl passwd -6 -salt s8YB1DEF6TMG9h79 'irX[T[g:wQkkH4Hia7Q_F'
+  = $6$s8YB1DEF6TMG9h79$TTAejakw5qg1EzMpgx9TJFWd0PGfuhO7olmdoe72rrn/XI0THyN.3sUIDmME4s2t/kxgNoZu8WHNPwmZJYq621
+  MATCH
+openssl passwd -6 -salt s8YB1DEF6TMG9h79 'not-the-default-password'
+  = $6$s8YB1DEF6TMG9h79$wYiAXEZVuxzuz60kn3/mQpcrJDv9AjmnzFw2OqEyH8EwzUAxcI7.xFBaI0Eu3iw09uP9g9vajWS.lQgxLdyae1
+  no match
+guest root line '/etc/shadow' after the boot: root:$6$s8YB1DEF6TMG9h79$TTAejakw5qg1EzMpgx9TJFWd0PGfuhO7olmdoe72rrn/XI0THyN.3sUIDmME4s2t/kxgNoZu8WHNPwmZJYq621:20816:0:99999:7:::
+  lastchg field 20816 = days since 1970-01-01 -> 2026-12-29 (day of the run: the vendor chpasswd wrote the entry at boot)

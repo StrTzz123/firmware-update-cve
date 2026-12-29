@@ -1,0 +1,300 @@
+{
+ "poc": "B06-27 emu_poc",
+ "date": "2026-12-28 16:48:49",
+ "rootfs": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Seeed_Studio/SenseCAP_WM7628N_EU868-4G__B06-27/_work/emu3/rootfs",
+ "images": {
+  "nosig": {
+   "file": "forged_nosig.bin",
+   "size": 4365,
+   "sha256": "bd4e0b68a14cd3c579cac1a13184a7a92eca13d50198f83f50f36e0d9e6723dd"
+  },
+  "vendorsig": {
+   "file": "forged_vendorsig.bin",
+   "size": 4897,
+   "sha256": "691e102b4a78ef6664df35775fd85b502323db6805af00342085806184d8bbeb"
+  }
+ },
+ "steps": [
+  {
+   "kind": "boot",
+   "boot_outcome": "ReachOK",
+   "ok": true,
+   "host_port": 38249,
+   "port_forwards": {
+    "80": 38249,
+    "443": 55673,
+    "8080": 47051
+   },
+   "readiness": {
+    "ready": true,
+    "tcp_listening": true,
+    "http_status": 200,
+    "body_bytes": 522,
+    "hollow": false,
+    "reason": "web server answered with a non-hollow HTTP response"
+   },
+   "boot_s": 19.077,
+   "arch": "mipsel",
+   "t": 19.12
+  },
+  {
+   "kind": "guest",
+   "name": "wait_crng",
+   "cmd": "i=0; while [ $i -lt 40 ]; do dmesg | grep -q 'crng init done' && break; sleep 2; i=$((i+1)); done; dmesg | tail -1",
+   "rc": 0,
+   "out": "# i=0; while [ $i -lt 40 ]; do dmesg | grep -q 'crng init done' && break; sleep \n2; i=$((i+1)); done; dmesg | tail -1\n6588_28__=$?\n[   50.544239] random: crng init done\n[   50.544239] random: crng init done",
+   "t": 61.6
+  },
+  {
+   "kind": "guest",
+   "name": "start_rpcd",
+   "cmd": "( /sbin/rpcd >/tmp/rpcd.log 2>&1 & ); sleep 3; ubus list | tr '\\n' ' '; echo",
+   "rc": 0,
+   "out": "( /sbin/rpcd >/tmp/rpcd.log 2>&1 & ); sleep 3; ubus list | tr '\\# ( /sbin/rpcd >/tmp/rpcd.log 2>&1 & ); sleep 3; ubus list | tr '\\n' ' '; echo\nfile iwinfo luci luci-rpc mwan3 network.rrdns rc session uci",
+   "t": 65.23
+  },
+  {
+   "kind": "guest",
+   "name": "no_ucert_binary",
+   "cmd": "ls -l /usr/bin/ucert 2>&1",
+   "rc": 1,
+   "out": "# ls -l /usr/bin/ucert 2>&1\nls: /usr/bin/ucert: No such file or directory",
+   "t": 65.26
+  },
+  {
+   "kind": "guest",
+   "name": "require_image_signature_never_set",
+   "cmd": "grep -rn REQUIRE_IMAGE_SIGNATURE /lib /etc /sbin 2>/dev/null",
+   "rc": 0,
+   "out": "# grep -rn REQUIRE_IMAGE_SIGNATURE /lib /etc /sbin 2>/dev/null\n/lib/upgrade/fwtool.sh:5:\t\tif [ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 ]; then\n/lib/upgrade/fwtool.sh:14:\t\t[ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 -a \"$FORCE\" != 1 ] && {\n/lib/upgrade/fwtool.sh:17:\t\t[ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 ] && return 1",
+   "t": 81.55
+  },
+  {
+   "kind": "guest",
+   "name": "root_password_hash_empty",
+   "cmd": "head -1 /etc/shadow",
+   "rc": 0,
+   "out": "# head -1 /etc/shadow\nroot:::0:99999:7:::",
+   "t": 81.57
+  },
+  {
+   "kind": "guest",
+   "name": "board_name_on_malta",
+   "cmd": "ls -l /tmp/sysinfo/board_name 2>&1",
+   "rc": 1,
+   "out": "# ls -l /tmp/sysinfo/board_name 2>&1\nls: /tmp/sysinfo/board_name: No such file or directory",
+   "t": 81.59
+  },
+  {
+   "kind": "http",
+   "name": "login_control_unknown_user",
+   "method": "POST",
+   "path": "/cgi-bin/luci",
+   "request": "luci_username=nosuchuser&luci_password=wrong-4a76c3b4",
+   "status": "HTTP/1.1 403 Forbidden",
+   "set_cookie": null,
+   "location": null,
+   "x_login_required": [
+    "yes"
+   ],
+   "body": "<!DOCTYPE html>\n<html lang=\"en\">\n\t<head>\n\t\t<meta charset=\"utf-8\">\n\t\t<title>Status: 500 Internal Server Error\r\n/usr/lib/lua/luci/template.lua:97: Failed to execute template 'sysauth'.\nA runtime error occurred: /usr/lib/lua/luci/template.lua:97: Failed to execute template 'header'.\nA runtime error occurred: /usr/lib/lua/luci/template.lua:97: Failed to execute template 'themes/bootstrap/header'.\nA runtime error occurred: [string \"/usr/lib/lua/luci/view/themes/bootstrap/hea...\"]:13: attempt to index local 'boardinfo' (a nil value)\nstack traceback:\n\t[string \"/usr/lib/lua/luci/view/themes/bootstrap/hea...\"]:13: in main chunk\nstack traceback:\n\t[C]: in function 'error'\n\t/usr/lib/lua/luci/template.lua:97: in function 'render'\n\t/usr/lib/lua/luci/dispatcher.lua:756: in function 'include'\n\t[string \"/usr/lib/lua/luci/view/header.htm\"]:3: in main chunk\nstack traceback:\n\t[C]: in function 'error'\n\t/usr/lib/lua/luci/template.lua:97: in function 'render'\n\t/usr/lib/lua/luci/dispatcher.lua:756: in function 'include'\n\t[string \"/usr/lib/lua/luci/view/sysauth.htm\"]:1: in main chunk\nstack traceback:\n\t[C]: in function 'error'\n\t/usr/lib/lua/luci/template.lua:97: in function </usr/lib/lua/luci/template.lua:85>\n\t(tail call): ?\n\t(tail call): ?\n\t/usr/lib/lua/luci/dispatcher.lua:985: in function 'dispatch'\n\t/usr/lib/lua/luci/dispatcher.lua:479: in function </usr/lib/lua/luci/dispatcher.lua:478>",
+   "t": 82.21
+  },
+  {
+   "kind": "http",
+   "name": "login_root_wrong_password",
+   "method": "POST",
+   "path": "/cgi-bin/luci",
+   "request": "luci_username=root&luci_password=wrong-4a76c3b4",
+   "status": "HTTP/1.1 302 Found",
+   "set_cookie": [
+    "sysauth=4ba88af3cea004797061c60b521905ea; path=/cgi-bin/luci/; SameSite=Strict; HttpOnly"
+   ],
+   "location": [
+    "/cgi-bin/luci/"
+   ],
+   "x_login_required": null,
+   "body": "",
+   "t": 82.52
+  },
+  {
+   "kind": "http",
+   "name": "upload_nosig",
+   "method": "POST",
+   "path": "/cgi-bin/cgi-upload",
+   "request": "multipart/form-data: sessionid=<sid>, filename=/tmp/firmware.bin, filedata=forged_nosig.bin (4365 bytes)",
+   "status": "HTTP/1.1 200 OK",
+   "set_cookie": null,
+   "location": null,
+   "x_login_required": null,
+   "body": "{\n\t\"size\": 4365,\n\t\"checksum\": \"f1471b0e0b24e5677be5821fa5cf5060\",\n\t\"sha256sum\": \"bd4e0b68a14cd3c579cac1a13184a7a92eca13d50198f83f50f36e0d9e6723dd\"\n}\n",
+   "t": 82.59
+  },
+  {
+   "kind": "guest",
+   "name": "sha256_on_device_nosig",
+   "cmd": "sha256sum /tmp/firmware.bin",
+   "rc": 0,
+   "out": "# sha256sum /tmp/firmware.bin\nbd4e0b68a14cd3c579cac1a13184a7a92eca13d50198f83f50f36e0d9e6723dd  /tmp/firmware.bin",
+   "t": 82.6
+  },
+  {
+   "kind": "guest",
+   "name": "signature_present_nosig",
+   "cmd": "rm -f /tmp/x.ucert; fwtool -q -s /tmp/x.ucert /tmp/firmware.bin; echo fwtool_-s_rc=$?",
+   "rc": 0,
+   "out": "# rm -f /tmp/x.ucert; fwtool -q -s /tmp/x.ucert /tmp/firmware.bin; echo fwtool_-\ns_rc=$?\nfwtool_-s_rc=1",
+   "t": 82.66
+  },
+  {
+   "kind": "guest",
+   "name": "validate_nosig_board_name_missing",
+   "cmd": "/usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?",
+   "rc": 0,
+   "out": "# /usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?\ncat: can't open '/tmp/sysinfo/board_name': No such file or directory\n{\n\t\"tests\": {\n\t\t\"fwtool_signature\": true,\n\t\t\"fwtool_device_match\": false\n\t},\n\t\"valid\": false,\n\t\"forceable\": true,\n\t\"allow_backup\": true\n}\nvalidate_rc=0",
+   "t": 82.93
+  },
+  {
+   "kind": "guest",
+   "name": "set_real_board_name",
+   "cmd": "mkdir -p /tmp/sysinfo; echo sensecap,wm7628n > /tmp/sysinfo/board_name; cat /tmp/sysinfo/board_name",
+   "rc": 0,
+   "out": "# mkdir -p /tmp/sysinfo; echo sensecap,wm7628n > /tmp/sysinfo/board_name; cat /t\nmp/sysinfo/board_name\nsensecap,wm7628n",
+   "t": 82.97
+  },
+  {
+   "kind": "guest",
+   "name": "validate_nosig",
+   "cmd": "/usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?",
+   "rc": 0,
+   "out": "/usr/libexec/validate_firmware_image /tmp/firmware.bin; echo val# /usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?\n{\n\t\"tests\": {\n\t\t\"fwtool_signature\": true,\n\t\t\"fwtool_device_match\": true\n\t},\n\t\"valid\": true,\n\t\"forceable\": true,\n\t\"allow_backup\": true\n}\nvalidate_rc=0",
+   "t": 83.17
+  },
+  {
+   "kind": "rpc",
+   "name": "sysupgrade_test_nosig",
+   "args": [
+    "--test",
+    "/tmp/firmware.bin"
+   ],
+   "http_status": "HTTP/1.1 200 OK",
+   "result": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":[0,{\"code\":0}]}",
+   "t": 83.71
+  },
+  {
+   "kind": "rpc",
+   "name": "sysupgrade_flash_nosig",
+   "args": [
+    "/tmp/firmware.bin"
+   ],
+   "http_status": "HTTP/1.1 200 OK",
+   "result": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":[0,{\"stderr\":\"Mon Dec 28 08:50:14 UTC 2026 upgrade: Saving config files...\\nMon Dec 28 08:50:14 UTC 2026 upgrade: Commencing upgrade. Closing all shell sessions.\\nCommand failed: Not found\\n\",\"code\":4}]}",
+   "t": 85.4
+  },
+  {
+   "kind": "guest",
+   "name": "write_path_mtd_stand_in",
+   "cmd": "mkdir -p /tmp/fb; printf '#!/bin/sh\\necho mtd $* >> /tmp/fb/mtd.log\\ncat | sha256sum\\n' > /tmp/fb/mtd; chmod 755 /tmp/fb/mtd; rm -f /tmp/fb/mtd.log",
+   "rc": 0,
+   "out": "# mkdir -p /tmp/fb; printf '#!/bin/sh\\necho mtd $* >> /tmp/fb/mtd.log\\ncat | sha\n256sum\\n' > /tmp/fb/mtd; chmod 755 /tmp/fb/mtd; rm -f /tmp/fb/mtd.log",
+   "t": 85.46
+  },
+  {
+   "kind": "guest",
+   "name": "write_path_default_do_upgrade",
+   "cmd": "PATH=/tmp/fb:$PATH; . /lib/upgrade/common.sh; PART_NAME=firmware; default_do_upgrade /tmp/firmware.bin; echo upgrade_rc=$?; cat /tmp/fb/mtd.log",
+   "rc": 0,
+   "out": "PATH=/tmp/fb:$PATH; . /lib/upgrade/common.sh; PART_NAME=firmware# PATH=/tmp/fb:$PATH; . /lib/upgrade/common.sh; PART_NAME=firmware; default_do_u\npgrade /tmp/firmware.bin; echo upgrade_rc=$?; cat /tmp/fb/mtd.log\n[   76.026399] sh (1): drop_caches: 3\nbd4e0b68a14cd3c579cac1a13184a7a92eca13d50198f83f50f36e0d9e6723dd  -\nupgrade_rc=1\nmtd write - firmware",
+   "t": 85.59
+  },
+  {
+   "kind": "http",
+   "name": "upload_vendorsig",
+   "method": "POST",
+   "path": "/cgi-bin/cgi-upload",
+   "request": "multipart/form-data: sessionid=<sid>, filename=/tmp/firmware.bin, filedata=forged_vendorsig.bin (4897 bytes)",
+   "status": "HTTP/1.1 200 OK",
+   "set_cookie": null,
+   "location": null,
+   "x_login_required": null,
+   "body": "{\n\t\"size\": 4897,\n\t\"checksum\": \"287edf7bc015140a72508f6e6f98182d\",\n\t\"sha256sum\": \"691e102b4a78ef6664df35775fd85b502323db6805af00342085806184d8bbeb\"\n}\n",
+   "t": 85.63
+  },
+  {
+   "kind": "guest",
+   "name": "sha256_on_device_vendorsig",
+   "cmd": "sha256sum /tmp/firmware.bin",
+   "rc": 0,
+   "out": "# sha256sum /tmp/firmware.bin\n691e102b4a78ef6664df35775fd85b502323db6805af00342085806184d8bbeb  /tmp/firmware.bin",
+   "t": 85.65
+  },
+  {
+   "kind": "guest",
+   "name": "signature_present_vendorsig",
+   "cmd": "rm -f /tmp/x.ucert; fwtool -q -s /tmp/x.ucert /tmp/firmware.bin; echo fwtool_-s_rc=$?",
+   "rc": 0,
+   "out": "# rm -f /tmp/x.ucert; fwtool -q -s /tmp/x.ucert /tmp/firmware.bin; echo fwtool_-\ns_rc=$?\nfwtool_-s_rc=0",
+   "t": 85.7
+  },
+  {
+   "kind": "guest",
+   "name": "validate_vendorsig",
+   "cmd": "/usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?",
+   "rc": 0,
+   "out": "/usr/libexec/validate_firmware_image /tmp/firmware.bin; echo val# /usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?\n{\n\t\"tests\": {\n\t\t\"fwtool_signature\": true,\n\t\t\"fwtool_device_match\": true\n\t},\n\t\"valid\": true,\n\t\"forceable\": true,\n\t\"allow_backup\": true\n}\nvalidate_rc=0",
+   "t": 85.87
+  },
+  {
+   "kind": "rpc",
+   "name": "sysupgrade_test_vendorsig",
+   "args": [
+    "--test",
+    "/tmp/firmware.bin"
+   ],
+   "http_status": "HTTP/1.1 200 OK",
+   "result": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":[0,{\"code\":0}]}",
+   "t": 86.37
+  },
+  {
+   "kind": "guest",
+   "name": "validate_vendorsig_REQUIRE_IMAGE_SIGNATURE_1",
+   "cmd": "REQUIRE_IMAGE_SIGNATURE=1 /usr/libexec/validate_firmware_image /tmp/firmware.bin; echo validate_rc=$?",
+   "rc": 0,
+   "out": "# REQUIRE_IMAGE_SIGNATURE=1 /usr/libexec/validate_firmware_image /tmp/firmware.b\nin; echo validate_rc=$?\n{\n\t\"tests\": {\n\t\t\"fwtool_signature\": false,\n\t\t\"fwtool_device_match\": true\n\t},\n\t\"valid\": false,\n\t\"forceable\": true,\n\t\"allow_backup\": true\n}\nvalidate_rc=0",
+   "t": 86.55
+  },
+  {
+   "kind": "guest",
+   "name": "sysupgrade_test_REQUIRE_IMAGE_SIGNATURE_1",
+   "cmd": "REQUIRE_IMAGE_SIGNATURE=1 /sbin/sysupgrade --test /tmp/firmware.bin; echo sysupgrade_rc=$?",
+   "rc": 0,
+   "out": "# REQUIRE_IMAGE_SIGNATURE=1 /sbin/sysupgrade --test /tmp/firmware.bin; echo sysu\npgrade_rc=$?\nImage check failed.\nsysupgrade_rc=1",
+   "t": 86.88
+  }
+ ],
+ "boot": {
+  "boot_outcome": "ReachOK",
+  "ok": true,
+  "host_port": 38249,
+  "port_forwards": {
+   "80": 38249,
+   "443": 55673,
+   "8080": 47051
+  },
+  "readiness": {
+   "ready": true,
+   "tcp_listening": true,
+   "http_status": 200,
+   "body_bytes": 522,
+   "hollow": false,
+   "reason": "web server answered with a non-hollow HTTP response"
+  },
+  "boot_s": 19.077,
+  "arch": "mipsel"
+ },
+ "kernel": "/home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta",
+ "qemu_command": "/usr/bin/qemu-system-mipsel -M malta -cpu 24Kf -m 256 -nographic -kernel /home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd /tmp/mvp_microvm_betb1z8j/boot_profile.cpio.gz -drive file=/tmp/mvp_microvm_betb1z8j/vmstate.qcow2,format=qcow2,if=ide -append console=ttyS0 rdinit=/init -nic user,model=pcnet,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:38249-192.168.0.1:80,hostfwd=tcp:127.0.0.1:55673-192.168.0.1:443,hostfwd=tcp:127.0.0.1:47051-192.168.0.1:8080 -serial unix:/tmp/mvp_microvm_betb1z8j/ttyS0.sock,server,nowait -qmp unix:/tmp/mvp_microvm_betb1z8j/qmp.sock,server,nowait -monitor none -no-reboot -pidfile /tmp/mvp_microvm_betb1z8j/qemu.pid",
+ "wrong_password": "wrong-4a76c3b4",
+ "session_id": "4ba88af3cea004797061c60b521905ea",
+ "closed": true
+}

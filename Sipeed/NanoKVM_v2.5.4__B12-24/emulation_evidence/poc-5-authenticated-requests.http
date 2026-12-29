@@ -1,0 +1,44 @@
+$ GET /api/auth/account  Cookie: nano-kvm-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImFkbWluIiwidG9rZW5WZXJzaW9uIjo0NjU3ODI2ODczNzI5MjQyODQ3LCJzdWIiOiJhZG1pbiIsImV4cCI6MTgwMTEzNDk2NywiaWF0IjoxNzk4NDU2NTY3fQ.Fc28VtWukrNjOm_syDOpFzHoBuxW4w6CNsBOmqQ2CBU
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Mon, 28 Dec 2026 11:16:27 GMT
+Content-Length: 235
+Connection: close
+
+{"code":0,"msg":"success","data":{"username":"admin","role":"admin","permissions":["console.view","console.control","power","medium.attach","library.read","library.write","terminal","device","network","update","mcp","tailscale","ai"]}}
+
+$ GET /api/auth/password  (is default password still in use?)
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Mon, 28 Dec 2026 11:16:27 GMT
+Content-Length: 53
+Connection: close
+
+{"code":0,"msg":"success","data":{"isUpdated":false}}
+
+$ GET /api/auth/users
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Mon, 28 Dec 2026 11:16:27 GMT
+Content-Length: 174
+Connection: close
+
+{"code":0,"msg":"success","data":{"users":[{"username":"admin","role":"admin","enabled":true,"permissions":["console.view","console.control","power"],"systemAccount":true}]}}
+
+$ GET /api/auth/permissions
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Mon, 28 Dec 2026 11:16:27 GMT
+Content-Length: 967
+Connection: close
+
+{"code":0,"msg":"success","data":{"permissions":[{"id":"console.view","group":"console","risk":"info"},{"id":"console.control","group":"console","risk":"info","implies":["console.view"]},{"id":"power","group":"target","risk":"info","implies":["console.view"]},{"id":"medium.attach","group":"target","risk":"info","implies":["library.read"]},{"id":"library.read","group":"library","risk":"info"},{"id":"library.write","group":"library","risk":"info","implies":["library.read"]},{"id":"terminal","group":"host","risk":"warn"},{"id":"device","group":"host","risk":"info","implies":["console.view"]},{"id":"network","group":"host","risk":"info","implies":["console.view"]},{"id":"update","group":"host","risk":"warn","implies":["console.view"]},{"id":"mcp","group":"services","risk":"warn","implies":["console.view"]},{"id":"tailscale","group":"services","risk":"info","implies":["console.view"]},{"id":"ai","group":"services","risk":"warn","implies":["console.view"]}]}}
+
+$ GET /api/application/version
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Mon, 28 Dec 2026 11:16:27 GMT
+Content-Length: 62
+Connection: close
+
+{"code":-1,"msg":"failed to query latest version","data":null}

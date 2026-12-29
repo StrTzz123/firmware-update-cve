@@ -1,0 +1,49 @@
+=== /init ===
+15:exec /sbin/init "$@"
+=== /etc/systemd/system/dcn.service ===
+4:After=dev-%i.device systemd-user-sessions.service plymouth-quit-wait.service getty-pre.target
+5:Before=serial-getty@.service
+12:ExecStart=/etc/init.sh start
+=== /etc/init.sh ===
+41:            #echo "mount $mount_point $mount_attempts time failed, retrying in 2 seconds..."
+47:    echo "mount $mount_point failed $max_attempts times, reboot..."
+48:    reboot
+53:fs_mount "jffs2" "/dev/mtdblock3" "/mnt/flash" 5
+57:# 从 /dev/mtd1 中偏移地址为 0xb0a 的地方读取 1 个字节到 /tmp/norflash_data 文件中
+58:dd if=/dev/mtd1 of=/tmp/norflash_data bs=1 skip=2826 count=1 > /dev/null 2>&1
+66:        # 将 /dev/mtd1 中偏移地址为 0xb0a 的地方的值修改为 0xff，即把bootrom设置的格式化标记清除
+67:        printf "\x00" | dd of=/dev/mtd1 bs=1 seek=2826 count=1 conv=notrunc
+69:        mkfs.ext4 -F /dev/mmcblk0p1
+73:if test -e /webs.tar
+75:	tar -xf /webs.tar -C / 2> /dev/null
+76:	rm -rf /webs.tar
+80:lzma -d nos.lzma
+90:insmod /lib/modules/mvcpss.ko > /dev/null
+172:i2ctransfer -y 64 w4@0x76 0x0 0x1a 0x2 0x1C  > /dev/null
+180:ifconfig eth1 192.168.12.34
+185:sleep 10
+188:        fs_mount "ext4" "/dev/mmcblk0p1" "/mnt/mmc" 5
+190:        echo "/dev/mmcblk0p1 not exist, create..."
+195:        mkfs.ext4 -F /dev/mmcblk0p1
+197:        fs_mount "ext4" "/dev/mmcblk0p1" "/mnt/mmc" 5
+199:#/nos &
+200:#/nos_console
+=== /usr/lib/systemd/system/nos.service ===
+3:After=dcn.service
+11:#ExecStart=/bin/sh /etc/nos.sh
+=== /etc/profile.d/dcn.sh ===
+3:export LD_LIBRARY_PATH=/usr/local/lib
+6:sleep 15
+12:while [ $count -le 50 ] 
+14:	if [ -f ./var/nos ] ; then
+30:	    if [ ! -f /var/nos ] ; then
+31:		touch /var/nos
+32:		/nos &
+46:		touch /var/nos_console
+47:		/nos_console
+=== /usr/lib/systemd/system/telemetry.service ===
+3:After=dcn.service
+11:ExecStart=python3 /usr/telemetry/grpc_switch.py
+=== /etc/systemd/system/netconfd.service ===
+3:After=dcn.service
+11:ExecStart=/bin/bash /etc/netconf.sh  

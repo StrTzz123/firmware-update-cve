@@ -1,0 +1,16 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Silex/AP-703W6_E_model__B09-19/image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  7,
+  11,
+  [
+   12,
+   15
+  ],
+  18
+ ],
+ "title": "Firmware defaults: etc/shadow (root without password) and etc/default/AP-703W6_Em_default.conf:3,32-35 (empty web password, SSH + HTTP enabled on wired and wireless)",
+ "code": "$ sha256sum usr/lib/libsxsys.so.2.0 usr/sbin/sxcgi usr/sbin/sxfirmparse\ndd8a5043a0a6cb2d98aba957461aee1fbac4e8d1f05d0e96dfa0e521b3b5f92e  usr/lib/libsxsys.so.2.0\n92e70e6d33a907daeac93de91bd927fef0685be9fa22708d7e0a9df3dec10e95  usr/sbin/sxcgi\n5d7a3f9dd9b391676f639600c5975fbd15191cdbf1d5a8d4d4e6a6e69a1846ef  usr/sbin/sxfirmparse\n\n$ head -2 etc/shadow\nroot::0:0:99999:7:::\ndaemon:*:0:0:99999:7:::\n\n$ grep -n -E 'ROOT_PASSWORD|ACCESS_.*_(SSH|HTTP)=' etc/default/AP-703W6_Em_default.conf\n3:ROOT_PASSWORD=\n32:ACCESS_WIRED_SSH=ENABLE\n33:ACCESS_WIRELESS_SSH=ENABLE\n34:ACCESS_WIRED_HTTP=ENABLE\n35:ACCESS_WIRELESS_HTTP=ENABLE\n\n$ cat etc/inittab | tail -1\nttyMSM0::askfirst:/bin/ash --login"
+}

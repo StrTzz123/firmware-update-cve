@@ -1,0 +1,52 @@
+--- firmware/etc/init.sh
++++ full/etc/init.sh
+@@ -50,25 +50,8 @@
+ }
+ 
+ mount -a
+-fs_mount "jffs2" "/dev/mtdblock3" "/mnt/flash" 5
+-
+-#lzma -d /usr/bin/mkfs.ext4.lzma
+-
+-# 从 /dev/mtd1 中偏移地址为 0xb0a 的地方读取 1 个字节到 /tmp/norflash_data 文件中
+-dd if=/dev/mtd1 of=/tmp/norflash_data bs=1 skip=2826 count=1 > /dev/null 2>&1
+-
+-# 读取 /tmp/norflash_data 文件的内容，转换为十六进制值，并存储到 format 变量中
+-format=$(od -A n -t x1 /tmp/norflash_data | tr -d ' ')
+-
+-# 判断 format 变量是否等于 0x5a，bootrom中设置的标记
+-if [ "$format" = "5a" ]; then
+-        echo "Format mmc..."
+-        # 将 /dev/mtd1 中偏移地址为 0xb0a 的地方的值修改为 0xff，即把bootrom设置的格式化标记清除
+-        printf "\x00" | dd of=/dev/mtd1 bs=1 seek=2826 count=1 conv=notrunc
+-        # 将 mmc 格式化为ext4文件系统
+-        mkfs.ext4 -F /dev/mmcblk0p1
+-        sleep 2
+-fi
++echo "[B14-29] volatile /mnt/flash instead of NOR"
++mount -t tmpfs tmpfs /mnt/flash || exit 1
+ 
+ if test -e /webs.tar
+ then
+@@ -183,19 +166,8 @@
+ dmesg >/tmp/chipinfo.txt
+ 
+ sleep 10
+-if [ -L /sys/class/block/mmcblk0p1 ]
+-then
+-        fs_mount "ext4" "/dev/mmcblk0p1" "/mnt/mmc" 5
+-else
+-        echo "/dev/mmcblk0p1 not exist, create..."
+-        chmod +x /etc/fdisk.sh
+-        /etc/fdisk.sh > /dev/null
+-        sleep 2
+-        /sbin/mdev -s
+-        mkfs.ext4 -F /dev/mmcblk0p1
+-        sleep 2
+-        fs_mount "ext4" "/dev/mmcblk0p1" "/mnt/mmc" 5
+-fi
++echo "[B14-29] volatile /mnt/mmc instead of eMMC"
++mount -t tmpfs tmpfs /mnt/mmc || exit 1
+ #/nos &
+ #/nos_console
+ }

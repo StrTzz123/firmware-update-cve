@@ -1,0 +1,50 @@
+#!/b12/busybox sh
+exec > /dev/console 2>&1
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+b=/b12/busybox
+$b touch /b12/ready
+echo '[B12] init runlevel 3 reporter'
+$b sha256sum /usr/sbin/init /bin/busybox /kvmapp/kvm_system/kvm_system /kvmapp/server/NanoKVM-Server /tmp/server/NanoKVM-Server
+snapshot() {
+    echo "[B12] PHASE $1"
+    echo '[B12] STATE_BEGIN'
+    $b date -u
+    $b uptime
+    $b uname -a
+    $b readlink /proc/1/exe
+    $b cat /proc/mounts
+    $b ps
+    ip addr show
+    ip route show
+    for pid in $($b pidof NanoKVM-Server); do
+        $b readlink /proc/$pid/exe
+        $b grep 'libkvm.so' /proc/$pid/maps
+    done
+    echo '[B12] STATE_END'
+    echo '[B12] SOCKETS_BEGIN'
+    $b timeout 5 ss -lntup
+    $b timeout 5 /usr/bin/netstat -lntu
+    echo '[B12] SOCKETS_END'
+    $b sync
+}
+$b sleep 7
+snapshot stock
+$b sleep 8
+if ! $b pidof NanoKVM-Server >/dev/null && [ -x /tmp/server/NanoKVM-Server ]; then
+    echo '[B12] Repeat native launch with file-open diagnostics'
+    $b timeout 8 /usr/bin/strace -o /tmp/boot-io -e trace=openat,faccessat /tmp/server/NanoKVM-Server
+    echo "[B12] native repeat rc=$?"
+    $b tail -35 /tmp/boot-io
+fi
+phase=stock
+if ! $b pidof NanoKVM-Server >/dev/null && [ -x /tmp/server/NanoKVM-Server ]; then
+    phase=video-unavailable
+    echo '[B12] Separate no-video trial, only this process uses /b12/video/libkvm.so'
+    LD_LIBRARY_PATH=/b12/video /tmp/server/NanoKVM-Server &
+    echo "[B12] no-video PID=$!"
+fi
+$b sleep 12
+snapshot "$phase"
+$b sleep 16
+snapshot "$phase"
+echo '[B12] DONE'

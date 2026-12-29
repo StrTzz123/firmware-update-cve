@@ -1,0 +1,62 @@
+engine     : unicorn 2.1.4, UC_ARCH_ARM, CPSR=0x210 (ARM state, E=1 = BE8 data like the device)
+vendor nos : R1/nos.lzma decompressed, 56316841 bytes (mapped, not patched)
+nos sha256 : f664fa6569de430096cfa71daf547bf93ab185286500ed0ae3ea0638387a5183
+gate       : fsFileValidCheck @ 0x00eb2ca8, called by fsImplWrite @ 0x00eb360c with (flags, fmt, &buf, &len)
+fmt record : vendor .data optRuleTbl[7] @ 0x02a6473c for "*.img": type=0 flags=0x13 magic=nos.img magicOff=0
+check flags: fmt->flags when the write flags have bit 2, else 0 (fsImplWrite 0x00eb35b4-0x00eb35d8)
+             0 = no magic/marker test; flag 0x10 of the format record keeps the length check
+             writeLocalFile: 0xFFFFFFFF new file (0x00a7b584), 0xFFFFFFFB overwrite (0x00a7b4e4)
+marker     : *0x02a62cb0 = what drvOsInit stores for board type 0x18e: b'rcEC@@arXY' (image offset 0x60)
+image      : SNR-S2990X-24FQ_R1.0_7.5.3.2(R0010.0185).img, 21142951 bytes
+image sha256: 7ee4ad2c685078fcf52a512495561d4d4b57a50beaaddc65ad1a7a3e937011f1
+header    : [0:8]=b'nos.img\x00' [8:12]=00010000 [12:16]=01429d97 [16:20]=e2b01d15 [0x60:0x6a]=b'rcEC@@arXY'
+
+isImgPkg   stock header, u32 @+4 = b'img\x00' -> 0 = not a pkg container (single image)
+isImgPkg   same header with "pkg\0" @+4 -> 1 = pkg container
+forged     : bootable image made by forge_image.py, 21142951 bytes (same size as the stock image)
+forged sha256: 1ea86495d26b102ed126291f46c4e9e07ad9d298f2fab0d27460ca2dd0b97d2e
+write 0xffffffff  new file, stock image
+  -> accepted (0)   (check flags 0x13)
+  path:      isImgPkg > fsSinglePkgCheck > isImgPkg
+  bytes read: 0,1,2,3,4,4-7,5,6,12-15,96,97,98,99,100,101,102,103,104,105
+write 0xffffffff  new file, stock image truncated by 1 byte
+  -> rejected (-42)   (check flags 0x13)
+  path:      isImgPkg > fsSinglePkgCheck
+  bytes read: 4-7,12-15
+  note:      1 log call(s) into .plt stubbed (see docstring)
+write 0xffffffff  new file, forged = vendor header + 196352 attacker bytes
+  -> accepted (0)   (check flags 0x13)
+  path:      isImgPkg > fsSinglePkgCheck > isImgPkg
+  bytes read: 0,1,2,3,4,4-7,5,6,12-15,96,97,98,99,100,101,102,103,104,105
+write 0xffffffff  new file, bootable forged image (initramfs patched)
+  -> accepted (0)   (check flags 0x13)
+  path:      isImgPkg > fsSinglePkgCheck > isImgPkg
+  bytes read: 0,1,2,3,4,4-7,5,6,12-15,96,97,98,99,100,101,102,103,104,105
+write 0xffffffff  new file, forged image with magic "nos.imX"
+  -> rejected (-33)   (check flags 0x13)
+  path:      isImgPkg > fsSinglePkgCheck > isImgPkg
+  bytes read: 0,1,2,3,4,4-7,5,6,12-15
+write 0xffffffff  new file, forged image with marker @0x60 blanked
+  -> rejected (-31)   (check flags 0x13)
+  path:      isImgPkg > fsSinglePkgCheck > isImgPkg
+  bytes read: 0,1,2,3,4,4-7,5,6,12-15,96
+write 0xffffffff  new file, same forged image, all 5 check families forced on
+  -> accepted (0)   (check flags 0x1f)
+  path:      isImgPkg > fsSinglePkgCheck > isImgPkg
+  bytes read: 0,1,2,3,4,4-7,5,6,12-15,96,97,98,99,100,101,102,103,104,105
+write 0xfffffffb  overwrite, 512 raw attacker bytes, length field left as is
+  -> rejected (-42)   (check flags 0x0)
+  path:      isImgPkg > fsSinglePkgCheck
+  bytes read: 4-7,12-15
+  note:      1 log call(s) into .plt stubbed (see docstring)
+write 0xfffffffb  overwrite, same raw bytes, only the length field @0xC zeroed
+  -> accepted (0)   (check flags 0x0)
+  path:      isImgPkg > fsSinglePkgCheck
+  bytes read: 4-7,12-15
+write 0xfffffffb  overwrite, stock image truncated by 1 byte (no magic/marker test)
+  -> rejected (-42)   (check flags 0x0)
+  path:      isImgPkg > fsSinglePkgCheck
+  bytes read: 4-7,12-15
+  note:      1 log call(s) into .plt stubbed (see docstring)
+
+RESULT: gate matches the static analysis: magic, marker and length only; no digest or signature is checked

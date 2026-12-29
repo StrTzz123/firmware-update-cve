@@ -1,0 +1,85 @@
+; ---- firmware (vendor app, Thumb; sha256 894b4ac7e5bb...), llvm-objdump + .dynsym names ----
+; ---- load_package_proc_stage2 @0x147694 (web upload timer): ... bl load_check_all_package_file_md5 ----
+00147fbe  bl       0x146744 <load_check_all_package_file_md5>
+00147fc4  cmp      r3, #0x0
+;      ...
+; ---- load_check_all_package_file_md5 @0x146744: unpacks the uploaded container and compares ----
+; ---- exactly three members against the manifest shipped INSIDE the same container      ----
+001467a8  movt     r2, #0x5b  ; r2=0x5beddc  ; "/flash/apps/unzipapp %s %s"
+001467c0  movt     r0, #0x5b  ; r0=0x5beb08  ; "mkdir -p /tmp/package"
+001467d8  movt     r2, #0x5b  ; r2=0x5bedf8  ; "tar -zxf %s -C /tmp/package"
+001467f8  movt     r0, #0x5b  ; r0=0x5beb5c  ; "/tmp/package/package"
+;      ...
+00146832  movt     r0, #0x5b  ; r0=0x5beb80  ; "/tmp/package/d_remote"
+00146836  bl       0x1462f8 <load_file_upgrade_md5_check>
+0014684a  movt     r1, #0x5b  ; r1=0x5bee14  ; "load_check_all_package_file_md5 check (d_remote) md5 fail.\n"
+0014685a  movt     r3, #0x5b  ; r3=0x5bee50  ; "load_check_all_package_file_md5 check (d_remote) md5 success.\n"
+;      ...
+0014688e  movt     r0, #0x5b  ; r0=0x5bec10  ; "/tmp/package/firmware"
+00146892  bl       0x1462f8 <load_file_upgrade_md5_check>
+001468a6  movt     r1, #0x5b  ; r1=0x5bee90  ; "load_check_all_package_file_md5 check (firmware) md5 fail.\n"
+001468b6  movt     r3, #0x5b  ; r3=0x5beecc  ; "load_check_all_package_file_md5 check (firmware) md5 success.\n"
+;      ...
+001468ea  movt     r0, #0x5b  ; r0=0x5bec98  ; "/tmp/package/web"
+001468ee  bl       0x1462f8 <load_file_upgrade_md5_check>
+00146902  movt     r1, #0x5b  ; r1=0x5bef0c  ; "load_check_all_package_file_md5 check (web) md5 fail.\n"
+00146912  movt     r3, #0x5b  ; r3=0x5bef44  ; "load_check_all_package_file_md5 check (web) md5 success.\n"
+;      ...
+; ---- load_file_upgrade_md5_check @0x1462f8 (the comparison itself) ----
+0014636e  movs     r1, #0x0
+00146370  ldr      r0, [r7, #0xc]
+00146372  blx      0xf4c74 <access@plt>
+00146376  mov      r3, r0
+00146378  cmp      r3, #0x0
+0014637a  beq      0x146390 <load_file_upgrade_md5_check+0x98>
+0014637c  ldr      r2, [r7, #0x8]
+0014637e  movw     r1, #0xe970
+00146382  movt     r1, #0x5b  ; r1=0x5be970  ; "process DMS : NOT exist file %s.\n"
+00146386  movs     r0, #0x28
+00146388  bl       0x1580fc <aos_printf>
+0014638c  movs     r3, #0x6
+0014638e  b        0x146444 <load_file_upgrade_md5_check+0x14c>
+;      ...
+00146390  movw     r3, #0xe994
+00146394  movt     r3, #0x5b  ; r3=0x5be994  ; "md5"
+00146398  ldr      r2, [r7, #0x8]
+0014639a  movw     r1, #0xe998
+0014639e  movt     r1, #0x5b  ; r1=0x5be998  ; "provision/product/package"
+001463a2  ldr      r0, [r7, #0x4]
+001463a4  bl       0x13d2d4 <aos_cfg_get_param_param>
+001463a8  str      r0, [r7, #0x38]
+001463aa  ldr      r3, [r7, #0x38]
+;      ...
+001463ce  ldr      r0, [r7, #0xc]
+001463d0  bl       0x146190 <load_get_file_md5>
+001463d4  mov      r3, r0
+;      ...  (load_get_file_md5 @0x1462ae: aos_get_calc_hash_str(buf, size + 1, ...) = plain MD5)
+001463fe  movt     r1, #0x5b
+00146402  movs     r0, #0x28
+00146404  bl       0x1580fc <aos_printf>
+00146408  add.w    r3, r7, #0x14
+0014640c  mov      r1, r3
+0014640e  ldr      r0, [r7, #0x38]
+00146410  bl       0x1326fc <aos_stricmp>
+00146414  mov      r3, r0
+00146416  cmp      r3, #0x0
+00146418  beq      0x14643e <load_file_upgrade_md5_check+0x146>
+0014641a  ldr      r2, [r7, #0x8]
+0014641c  movw     r1, #0xea48
+00146420  movt     r1, #0x5b  ; r1=0x5bea48  ; "process DMS : %s file is damaged.\n"
+00146424  movs     r0, #0x28
+00146426  bl       0x1580fc <aos_printf>
+0014642a  ldr      r1, [r7, #0x8]
+0014642c  movw     r0, #0xea6c
+00146430  movt     r0, #0x5b  ; r0=0x5bea6c
+00146434  bl       0x15a85c <aos_log_to_file>
+00146438  movs     r3, #0x3
+0014643a  str      r3, [r7, #0x3c]
+0014643c  b        0x146442 <load_file_upgrade_md5_check+0x14a>
+0014643e  movs     r3, #0x4
+00146440  str      r3, [r7, #0x3c]
+00146442  ldr      r3, [r7, #0x3c]
+;      ...
+00146444  mov      r0, r3
+00146446  adds     r7, #0x40
+00146448  mov      sp, r7

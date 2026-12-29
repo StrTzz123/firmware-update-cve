@@ -1,0 +1,38 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+i=0
+while [ "$i" -lt 102 ]; do
+ sleep 4
+ i=$((i+1))
+ echo "=== guest snapshot $i ==="
+ cat /proc/uptime
+ readlink /proc/1/exe
+ if [ -d /sys/class/net/eth0 ]; then
+  iface=eth0
+  if [ -L /sys/class/net/eth0/master ]; then iface=$(basename "$(readlink /sys/class/net/eth0/master)"); fi
+  if ! ip -4 addr show dev "$iface" | grep -q '10\.0\.2\.15/'; then
+   echo "[lab] restore management IP on $iface"
+   ip link set eth0 up
+   ip link set "$iface" up
+   ip addr add 10.0.2.15/24 dev "$iface"
+  fi
+ fi
+ ip addr
+ ls -l /etc/lighttpd/lighttpd.conf /tmp/boot_progress /tmp/etc/sysconfig/user.cfg
+ [ ! -f /tmp/boot_progress ] || echo "[lab] boot_progress=$(cat /tmp/boot_progress)"
+ echo '=== netstat begin ==='
+ /bin/busybox netstat -lntup || /bin/busybox netstat -lntu
+ echo '=== netstat end ==='
+ /bin/busybox ps | awk '{if ($5 ~ /sxconf|sx_mkpsk|fw_setenv|openssl|passwd/) { print $1,$2,$3,$4,$5; next } print }'
+ for table in tcp tcp6 udp udp6; do echo "/proc/net/$table"; cat /proc/net/$table; done
+ if [ -f /var/log/lighttpd/error.log ]; then tail -20 /var/log/lighttpd/error.log; fi
+ if [ "$(cat /tmp/boot_progress 2>/dev/null)" = "10" ] && [ ! -e /lab/checked ]; then
+   touch /lab/checked
+   echo "[lab] final model=$(sxromconf -c GET_MACHINE) family=$(sxromconf -c GET_MACHINE2)"
+   grep '^server.document-root' /etc/lighttpd/lighttpd.conf
+   /usr/sbin/lighttpd -tt -f /etc/lighttpd/lighttpd.conf
+   echo "[lab] lighttpd config check=$?"
+   if [ -f /mnt/log/message ]; then grep -Ei '(lighttpd|procd.*init|WLAN init|module error)' /mnt/log/message | tail -30; fi
+ fi
+ echo '=== snapshot done ===' 
+done

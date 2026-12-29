@@ -1,0 +1,29 @@
+{
+  "id": "B07-06",
+  "vendor": "Speco",
+  "product": "IP Intercom",
+  "title": "Unauthenticated firmware upload on the ONVIF /FirmwareUpgrade endpoint (missing authentication) combined with unsigned firmware (MD5-only check, no anti-rollback) allows a remote attacker to flash arbitrary firmware as root",
+  "cwe": "CWE-306",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png",
+    "image/6_emulation.png"
+  ],
+  "emulation": {
+    "level": "not_feasible",
+    "status": "not_verified",
+    "arch": "armel (ARM EABI5, soft-float ABI, uClibc)",
+    "command": "~/.conda/envs/iotverify/bin/python ~/FirmwareUpdateAudit/tools/emu/emu_boot_probe.py --rootfs <report_dir>/_work/rootfs --probe \"GET /\"; qemu-arm -L rootfs rootfs/bin/fwupgrade /dev/null none.bin 1; qemu-arm -L rootfs rootfs/bin/intercom",
+    "observed": "Level 1: {\"arch\": \"armel\", \"libc\": [\"unknown\"], \"web_daemon\": \"\", \"outcome\": \"NoWebDaemon\"} (exit 1, no VM started). Level 2: qemu-arm 10.2.1 exits with status 1 and no output; strace shows it reading the ELF header and /proc/sys/vm/mmap_min_addr and then exit_group(1) without opening the interpreter, also with a stand-in loader in the sysroot, while a minimal static ARM ELF built with clang/lld runs fine. The app partition contains 0 *.so files; the only other uClibc runtimes on the server are MIPS.",
+    "screenshots": [
+      "image/6_emulation.png"
+    ],
+    "reason": "The published image is only the apps partition (mounted at /app): no kernel, no init, no shell and no uClibc runtime (ld-uClibc.so.0, libc.so.0, libstdc++), so a full-system boot has nothing to start and qemu-user cannot execute the dynamically linked vendor binaries; no ARM uClibc runtime is available on the server."
+  },
+  "notes": "Evidence re-verified against the firmware (zip SHA-256 f085bdca...45bf4 confirmed; app.bin SHA-256 9132720457d5df908096324a2b14735a1020372e067d7457233b31f1883c9c5a) by static unpacking only: no device, no network activity, no firmware code executed. app.bin = 60-byte DVFW header + JFFS2 apps partition; unpacked with a purpose-written JFFS2 parser (276 files, all zlib nodes validated by Adler-32) and disassembled with llvm-objdump; addresses are virtual (file offset = vaddr - 0x10000). Confirmed chain: POST /FirmwareUpgrade (unauthenticated, HttpServer::handleMsg 0x1b966c -> mg_onvif_handle_message 0x2764b0 -> mg_onvif_firmware_upgrade 0x275bb0) -> /var/TMPFW.bin -> Intercom::upgradeAfter(1.0) 0x20bf6c -> doUpgrade 0x20e4f4 -> /fwup/upgrade.sh /var/TMPFW.bin /dev/mtdblock6 1 -> fwupgrade main 0x11a90 -> firmware_file_md5_check 0x14870 (MD5 only) -> erase_flash 0x13794 / write_to_flash 0x137d8 -> /sbin/reboot -f. md5(app.bin[0x3c:]) == node->md5 == 8df9d2fd1ee2bd587e8bf406b6a15c7a; poc/build_dvfw.py applied to app.bin[0x3c:] reproduces app.bin byte for byte. Secondary CWE-347 (no signature, no anti-rollback). Related unauthenticated endpoints: /SystemRestore (restoreAfter 0x20bed4) and /onvif/*FirmwareUpgrade* (soap_FirmwareUpgrade 0x2a48a8 -> /user/gpttemp + /user/upload.sh). Differences from the earlier analysis (analysis_batch_07/runs/B07-06/report.md, verdict OTHER_AUTH): (1) the earlier report did not identify mg_onvif_firmware_upgrade() @0x275bb0 and marked unauthenticated -> flash as UNKNOWN; an exact /FirmwareUpgrade URI never reaches http_msg_handler(), it is dispatched to that handler, which writes /var/TMPFW.bin and calls upgradeAfter(), so unauthenticated flashing is confirmed by direct code evidence; (2) onvif_FirmwareUpgradePost creates /user/upload.sh only when it does not already exist (access() == 0 -> return), it does not rewrite it each time; (3) doUpgrade runs '/fwup/upgrade.sh /var/TMPFW.bin /dev/mtdblock6 1 &' (firmware path first); (4) jefferson/binwalk were not available, and this image's JFFS2 dirents use a non-Linux field order (ino before mctime) and a non-standard header CRC; (5) the ONVIF enable flag is 0 in the HttpServer constructor and is set from the data-partition configuration (not in the image), so the factory default is unverified - CVSS 9.8 assumes ONVIF is enabled; with ONVIF disabled the authenticated web upload (PR:L) scores 8.8. Not verified: runtime behaviour (emulation not feasible), busybox tar path traversal, the executor of /user/upload.sh, the bootloader SD-card (DSFW.bin) update logic, data-partition default credentials."
+}

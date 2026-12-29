@@ -1,0 +1,67 @@
+# ---- startapp (package member -> /flash/apps/startapp.sh), lines 195-225 ----
+ 195  upgrade_start()
+ 196  {
+ 197      local ret
+ 198  
+ 199      #检查是否有升级文件存在
+ 200      if [ ! -f $UPGRADE_DIR.gz ]; then
+ 201          return 1
+ 202      fi
+ 203  
+ 204      #解压gzip包
+ 205      gunzip_package
+ 206      ret=$?
+ 207      rm -rf $UPGRADE_DIR.gz
+ 208      if [ $ret -ne 0 ]; then
+ 209          return 1
+ 210      fi
+ 211  
+ 212      #解压升级脚本文件
+ 213      gunzip_upgrade
+ 214      ret=$?
+ 215      rm -rf $UPGRADE_DIR.gz
+ 216      if [ $ret -ne 0 ]; then
+ 217          return 1
+ 218      fi
+ 219  
+ 220      #执行升级步骤
+ 221      /tmp/upgrade start
+ 222      ret=$?
+ 223      rm -f /tmp/upgrade
+ 224      return $ret
+ 225  }
+# ---- startapp, lines 510-543: boot-time branch taken after a web/TR-069 upload ----
+ 510  
+ 511  #检查是否有升级文件存在,如果存在，进行升级（最小系统升级，还使用老版本升级机制）
+ 512  if [ -f $UPGRADE_FILE ]; then
+ 513      mylog "old upgrade mode"
+ 514  
+ 515      #拷贝一份到TMP下，用于升级 (避免升级过程中掉电, 导致升级失败回滚问题)
+ 516      cp -f $UPGRADE_FILE $UPGRADE_TMP_FILE
+ 517  
+ 518      # 如果进入升级文件了，就吧同步标志删除。避免升级文件有问题，却备份了。
+ 519      rm -f $APPSYNFLAG
+ 520  
+ 521      ###升级相关操作会对flash目录进行修改，需先对datafs分区解锁
+ 522      flash_unlock_datafs
+ 523  
+ 524      upgrade $UPGRADE_TMP_FILE
+ 525      ret=$?
+ 526  
+ 527      #升级完成后删除再升级文件，避免重复进入升级流程
+ 528      mylog "Upgrade result $ret"
+ 529      rm -f $UPGRADE_FILE
+ 530  
+ 531      ###升级相关操作结束之后，对datafs分区加锁保护
+ 532      flash_lock_datafs
+ 533  
+ 534      # 如果进行了老机制的升级，就把新的升级标志删除，避免重复升级
+ 535      rm -f $UPGRADEFLAG
+ 536  
+ 537      echo "RUN 0" > $STATUSCFG
+ 538      if [ $ret -eq 0 ]; then
+ 539          #升级成功，为了安全，最好重启系统
+ 540          mylog "reboot for upgrade success..."
+ 541          myreboot "upgrade ldf success"
+ 542          exit 1
+ 543      fi

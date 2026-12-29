@@ -1,0 +1,72 @@
+# /usr/lib/libsxsys.so.2.0 (aarch64)  firm_parse_data @ 0xe3b0 -- capstone listing, PLT/strings annotated
+# x19 = running strip counter   [x29,#0xa4] = strip flash address   [x29,#0xa8] = strip data length
+# [x29,#0xb0] = malloc'd strip data (as read from the file)   [x29,#0xb8] = sum16 from the strip trailer
+# [x29+0x98]  = fixed 8-byte XOR table 9f c3 f3 bc 8a cc e5 d7
+  e4e4: ldrh  w4, [x29, #0xa8]
+  e4e8: cbz  w4, #0xe750
+  e4ec: ldr  x2, [x29, #0xb0]
+  e4f0: mov  x1, #0
+  e4f4: mov  w0, #0
+  e4f8: ldrb  w3, [x2, x1]
+  e4fc: add  x1, x1, #1
+  e500: cmp  w4, w1
+  e504: add  w0, w0, w3
+  e508: uxth  w0, w0
+  e50c: b.gt  #0xe4f8
+  e510: ldrh  w1, [x29, #0xb8]
+  e514: cmp  w1, w0
+  e518: b.ne  #0xe8c0
+  e51c: sub  x0, x29, #0x1c0
+  e520: and  x1, x19, #7
+  e524: add  x1, x0, x1
+  e528: mov  x0, #0
+  e52c: ldrb  w4, [x1, #0x258]
+  e530: b  #0xe53c
+  e534: nop
+  e538: ldr  x2, [x29, #0xb0]
+  e53c: ldrb  w3, [x2, x0]
+  e540: add  w1, w0, #1
+  e544: eor  w3, w4, w3
+  e548: strb  w3, [x2, x0]
+  e54c: add  x0, x0, #1
+  e550: ldrh  w2, [x29, #0xa8]
+  e554: cmp  w2, w1
+  e558: b.gt  #0xe538
+  e55c: ldr  w2, [x29, #0xa4]
+  e560: mov  w1, w27
+  e564: ldr  x0, [x29, #0x80]
+  e568: bl  #0x35b0  ; sxsysc_find_mtddev_by_offset
+  e56c: mov  x28, x0
+  e570: cbz  x0, #0xe8a4
+  e574: add  x20, x29, #0x100
+  e578: ldr  x3, [x29, #0x88]
+  e57c: adrp  x2, #0xf000
+  e580: mov  x4, x0
+  e584: add  x2, x2, #0xc48  ; "%s/_%s"
+  e588: mov  x1, #0x3f
+  e58c: mov  x0, x20
+  e590: bl  #0x30b0  ; snprintf
+  e594: strb  wzr, [x29, #0x13f]
+  e598: mov  w2, #0x1a4
+  e59c: mov  w1, #0x41
+  e5a0: mov  x0, x20
+  e5a4: bl  #0x36d0  ; open
+  e5a8: mov  w23, w0
+  e5ac: tbnz  w0, #0x1f, #0xe91c
+  e5b0: ldr  w3, [x29, #0xa4]
+  e5b4: mov  w2, #0
+  e5b8: ldr  x1, [x28, #0x48]
+  e5bc: sub  w1, w3, w1
+  e5c0: bl  #0x3260  ; lseek
+  e5c4: cmn  w0, #1
+  e5c8: b.eq  #0xe8d8
+  e5cc: ldr  x1, [x29, #0xb0]
+  e5d0: mov  w0, w23
+  e5d4: ldrh  w2, [x29, #0xa8]
+  e5d8: bl  #0x3320  ; write
+        ...
+  e8c0: adrp  x1, #0xf000
+  e8c4: mov  w0, #3
+  e8c8: add  x1, x1, #0xc18  ; "firm data is brocken"
+  e8cc: mov  w20, #-0x16
+  e8d0: bl  #0x3520  ; syslog

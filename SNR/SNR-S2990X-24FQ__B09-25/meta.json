@@ -1,0 +1,88 @@
+{
+  "id": "B09-25",
+  "vendor": "SNR",
+  "product": "SNR-S2990X-24FQ",
+  "title": "SNR-S2990X-24FQ 7.5.3.2(R0010.0185): firmware update images are never verified - the only gate of the update chain (fsFileValidCheck in nos, called from fsImplWrite) compares the \"nos.img\" magic, a 10-byte product marker and a length field (CRC32 only for pkg containers); a forged image with an attacker-controlled initramfs is accepted by the unmodified vendor gate under Unicorn and its initramfs runs attacker code as root in full-system QEMU; the stack-distribution scripts /etc/server.sh and /etc/slave.sh expose a writable TFTP server on / (boot image overwritten without credentials) and a telnet root shell",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature), primary; secondary: CWE-306 (Missing Authentication for Critical Function)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss31_note": "Scores the missing verification for an attacker who supplies the file of an administrator-initiated upgrade (TFTP/FTP/HTTP server or on-path host): 7.6. If the stack-distribution script /etc/server.sh is running, the unauthenticated TFTP overwrite of the boot image or the telnet root shell needs no interaction: AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H = 8.8 (that boot mode was not observed in a default boot and its trigger is outside the image). Scores computed with the FIRST calculator rounding.",
+  "status": "confirmed",
+  "status_original": "NO_VERIFY (queue verdict, keep=false); the queue first_hit names the secondary OTHER_AUTH issue (telnetd -l sh, tftpd -c)",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_09/snr/SNR-S2990X-24FQ_7.5.3.2(R0010.0185).zip",
+  "sha256": "8ad62e9deeabc4c2d5048d68a533e1edc3b86193030bdb1bd2e28592eb3757c9",
+  "file_url": "https://data.nag.wiki/SNR%20Switches/Firmware/SNR-S2990X-24FQ/recommended/SNR-S2990X-24FQ_7.5.3.2%28R0010.0185%29.zip",
+  "report_date": "2026-12-29",
+  "images": {
+    "R1.0": {
+      "file": "SNR-S2990X-24FQ_R1.0_7.5.3.2(R0010.0185).img",
+      "size": 21142951,
+      "sha256": "7ee4ad2c685078fcf52a512495561d4d4b57a50beaaddc65ad1a7a3e937011f1",
+      "marker": "rcEC@@arXY",
+      "nos_sha256": "f664fa6569de430096cfa71daf547bf93ab185286500ed0ae3ea0638387a5183",
+      "initramfs_sha256": "7e8677177afbc43fe498a87190ae6ba03e343fd0caefef744074d5b70008fcd0"
+    },
+    "R2.0": {
+      "file": "SNR-S2990X-24FQ_R2.0_7.5.3.2(R0010.0185).img",
+      "size": 21134464,
+      "sha256": "9a6e4ec6c8e3bb5f715ff8331ef73b3f9d53201f8bc06e93f4aaca00dfc91b66",
+      "marker": "rcEC@@arZZ",
+      "nos_sha256": "b4a065358bdab2c6ce90fcf4b05001e7d1daf6ef7c0c87942016c5055132a02d",
+      "initramfs_sha256": "d32b20425fab5d9120dd903725e7fef09ffff5c27a5f90f820acea00605c15a3"
+    }
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "nos (R1.0) disassembly (capstone): fsImplWrite 0x00EB35B4-0x00EB363C derives the check flags from the write flags (bit 2) and calls fsFileValidCheck at 0x00EB360C; writeLocalFile 0x00A7B4D8/0x00A7B578 passes mvn r3,#4 (0xFFFFFFFB, overwrite) or mvn r3,#0 (0xFFFFFFFF, new file) to fs_write_file",
+    "image/2.png": "fsFileValidCheck: flag 0x10 of the format record -> isImgPkg -> fsSinglePkgCheck; check flag 1 strncmp(buf, fmt->magic) -> -33; check flag 2 strncmp(buf+0x60, marker) -> -31; isImgPkg compares u32 @+4 with \"pkg\\0\"; fsSinglePkgCheck is len >= BE32(hdr+0xC)+16",
+    "image/3_emulation.png": "Level 2 (Unicorn, unpatched vendor nos, ARM BE8): vendor format record optRuleTbl[7] (flags 0x13); stock accepted, truncated rejected (-42), forged = vendor header + 196352 attacker bytes accepted (0), bootable forged image accepted (0), wrong magic -33, blank marker -31, overwrite flags: raw bytes accepted once the length field is zeroed",
+    "image/4_emulation.png": "Level 1 (qemu-system-arm virt, Linux 6.12 BE8): initramfs of the forged image (sha256 1ea86495...) booted with the vendor /init; attacker's inittab line ::once:/etc/slave.sh runs the script (ATTACKER-IMAGE-RAN uid=0 on the console), telnetd -l sh -p 2323 gives uid=0 with 0 login prompts",
+    "image/5_emulation.png": "Level 1, stock R1.0 initramfs: real lines of /etc/server.sh (tftpd -c), /etc/slave.sh (telnetd -l sh) and /etc/inittab; host TFTP client writes mnt/flash/poc_b0925.txt and overwrites the existing mnt/flash/nos.img through udpsvd tftpd -c /; telnet and serial console give uid=0; no listener after the plain vendor boot; nos dies with signal 11 (LAB B of the transcript left out of the image)"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armeb (ARMv7 Cortex-A9, ARM BE8: little-endian code, big-endian data; glibc 2.18; Linux 4.4.39). emu_boot_probe.py: UnsupportedArch; vendor zImage prints nothing on QEMU virt, so the vendor initramfs runs on a Linux 6.12 BE8 kernel built in the Codex pass (qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -m 768M)",
+    "command": "cd <report_dir>; PY=~/.conda/envs/iotverify/bin/python; $PY -I poc/emu/emu_gate.py --work _work --forged-bootable _work/forger/fw/poc/SNR-S2990X-24FQ_R1.0_forged.img   (Unicorn, fsFileValidCheck 0x00EB2CA8 of the mapped nos)   |   $PY -I poc/emu/vm_poc.py --work _work/forger --rev R1 --scenario forged   |   $PY -I poc/emu/vm_poc.py --work _work --rev R1 --scenario stack   (qemu-system-arm -name B09-25-R1-<scenario>-poc -machine virt,highmem=off -accel tcg -cpu cortex-a15 -m 768M -smp 1 -nodefaults -display none -monitor none -no-reboot -serial tcp:127.0.0.1:23399,server=on,wait=on -netdev user,id=lan,ipv6=off,net=10.0.2.0/24,hostfwd=tcp:127.0.0.1:23232-10.0.2.15:2323 (forged) or hostfwd=tcp:127.0.0.1:23023-10.0.2.15:23,hostfwd=udp:127.0.0.1:23069-10.0.2.15:69 (stack) -device virtio-net-device -kernel <virt-be.zImage sha256 be0d5339...> -initrd <initramfs + /lab overlay> -append 'console=ttyAMA0,115200 earlycon=pl011,0x09000000 loglevel=7 panic=-1 rootfstype=ramfs mtdparts=\"mtdram test device:1m(boot),1m(env),2m(config),16m(flash),-(ubifs)\" rdinit=/lab/start'; each VM runs inside unshare -Urn)",
+    "observed": "Level 2: stock image accepted (0) with write flags 0xFFFFFFFF (check flags 0x13); stock truncated by 1 byte rejected (-42); forged = vendor 256-byte header + 196352 attacker bytes accepted (0), bytes read 0-6, 4-7, 12-15, 96-105; bootable forged image (21,142,951 bytes, sha256 1ea86495d26b102ed126291f46c4e9e07ad9d298f2fab0d27460ca2dd0b97d2e, initramfs patched) accepted (0); magic 'nos.imX' rejected (-33); marker @0x60 blanked rejected (-31); all five check families forced on (0x1f): forged accepted (0); write flags 0xFFFFFFFB (check flags 0): 512 raw attacker bytes rejected (-42, length field), the same bytes with the length field zeroed accepted (0). Level 1 forged: marker 'ATTACKER-IMAGE-RAN uid=0 host=(none)' on the serial console 16.8 s after QEMU start; telnet to guest 2323: id -> uid=0 gid=0, marker file content returned, 0 login/password prompts; total 27.1 s. Level 1 stack: no listener after the plain vendor boot; sh /etc/server.sh -> udp 0.0.0.0:69 'udpsvd -vE 0.0.0.0 69 tftpd -c /' (no telnetd: its grep matches itself, rc=0 twice); host TFTP WRQ mnt/flash/poc_b0925.txt (246 bytes) ACK 0..1, RRQ read-back identical; WRQ mnt/flash/nos.img, 49 blocks (24,600 bytes), overwrote the existing 65,536-byte stand-in, guest md5 c4b4315055e1ab6be62e119c70a715fb equal to the host md5; sh /etc/slave.sh -> tcp :::23 LISTEN 'telnetd -l sh'; telnet id -> uid=0 gid=0 with 0 login prompts; serial console id -> uid=0 gid=0; vendor nos: 'invalid module format' for the Broadcom modules, 'cpld init fail:-1!', 'recv signal 11, tid 132'; total 89.7 s. No qemu-system process of this VM left after any run.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "poc/emu/evidence/l2_transcript.txt",
+      "poc/emu/evidence/vm_transcript_forged.txt",
+      "poc/emu/evidence/vm_console_forged.log",
+      "poc/emu/evidence/vm_qemu_forged.cmd",
+      "poc/emu/evidence/vm_transcript_stack.txt",
+      "poc/emu/evidence/vm_console_stack.log",
+      "poc/emu/evidence/vm_qemu_stack.cmd",
+      "poc/emu/evidence/forge.log",
+      "poc/emu/evidence/unpack_forged.log",
+      "poc/emu/evidence/unpack_stock.log",
+      "poc/emu/evidence/static_checks.txt",
+      "poc/emu/evidence/SHA256SUMS",
+      "emulation_evidence/ (Codex base record: helper UnsupportedArch, vendor zImage silent, substitute-kernel boot, nos signal 11, no TCP/UDP listener)"
+    ],
+    "reason": "The gate that stands between a downloaded file and the flash file system was executed as vendor machine code (Unicorn, nothing patched, format record read from the vendor .data, marker set to the value drvOsInit stores for board type 0x18e) and accepted a forged image and the bootable forged image; the initramfs of that forged image booted in full-system QEMU with the vendor init and executed the attacker's script as root. qemu-user cannot run this BE8 userland, so the gate was driven with Unicorn instead (user-mode level). Not exercised: the authenticated CLI/Web/SNMP copy on a running NOS (nos dies with SIGSEGV in QEMU, no Broadcom drivers), fs_write_file -> fsImplWrite -> flash write itself (the gate was called with the ABI and flags fsImplWrite/writeLocalFile use), the BOARDINFO activation and reboot, the bootloader, the forged zImage (the vendor kernel needs the iProc board; the initramfs it carries was booted), and whether server.sh/slave.sh are ever started on a product (no file of the image starts them; they were run by the lab observer). .plt log calls on the failure paths were stubbed to return 0; they produce no check result."
+  },
+  "poc": "poc/unpack_fw.py (stdlib unpacker, ZIP or single image), poc/forge_image.py (minimal and bootable forgery), poc/emu/emu_gate.py (Unicorn gate harness), poc/emu/vm_poc.py (two full-system scenarios), poc/emu/collect_evidence.py, poc/static_checks.py, poc/fmt_table.py, poc/nostool.py, poc/make_shots.py; captured outputs in poc/emu/evidence/",
+  "notes": [
+    "Verdict of the analysis report (NO_VERIFY: no signature or digest anywhere in the update chain) holds and was re-verified on the real files (ZIP sha256 8ad62e9d...; R1.0 image sha256 7ee4ad2c..., nos sha256 f664fa65..., initramfs sha256 7e867717...; R2.0 image sha256 9a6e4ec6...). A second independent extraction gave identical hashes, matching the Codex record.",
+    "CORRECTION 1: fsFuncWrite is at 0x00EAF1E8 (size 232); 0x00EAF158 in the analysis report is fsFuncOperStart. The chain is writeLocalFile 0x00A7B2F8 -> fs_write_file 0x00B198BC -> device write callback fsFuncWrite -> fsImplWrite 0x00EB34FC -> fsFileValidCheck 0x00EB2CA8 (call at 0x00EB360C).",
+    "ADDITION 2: the gate also compares a 10-byte product marker at image offset 0x60 ('rcEC@@arXY' for R1.0, 'rcEC@@arZZ' for R2.0) against *0x02A62CB0, which drvOsInit (0x00E934BC / 0x00E934E0) selects from the board type (.data default 'ScFB@@ooXY'). The marker is a public value of the official image, not a secret.",
+    "ADDITION 3: the format record of a *.img file is optRuleTbl[7] (nos .data 0x02A64608+0x134): type 0, flags 0x13, magic 'nos.img'. Flag 0x10 of the record always runs the pkg/length dispatch (fsSinglePkgCheck: len >= BE32(hdr+0xC)+16, else -42; CRC32 only for 'pkg\\0' containers); check flags come from the caller's write flags (fsImplWrite 0x00EB35B4-0x00EB35D8: bit 2 set -> fmt->flags, else 0). writeLocalFile passes 0xFFFFFFFF for a new file (0x00A7B584) and 0xFFFFFFFB when overwriting (0x00A7B4E4); loadWriteFiletoFlash passes 0xFFFFFFFB (0x009CB96C). On the overwrite path magic and marker are not tested at all (shown in Unicorn: 512 header-less bytes accepted once the length field is zeroed).",
+    "CORRECTION 4: the analysis report and the queue first_hit say /etc/server.sh starts 'telnetd -l sh'. The condition at server.sh:29 ('if ! ps | grep \"telnetd\"') always matches its own grep process, so server.sh never starts telnetd (transcript LAB B/C: rc=0 twice, only udpsvd listening afterwards). The telnet root shell comes from /etc/slave.sh:30-31 (grep over a ps dump). Confirmed in the VM.",
+    "LIMIT 5: no file of the rootfs (nos included) references server.sh or slave.sh; they are started from outside the release image (ODM/stack boot flow), so the unauthenticated TFTP/telnet exposure is conditional on that mode. /bin/unmakepkg, used by etc/unmakepkg.sh, is not in the image. snmpSetBootImg is at 0x00BCD138 (the report's 0x00BCD1C8 is its call of imi_set_img_file). An SNMP-triggered copy was not re-traced (task names only).",
+    "LIMIT 6: the bootloader is not part of the release; whether it verifies anything before loading an image is unknown. Header fields 0x10 (0xE2B01D15) and 0x84-0xA8 of nos.img have unknown semantics and are never read by the gate; the FIT hash nodes are crc32 and all match the shipped data; the 44,775 bytes after the FIT are bitmap-like data without strings.",
+    "The first attempt at this report was interrupted; its draft Level-2 harness used a hand-built format record without flag 0x10 and reported 'no check at all' (bytes read: none) for overwrite writes. With the vendor record the length check does run (truncated stock image -> -42). All transcripts and screenshots here were re-captured with the final scripts; every line of the three emulation screenshots is verbatim captured output.",
+    "PoC images: minimal forgery = vendor 256-byte header (length field set to size-16) + arbitrary bytes (built inside emu_gate.py); bootable forgery = stock R1.0 image with /etc/inittab line 3 '::restart:/sbin/init' -> '::once:/etc/slave.sh' and /etc/slave.sh replaced by a 567-byte attacker script, gzip stream recompressed (21,061,791 -> 21,059,393 bytes + 2,398 zero bytes), FIT kernel@1 CRC32 0x34108EEA; sha256 1ea86495d26b102ed126291f46c4e9e07ad9d298f2fab0d27460ca2dd0b97d2e (zlib-dependent; the structure is what matters). The unknown header fields were left unchanged.",
+    "Job deviation: this job ran on the Tsinghua server itself (hostname manakaao); 'ssh Tsinghua' has no alias there, so all work was done directly on this machine inside report_dir. The pre-existing emulation_evidence/ (Codex) was kept unchanged."
+  ]
+}

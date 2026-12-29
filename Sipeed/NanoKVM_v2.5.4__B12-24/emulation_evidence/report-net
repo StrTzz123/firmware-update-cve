@@ -1,0 +1,33 @@
+#!/b12/busybox sh
+exec > /dev/console 2>&1
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+b=/b12/busybox
+$b touch /b12/ready
+echo '[B12] init runlevel 3 reporter'
+$b sha256sum /usr/sbin/init /bin/busybox /kvmapp/kvm_system/kvm_system /kvmapp/server/NanoKVM-Server
+if [ -f /tmp/server/NanoKVM-Server ]; then $b sha256sum /tmp/server/NanoKVM-Server; fi
+for delay in 8 20; do
+    $b sleep "$delay"
+    echo '[B12] STATE_BEGIN'
+    $b date -u
+    $b uptime
+    $b uname -a
+    $b readlink /proc/1/exe
+    $b cat /proc/mounts
+    $b ps
+    ip addr show
+    ip route show
+    echo '[B12] STATE_END'
+    echo '[B12] SOCKETS_BEGIN'
+    $b timeout 5 ss -lntup
+    $b timeout 5 /usr/bin/netstat -lntu
+    echo '[B12] SOCKETS_END'
+    $b sync
+    if [ "$delay" = 8 ] && ! $b pidof NanoKVM-Server >/dev/null && [ -x /tmp/server/NanoKVM-Server ]; then
+        echo '[B12] diagnostic restart after missing server, trace file opens only'
+        $b timeout 8 /usr/bin/strace -o /tmp/boot-io -e trace=openat,access /tmp/server/NanoKVM-Server
+        echo "[B12] restart rc=$?"
+        $b tail -30 /tmp/boot-io
+    fi
+done
+echo '[B12] DONE'

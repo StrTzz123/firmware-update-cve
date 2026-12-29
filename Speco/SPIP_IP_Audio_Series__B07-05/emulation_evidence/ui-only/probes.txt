@@ -1,0 +1,2681 @@
+$ curl -q --noproxy '*' --http1.1 -sS -i -v --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:59951/
+*   Trying 127.0.0.1:59951...
+* Established connection to 127.0.0.1 (127.0.0.1 port 59951) from 127.0.0.1 port 44330 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Date: Mon, 28 Dec 2026 18:20:23 GMT
+< Connection: close
+< Content-type: text/html
+< Accept-Ranges: bytes
+< Last-Modified: Mon, 28 Dec 2026 18:14:12 GMT
+< ETag: "6b32a6f4-23b00"
+< Content-Length: 146176
+< 
+{ [1460 bytes data]
+* shutting down connection #0
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 18:20:23 GMT
+Connection: close
+Content-type: text/html
+Accept-Ranges: bytes
+Last-Modified: Mon, 28 Dec 2026 18:14:12 GMT
+ETag: "6b32a6f4-23b00"
+Content-Length: 146176
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>Device</title>
+  <link rel="shortcut icon" href="img/favicon.ico"/>
+  <link href="./css/vendors.css" rel="stylesheet">
+  <link href="./css/app.css" rel="stylesheet">
+</head>
+
+<script src="./js/jquery-3.3.1.min.js"></script>
+<script src="./js/jquery.cookie.js"></script>
+<script src="./js/jquery.md5.js"></script>
+<script src="./js/public.js"></script>
+<script src="./js/ajaxfileupload.js"></script>
+<script src="./js/index.js"></script>
+<script src="./js/schedule.js"></script>
+<script src="./js/musicfile.js"></script>
+<script src="./js/firewall.js"></script>
+<script src="./js/datetime.js"></script>
+<script src="./js/sip.js"></script>
+<script src="./js/alarm2.js"></script>
+<script src="./js/autoprovision.js"></script>
+<script src="./js/lang_en.js"></script>
+<script src="./layer/layer.js"></script>
+
+<body>
+  <div id="app">
+  <div id="main-page" class="container-fluid">
+
+  <div id="mask" class="hidden">
+    <p>Loading...</p>
+  </div>
+
+  <div id="header" class="row">
+    <b class="col-xs-2">
+      <img src="./img/logo.png" alt="">
+    </b>
+    <span class="h-js-device-name col-xs-8"style="width: 60%"></span>
+    <button type="button" id="audio_talk" onclick="OpenTalkDialog()" class="btn btn-default navbar-btn" style="height: 34px; margin-bottom: 11px; border:none" title="">
+      <img src="./img/talk.png" style="width:25px; height:25px">
+    </button>
+    <button type="button" id="logout" onclick="Logout()" class="btn btn-default navbar-btn" style="height: 34px; margin-bottom: 11px;" >
+      <script>document.write(str_logout);</script>
+    </button>
+  </div>
+
+  <div id="main-body" class="row" style="white-space:nowrap;">
+    <ul id="sidebar" class="col-xs-2 nav nav-pills nav-stacked">
+      <li id="li-overview-page"><a href="javascript:;" class="js-nav" data-id="overview-page"><script>document.write(str_status);</script></a></li>
+      <li id="li-basic-page"><a href="javascript:;" class="js-nav" data-id="basic-page"><script>document.write(str_basic);</script></a></li>
+      <li id="li-onvif-page"><a href="javascript:;" class="js-nav" data-id="onvif-page"><script>document.write(str_onvif);</script></a></li>
+      <li id="li-sip-page"><a href="javascript:;" class="js-nav" data-id="sip-page"><script>document.write(str_sipaccount);</script></a></li>
+      <li id="li-audio-page"><a href="javascript:;" class="js-nav" data-id="audio-page"><script>document.write(str_audio);</script></a></li>
+      <li id="li-music-file-page"><a href="javascript:;" class="js-nav" data-id="music-file-page"><script>document.write(str_mediafile);</script></a></li>
+      <li id="li-alarm-file-page-1"><a href="javascript:;" class="js-nav" data-id="alarm-page-1"><script>document.write(str_alarm);</script></a></li>
+      <li id="li-alarm-file-page-2"><a href="javascript:;" class="js-nav" data-id="alarm-page-2"><script>document.write(str_alarm);</script></a></li>
+      <li id="li-http-url-page"><a href="javascript:;" class="js-nav" data-id="http-url-page"><script>document.write(str_httpurl);</script></a></li>
+      <li id="li-schedule-page"><a href="javascript:;" class="js-nav" data-id="schedule-page"><script>document.write(str_schedule);</script></a></li>
+      <li id="li-rtp-page"><a href="javascript:;" class="js-nav" data-id="rtp-page"><script>document.write(str_rtpmulticast);</script></a></li>
+      <li id="li-firewall-page"><a href="javascript:;" class="js-nav" data-id="firewall-page"><script>document.write(str_firewall);</script></a></li>
+      <li id="li-autoprovision-page"><a href="javascript:;" class="js-nav" data-id="autoprovision-page"><script>document.write(str_provision);</script></a></li>
+      <li id="li-maintain-page"><a href="javascript:;" class="js-nav" data-id="maintain-page"><script>document.write(str_system);</script></a></li>
+      <!-- <li id="li-security-page"><a href="javascript:;" class="js-nav" data-id="security-page">Security</a></li> -->
+    </ul>
+
+    <div id="main-content" class="col-xs-10" style="white-space:nowrap;">
+
+      <!-- overview-page -->
+    <div id="overview-page" class="hidden" style="height: 100%; overflow-y: auto;">
+      <h4 class="h4 title", style="display:none;"><script>document.write(str_overview);</script></h4>
+      <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_ov_status);</script></p>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_devicetime);</script></label>
+          <input type="text" readonly="" name="state_device_time" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_uniqueid);</script></label>
+          <input type="text" readonly="" name="ov_device_id" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_firmwarever);</script></label>
+          <input type="text" readonly="" name="software_version" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_freespace);</script></label>
+          <input type="text" readonly="" name="free_space" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_sip1status);</script></label>
+          <input type="text" readonly="" name="sip1status" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_sip2status);</script></label>
+          <input type="text" readonly="" name="sip2status" class="ov-input">
+        </div>
+      </form>
+
+      <br/>
+      <br/>
+
+      <form class="form-horizontal">
+      <p class="bg-info subtitle"><script>document.write(str_network);</script></p>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_macaddress);</script></label>
+          <input type="text" readonly="" name="ov_mac_address" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_ipaddress);</script></label>
+          <input type="text" readonly="" name="ov_ip_address" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_subnetmask);</script></label>
+          <input type="text" readonly="" name="ov_netmask" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_gateway);</script></label>
+          <input type="text" readonly="" name="ov_gateway" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_primarydns);</script></label>
+          <input type="text" readonly="" name="ov_primary_dns" class="ov-input">
+        </div>
+        <div class="form-group" style="margin-bottom: 0px;">
+          <label class="col-xs-4 text-right ov-label"><script>document.write(str_secondarydns);</script></label>
+          <input type="text" readonly="" name="ov_secondary_dns" class="ov-input">
+        </div>
+
+        <br/>
+        <button type="button" onclick="OverviewInit()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_ovrefresh);</script></button>
+        </form>
+      </div>
+
+      <!-- basic-page -->
+      <div id="basic-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_datetime);</script></p><br/>
+          <div class="form-group">
+            <label for="device_time_now" class="col-xs-4 text-right"><script>document.write(str_devicetime);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <p type="device_time_now" id="id_device_time_now" name="device_time_now" readonly style="padding-top:8px;" ></p>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="time_update_mode" class="col-xs-4 text-right"><script>document.write(str_updatemode);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="time_update_mode" id="id_time_update_mode" class="form-control" onchange="TimeUpdateModeChange()">
+                <option value="0"><script>document.write(str_ntp);</script></option>
+                <option value="1"><script>document.write(str_localtime);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_time_timezone">
+            <label for="time_timezone" class="col-xs-4 text-right"><script>document.write(str_timezone);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="time_timezone_select" id="id_time_timezone_select" class="form-control">
+                <option value="720">GMT+00:00</option>
+                <option value="780">GMT+01:00</option>
+                <option value="840">GMT+02:00</option>
+                <option value="900">GMT+03:00</option>
+                <option value="930">GMT+03:30</option>
+                <option value="960">GMT+04:00</option>
+                <option value="990">GMT+04:30</option>
+                <option value="1020">GMT+05:00</option>
+                <option value="1050">GMT+05:30</option>
+                <option value="1065">GMT+05:45</option>
+                <option value="1080">GMT+06:00</option>
+                <option value="1110">GMT+06:30</option>
+                <option value="1140">GMT+07:00</option>
+                <option value="1200">GMT+08:00</option>
+                <option value="1260">GMT+09:00</option>
+                <option value="1290">GMT+09:30</option>
+                <option value="1320">GMT+10:00</option>
+                <option value="1380">GMT+11:00</option>
+                <option value="1440">GMT+12:00</option>
+                <option value="1500">GMT+13:00</option>
+                <option value="660">GMT-01:00</option>
+                <option value="600">GMT-02:00</option>
+                <option value="540">GMT-03:00</option>
+                <option value="510">GMT-03:30</option>
+                <option value="480">GMT-04:00</option>
+                <option value="450">GMT-04:30</option>
+                <option value="420">GMT-05:00</option>
+                <option value="360">GMT-06:00</option>
+                <option value="300">GMT-07:00</option>
+                <option value="240">GMT-08:00</option>
+                <option value="180">GMT-09:00</option>
+                <option value="120">GMT-10:00</option>
+                <option value="60">GMT-11:00</option>
+                <option value="0">GMT-12:00</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_ntp_server">
+            <label for="time_ntp_server" class="col-xs-4 text-right"><script>document.write(str_ntpserver);</script></label>
+            <div class="col-xs-4">
+              <input type="text" class="form-control" name="time_ntp_server" id="id_time_ntp_server" >
+            </div>
+          </div>
+          <div class="form-group" id="id_ntp_port">
+            <label for="time_ntp_port" class="col-xs-4 text-right"><script>document.write(str_ntpport);</script></label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="time_ntp_port" id="id_idtime_ntp_port" placeholder="" min="1" max="65535">
+            </div>
+          </div>
+          <div class="form-group" id="id_ntp_interval">
+            <label for="time_ntp_update_interval" class="col-xs-4 text-right"><script>document.write(str_ntpinterval);</script></label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="time_ntp_update_interval" id="id_time_ntp_update_interval" placeholder="" min="5" max="43200">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_minutes);</script></p>
+            </div>
+          </div>
+          <div class="form-group" id="id_localtime_div">
+            <label for="localtime" class="col-xs-4 text-right"><script>document.write(str_localtime);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <p type="localtime" id="id_localtime" name="localtime" readonly style="padding-top:8px;" ></p>
+            </div>
+          </div>
+
+          <button type="button" onclick="DateTimeSetSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+        <br/>
+        <br/>
+        <br/>
+        </form>
+
+        <h4 class="h4 title", style="display:none;"><script>document.write(str_network);</script></h4>
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_network);</script></p>
+          <div class="form-group" onchange="NetworkChange()">
+            <div class="radio col-xs-offset-1">
+              <label>
+                <span class="custom-radio">
+                  <input type="radio" name="dhcp" checked="">
+                  <i></i>
+                </span>
+                <script>document.write(str_dhcp);</script>
+              </label>
+            </div>
+            <div class="radio col-xs-offset-1">
+              <label>
+                  <span class="custom-radio">
+                  <input type="radio" name="dhcp">
+                  <i></i>
+                </span>
+                <script>document.write(str_static_ip);</script>
+              </label>
+            </div>
+          </div>
+
+          <fieldset id="dhcp-fieldset">
+            <div class="form-group">
+              <label for="ip" class="col-xs-4 text-right"><script>document.write(str_ipaddress);</script></label>
+              <div class="col-xs-8">
+                <input type="text" class="form-control" name="ip" id="id_network_ip" placeholder="" maxlength="32">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="netmask" class="col-xs-4 text-right"><script>document.write(str_subnetmask);</script></label>
+              <div class="col-xs-8">
+                <input type="text" class="form-control" name="netmask" id="id_network_netmask" placeholder="" maxlength="32">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="gateway" class="col-xs-4 text-right"><script>document.write(str_gateway);</script></label>
+              <div class="col-xs-8">
+                <input type="text" class="form-control" name="gateway" id="id_network_gateway" placeholder="" maxlength="32">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="primary_dns" class="col-xs-4 text-right"><script>document.write(str_primarydns);</script></label>
+              <div class="col-xs-8">
+                <input type="text" class="form-control" name="primary_dns" id="id_network_dns1" placeholder="" maxlength="32">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="secondary_dns" class="col-xs-4 text-right"><script>document.write(str_secondarydns);</script></label>
+              <div class="col-xs-8">
+                <input type="text" class="form-control" name="secondary_dns" id="id_network_dns2" placeholder="" maxlength="32">
+              </div>
+            </div>
+          </fieldset>
+          <button type="button" onclick="NetworkSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+        </form>
+
+      <br/>
+      <br/>
+      <br/>
+      <form class="form-horizontal">
+      <p class="bg-info subtitle"><script>document.write(str_net_advanced);</script>&nbsp;&nbsp;<script>document.write(str_net_https_reboot);</script></p><br/>
+
+        <div class="form-group" id="id_network_advanced">
+          <label for="network_https" class="col-xs-4 text-right"><script>document.write(str_net_https_set);</script></label>
+          <div class="col-xs-4">
+            <select name="network_https_select" class="form-control">
+              <option value="0"><script>document.write(str_net_http_https);</script></option>
+              <option value="1"><script>document.write(str_net_http);</script></option>
+              <option value="2"><script>document.write(str_net_https);</script></option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="network_http_port" class="col-xs-4 text-right"><script>document.write(str_http_port);</script></label>
+          <div class="col-xs-4">
+            <input type="number" class="form-control" name="network_http_port" value="80" placeholder="" min="1" max="65534">
+          </div>
+          <div style="padding-top: 8px;">
+            <p>(80, 1025~65534)</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="network_https_port" class="col-xs-4 text-right"><script>document.write(str_https_port);</script></label>
+          <div class="col-xs-4">
+            <input type="number" class="form-control" name="network_https_port" value="443" placeholder="" min="1" max="65534">
+          </div>
+          <div style="padding-top: 8px;">
+            <p>(443, 1025~65534)</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="network_rtsp_port" class="col-xs-4 text-right"><script>document.write(str_rtsp_port);</script></label>
+          <div class="col-xs-4">
+            <input type="number" class="form-control" name="network_rtsp_port" value="554" placeholder="" min="1" max="65534">
+          </div>
+          <div style="padding-top: 8px;">
+            <p>(554, 1025~65534)</p>
+          </div>
+        </div>
+
+          <div class="form-group" id="id_vlan_enable_div">
+            <label for="vlan_enable" class="col-xs-4 text-right"><script>document.write(str_vlanenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_vlan_enable" name="vlan_enable" value="" onchange="NetworkVlanChange()">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_vlan_id_div">
+            <label for="vlan_id" class="col-xs-4 text-right"><script>document.write(str_vlanid);</script></label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="vlan_id" id="id_vlan_id" placeholder="" min="1" max="4094">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_vlan_ip_div">
+            <label for="vlan_ip" class="col-xs-4 text-right"><script>document.write(str_vlanip);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="vlan_ip" id="id_vlan_ip" placeholder="" maxlength="32">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_vlan_netmask_div">
+            <label for="vlan_netmask" class="col-xs-4 text-right"><script>document.write(str_vlannetmask);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="vlan_netmask" id="id_vlan_netmask" placeholder="" maxlength="32">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_vlan_gatewawy_div">
+            <label for="vlan_gateway" class="col-xs-4 text-right"><script>document.write(str_vlangateway);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="vlan_gateway" id="id_vlan_gateway" placeholder="" maxlength="32">
+            </div>
+          </div>
+
+        <br/>
+        <button type="button" onclick="NetworkAdvanceSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+      </form>
+
+      </div>
+
+      <!-- onvif-page -->
+      <div id="onvif-page" class="hidden" style="height: 100%; overflow-y: auto;">
+         <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_onvif);</script></p><br/>
+          <div class="form-group">
+            <label for="onvif_enable" class="col-xs-4 text-right"><script>document.write(str_onvifenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_onvif_enable" name="onvif_enable" value="" onchange="OnvifEnableChange()">
+            </div>
+          </div>
+          
+          <br/>
+          <div class="form-group">
+            <label for="onvif_nat_enable" class="col-xs-4 text-right"><script>document.write(str_onvifnatenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_onvif_nat_enable" name="onvif_nat_enable" value="" onchange="OnvifEnableChange()">
+            </div>
+          </div>
+          <div class="form-group mt-15" id="id_onvif_nat_wanip">
+            <label for="onvif_nat_wanip" class="col-xs-4 text-right"><script>document.write(str_onvifnatwanip);</script></label>
+            <div class="col-xs-6">
+              <input type="text" class="form-control" name="onvif_nat_wanip" placeholder="" maxlength="63">
+            </div>
+          </div>
+          <div class="form-group" id="id_onvif_nat_wanhttpport">
+            <label for="onvif_nat_wanhttpport" class="col-xs-4 text-right"><script>document.write(str_onvifnatwanhttpport);</script></label>
+            <div class="col-xs-6">
+              <input type="number" class="form-control" name="onvif_nat_wanhttpport" value="" placeholder="" min="1" max="65535">
+            </div>
+          </div>
+          <div class="form-group" id="id_onvif_nat_wanrtspport">
+            <label for="onvif_nat_wanrtspport" class="col-xs-4 text-right"><script>document.write(str_onvifnatwanrtspport);</script></label>
+            <div class="col-xs-6">
+              <input type="number" class="form-control" name="onvif_nat_wanrtspport" value="" placeholder="" min="1" max="65535">
+            </div>
+          </div>
+
+          <div>
+            <p>
+              <button type="button" onclick="OnvifSetSave(0)" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+            </p>
+          </div>
+        </form>
+      </div>
+    
+      <!-- sip-page account-page -->
+      <div id="sip-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <h4 class="h4 title", style="display:none;"><script>document.write(str_sip);</script></h4>
+        <audio id="sip_ring_play_context" controls="controls" hidden=true>
+          <source src="/websesysfile/bell1.mp3" type="audio/mpeg">
+        </audio>
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_sipset);</script></p>
+          <br/>
+          <div class="form-group">
+            <label for="sip_account" class="col-xs-4 text-right"><script>document.write(str_sipsetaccount);</script></label>
+            <div class="col-xs-4">
+              <select name="sip_account" class="form-control" style="width: 100%;" onchange="SipAccountSelet()">
+                <option value="0"><script>document.write(str_sipsetaccount1);</script></option>
+                <option value="1"><script>document.write(str_sipsetaccount2);</script></option>
+              </select>
+            </div>
+            <div style="padding-top: 8px;">
+              <p id="id_sip_account_state"></p>
+            </div>
+          </div>
+          <div class="form-group", style="display:none;">
+            <label for="hang_up" class="col-xs-4 text-right"><script>document.write(str_sipsetenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              <label class="checkbox-inline">
+                <span class="custom-checkbox">
+                  <input type="checkbox" name="sipenable" value="allow">
+                  <i>√</i>
+                </span>
+              </label>
+            </div>
+          </div>
+          <div class="form-group mt-15">
+            <label for="account" class="col-xs-4 text-right"><script>document.write(str_sipsetusername);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="account" placeholder="" maxlength="63">
+            </div>
+          </div>
+          <div class="form-group mt-15">
+            <label for="authname" class="col-xs-4 text-right"><script>document.write(str_sipsetauthid);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="authname" placeholder="" maxlength="63">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="password" class="col-xs-4 text-right"><script>document.write(str_sipsetpassword);</script></label>
+            <div class="col-xs-8">
+              <input type="password" class="form-control" name="password" placeholder="" maxlength="63">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="name" class="col-xs-4 text-right"><script>document.write(str_sipsetdisplayname);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="name" placeholder="" maxlength="63">
+            </div>
+          </div>
+          <!--<p class="bg-info subtitle">Primary SIP Server</p>-->
+          <div class="form-group mt-15">
+            <label for="sip_server_address" class="col-xs-4 text-right"><script>document.write(str_sipsetserveraddr);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_server_address" placeholder="" maxlength="63">
+            </div>
+          </div>
+           <div class="form-group mt-15">
+            <label for="sip_server_port" class="col-xs-4 text-right"><script>document.write(str_sipsetserverport);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_server_port" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group">
+          <label for="proxy_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetproxyenable);</script></label>
+            <div class="col-xs-4">
+              <select name="proxy_enable_select" class="form-control" style="width: 100%;" onchange="ProxyEnableSelectChange()">
+                <option value="0"><script>document.write(str_sipsetenableoff);</script></option>
+                <option value="1"><script>document.write(str_sipsetenableon);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group mt-15" id="id_proxy_server">
+            <label for="proxy_server" class="col-xs-4 text-right"><script>document.write(str_sipsetproxyserver);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="proxy_server" placeholder="" maxlength="63">
+            </div>
+          </div>
+           <div class="form-group mt-15" id="id_proxy_port">
+            <label for="proxy_port" class="col-xs-4 text-right"><script>document.write(str_sipsetproxyport);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="proxy_port" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+           <div class="form-group">
+            <label for="sip_server_expire_time" class="col-xs-4 text-right"><script>document.write(str_sipsetexpiretime);</script></label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="sip_server_expire_time" value="3600" placeholder="" min="5" max="360000">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_second);</script></p>
+            </div>
+          </div>
+           <div class="form-group mt-15", style="display:none;">
+            <label for="sip_server_alive_time" class="col-xs-4 text-right"><script>document.write(str_sipsetkeyalive);</script></label>
+            <div class="input-group col-xs-8">
+              <input type="number" class="form-control" name="sip_server_alive_time" value="30" placeholder="">
+              <div class="input-group-addon">S</div>
+            </div>
+          </div>
+           <div class="form-group mt-15", style="display:none;">
+            <label for="sip_call_to" class="col-xs-4 text-right"><script>document.write(str_sipsetcallto);</script></label>
+            <div class="col-xs-4">
+              <input type="text" class="form-control" name="sip_call_to" value="10000" placeholder="">
+            </div>
+          </div>
+
+          <div class="form-group">
+          <label for="ring_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetringtone);</script></label>
+            <div class="col-xs-4">
+              <select name="RingSelect" class="form-control" style="width: 100%;" onchange="SipRingToneChange()">
+                <option value="0">NONE</option>
+                <option value="1">bell1</option>
+                <option value="2">bell2</option>
+                <option value="3">bell3</option>
+                <option value="4">bell4</option>
+                <option value="5">bell5</option>
+                <option value="6">userfile1</option>
+                <option value="7">userfile2</option>
+                <option value="8">userfile3</option>
+                <option value="9">userfile4</option>
+                <option value="10">userfile5</option>
+                <option value="11">userfile6</option>
+                <option value="12">userfile7</option>
+                <option value="13">userfile8</option>
+                <option value="14">userfile9</option>
+                <option value="15">userfile10</option>
+              </select>
+            </div>
+            <div id="id_sip_ring_play" style="padding-top: 8px;">
+              <img id="id_sip_ring_play_button" src="/img/play.png" style="cursor: pointer;" onclick="SipRingTonePlay()"/>
+            </div>
+           </div>
+
+          <div class="form-group">
+          <label for="AutoAnswer" class="col-xs-4 text-right"><script>document.write(str_sipsetautoanswer);</script></label>
+            <div class="col-xs-4">
+              <select name="AutoAnswerSel" class="form-control" style="width: 100%;" onchange="SipAutoAnswerChange()">
+                <option value="0"><script>document.write(str_sipsetanswerimmed);</script></option>
+                <option value="1"><script>document.write(str_sipsetanswerdelay);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_answer_delay_time">
+            <label for="DelayTime" class="col-xs-4 text-right"><script>document.write(str_sipsetdelaytime);</script>&nbsp;(0 - 600)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="DelayTime" id="id_DelayTime" placeholder="" min="0" max="600">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_second);</script></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+          <label for="AutoHangup" class="col-xs-4 text-right"><script>document.write(str_sipsetautohangup);</script></label>
+            <div class="col-xs-4">
+              <select name="AutoHangupSel" class="form-control" style="width: 100%;" onchange="SipAutoHangupChange()">
+                <option value="0"><script>document.write(str_no);</script></option>
+                <option value="1"><script>document.write(str_yes);</script></option>
+              </select>
+            </div>
+          </div>
+  
+          <div class="form-group" id="id_CallDurationSel">
+          <label for="CallDuration" class="col-xs-4 text-right"><script>document.write(str_sipsetcallduration);</script>&nbsp;(1 - 9999)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="CallDuration" id="id_CallDuration" placeholder="" min="1" max="9999">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_second);</script></p>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_sip_nat_type">
+          <label for="sip_nat_type" class="col-xs-4 text-right"><script>document.write(str_sipnattype);</script></label>
+            <div class="col-xs-4">
+              <select name="sip_nat_type_sel" class="form-control" style="width: 100%;" onchange="SipNatTypeChange()">
+                <option value="0"><script>document.write(str_sipnattypenone);</script></option>
+                <option value="1"><script>document.write(str_sipnattypestun);</script></option>
+                <option value="2"><script>document.write(str_sipnattypeturn);</script></option>
+                <option value="3"><script>document.write(str_sipnattypewanip);</script></option>
+              </select>
+            </div>
+           </div>
+
+          <div class="form-group mt-15" id="id_sip_nat_stun_server">
+            <label for="sip_nat_stun_server" class="col-xs-4 text-right"><script>document.write(str_sipstunserver);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_nat_stun_server" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+           <div class="form-group mt-15" id="id_sip_nat_stun_port">
+            <label for="sip_nat_stun_port" class="col-xs-4 text-right"><script>document.write(str_sipstunport);</script></label>
+            <div class="col-xs-4">
+              <input type="text" class="form-control" name="sip_nat_stun_port" placeholder="" maxlength="8">
+            </div>
+          </div>
+
+          <div class="form-group mt-15" id="id_sip_nat_turn_server">
+            <label for="sip_nat_turn_server" class="col-xs-4 text-right"><script>document.write(str_sipturnserver);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_nat_turn_server" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+           <div class="form-group mt-15" id="id_sip_nat_turn_port">
+            <label for="sip_nat_turn_port" class="col-xs-4 text-right"><script>document.write(str_sipturnport);</script></label>
+            <div class="col-xs-4">
+              <input type="text" class="form-control" name="sip_nat_turn_port" placeholder="" maxlength="8">
+            </div>
+          </div>
+
+          <div class="form-group mt-15" id="id_sip_nat_turn_username">
+            <label for="sip_nat_turn_username" class="col-xs-4 text-right"><script>document.write(str_sipturnusername);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_nat_turn_username" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group mt-15" id="id_sip_nat_turn_password">
+            <label for="sip_nat_turn_password" class="col-xs-4 text-right"><script>document.write(str_sipturnpassword);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_nat_turn_password" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group mt-15" id="id_sip_nat_wan_ip_address">
+            <label for="sip_nat_wan_ip_address" class="col-xs-4 text-right"><script>document.write(str_sipnatwanip);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="sip_nat_wan_ip_address" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+
+          <div class="form-group" id="id_div_incoming_notify_1">
+            <label for="incoming_url_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetinnotify);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_incoming_url_enable" name="incoming_url_enable" value="" onchange="SipUrlEnableChange()">
+            </div>
+          </div>
+          <div class="form-group mt-15" id="id_incoming_url">
+            <label for="incoming_url_value" class="col-xs-4 text-right"><script>document.write(str_sipinputhttpurl);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" id="id_incoming_url_value" name="incoming_url_value" placeholder="" maxlength="255">
+            </div>
+          </div>
+          <div class="form-group" id="id_div_answer_notify_1">
+            <label for="answer_url_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetansnotify);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_answer_url_enable" name="answer_url_enable" value="" onchange="SipUrlEnableChange()">
+            </div>
+          </div>
+          <div class="form-group mt-15" id="id_answer_url">
+            <label for="answer_url_value" class="col-xs-4 text-right"><script>document.write(str_sipanswerhttpurl);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" id="id_answer_url_value" name="answer_url_value" placeholder="" maxlength="255">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_div_incoming_notify_2">
+            <label for="incoming_url_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetinnotify);</script></label>
+            <p name="" style="padding-top: 8px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<script>document.write(str_sipsetinnotifymsg);</script></p>
+          </div>
+
+          <div class="form-group" id="id_div_answer_notify_2">
+            <label for="answer_url_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetansnotify);</script></label>
+            <p name="" style="padding-top: 8px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<script>document.write(str_sipsetansnotifymsg);</script></p>
+          </div>
+
+          <div class="form-group" id="id_div_close_notify_2">
+            <label for="close_url_enable" class="col-xs-4 text-right"><script>document.write(str_sipsetclosenotify);</script></label>
+            <p name="" style="padding-top: 8px;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<script>document.write(str_sipsetclosenotifymsg);</script></p>
+          </div>
+
+        <button type="button"  onclick="SipSaveNew()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+      </form>
+
+      <br/>
+      <br/>
+      <br/>
+      <form class="form-horizontal">
+      <p class="bg-info subtitle"><script>document.write(str_sipadvancedset);</script></p><br/>
+
+        <div class="form-group" id="id_sip_advanced">
+          <label for="sip_procotol" class="col-xs-4 text-right"><script>document.write(str_sipadvancedprotocol);</script></label>
+          <div class="input-group select col-xs-offset-1">
+            <select name="sip_procotol_select" class="form-control">
+              <option value="udp"><script>document.write(str_sipadvancedprotoudp);</script></option>
+              <option value="tcp"><script>document.write(str_sipadvancedprototcp);</script></option>
+              <option value="tls"><script>document.write(str_sipadvancedprototls);</script></option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="id_sip_encryption">
+          <label for="sip_encryption" class="col-xs-4 text-right"><script>document.write(str_sipadvancedencryption);</script></label>
+          <div class="input-group select col-xs-offset-1">
+            <select name="sip_encryption_select" class="form-control">
+              <option value="0"><script>document.write(str_sipadvancedencryptionnone);</script></option>
+              <option value="1"><script>document.write(str_sipadvancedencryptionsrtp);</script></option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="id_div_sip_p2p_enable">
+          <label for="sip_p2p_enable" class="col-xs-4 text-right"><script>document.write(str_sipp2penable);</script></label>
+          <div class="input-group checkbox col-xs-offset-1">
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <input type="checkbox" id="id_sip_p2p_enable" name="sip_p2p_enable" value="">
+          </div>
+        </div>
+
+        <button type="button" onclick="SipAdvancedSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+      </form>
+
+      </div>
+  
+      <!-- audio-page -->
+      <div id="audio-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <h4 class="h4 title", style="display:none;"><script>document.write(str_audio);</script></h4>
+        <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_audiocodec);</script></p><br/>
+          <div class="form-group">
+            <label for="codec" class="col-xs-4 text-right"><script>document.write(str_audiocodecset);</script></label>
+            <ul class="list-group input-group col-xs-4">
+              <li class="list-group-item">
+                <div>
+                    <input type="checkbox" name="codecopus" id="opus">
+                    &nbsp;&nbsp;&nbsp;OPUS&nbsp;&nbsp;&nbsp;
+                </div>
+              </li>
+              
+              <li class="list-group-item">
+                <div>
+                    <input type="checkbox" name="codecg722" id="g722">
+                    &nbsp;&nbsp;&nbsp;G.722&nbsp;&nbsp;&nbsp;
+                </div>
+              </li>
+
+              <li class="list-group-item">
+                <div>
+                    <input type="checkbox" name="codecpcmu" id="pcmu">
+                    &nbsp;&nbsp;&nbsp;G.711U&nbsp;&nbsp;&nbsp;
+                </div>
+              </li>
+              
+              <li class="list-group-item">
+                <div>
+                    <input type="checkbox" name="codecpcma" id="pcma">
+                    &nbsp;&nbsp;&nbsp;G.711A&nbsp;&nbsp;&nbsp;
+                </div>
+              </li>
+
+              <li class="list-group-item" style="display:none;">
+                <div>
+                    <input type="checkbox" name="codecgsm" id="gsm">
+                    &nbsp;&nbsp;&nbsp;GSM&nbsp;&nbsp;&nbsp;
+                </div>
+              </li>
+
+            </ul>
+          </div>
+        </form>
+
+        <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_audioout);</script></p><br/>
+
+          <div class="form-group">
+            <label for="out_volume" class="col-xs-4 text-right"><script>document.write(str_audiooutvol);</script>&nbsp;(0-100)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="out_volume" id="out_volume" placeholder="" min="0" max="100">
+            </div>
+          </div>
+
+          <div class="form-group">
+          <label for="AmpAutoOff" class="col-xs-4 text-right"><script>document.write(str_audiooutampautooff);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="AmpAutoOffSelect" id="idAmpAutoOffSelect" class="form-control">
+                <option value="1"><script>document.write(str_yes);</script></option>
+                <option value="0"><script>document.write(str_no);</script></option>
+              </select>
+            </div>
+           </div>
+
+          <div class="form-group" id="id_answer_delay_time">
+            <label for="audio_jitter_buffer" class="col-xs-4 text-right"><script>document.write(str_audiooutjitterbuf);</script>&nbsp;(60 - 2000)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="audio_jitter_buffer" id="id_audio_jitter_buffer" placeholder="" min="60" max="2000">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_millisecond);</script></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="out_hpf_enable" class="col-xs-4 text-right"><script>document.write(str_audioouthpf);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_out_hpf_enable" name="out_hpf_enable" value="">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="out_nr_enable" class="col-xs-4 text-right"><script>document.write(str_audiooutnr);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_out_nr_enable" name="out_nr_enable" value="" onchange="AudioSetDisplayChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_out_nr_level_div">
+          <label for="out_nr_level" class="col-xs-4 text-right"><script>document.write(str_audiooutnrlevel);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="out_nr_level_select" id="id_out_nr_level_select" class="form-control">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+              </select>
+            </div>
+          </div>
+          <br/>
+        </form>
+
+        <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_audiomic);</script></p><br/>
+
+          <div class="form-group">
+            <label for="audio_mic_enable" class="col-xs-4 text-right"><script>document.write(str_audiomicenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_audio_mic_enable" name="audio_mic_enable" value="">
+            </div>
+          </div>
+
+          <div class="form-group">
+          <label for="mic_gain" class="col-xs-4 text-right"><script>document.write(str_audiomicgain);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="mic_gain_select" id="id_mic_gain_select" class="form-control">
+                <option value="0"><script>document.write(str_none);</script></option>
+                <option value="1"><script>document.write(str_low);</script></option>
+                <option value="2"><script>document.write(str_middle);</script></option>
+                <option value="3"><script>document.write(str_high);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="mic_volume" class="col-xs-4 text-right"><script>document.write(str_audiomicvolume);</script>&nbsp;(0-100)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="mic_volume" id="mic_volume" placeholder="" min="0" max="100">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="audio_aec_enable" class="col-xs-4 text-right"><script>document.write(str_audiomicaec);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_audio_aec_enable" name="audio_aec_enable" value="" onchange="AudioSetDisplayChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_mic_aec_time_div" style="display:none;">
+            <label for="mic_aec_time" class="col-xs-4 text-right"><script>document.write(str_audiomicaectime);</script>&nbsp;(1-200)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="mic_aec_time" id="id_mic_aec_time" placeholder="" min="1" max="200">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_millisecond);</script></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="mic_agc_enable" class="col-xs-4 text-right"><script>document.write(str_audiomicagc);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_mic_agc_enable" name="mic_agc_enable" value="" onchange="AudioSetDisplayChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_agc_mode_div" style="display:none;">
+          <label for="mic_agc_mode" class="col-xs-4 text-right"><script>document.write(str_audiomicagcmode);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="mic_agc_mode" id="id_mic_agc_mode" class="form-control">
+                <option value="0"><script>document.write(str_auto);</script></option>
+                <option value="1"><script>document.write(str_fixed);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_agc_target_div">
+            <label for="mic_agc_target" class="col-xs-4 text-right"><script>document.write(str_audiomicagcgainlevel);</script></label>
+            <div class="col-xs-4">
+              <select name="mic_agc_target" id="id_mic_agc_target" class="form-control">
+                <option value="3"><script>document.write(str_high);</script></option>
+                <option value="15"><script>document.write(str_middle);</script></option>
+                <option value="20"><script>document.write(str_low);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_agc_gain_div" style="display:none;">
+            <label for="mic_agc_gain" class="col-xs-4 text-right"><script>document.write(str_audiomicagcgain);</script>&nbsp;(0-90)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="mic_agc_gain" id="id_mic_agc_gain" placeholder="" min="0" max="90">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="mic_hpf_enable" class="col-xs-4 text-right"><script>document.write(str_audiomichpf);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_mic_hpf_enable" name="mic_hpf_enable" value="">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="mic_nr_enable" class="col-xs-4 text-right"><script>document.write(str_audiomicnr);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_mic_nr_enable" name="mic_nr_enable" value="" onchange="AudioSetDisplayChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_mic_nr_level_div">
+          <label for="mic_nr_level" class="col-xs-4 text-right"><script>document.write(str_audiomicnrlevel);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="mic_nr_level_select" id="id_mic_nr_level_select" class="form-control">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <!--<option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                -->
+              </select>
+            </div>
+          </div>
+
+          <button type="button" onclick="AudioSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+        </form>
+      </div>
+
+      <!-- rtp-page -->
+      <div id="rtp-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_rtpmultiset);</script></p>
+          <table class="table col-xs-offset-1 mt-15">
+            <thead>
+              <tr>
+                <th width="150px"><B><script>document.write(str_rtpmultisetpriority);</script></B>&nbsp;</th>
+                <th width="400px"><B><script>document.write(str_rtpmultisetip);</script></B>&nbsp;(e.g. 239.255.0.1:5004)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span>1</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_1" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>2</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_2" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>3</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_3" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>4</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_4" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>5</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_5" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>6</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_6" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>7</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_7" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>8</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_8" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>9</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_9" placeholder="" maxlength="32"></td>
+              </tr>
+              <tr>
+                <td><span>10</span></td>
+                <td><input type="text" class="form-control monitor-item" name="rtp_10" placeholder="" maxlength="32"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="form-group" id="id_rtpmulti_relay_enable_div">
+            <label for="rtpmulti_relay_enable" class="col-xs-4 text-right"><B><script>document.write(str_alarmrelayenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_rtpmulti_relay_enable" name="rtpmulti_relay_enable" value="" onchange="RtpMultiRelayChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_rtpmulti_relay_action_div">
+            <label for="rtpmulti_relay_action_select" class="col-xs-4 text-right"><script>document.write(str_alarmrelayaction);</script></label>
+            <div style="display:inline-block;" class="col-xs-8">
+                <select style="float:left;" name="rtpmulti_relay_action_select" id="id_rtpmulti_relay_action_select" class="form-control">
+                  <option value="0"><script>document.write(str_on);</script></option>
+                </select>
+                <p style="float:left; padding-top: 4px;" id="id_rtpmulti_relay_p_1">&nbsp;&nbsp;</p>
+                <input style="float:left;" class="form-control-port" type="number" id="id_rtpmulti_relay_on_duration_value" name="rtpmulti_relay_on_duration_value" placeholder="" min="0" max="3600000" value="10">
+                <p style="float:left; padding-top: 4px;" id="id_rtpmulti_relay_p_2">&nbsp;<script>document.write(str_secondsigle);</script></p>
+            </div>
+          </div>
+
+          <button type="button" onclick="RtpMonitorSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+        </form>
+      </div>
+
+      <!-- music-file-page -->
+      <div id="music-file-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <audio id="audio_play_context" controls="controls" hidden=true>
+          <source src="/websesysfile/bell1.mp3" type="audio/mpeg">
+        </audio>
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_musicsystemfile);</script></p>
+          <table class="table col-xs-offset-1 mt-15">
+            <tbody id="id_system_music_file_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+              <tr>
+                  <td width="50px"><B>#</B></td>
+                  <td width="100px"><B><script>document.write(str_musicname);</script></B></td>
+                  <td width="200px"></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+              </tr>              
+              <tr>
+                <td width="50px">1</td>
+                <td width="100px">bell1</td>
+                <td width="200px"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>
+                  <img id="system_audio_play_button_0" src="/img/play.png" style="cursor: pointer;" onclick="SystemMusicFilePlay(0)"/>
+                </td>
+                <td>
+                  <img id="system_audio_spk_play_button_0" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(0, 0)"/>
+                </td>
+                <td></td>
+              </tr>
+              <tr>
+                <td width="50px">2</td>
+                <td width="100px">bell2</td>
+                <td width="170px"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>
+                  <img id="system_audio_play_button_1" src="/img/play.png" style="cursor: pointer;" onclick="SystemMusicFilePlay(1)"/>
+                </td>
+                <td>
+                  <img id="system_audio_spk_play_button_1" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(0, 1)"/>
+                </td>
+                <td></td>
+              </tr>
+              <tr>
+                <td width="50px">3</td>
+                <td width="100px">bell3</td>
+                <td width="170px"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>
+                  <img id="system_audio_play_button_2" src="/img/play.png" style="cursor: pointer;" onclick="SystemMusicFilePlay(2)"/>
+                </td>
+                <td>
+                  <img id="system_audio_spk_play_button_2" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(0, 2)"/>
+                </td>
+                <td></td>
+              </tr>
+              <tr>
+                <td width="50px">4</td>
+                <td width="100px">bell4</td>
+                <td width="170px"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>
+                  <img id="system_audio_play_button_3" src="/img/play.png" style="cursor: pointer;" onclick="SystemMusicFilePlay(3)"/>
+                </td>
+                <td>
+                  <img id="system_audio_spk_play_button_3" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(0, 3)"/>
+                </td>
+                <td></td>
+              </tr>
+              <tr>
+                <td width="50px">5</td>
+                <td width="100px">bell5</td>
+                <td width="170px"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>
+                  <img id="system_audio_play_button_4" src="/img/play.png" style="cursor: pointer;" onclick="SystemMusicFilePlay(4)"/>
+                </td>
+                <td>
+                  <img id="system_audio_spk_play_button_4" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(0, 4)"/>
+                </td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </form>
+
+        <br/>
+        <form class="form-horizontal">
+          <p class="bg-info subtitle" id="id_user_music_file_title"><script>document.write(str_musicuserfile);</script></p>
+          <table class="table col-xs-offset-1 mt-15">
+            <tbody id="id_user_music_file_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+              <tr>
+                <td width="50px"><B>#</B></td>
+                <td width="80px"><B><script>document.write(str_musicname);</script></B></td>
+                <td width="100px"><B><script>document.write(str_musicfile);</script></B></td>
+                <td width="160px"></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td width="50px">1</td>
+                <td width="80px">userfile1</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload0" class="col-xs-9" type="file" name="upload0" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon0", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(0)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_0" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(0)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_0" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 0)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_0" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(0)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">2</td>
+                <td width="80px">userfile2</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload1" class="col-xs-9" type="file" name="upload1" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon1", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(1)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_1" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(1)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_1" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 1)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_1" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(1)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">3</td>
+                <td width="80px">userfile3</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload2" class="col-xs-9" type="file" name="upload2" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon2", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(2)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_2" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(2)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_2" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 2)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_2" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(2)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">4</td>
+                <td width="80px">userfile4</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload3" class="col-xs-9" type="file" name="upload3" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon3", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(3)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_3" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(3)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_3" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 3)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_3" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(3)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">5</td>
+                <td width="80px">userfile5</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload4" class="col-xs-9" type="file" name="upload4" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon4", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(4)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_4" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(4)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_4" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 4)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_4" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(4)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">6</td>
+                <td width="80px">userfile6</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload5" class="col-xs-9" type="file" name="upload5" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon5", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(5)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_5" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(5)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_5" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 5)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_5" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(5)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">7</td>
+                <td width="80px">userfile7</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload6" class="col-xs-9" type="file" name="upload6" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon6", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(6)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_6" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(6)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_6" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 6)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_6" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(6)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">8</td>
+                <td width="80px">userfile8</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload7" class="col-xs-9" type="file" name="upload7" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon7", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(7)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_7" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(7)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_7" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 7)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_7" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(7)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">9</td>
+                <td width="80px">userfile9</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload8" class="col-xs-9" type="file" name="upload8" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon8", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(8)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_8" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(8)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_8" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 8)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_8" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(8)"/>
+                </td>
+              </tr>
+              <tr>
+                <td width="50px">10</td>
+                <td width="80px">userfile10</td>
+                <td width="120px"></td>
+                <td width="180px">
+                  <input id="upload9" class="col-xs-9" type="file" name="upload9" accept="audio/mp3,audio/wav">
+                </td>
+                <td>
+                  <img id="updateicon9", src="/img/upload.png" style="cursor: pointer;" onclick="UploadFile(9)"/>
+                </td>
+                <td>
+                  <img id="user_audio_play_button_9" src="/img/play.png" style="cursor: pointer;" onclick="UserMusicFilePlay(9)"/>
+                </td>
+                <td>
+                  <img id="user_audio_spk_play_button_9" src="/img/spk_play.png" style="cursor: pointer;" onclick="MusicFileSpeakerPlay(1, 9)"/>
+                </td>
+                <td>
+                  <img id="user_audio_delete_button_9" src="/img/delfile.png" style="cursor: pointer;" onclick="MusicFileDelete(9)"/>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </form>
+      </div>
+
+      <!-- schedule-page -->
+      <div id="schedule-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_scheduleset);</script></p>
+          <table name="schedule_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+            <tbody id="schedule_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+              <tr>
+                <td><B>#</B></td>
+                <td><B><script>document.write(str_schedulesetnametitle);</script></B></td>
+                <td><B><script>document.write(str_schedulesettime);</script></B></td>
+                <td><B><script>document.write(str_schedulesetaction);</script></B></td>
+                <td><B><script>document.write(str_schedulesetfile);</script></B></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(1);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(1)"/></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(2);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(2)"/></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(3);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(3)"/></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(4);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(4)"/></td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(5);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(5)"/></td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(6);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(6)"/></td>
+              </tr>              
+              <tr>
+                <td>7</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(7);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(7)"/></td>
+              </tr>              
+              <tr>
+                <td>8</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(8);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(8)"/></td>
+              </tr>              
+              <tr>
+                <td>9</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(9);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(9)"/></td>
+              </tr>              
+              <tr>
+                <td>10</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(10);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(10)"/></td>
+              </tr>
+              <tr>
+                <td>11</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(11);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(11)"/></td>
+              </tr>
+              <tr>
+                <td>12</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(12);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(12)"/></td>
+              </tr>
+              <tr>
+                <td>13</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(13);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(13)"/></td>
+              </tr>
+              <tr>
+                <td>14</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(14);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(14)"/></td>
+              </tr>
+              <tr>
+                <td>15</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(15);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(15)"/></td>
+              </tr>
+              <tr>
+                <td>16</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(16);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(16)"/></td>
+              </tr>
+              <tr>
+                <td>17</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(17);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(17)"/></td>
+              </tr>
+              <tr>
+                <td>18</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(18);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(18)"/></td>
+              </tr>
+              <tr>
+                <td>19</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(19);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(19)"/></td>
+              </tr>
+              <tr>
+                <td>20</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="schedule_edit(20);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="schedule_delete(20)"/></td>
+              </tr>
+            </tbody>
+          </table>
+        </form>
+      </div>
+
+      <!-- add-new-schedule-page -->
+      <div id="add-new-schedule-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <audio id="schedule_file_play_context" controls="controls" hidden=true>
+          <source src="/websesysfile/bell1.mp3" type="audio/mpeg">
+        </audio>
+        <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_schedulesetedit);</script></p><br/>
+          <div class="form-group">
+            <label for="schedule_enable" class="col-xs-4 text-right"><script>document.write(str_schedulesetenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_schedule_enable" name="schedule_enable" value="">
+            </div>
+          </div>
+
+          <div class="form-group mt-15">
+            <label for="schedule_name" class="col-xs-4 text-right"><script>document.write(str_schedulesetname);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="schedule_name" placeholder=""  maxlength="32">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="schedule_loop_type" class="col-xs-4 text-right"><script>document.write(str_schedulesetlooptype);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="schedule_loop_type" id="id_schedule_loop_type" class="form-control" onchange="schedule_set_change()">
+                <option value="0"><script>document.write(str_schedulesetlooptypeonce);</script></option>
+                <option value="1"><script>document.write(str_schedulesetlooptypedaily);</script></option>
+                <option value="2"><script>document.write(str_schedulesetlooptypeweekly);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_schedule_start_date_div">
+            <label for="date_start" class="col-xs-4 text-right"><script>document.write(str_schedulesetstartdate);</script></label>
+            <div class="col-xs-4" style="margin-top: 8px;">
+              <input type="date" value="2022-03-01" name="date_start" required min="2022-01-01" max="2099-12-31" />
+            </div>
+          </div>
+
+          <div class="form-group" id="id_schedule_end_date_div">
+            <label for="date_end" class="col-xs-4 text-right"><script>document.write(str_schedulesetenddate);</script></label>
+            <div class="col-xs-4" style="margin-top: 8px;">
+              <input type="date" value="2099-12-31" name="date_end" required min="2022-01-01" max="2099-12-31"/>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_schedule_allow_week_days_div">
+            <label for="hang_up" class="col-xs-4 text-right"><script>document.write(str_schedulesetalloweddays);</script></label>
+            &nbsp;&nbsp;&nbsp;
+            <label><input type="checkbox" id="id_allow_mon" name="allow_mon"/><script>document.write(str_schedulesetweekmon);</script>&nbsp;&nbsp;</label>
+            <label><input type="checkbox" id="id_allow_tue" name="allow_tue"/><script>document.write(str_schedulesetweektue);</script>&nbsp;&nbsp;</label>
+            <label><input type="checkbox" id="id_allow_wed" name="allow_wed"/><script>document.write(str_schedulesetweekwed);</script>&nbsp;&nbsp;</label>
+            <label><input type="checkbox" id="id_allow_thu" name="allow_thu"/><script>document.write(str_schedulesetweekthu);</script>&nbsp;&nbsp;</label>
+            <label><input type="checkbox" id="id_allow_fri" name="allow_fri"/><script>document.write(str_schedulesetweekfri);</script>&nbsp;&nbsp;</label>
+            <label><input type="checkbox" id="id_allow_sat" name="allow_sat"/><script>document.write(str_schedulesetweeksat);</script>&nbsp;&nbsp;</label>
+            <label><input type="checkbox" id="id_allow_sun" name="allow_sun"/><script>document.write(str_schedulesetweeksun);</script>&nbsp;&nbsp;</label>
+          </div>
+
+          <div class="form-group">
+            <label for="time_action" class="col-xs-4 text-right"><script>document.write(str_schedulesetactiontime);</script></label>
+            <div class="col-xs-4" style="margin-top: 8px;">
+              <input type="time" value="08:00" name="action_time" style="vertical-align:bottom;"/>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="action_type" class="col-xs-4 text-right"><script>document.write(str_schedulesetactiontype);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="action_type_select" id="id_action_type_select" class="form-control" onchange="schedule_set_change()">
+                <option value="0"><script>document.write(str_schedulesetactionstart);</script></option>
+                <option value="1"><script>document.write(str_schedulesetactionstop);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_schedule_play_file">
+            <label for="schedule_play_file" class="col-xs-4 text-right"><script>document.write(str_schedulesetplayfile);</script></label>
+            <div class="col-xs-4">
+              <select name="schedule_play_file_select" id="id_schedule_play_file_select" class="form-control" onchange="schedule_file_change()">
+                <option value="0">bell1</option>
+                <option value="1">bell2</option>
+                <option value="2">bell3</option>
+                <option value="3">bell4</option>
+                <option value="4">bell5</option>
+                <option value="5">userfile1</option>
+                <option value="6">userfile2</option>
+                <option value="7">userfile3</option>
+                <option value="8">userfile4</option>
+                <option value="9">userfile5</option>
+                <option value="10">userfile6</option>
+                <option value="11">userfile7</option>
+                <option value="12">userfile8</option>
+                <option value="13">userfile9</option>
+                <option value="14">userfile10</option>
+              </select>
+            </div>
+            <div id="id_schedule_file_play" style="padding-top: 4px;">
+              <img id="id_schedule_file_play_button" src="/img/play.png" style="cursor: pointer;" onclick="schedule_file_play()"/>
+            </div>
+           </div>
+
+          <div class="form-group" id="id_schedule_cycle_mode">
+            <label for="schedule_cycle_mode" class="col-xs-4 text-right"><script>document.write(str_schedulesetcyclemode);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="schedule_cycle_mode_select" id="id_schedule_cycle_mode_select" class="form-control" onchange="schedule_set_change()">
+                <option value="0"><script>document.write(str_schedulesetonceonly);</script></option>
+                <option value="1"><script>document.write(str_schedulesetmultitimes);</script></option>
+                <option value="2"><script>document.write(str_schedulesetduration);</script></option>
+                <option value="3"><script>document.write(str_schedulesetinfinite);</script></option>
+              </select>
+            </div>
+           </div>
+
+          <div class="form-group" id="id_schedule_cycle_times">
+            <label for="schedule_cycle_times" class="col-xs-4 text-right"><script>document.write(str_schedulesetcycletimes);</script>&nbsp;(1-1000)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="schedule_cycle_times" id="schedule_cycle_times" placeholder="" min="1" max="1000">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_schedule_duration">
+            <label for="schedule_duration" class="col-xs-4 text-right"><script>document.write(str_schedulesetduration);</script>&nbsp;(1-60000)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="schedule_duration" id="schedule_duration" placeholder="" min="1" max="60000">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_second);</script></p>
+            </div>
+          </div>
+          <div class="form-group" id="id_schedule_http_stream_url_div">
+            <label for="schedule_http_stream_url_value" class="col-xs-4 text-right"><script>document.write(str_alarmhttplivestreamurl);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="schedule_http_stream_url_value" id="id_schedule_http_stream_url_value" placeholder="" maxlength="256">
+            </div>
+          </div>
+          <div class="form-group">
+            <div style="display:inline-block; float: right;">
+              <button type="button" onclick="schedule_set_save()" class="btn btn-primary"><script>document.write(str_save);</script></button>
+              &nbsp;&nbsp;
+              <button type="button" onclick="schedule_set_cancel()" class="btn btn-primary"><script>document.write(str_cancel);</script></button>
+            </div>
+          </div>
+          </p>
+        </form>
+      </div>
+
+
+      <!-- alarm-page-2 -->
+      <div id="alarm-page-2" class="hidden" style="height: 100%; overflow-y: auto;">
+        <audio id="alarm_file_play_context" controls="controls" hidden=true>
+          <source src="/websesysfile/bell1.mp3" type="audio/mpeg">
+        </audio>
+         <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_alarmin);</script></p><br/>
+          <div class="form-group">
+            <label for="alarmin_input_select" class="col-xs-4 text-right"><B><script>document.write(str_alarminput);</script></B></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="alarmin_input_select" id="id_alarmin_input_select" class="form-control" onchange="AlarminInputChange()">
+                <option value="0"><script>document.write(str_alarm);</script></option>
+                <option value="4"><script>document.write(str_alarminputdtmf1);</script></option>
+                <option value="5"><script>document.write(str_alarminputdtmf2);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_ali_dtmf_div">
+            <label for="ali_dtmf" class="col-xs-4 text-right"><script>document.write(str_alarmindtmfcode);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="ali_dtmf" id="id_ali_dtmf" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_alarmin_file_enable_div">
+            <label for="alarmin_play_file_enable" class="col-xs-4 text-right"><B><script>document.write(str_alarmfileenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_alarmin_play_file_enable" name="alarmin_play_file_enable" value="" onchange="AlarminFileChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_action_type_div">
+            <label for="alarmin_play_file_action_type" class="col-xs-4 text-right"><script>document.write(str_alarmactiontypte);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="alarmin_play_file_action_type_select" id="id_alarmin_play_file_action_type_select" class="form-control" onchange="AlarminFileChange()">
+                <option value="0"><script>document.write(str_alarmactionstart);</script></option>
+                <option value="1"><script>document.write(str_alarmactionstop);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_play_file_div">
+            <label for="alarmin_play_file_select2" class="col-xs-4 text-right"><script>document.write(str_alarmplayfile);</script></label>
+            <div class="col-xs-4">
+              <select name="alarmin_play_file_select2" id="id_alarmin_play_file_select2" class="form-control" onchange="AlarmFileChange()">
+                <option value="0">bell1</option>
+                <option value="1">bell2</option>
+                <option value="2">bell3</option>
+                <option value="3">bell4</option>
+                <option value="4">bell5</option>
+                <option value="5">userfile1</option>
+                <option value="6">userfile2</option>
+                <option value="7">userfile3</option>
+                <option value="8">userfile4</option>
+                <option value="9">userfile5</option>
+                <option value="10">userfile6</option>
+                <option value="11">userfile7</option>
+                <option value="12">userfile8</option>
+                <option value="13">userfile9</option>
+                <option value="14">userfile10</option>
+              </select>
+            </div>
+            <div id="id_alarm_file_play" style="padding-top: 4px;">
+              <img id="id_alarm_file_play_button" src="/img/play.png" style="cursor: pointer;" onclick="AlarmFilePlay()"/>
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_cycle_mode_div">
+            <label for="alarmin_cycle_mode_select2" class="col-xs-4 text-right"><script>document.write(str_alarmcyclemode);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="alarmin_cycle_mode_select2" id="id_alarmin_cycle_mode_select2" class="form-control" onchange="AlarminFileChange()">
+                <option value="0"><script>document.write(str_alarmcyclemodeonceonly);</script></option>
+                <option value="1"><script>document.write(str_alarmcyclemodemultitimes);</script></option>
+                <option value="2"><script>document.write(str_alarmcyclemodeduration);</script></option>
+                <option value="3"><script>document.write(str_alarmcyclemodeinfinite);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_cycle_times_div">
+            <label for="alarmin_cycle_times2" class="col-xs-4 text-right"><script>document.write(str_alarmcycletimes);</script>&nbsp;(1-1000)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="alarmin_cycle_times2" id="alarmin_cycle_times2" placeholder="" min="1" max="1000">
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_duration_div">
+            <label for="alarmin_duration2" class="col-xs-4 text-right"><script>document.write(str_alarmcycleduration);</script>&nbsp;(1-60000)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="alarmin_duration2" id="id_alarmin_duration2" placeholder="" min="1" max="60000">
+            </div>
+            <div style="padding-top: 8px;">
+              <p><script>document.write(str_second);</script></p>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_alarmin_sip_call_enable_div">
+            <label for="alarmin_sip_call_enable" class="col-xs-4 text-right"><B><script>document.write(str_alarmsipenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_alarmin_sip_call_enable" name="alarmin_sip_call_enable" value="" onchange="AlarminSipChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_sip_call_account_div">
+            <label for="alarmin_sip_call_account_select" class="col-xs-4 text-right"><script>document.write(str_alarmsipaccount);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="alarmin_sip_call_account_select" id="id_alarmin_sip_call_account_select" class="form-control">
+                <option value="0"><script>document.write(str_alarmsipaccount1);</script></option>
+                <option value="1"><script>document.write(str_alarmsipaccount2);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_sip_call_action_div">
+            <label for="alarmin_sip_call_action_select" class="col-xs-4 text-right"><script>document.write(str_alarmsipaction);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="alarmin_sip_call_action_select" id="id_alarmin_sip_call_action_select" class="form-control" onchange="AlarminSipChange()">
+                <option value="0"><script>document.write(str_alarmsipcallout);</script></option>
+                <option value="1"><script>document.write(str_alarmsiphangup);</script></option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_sip_call_to_number_div">
+            <label for="alarm_sip_call_to_number_value" class="col-xs-4 text-right"><script>document.write(str_alarmsipnumber);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="alarm_sip_call_to_number_value" id="id_alarm_sip_call_to_number_value" placeholder="" maxlength="32">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_alarmin_http_url_enable_div">
+            <label for="alarmin_http_url_enable" class="col-xs-4 text-right"><B><script>document.write(str_alarmurlenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_alarmin_http_url_enable_value" name="alarmin_http_url_enable_value" value="" onchange="AlarminHttpUrlChange()">
+            </div>
+          </div>
+          <div class="form-group mt-15" id="id_alarmin_http_url_div">
+            <label for="alarmin_http_url_value" class="col-xs-4 text-right"><script>document.write(str_alarmhttpurl);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" id="id_alarmin_http_url_value" name="alarmin_http_url_value" placeholder="" maxlength="255">
+            </div>
+          </div>
+
+          <div class="form-group" id="id_alarmin_http_live_stream_enable_div">
+            <label for="alarmin_http_live_stream_enable" class="col-xs-4 text-right"><B><script>document.write(str_alarmhttplivestreamenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_alarmin_http_live_stream_enable" name="alarmin_http_live_stream_enable" value="" onchange="AlarminHttpStreamChange()">
+            </div>
+          </div>
+          <div class="form-group" id="id_alarmin_http_live_stream_url_div">
+            <label for="alarmin_http_live_stream_url_value" class="col-xs-4 text-right"><script>document.write(str_alarmhttplivestreamurl);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="alarmin_http_live_stream_url_value" id="id_alarmin_http_live_stream_url_value" placeholder="" maxlength="256">
+            </div>
+          </div>
+
+          <div>
+            <br/>
+            <button type="button" onclick="AlarminSetSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+          </div>
+        </form>
+
+        <br/>
+        <br/>
+        <br/>
+        <br/>
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_alarmhttpurl);</script></p>
+          <br/>
+          <div class="form-group">
+            <label for="http_url_enable1" class="col-xs-4 text-right"><B><script>document.write(str_playfileenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;
+              <input type="checkbox" id="http_url_enable_01" name="http_url_enable1" value="" onchange="HttpUrlSet1(0)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_11" class="col-xs-4 text-right"><script>document.write(str_httpurlexample1);</script></label>
+            <p id="id_play_url_example_11" name="play_url_example_11" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=bell1</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_12" class="col-xs-4 text-right"><script>document.write(str_httpurlexample2);</script></label>
+            <p id="id_play_url_example_12" name="play_url_example_12" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=userfile1&mode=once&volume=10</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_13" class="col-xs-4 text-right"><script>document.write(str_httpurlexample3);</script></label>
+            <p id="id_play_url_example_13" name="play_url_example_13" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=userfile1&mode=multiple&amp;count=10&volume=20</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_14" class="col-xs-4 text-right"><script>document.write(str_httpurlexample4);</script></label>
+            <p id="id_play_url_example_14" name="play_url_example_14" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=userfile1&mode=duration&count=10&volume=30</p>
+          </div> 
+          <div class="form-group">
+            <label for="play_url_example_15" class="col-xs-4 text-right"><script>document.write(str_httpurlexample5);</script></label>
+            <p id="id_play_url_example_15" name="play_url_example_15" style="padding-top: 8px;">http://x.x.x.x/api/play?action=stop</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_15" class="col-xs-4 text-right"><script>document.write(str_httpurlexample6);</script></label>
+            <p id="id_play_url_example_16" name="play_url_example_15" style="padding-top: 8px;">http://x.x.x.x/api/play?action=startstream&stream=https://stream.ehrhiti.lv:8000/Stream_21.aac</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_15" class="col-xs-4 text-right"><script>document.write(str_httpurlexample7);</script></label>
+            <p id="id_play_url_example_17" name="play_url_example_15" style="padding-top: 8px;">http://x.x.x.x/api/play?action=stopstream</p>
+          </div>
+        </form>
+
+      </div>
+
+      <!-- http-url-page -->
+      <div id="http-url-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_httpurlset);</script></p>
+          <br/>
+          <div class="form-group">
+            <label for="http_url_enable" class="col-xs-4 text-right"><B><script>document.write(str_playfileenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;
+              <input type="checkbox" id="http_url_enable_0" name="http_url_enable" value="" onchange="HttpUrlSet(0)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_1" class="col-xs-4 text-right"><script>document.write(str_httpurlexample1);</script></label>
+            <p id="id_play_url_example_1" name="play_url_example_1" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=bell1</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_2" class="col-xs-4 text-right"><script>document.write(str_httpurlexample2);</script></label>
+            <p id="id_play_url_example_2" name="play_url_example_2" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=userfile1&mode=once&volume=10</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_3" class="col-xs-4 text-right"><script>document.write(str_httpurlexample3);</script></label>
+            <p id="id_play_url_example_3" name="play_url_example_3" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=userfile1&mode=multiple&amp;count=10&volume=20</p>
+          </div>
+          <div class="form-group">
+            <label for="play_url_example_4" class="col-xs-4 text-right"><script>document.write(str_httpurlexample4);</script></label>
+            <p id="id_play_url_example_4" name="play_url_example_4" style="padding-top: 8px;">http://x.x.x.x/api/play?action=start&file=userfile1&mode=duration&count=10&volume=30</p>
+          </div> 
+          <div class="form-group">
+            <label for="play_url_example_5" class="col-xs-4 text-right"><script>document.write(str_httpurlexample5);</script></label>
+            <p id="id_play_url_example_5" name="play_url_example_5" style="padding-top: 8px;">http://x.x.x.x/api/play?action=stop</p>
+          </div>
+
+          <div class="form-group">
+            <label for="http_url_enable" class="col-xs-4 text-right"><B><script>document.write(str_httpurlsipcallenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;
+              <input type="checkbox" id="http_url_enable_1" name="http_url_enable" value="" onchange="HttpUrlSet(1)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="sip_call_url_example_1" class="col-xs-4 text-right"><script>document.write(str_httpurlexample1);</script></label>
+            <p id="id_sip_call_url_example_1" name="sip_call_url_example_1" style="padding-top: 8px;">http://x.x.x.x/api/sipcall?action=call&number=100&line=auto</p>
+          </div>
+          <div class="form-group">
+            <label for="sip_call_url_example_2" class="col-xs-4 text-right"><script>document.write(str_httpurlexample2);</script></label>
+            <p id="id_sip_call_url_example_2" name="sip_call_url_example_2" style="padding-top: 8px;">http://x.x.x.x/api/sipcall?action=call&number=100&line=1</p>
+          </div>
+          <div class="form-group">
+            <label for="sip_call_url_example_3" class="col-xs-4 text-right"><script>document.write(str_httpurlexample3);</script></label>
+            <p id="id_sip_call_url_example_3" name="sip_call_url_example_3" style="padding-top: 8px;">http://x.x.x.x/api/sipcall?action=hangup</p>
+          </div>
+
+          <div class="form-group">
+            <label for="http_url_enable" class="col-xs-4 text-right"><B><script>document.write(str_httpurloutputenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;
+              <input type="checkbox" id="http_url_enable_2" name="http_url_enable" value="" onchange="HttpUrlSet(2)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="output_url_example_1" class="col-xs-4 text-right"><script>document.write(str_httpurlexample1);</script></label>
+            <p id="id_output_url_example_1" name="output_url_example_1" style="padding-top: 8px;">http://x.x.x.x/api/output?action=on</p>
+          </div>
+          <div class="form-group">
+            <label for="output_url_example_2" class="col-xs-4 text-right"><script>document.write(str_httpurlexample2);</script></label>
+            <p id="id_output_url_example_2" name="output_url_example_2" style="padding-top: 8px;">http://x.x.x.x/api/output?action=on&duration=10</p>
+          </div>
+          <div class="form-group">
+            <label for="output_url_example_3" class="col-xs-4 text-right"><script>document.write(str_httpurlexample3);</script></label>
+            <p id="id_output_url_example_3" name="output_url_example_3" style="padding-top: 8px;">http://x.x.x.x/api/output?action=off</p>
+          </div>
+
+          <div class="form-group">
+            <label for="http_url_enable" class="col-xs-4 text-right"><B><script>document.write(str_httpurlrelayenable);</script></B></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;
+              <input type="checkbox" id="http_url_enable_3" name="http_url_enable" value="" onchange="HttpUrlSet(3)">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="relay_url_example_1" class="col-xs-4 text-right"><script>document.write(str_httpurlexample1);</script></label>
+            <p id="id_relay_url_example_1" name="relay_url_example_1" style="padding-top: 8px;">http://x.x.x.x/api/relay?action=on</p>
+          </div>
+          <div class="form-group">
+            <label for="relay_url_example_2" class="col-xs-4 text-right"><script>document.write(str_httpurlexample2);</script></label>
+            <p id="id_relay_url_example_2" name="relay_url_example_2" style="padding-top: 8px;">http://x.x.x.x/api/relay?action=on&duration=10</p>
+          </div>
+          <div class="form-group">
+            <label for="relay_url_example_3" class="col-xs-4 text-right"><script>document.write(str_httpurlexample3);</script></label>
+            <p id="id_relay_url_example_3" name="relay_url_example_3" style="padding-top: 8px;">http://x.x.x.x/api/relay?action=off</p>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- firewall-page -->
+      <div id="firewall-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_firewallrules);</script></p>
+          <table name="firewall_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+            <tbody id="firewall_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+              <tr>
+                <td width="40px"><B>#</B></td>
+                <td width="90px"><B><script>document.write(str_firewallname);</script></B></td>
+                <td width="50px"><B><script>document.write(str_firewalltype);</script></B></td>
+                <td width="140px"><B><script>document.write(str_firewallipmac);</script></B></td>
+                <td width="80px"><B><script>document.write(str_firewallaction);</script></B></td>
+                <td width="50px"></td>
+                <td width="50px"></td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="FirewallEdit(0);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="FirewallDelete(0)"/></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="FirewallEdit(1);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="FirewallDelete(1)"/></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="FirewallEdit(2);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="FirewallDelete(2)"/></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="FirewallEdit(3);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="FirewallDelete(3)"/></td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="FirewallEdit(4);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="FirewallDelete(4)"/></td>
+              </tr>
+            </tbody>
+          </table>
+        </form>
+
+        <br/>
+        <br/>
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_firewallautodefenserules);</script></p>
+          <table name="autodefense_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+            <tbody id="autodefense_table" class="table col-xs-offset-1 mt-15", style="width:550px;">
+              <tr>
+                <td width="40px"><B>#</B></td>
+                <td width="90px"><B><script>document.write(str_firewallname);</script></B></td>
+                <td width="80px"><B><script>document.write(str_firewallprotocol);</script></B></td>
+                <td width="140px"><B><script>document.write(str_firewallportrange);</script></B></td>
+                <td width="80px"><B><script>document.write(str_firewallrate);</script></B></td>
+                <td width="50px"></td>
+                <td width="50px"></td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="AutoDefenseEdit(0);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="AutoDefenseDelete(0)"/></td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="AutoDefenseEdit(1);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="AutoDefenseDelete(1)"/></td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="AutoDefenseEdit(2);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="AutoDefenseDelete(2)"/></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="AutoDefenseEdit(3);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="AutoDefenseDelete(3)"/></td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><img src="/img/set_schedule.png" style="cursor: pointer;" onclick="AutoDefenseEdit(4);"/></td>
+                <td><img src="/img/delfile.png" style="cursor: pointer;" onclick="AutoDefenseDelete(4)"/></td>
+              </tr>
+            </tbody>
+          </table>
+        </form>
+      </div>
+
+      <!-- add-new-firewall-page -->
+      <div id="add-new-firewall-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_firewalledit);</script></p><br/>
+
+          <div class="form-group">
+            <label for="firewall_enable" class="col-xs-4 text-right"><script>document.write(str_firewallenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_firewall_enable" name="firewall_enable" value="">
+            </div>
+          </div>
+
+          <div class="form-group mt-15">
+            <label for="firewall_name" class="col-xs-4 text-right"><script>document.write(str_firewallname);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="firewall_name" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="firewall_rule_type" class="col-xs-4 text-right"><script>document.write(str_firewallruletype);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="firewall_rule_type_select" id="id_firewall_rule_type_select" class="form-control" onchange="FirewallRuleTypeChange()">
+                <option value="0">IP</option>
+                <option value="1">MAC</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_firewall_protocol">
+            <label for="firewall_protocol" class="col-xs-4 text-right"><script>document.write(str_firewallprotocol);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="firewall_protocol_select" class="form-control" onchange="FirewallProtocolChange()">
+                <option value="0">ALL</option>
+                <option value="1">TCP</option>
+                <option value="2">UDP</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_firewall_port_range">
+            <label for="firewall_port_range" class="col-xs-4 text-right"><script>document.write(str_firewallportrange);</script></label>
+            <div style="display:inline-block;" class="col-xs-8">
+                <input style="float:left;" class="form-control-port" type="number"  name="firewall_port_range_start" placeholder="" min="1" max="65535">
+                <p style="float:left; padding-top: 4px;">&nbsp;&nbsp;-&nbsp;&nbsp;</p>
+                <input style="float:left;" class="form-control-port" type="number" name="firewall_port_range_end" placeholder="" min="1" max="65535">
+            </div>
+          </div>
+          <div class="form-group" id="id_firewall_ip">
+            <label for="firewall_ip" class="col-xs-4 text-right"><script>document.write(str_firewallipaddress);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="firewall_ip" placeholder="">
+            </div>
+          </div>
+          <div class="form-group" id="id_firewall_netmask">
+            <label for="firewall_netmask" class="col-xs-4 text-right"><script>document.write(str_firewallnetmask);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="firewall_netmask" placeholder="">
+            </div>
+          </div>
+          <div class="form-group" id="id_firewall_mac">
+            <label for="firewall_mac" class="col-xs-4 text-right"><script>document.write(str_firewallmacaddress);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="firewall_mac" placeholder="">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="firewall_action" class="col-xs-4 text-right"><script>document.write(str_firewallaction);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="firewall_action_select" id="id_firewall_action_select" class="form-control">
+                <option value="0"><script>document.write(str_firewallactionaccept);</script></option>
+                <option value="1"><script>document.write(str_firewallactiondrop);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div style="display:inline-block; float: right;">
+              <button type="button" onclick="FirewallSetSave()" class="btn btn-primary"><script>document.write(str_save);</script></button>
+              &nbsp;&nbsp;
+              <button type="button" onclick="FirewallSetCancel()" class="btn btn-primary"><script>document.write(str_cancel);</script></button>
+            </div>
+          </div>
+          </p>
+        </form>
+      </div>
+
+
+      <!-- add-new-autodefense-page -->
+      <div id="add-new-autodefense-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_firewallautodefenseedit);</script></p><br/>
+
+          <div class="form-group">
+            <label for="autodefense_enable" class="col-xs-4 text-right"><script>document.write(str_firewallenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="id_autodefense_enable" name="autodefense_enable" value="">
+            </div>
+          </div>
+
+          <div class="form-group mt-15">
+            <label for="autodefense_name" class="col-xs-4 text-right"><script>document.write(str_firewallname);</script></label>
+            <div class="col-xs-8">
+              <input type="text" class="form-control" name="autodefense_name" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="autodefense_protocol" class="col-xs-4 text-right"><script>document.write(str_firewallprotocol);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="autodefense_protocol_select" id="id_autodefense_protocol_select" class="form-control" onchange="AutoDefenseProtocolChange()">
+                <option value="0">TCP</option>
+                <option value="1">UDP</option>
+                <option value="2">ICMP</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="id_div_autodefense_port_range">
+            <label for="autodefense_port_range" class="col-xs-4 text-right"><script>document.write(str_firewallportrange);</script></label>
+            <div style="display:inline-block;" class="col-xs-8">
+                <input style="float:left;" class="form-control-port" type="number"  id="id_autodefense_prot_range_start" name="autodefense_port_range_start" placeholder="" min="1" max="65535">
+                <p style="float:left; padding-top: 4px;">&nbsp;&nbsp;-&nbsp;&nbsp;</p>
+                <input style="float:left;" class="form-control-port" type="number" id="id_autodefense_prot_range_end" name="autodefense_port_range_end" placeholder="" min="1" max="65535">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="autodefense_rate" class="col-xs-4 text-right"><script>document.write(str_firewallrate);</script>&nbsp;(1-10000)</label>
+            <div class="col-xs-4">
+              <input type="number" class="form-control" name="autodefense_rate" id="id_autodefense_rate" placeholder="" min="1" max="60000">
+            </div>
+            <div style="padding-top: 8px;">
+              <p>/<script>document.write(str_secondsiglel);</script></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div style="display:inline-block; float: right;">
+              <button type="button" onclick="AutoDefenseSetSave()" class="btn btn-primary"><script>document.write(str_save);</script></button>
+              &nbsp;&nbsp;
+              <button type="button" onclick="AutoDefenseSetCancel()" class="btn btn-primary"><script>document.write(str_cancel);</script></button>
+            </div>
+          </div>
+          </p>
+        </form>
+      </div>
+
+      <!-- autoprovision-page -->
+      <div id="autoprovision-page" class="hidden" style="height: 100%; overflow-y: auto;">
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_provision_dhcpoption);</script></p><br/>
+
+          <div class="form-group">
+            <label for="provision_optionmode" class="col-xs-4 text-right"><script>document.write(str_provision_optionmode);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="provision_optionmode" id="optionmode" class="form-control" onchange="ProvisionModeChange()">
+                <option value="0"><script>document.write(str_provision_disabled);</script></option>
+                <option value="1"><script>document.write(str_provision_option66);</script></option>
+                <option value="2"><script>document.write(str_provision_option43);</script></option>
+                <option value="3"><script>document.write(str_provision_optioncustom);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="div_provision_optionval">
+            <label for="provision_optionval" class="col-xs-4 text-right"><script>document.write(str_provision_optionval);</script></label>
+            <div class="col-xs-4">
+             <input type="number" class="form-control" name="provision_optionval" id="optionval" placeholder="" min="0" max="254">
+            </div>
+            <div style="padding-top: 8px;">
+              <p>(128~254)</p>
+            </div>
+          </div>
+
+          <br/>
+          <p class="bg-info subtitle"><script>document.write(str_provision_pnp);</script></p><br/>
+          <div class="form-group">
+            <label for="name_pnpenable" class="col-xs-4 text-right"><script>document.write(str_provision_pnpenable);</script></label>
+            <div class="input-group checkbox col-xs-offset-1">
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <input type="checkbox" id="pnpenable" name="name_pnpenable" value="" onchange="PnPEnable()">
+            </div>
+          </div>
+
+          <div class="form-group" id="div_pnpserver">
+            <label for="name_pnpserver" class="col-xs-4 text-right"><script>document.write(str_provision_pnpserver);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="name_pnpserver" id="pnpserver" placeholder="">
+            </div>
+          </div>
+
+          <div class="form-group" id="div_pnpport">
+            <label for="name_pnpport" class="col-xs-4 text-right"><script>document.write(str_provision_pnpport);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="name_pnpport" id="pnpport" placeholder="">
+            </div>
+          </div>
+
+          <div class="form-group" id="div_pnpprotocol">
+            <label for="name_pnpprotocol" class="col-xs-4 text-right"><script>document.write(str_provision_pnpprotocol);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="name_pnpprotocol" id="pnpprotocol" class="form-control">
+                <option value="UDP"><script>document.write(str_provision_pnp_udp);</script></option>
+                <!--<option value="TCP"><script>document.write(str_provision_pnp_tcp);</script></option>-->
+              </select>
+            </div>
+          </div>    
+
+          <div class="form-group" id="div_pnpperiod">
+            <label for="name_pnpperiod" class="col-xs-4 text-right"><script>document.write(str_provision_pnpperiod);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="name_pnpperiod" id="pnpperiod" placeholder="">
+            </div>
+
+            <div style="padding-top: 8px;">
+              (1~99)<script>document.write(str_hour);</script>
+            </div>
+          </div>
+
+          <br/>
+          <p class="bg-info subtitle"><script>document.write(str_provision_static);</script></p><br/>
+
+          <div class="form-group" id="div_staticmode">
+            <label for="name_staticmode" class="col-xs-4 text-right"><script>document.write(str_provision_staticmode);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="name_staticmode" id="staticmode" class="form-control">
+                <option value="0"><script>document.write(str_provision_disabled);</script></option>
+                <option value="1"><script>document.write(str_provision_update_reboot);</script></option>
+                <option value="2"><script>document.write(str_provision_update_period);</script></option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="div_staticperiod">
+            <label for="name_staticperiodd" class="col-xs-4 text-right"><script>document.write(str_provision_staticperiod);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="name_staticperiod" id="staticperiod" placeholder="">
+            </div>
+            
+            <div style="padding-top: 8px;">
+              (1~99)<script>document.write(str_hour);</script>
+            </div>
+          </div>
+
+          <div class="form-group" id="div_staticserver">
+            <label for="name_staticserver" class="col-xs-4 text-right"><script>document.write(str_provision_staticserver);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="name_staticserver" id="staticserver" placeholder="">
+            </div>
+          </div>
+
+          <div class="form-group" id="div_staticprotocol">
+            <label for="name_staticprotocol" class="col-xs-4 text-right"><script>document.write(str_provision_staticprotocol);</script></label>
+            <div class="input-group select col-xs-offset-1">
+              <select name="name_staticprotocol" id="staticprotocol" class="form-control">
+                <option value="tftp">TFTP</option>
+                <option value="ftp">FTP</option>
+                <option value="http">HTTP</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="div_username">
+            <label for="name_username" class="col-xs-4 text-right"><script>document.write(str_provision_username);</script></label>
+            <div class="col-xs-4">
+              <input class="form-control" name="name_username" id="id_name_username" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <div class="form-group" id="div_password">
+            <label for="name_password" class="col-xs-4 text-right"><script>document.write(str_provision_password);</script></label>
+            <div class="col-xs-4">
+              <input type="password" class="form-control" name="name_password" id="id_name_password" placeholder="" maxlength="63">
+            </div>
+          </div>
+
+          <button type="button" onclick="AutoProvision()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10"><script>document.write(str_save);</script></button>
+        </form>
+      </div>
+
+      <!-- maintain-page -->
+      <div id="maintain-page" class="hidden" style="height: 100%; overflow-y: auto;">
+
+        <form class="form-horizontal">
+          <p class="bg-info subtitle"><script>document.write(str_systemmaintenancetitle);</script></p>
+          <div class="form-group mt-15">
+            <label for="pcap_func" class="col-xs-4 text-right"><script>document.write(str_systemlogfiledownloadmsg);</script></label>
+            <button type="button" onclick="system_log_file_download()" id="id_log_file_download" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_systemlogfiledownload);</script></button>
+          </div>
+          <div class="form-group mt-15">
+            <label for="systemreboot_func" class="col-xs-4 text-right"><script>document.write(str_systemrebootmsg);</script></label>
+            <!-- <div class="col-xs-9" style="line-height:30px;"><script>document.write(str_systemrebootmsg);</script></div> -->
+            <button type="button" onclick="MaintainAction(1)" id="postMaintainReset" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_systemreboot);</script></button>
+          </div>
+          <div class="form-group mt-15">
+            <label for="systemreset_func" class="col-xs-4 text-right"><script>document.write(str_systemresetmsg);</script></label>
+            <!-- <div class="col-xs-9" style="line-height:30px;"><script>document.write(str_systemresetmsg);</script></div> -->
+            <button type="button" onclick="MaintainAction(2)" id="postMaintainDefault" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_systemreset);</script></button>
+          </div>
+        </form>
+
+        <form class="form-horizontal">
+          <div class="form-group">
+            <label for="pcap_func" class="col-xs-4 text-right"><script>document.write(str_pcap_func_name);</script></label>
+            <button type="button" onclick="pcap_action(0)" id="id_pcap_start" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_pcap_func_start);</script></button>
+            <button type="button" onclick="pcap_action(1)" id="id_pcap_stop" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_pcap_func_stop);</script></button>
+            <button type="button" onclick="pcap_action(2)" id="id_pcap_download" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_pcap_func_download);</script></button>
+          </div>
+        </form>
+
+        <form class="form-horizontal">
+          <div class="form-group">
+            <label for="upgrade_func" class="col-xs-4 text-right"><script>document.write(str_fwupgrade_func_name);</script></label>
+            <button type="button" onclick="FwUpload()" id="postMaintainUpgrade" class="btn btn-default btn-sm col-xs-sys col-xs-offset-sys"><script>document.write(str_systemupgradebutton);</script></button>
+            <input id="file" class="col-xs-offset-sys col-xs-upgrade" type="file" name="file">
+          </div>
+        </form>
+
+
+      <br/>
+      <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_rebootauto);</script></p><br/>
+        <div class="form-group">
+          <label for="reboot_auto_enable" class="col-xs-4 text-right"><script>document.write(str_rebootenable);</script></label>
+          <div class="input-group checkbox col-xs-offset-1">
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <input type="checkbox" id="id_reboot_auto_enable" name="reboot_auto_enable" value="" onchange="RebootAutoEnableChange()">
+          </div>
+        </div>
+        <div class="form-group" id="id_div_reboot_auto_date">
+          <label for="reboot_auto_date" class="col-xs-4 text-right"><script>document.write(str_rebootdate);</script></label>
+          <div class="input-group select col-xs-offset-1">
+            <select name="reboot_auto_date" id="id_reboot_auto_date" class="form-control">
+              <option value="0"><script>document.write(str_rebooteveryday);</script></option>
+              <option value="1"><script>document.write(str_rebootmonday);</script></option>
+              <option value="2"><script>document.write(str_reboottuesday);</script></option>
+              <option value="3"><script>document.write(str_rebootwednesday);</script></option>
+              <option value="4"><script>document.write(str_rebootthursday);</script></option>
+              <option value="5"><script>document.write(str_rebootfriday);</script></option>
+              <option value="6"><script>document.write(str_rebootsaturday);</script></option>
+              <option value="7"><script>document.write(str_rebootsunday);</script></option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="id_div_reboot_auto_time">
+          <label for="reboot_auto_time" class="col-xs-4 text-right"><script>document.write(str_reboottime);</script></label>
+          <div class="col-xs-4" style="margin-top: 8px;">
+            <input type="time" value="00:00" name="reboot_auto_time" style="vertical-align:bottom;"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <button type="button" onclick="RebootAutoSave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10" style="margin-left: 81%"><script>document.write(str_save);</script></button>
+        </div>
+      </form>
+
+      <br/>
+      <form class="form-horizontal">
+        <p class="bg-info subtitle"><script>document.write(str_systemsecurity);</script></p>
+        <div class="form-group mt-15">
+          <label for="username" class="col-xs-4 text-right"><script>document.write(str_securityusername);</script></label>
+          <div class="col-xs-8">
+            <input type="text" class="form-control" name="username" placeholder="" maxlength="63">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password" class="col-xs-4 text-right"><script>document.write(str_securitypassword);</script></label>
+          <div class="col-xs-8">
+            <input type="password" class="form-control" name="old_password" placeholder="" maxlength="63">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new_username" class="col-xs-4 text-right"><script>document.write(str_securitynewusername);</script></label>
+          <div class="col-xs-8">
+            <input type="text" class="form-control" name="new_username" placeholder="" maxlength="63">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="new_password" class="col-xs-4 text-right"><script>document.write(str_securitynewpassword);</script></label>
+          <div class="col-xs-8">
+            <input type="password" class="form-control" name="new_password" placeholder="" maxlength="63">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password" class="col-xs-4 text-right"><script>document.write(str_securityconfirmpassword);</script></label>
+          <div class="col-xs-8">
+            <input type="password" class="form-control" name="confirm_password" placeholder="" maxlength="63">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <button type="button" onclick="SecuritySave()" class="form-submit-btn btn btn-primary col-xs-2 col-xs-offset-10" style="margin-left: 81%"><script>document.write(str_save);</script></button>
+        </div>
+      </form>
+
+      </div>
+    </div>
+
+  </div>
+  </div>
+  </div>
+
+  <div class="modal fade" id="Modal" tabindex="-1" role="dialog" aria-labelledby="ModalLabel">
+    <div class="modal-dialog" role="document" style="width:480px;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">×</span></button>
+          <h4 class="modal-title" id="ModalLabel">Infomation</h4>
+        </div>
+        <div class="modal-body" style="height:120px;">
+          <p class="modal-info" style="font-size: 16px;"></p>
+        </div>
+        <div class="modal-footer" style="border: 0;">
+          <button type="button" class="btn btn-primary js-ok">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+<script type="text/javascript">
+  $("#main-body ul a").click(function (e) {
+    var newid = $(this).attr("data-id");
+    if ("logout-page" == newid) {
+      return;
+    }
+    var all = $("#main-content div[class=active]");
+    all.removeClass('active').addClass('hidden');
+
+    sessionStorage.removeItem("schedule_edit");
+
+    InitPage(newid);
+    $("#"+newid).removeClass('hidden').addClass('active');
+  });
+
+  $("#sidebar li").click(function (e) {
+    var nowid = $(this).attr("id");
+    if ("li-logout-page" == nowid) {
+      return;
+    }
+
+    var all = $("#sidebar li[class=active]");
+    all.removeClass('active');
+
+    $("#"+nowid).addClass('active');
+  });
+
+  window.onload = function () {
+    sessionStorage.setItem("alarmin_select_id", 0);
+
+    // var talkButton = document.getElementById("audio_talk");
+    _$("audio_talk").title = str_audiotalk;
+
+    var cookieValue = $.cookie("session");
+    if (!cookieValue || !/[^\s]/.test(cookieValue)) {
+        showMsg(str_login_check);
+        window.location.href = './home.html';
+    } else {
+      update_product_web_item();
+      InitPage("overview-page");
+      $("#overview-page").removeClass('hidden').addClass('active');
+      $("#" + "li-overview-page").addClass('active');
+    }
+  }
+
+  window.reload = function() {
+      sessionStorage.setItem("alarmin_select_id", 0);
+  };
+
+</script>
+</body>
+</html>
+[curl exit 0]
+$ curl -q --noproxy '*' --http1.1 -sS -i -v --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' -k https://127.0.0.1:34489/
+*   Trying 127.0.0.1:34489...
+* ALPN: curl offers http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1543 bytes data]
+* SSL Trust: peer verification disabled
+* Recv failure: Connection reset by peer
+* TLS connect error: error:00000000:lib(0)::reason(0)
+* OpenSSL SSL_connect: Connection reset by peer in connection to 127.0.0.1:34489 
+* closing connection #0
+curl: (35) Recv failure: Connection reset by peer
+
+[curl exit 35]

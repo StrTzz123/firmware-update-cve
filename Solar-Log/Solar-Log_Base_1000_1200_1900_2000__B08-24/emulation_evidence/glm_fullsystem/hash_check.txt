@@ -1,0 +1,9 @@
+# offline check: is the hash that the vendor chpasswd wrote in the emulated device (run_trigger/ssh_default_pw.txt)
+# the SHA-512-crypt hash of the hard-coded default password?  (host: OpenSSL, same salt)
+guest /etc/shadow root hash: $6$BhoRNk12nz6g.Qhn$mwWkXNZgBx0aGCWkjV88GSpZm9VPeqeDNxxe9ShgMm1W..UzNlQ3YqBT9edtOCrOix9HTK0G0fiMfNsl9Yoi30
+openssl passwd -6 -salt BhoRNk12nz6g.Qhn 'irX[T[g:wQkkH4Hia7Q_F'
+  = $6$BhoRNk12nz6g.Qhn$mwWkXNZgBx0aGCWkjV88GSpZm9VPeqeDNxxe9ShgMm1W..UzNlQ3YqBT9edtOCrOix9HTK0G0fiMfNsl9Yoi30
+  MATCH
+openssl passwd -6 -salt BhoRNk12nz6g.Qhn 'not-the-default-password'
+  = $6$BhoRNk12nz6g.Qhn$YX7OBOpGx8a18rNfaUKr/VJ9xz7HzHtkJld5FEGa.fPK7x.QmRbgD2n5cxm46MTpQno9uSy61zpP6hJEUCmBa0
+  no match

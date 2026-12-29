@@ -1,0 +1,15 @@
+#!/b12/busybox sh
+b=/b12/busybox
+for until_s in 5 15 35 60; do
+    $b sleep "$until_s"
+    [ -f /b12/ready ] && exit 0
+    echo '[B12] early observer'
+    $b cat /b12/proc/uptime
+    for task in /b12/proc/[0-9]*; do
+        [ -e "$task/exe" ] || continue
+        $b awk '{print $1,$2,$3,"ppid="$4,"utime="$14,"stime="$15}' "$task/stat"
+        $b tr '\000' ' ' < "$task/cmdline" | $b cut -c1-150
+        echo
+    done
+    $b head /b12/proc/mounts
+done

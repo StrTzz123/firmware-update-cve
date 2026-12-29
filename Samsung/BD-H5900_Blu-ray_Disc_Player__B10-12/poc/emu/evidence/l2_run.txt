@@ -1,0 +1,40 @@
+stub @ 0x82c97c (file 0x82497c), e_entry 0x2e6b0 -> 0x82c97c; differing bytes: 50 (entry 3, stub 47), ranges 0x18-0x8249ab
+  82c97c: 18008fe2  add r0, pc, #0x18
+  82c980: 0c309fe5  ldr r3, [pc, #0xc]
+  82c984: 33ff2fe1  blx r3
+  82c988: ff0000e2  and r0, r0, #0xff
+  82c98c: 04309fe5  ldr r3, [pc, #4]
+  82c990: 13ff2fe1  bx r3
+sub_82CE34..0x82D00A byte-identical to the original: True
+### scenario: original
+# image sha256 c68c58d0319f210bd311356d746fc46f5992da11f1addfef2a733440d74fc221  size 110615050  CHECKSUM_HEADER @ 0x697d9ce
+# md5(image[0:0x697d9ce]) = 8243c6bf79b99c65ba652fd00e6de0dc   shipped trailer: 'CHECKSUM_HEADER8243c6bf79b99c65ba652fd00e6de0dcCHECKSUM_TAIL'
+# unshare -Urmnpf --kill-child=SIGKILL python3 jail_run.py <jail> --ro-bind <rootfs>/{lib,usr/lib,usr/local/lib} \
+#     --bindfile /dev/{null,zero,urandom} --bindfile <image>:/data/image.ruf -- /tmp/qemu-arm -L / \
+#     -E LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib /lab/bdpprog.md5        # image: _work/t/original.RUF
+# sub_82CE34 return value (exit status & 0xff): 1   [1 = digest matches - ACCEPTED]
+### scenario: tampered_no_md5
+# image sha256 25119426aa9f1e25004766a4dc23204ffd39f3d7c2d28adc844b20ef5416edef  size 110615050  CHECKSUM_HEADER @ 0x697d9ce
+# md5(image[0:0x697d9ce]) = 8f01dc1f0ad4b5089606f8c429952a9b   shipped trailer: 'CHECKSUM_HEADER8243c6bf79b99c65ba652fd00e6de0dcCHECKSUM_TAIL'
+# unshare -Urmnpf --kill-child=SIGKILL python3 jail_run.py <jail> --ro-bind <rootfs>/{lib,usr/lib,usr/local/lib} \
+#     --bindfile /dev/{null,zero,urandom} --bindfile <image>:/data/image.ruf -- /tmp/qemu-arm -L / \
+#     -E LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib /lab/bdpprog.md5        # image: _work/t/tampered_no_md5.RUF
+# sub_82CE34 return value (exit status & 0xff): 0   [0 = digest mismatch - REJECTED]
+### scenario: tampered_remd5
+# image sha256 bb99f8b24500826353a9e48e8618776b7cc170bf1947c3bb49651d487aa0c122  size 110615050  CHECKSUM_HEADER @ 0x697d9ce
+# md5(image[0:0x697d9ce]) = 8f01dc1f0ad4b5089606f8c429952a9b   shipped trailer: 'CHECKSUM_HEADER8f01dc1f0ad4b5089606f8c429952a9bCHECKSUM_TAIL'
+# unshare -Urmnpf --kill-child=SIGKILL python3 jail_run.py <jail> --ro-bind <rootfs>/{lib,usr/lib,usr/local/lib} \
+#     --bindfile /dev/{null,zero,urandom} --bindfile <image>:/data/image.ruf -- /tmp/qemu-arm -L / \
+#     -E LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib /lab/bdpprog.md5        # image: _work/t/tampered_remd5.RUF
+# sub_82CE34 return value (exit status & 0xff): 1   [1 = digest matches - ACCEPTED]
+### scenario: no_marker
+# image sha256 928e1b96c8ec644d014d3361d29a2371e10124d95945d32f931d1381fcde885d  size 1048576  CHECKSUM_HEADER @ (not found)
+# unshare -Urmnpf --kill-child=SIGKILL python3 jail_run.py <jail> --ro-bind <rootfs>/{lib,usr/lib,usr/local/lib} \
+#     --bindfile /dev/{null,zero,urandom} --bindfile <image>:/data/image.ruf -- /tmp/qemu-arm -L / \
+#     -E LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib /lab/bdpprog.md5        # image: _work/no_marker.RUF
+# sub_82CE34 return value (exit status & 0xff): 254   [254 = -2: CHECKSUM_HEADER/TAIL not found]
+### scenario: missing
+# unshare -Urmnpf --kill-child=SIGKILL python3 jail_run.py <jail> --ro-bind <rootfs>/{lib,usr/lib,usr/local/lib} \
+#     --bindfile /dev/{null,zero,urandom} --bindfile <image>:/data/image.ruf -- /tmp/qemu-arm -L / \
+#     -E LD_LIBRARY_PATH=/usr/local/lib:/usr/lib:/lib /lab/bdpprog.md5        # image: (not present)
+# sub_82CE34 return value (exit status & 0xff): 255   [255 = -1: open/read failure]
