@@ -1,0 +1,22 @@
+sample.fw: OK
+No B05-21 QEMU process
+Output location /home/tangzhizhuo/lab_runs/B05-21/out/replay-ZbZI2jce
+276 blocks
+qemu-system-arm -name B05-21-systemd-compat -no-user-config -nodefaults -M virt,highmem=off -cpu cortex-a15 -m 768 -accel tcg -smp 1 -display none -monitor none -no-reboot -serial file:/home/tangzhizhuo/lab_runs/B05-21/_work/out/systemd-compat/console.log -pidfile /home/tangzhizhuo/lab_runs/B05-21/_work/_work/guest.pid -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/lab_runs/B05-21/_work/_work/boot.cpio -append 'console=ttyAMA0,115200 earlycon=pl011,0x9000000 rdinit=/lab-init panic=-1 loglevel=7' -netdev user,id=lab,restrict=on,ipv6=off,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:39795-192.168.0.1:80 -device virtio-net-device,netdev=lab
+pid 1445468 host_port 39795
+ss -lntp sport = :39795
+host-ss.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 7 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:39795/
+probes.txt exit 0
+VM exit 0
+serial bytes 43811
+sample.fw: SHA256 OK
+Firmware index.html: 334 bytes SHA256 bcc76df395f5786ea9bfd17c3cb4f84afb993be97d1641e03a8f083de71ffd6c
+
+ out/systemd-compat pid 1445468 host TCP 39795
+ VM final record: 2026-12-28T17:21:09.313829+00:00 VM exit 0
+ guest: tcp        0      0 :::80                   :::*                    LISTEN      290/mini_httpd
+ GET /: HTTP/1.1 200 Ok 334 bytes, identical to index.html
+No B05-21 QEMU process
+No B05-21 QEMU process
+sample.fw: OK

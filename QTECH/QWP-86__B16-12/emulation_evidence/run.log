@@ -1,0 +1,20 @@
+2026-12-28T17:12:14+08:00 qemu-system-aarch64 -machine virt -cpu cortex-a53 -smp 2 -m 768 -accel tcg -no-user-config -nodefaults -no-reboot -display none -monitor none -serial stdio -pidfile /home/tangzhizhuo/lab_runs/B16-12/_work/virt.pid -kernel /home/tangzhizhuo/lab_runs/B16-12/_work/Image.virt -initrd /home/tangzhizhuo/lab_runs/B16-12/_work/virt.cpio -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 rdinit=/init loglevel=7 panic=-1' -netdev user,id=lab,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:39555-10.0.2.15:80,hostfwd=tcp:127.0.0.1:47735-10.0.2.15:443 -device virtio-net-device,netdev=lab,mac=52:54:00:16:12:01
+2026-12-28T17:12:14+08:00 pid 299194
+2026-12-28T17:13:44+08:00 ss -ltnp '( sport = :39555 or sport = :47735 )' 0
+2026-12-28T17:13:44+08:00 curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/
+2026-12-28T17:13:44+08:00 early-root 0 1031 [b'HTTP/1.1 200 OK'] b''
+2026-12-28T17:13:44+08:00 curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/cgi-bin/luci/
+2026-12-28T17:13:45+08:00 early-luci 0 11317 [b'HTTP/1.1 403 Forbidden'] b''
+2026-12-28T17:13:45+08:00 curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' -k https://127.0.0.1:47735/
+2026-12-28T17:13:45+08:00 early-tls-root 0 1031 [b'HTTP/1.1 200 OK'] b''
+2026-12-28T17:16:16+08:00 RC_END True snapshots 6
+2026-12-28T17:16:16+08:00 ss -ltnp '( sport = :39555 or sport = :47735 )' 0
+2026-12-28T17:16:16+08:00 curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/
+2026-12-28T17:16:16+08:00 root 0 1031 [b'HTTP/1.1 200 OK'] b''
+2026-12-28T17:16:16+08:00 curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/cgi-bin/luci/
+2026-12-28T17:16:16+08:00 luci 0 11317 [b'HTTP/1.1 403 Forbidden'] b''
+2026-12-28T17:16:16+08:00 curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' -k https://127.0.0.1:47735/
+2026-12-28T17:16:16+08:00 tls-root 0 1031 [b'HTTP/1.1 200 OK'] b''
+2026-12-28T17:16:16+08:00 HTTP response obtained True
+2026-12-28T17:16:16+08:00 terminating own QEMU 299194
+2026-12-28T17:16:16+08:00 QEMU exit 0 elapsed 241.99

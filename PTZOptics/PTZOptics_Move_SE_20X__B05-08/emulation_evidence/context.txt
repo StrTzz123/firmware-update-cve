@@ -1,0 +1,112 @@
+2026-12-29T00:43:36,964098640+08:00
+Linux 6.18.52 x86_64
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+virt                 QEMU 10.2 ARM Virtual Machine (alias of virt-10.2)
+Python 3.11.18
+debugfs 1.47.2 (1-Jan-2025)
+	Using EXT2FS Library version 1.47.2
+curl 8.18.0 (x86_64-pc-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.10
+
+# Firmware version and file checksums
+SOC 9.1.44
+DeviceName:V60SS
+DeviceModel:F63
+CustomerCode:HIS
+Date:2026-08-19 15:49:10
+Compile:gx@vhd-server
+SVN:19750
+MODEL: [ F63.HI ]
+d12456e41b15d6aa52b377b716561bea87ae920d452afa4db673110b061b41b3  _work/rootfs/bin/busybox
+e3cad2c631a812f13c8d37ecc3b891c7dc5ae72f9a84168969fb6b81944c9848  _work/rootfs/etc/inittab
+dc2896218c710795565d5f83a3dc69054bcc173734dc44a2bd8f6fee3a864836  _work/rootfs/etc/init.d/rcS
+60451f3f7a0b1435cd4edd748098da14077b3257c6a4906dbd459bc4a7a1ca88  _work/customer/vhd_app
+fb81794b0b1652969ad73d95bc21009e4928debb4192ec82a7f7588deb47225d  _work/customer/vhd_start.sh
+9f38a78af8fef6f761fbcbed43cb9a8dea01fb6b3f295b418746635b659b6c46  _work/customer/upgrade
+abb66d98e0fd98a76fe9172063ec5e6416c480dad3c7461d939f26ff72c8d972  _work/customer/lighttpd/sbin/lighttpd
+3ee599e8eb36e7d7688b80a1f9e92323a7540464d0f93efc4ccc28a86ae11f97  _work/customer/www/cgi-bin/fastcgi.fcgi
+6e541ce8c10ac60bd1e7f5c73568b252f2ae8334df536703389acfa08fff64da  _work/customer/www/index.html
+80c18c081d08a102627f1f899e016f8571bc7e8b674be45105bd0d15ac2ea69e  _work/customer/www/protected.html
+034f2d6dc29204e071aeb7c74f5b4010de752e59081cce3ac91519948fe7396d  _work/customer/www/css/bootstrap.css
+
+# Firmware recovery to eMMC mapping (read only)
+12:mount -t ext4 -o data=ordered /dev/mmcblk0p11 /userdata 
+22:dd if=MBOOT of=/dev/mmcblk0boot0
+29:dd if=SBOOT of=/dev/mmcblk0p1
+35:dd if=KERNEL of=/dev/mmcblk0p2
+41:simg2img rootfs.img_s  /dev/mmcblk0p3
+49:simg2img miservice.img_s  /dev/mmcblk0p6
+55:simg2img customer.img_s  /dev/mmcblk0p7
+60:simg2img /userdata/customer.img_s  /dev/mmcblk0p7
+67:simg2img data_ext.img_s  /dev/mmcblk0p8
+72:simg2img /userdata/data_ext.img_s  /dev/mmcblk0p8
+80:simg2img data.img_s  /dev/mmcblk0p9
+
+# inittab and rcS
+::sysinit:/etc/init.d/rcS
+::respawn:/sbin/getty -L ttyS0 115200 vt100 
+23:mount -t ext4 -o data=ordered /dev/mmcblk0p6 /config
+24: mount -t ext4 -o data=ordered /dev/mmcblk0p7 /customer
+25: mount -t ext4 -o data=ordered /dev/mmcblk0p8 /data_ext
+26: mount -t ext4 -o data=ordered /dev/mmcblk0p9 /data
+27: mount -t ext4 -o data=ordered /dev/mmcblk0p10 /hwinfo
+28: mount -t ext4 -o data=ordered /dev/mmcblk0p11 /userdata
+29: mount -t ext4 -o data=ordered /dev/mmcblk0p12 /usermedia 
+31:for i in /etc/init.d/S??* ;do
+59:if [ -e /customer/vhd_start.sh ]; then
+60:    /customer/vhd_start.sh
+
+# Network defaults
+netdev="eth0"
+dhcp=1
+ipaddr="192.168.100.88"
+netmask="255.255.255.0"
+gateway="192.168.100.1"
+
+# Vendor startup
+21:./conf_exe "/customer/conf_backup" &
+23:./loadNetwork /data/net.conf
+24:./auto_mac &
+48:export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/config/lib
+49:export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/customer/lib
+50:export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/data_ext/
+122:./insmod_sys.sh
+123:insmod /customer/vhd_gpio.ko 
+125:./load_sensor.sh
+126:./sshd.sh
+131:./module_clk_set.sh
+134:./riu_w 0x1012 0x20 0x801D
+151:./insmod_uvc.sh
+163:./hid >/dev/null &
+164:./dfu run_time_mode_only 0 1 >/dev/null &
+202:./vhd_app   >/dev/null &
+206:./upgrade ARM_NO_EXIST &
+208:cd /customer/lighttpd/sbin
+209:./lighttpd -f ../config/lighttpd.conf
+231:        ./nvt >/dev/null &
+
+# Web configuration
+19:var.server_root = "/customer/www"
+38:include "../config/modules.conf"
+39:include "../config/conf.d/mime.conf"
+49:include "/dev/port.conf"
+50:include "/dev/https.conf"
+51:include "/dev/onvif.conf"
+86:server.document-root = server_root
+292:index-file.names += (
+293:  "index.xhtml", "protected.html", "index.htm", "default.htm", "index.php"
+375:server.upload-dirs = ( "/userdata" )
+3:$HTTP["url"] =~ "^/api"{
+9:fastcgi.server = (
+10:        "/api"=>(
+14:                        "socket" => "/dev/fastcgi.socket",
+15:                        "bin-path" => server_root + "/cgi-bin/fastcgi.fcgi",
+
+# Initramfs configuration and module support
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_SMP=y
+CONFIG_NR_CPUS=8
+CONFIG_VIRTIO_NET=m
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MMIO=m
+CONFIG_EXT4_FS=m

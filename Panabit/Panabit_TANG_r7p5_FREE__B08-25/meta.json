@@ -1,0 +1,31 @@
+{
+  "id": "B08-25",
+  "vendor": "Panabit",
+  "product": "TANG r7p5 (FREE)",
+  "title": "Panabit TANG r7p5 (FREE) — the root cloud-update client system_news_check downloads DPI_<ver>.info with `curl -k` and executes it with `. ${cloud_info}` (root command execution for an on-path or DNS attacker, no credentials), the 'auto upgrade = off' switch and the package MD5 are dead code, and web-uploaded system/DPI/APP packages are never authenticated (existence checks only, package manifest panabit.inf sourced as root, tree replaces /usr/panabit incl. bin/panaos); factory default admin/panabit. Confirmed in full-system x86-64 QEMU with the unmodified vendor system",
+  "cwe": "CWE-829 (primary), CWE-295, CWE-347",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png",
+    "image/6_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "x86-64 (qemu-system-x86_64 10.2.1, Q35 + KVM; vendor kernel 5.4.119 and vendor SysV user space installed by the vendor /sbin/xinstall onto a lab disk and booted from the installed GRUB; vendor daemons unmodified, system_news_check md5 76c9d2ca569f3b11474dfde7e294733c)",
+    "command": "cd <report_dir>; bash poc/emu/make_lab_inputs.sh <iso> _work/lab poc/emu; PYTHON=~/.conda/envs/iotverify/bin/python unshare -Urn bash poc/emu/ns_run.sh _work/lab run1 poc/emu   [QEMU: qemu-system-x86_64 -name B08-25-poc -machine q35 -accel kvm -cpu host -smp 4 -m 4096M -nodefaults -display none -vga std -no-reboot -monitor none -drive file=panabit.raw,if=none,id=os,format=raw -device ide-hd,drive=os,bus=ide.0,bootindex=1 -device virtio-rng-pci -serial stdio -serial file:ttyS1.log -serial file:ttyS2.log -netdev user,id=mgmt,ipv6=off,net=192.168.0.0/24,host=192.168.0.1,dhcpstart=192.168.0.200 -device e1000e,netdev=mgmt,mac=52:54:00:08:25:01,addr=03.0 -netdev hubport,id=data0,hubid=25 -device igb,netdev=data0,mac=52:54:00:08:25:02,addr=04.0; install stage adds -kernel vmlinuz-5.4.119 -initrd lab-initrd.img]; guest-side steps are poc/emu/cmd_b3_manual.sh, cmd_c (web_poc_cmd.sh via make_web_cmd.py), cmd_c3_confirm.sh, cmd_b4_daemon.sh copied into _work/lab/runs/run1/queue/; screenshots: poc/make_shots.py",
+    "observed": "Fresh install: no /usr/panaetc/web/system_*_check.conf and no system_news_check process (the periodic cloud check is opt-in). Vendor curl 7.68.0 against the attacker server (self-signed cert CN=download.panabit.com): without -k exit=60, with -k http=200. With only system_dpi_check.conf (enable=1,upgrade=0) the daemon died in its first cycle without a request; with the three switch files present the vendor daemon (pid 20594, left alone) fetched /api/DPI_TANGr7p5.info about 120 s after start over TLSv1.3 and executed the attacker content: 'sourced-cloud-info RCE: pid=20594 user=root uid=0 cmdline=/bin/sh /usr/ramdisk/app/webui/bin/system_news_check'; have_new=1, dpi_check_stat=0 although upgrade=0; the attacker package was fetched (download_package&file_md5=pocdeadbeef...), ipe_monitor reported SUCCESS and /usr/panabit/bin/dict.so changed from md5 2120e5c8a14344aa5a4f82533d9105e3 to 6ce83c842e63555b71f99e92994a8aa0 (attacker marker inside); engine cfgload=1. 'check now' path (system_news_check get_dpi_news): same execution (pid 11287), archive extracted to /usr/ramdisk/upgrade/. Web UI over HTTPS: login admin/panabit -> 'Auth_OK' + Set-Cookie pauser_...; upload of the crafted unsigned package -> '{ \"code\": 0, \"msg\": \"OK\" }' and 'uploaded-panabit.inf RCE: pid=18058 user=root uid=0 cmdline=/bin/sh ajax_sys_upload'; upgrade_sys_yes -> '{ \"code\": 0, \"msg\": \"OK\" }', /usr/ramdisk/tmp/sys_up_success created, /usr/panabit/bin/panaos replaced by the 265-byte attacker wrapper, 'attacker panaos wrapper executed: pid=19207 user=root argv0=/usr/ramdisk/bin/panaos'. Negative control: an empty upload is rejected ('code': 1).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png",
+      "image/6_emulation.png"
+    ],
+    "reason": ""
+  },
+  "notes": "Re-verified against the firmware (read-only; 7z -> xz -> cpio -> tar, scratch in _work/, deleted): app/webui/bin/system_news_check lines 17, 21-23, 146, 158, 162, 172-179, 194-204, 317-358; app/webui/appctrl:208; bin/ipe_monitor:78-94, 166-231; bin/ipectrl:291-292, 700; admin/cgi-bin/system/ajax_sys_upload:149, 163, 181-190, 193-261, 386, 406, 418, 466; admin/cgi-bin/system/ajax_sys_news:79-83, 114; admin/.htpasswd = 'admin:panabit'; admin/img/crypto.js pa_aes_encode = AES-128-ECB/ZeroPadding with static key 'Panabit@1024_key' (login accepted with values computed from it). Line numbers of the batch analysis report (analysis_batch_08/runs/B08-25/report.md, verdict NO_VERIFY) are correct. Corrections: (1) the periodic cloud check is NOT a default 12 h cycle - it is opt-in (system_news_check:317-326; no conf file and no daemon on a fresh install, confirmed in the VM) and the daemon dies in its first cycle unless system_news_check.conf also exists (line 72); (2) the observed request path is /api/DPI_TANGr7p5.info; (3) emulation: tools/emu/emu_boot_probe.py returns UnsupportedArch (x86-64), the Codex evidence in emulation_evidence/ only covered install + login page, so the PoC run used qemu-system-x86_64 + KVM inside an isolated network namespace (unshare -Urn) with the fake cloud on the namespace loopback and the attacker DNS answer emulated by an /etc/hosts entry; the lab's first fake info carried a cloud_file_time below WEB_BUILD_TIME, so the boot-time sections 'POC A/B' of the hook show the two preconditions (abort at line 135; daemon death) and the positive cloud results come from the queued steps cmd_b3/cmd_b4. Not verified dynamically: ajax_app_store/get_app_news APP chain, ajax_malc, ARM build (/usr/pabin/pacu), real vendor cloud. The web PoC requests were sent from inside the guest with its own curl to https://192.168.0.200 (no host port forwarding was configured for this run)."
+}

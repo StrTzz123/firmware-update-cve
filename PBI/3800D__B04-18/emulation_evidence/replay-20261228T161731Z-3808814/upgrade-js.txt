@@ -1,0 +1,177 @@
+HTTP/1.1 200 OK
+Date: Thu, 01 Jan 1970 00:00:09 GMT
+Server: Apache/1.3.39 (Unix)
+Last-Modified: Thu, 01 Jan 1970 00:00:09 GMT
+ETag: W/"109-e5e-55c2c256"
+Accept-Ranges: bytes
+Content-Length: 3678
+Connection: close
+Content-Type: application/javascript
+
+var HTTP_WEB_Version = 0x0104;
+var cgiQueryReturnValue = "";
+var connect_flag = 0;
+var xmlDoc;
+var grayItemsIp = new Array();
+var fileForm = new Object();	
+
+//~~~~~~~~~~~~~~~Ajax: creat function ~~~~~~~~~~
+function createXHR() 
+{
+	var xhr;
+	try 
+	{
+		xhr = new ActiveXObject("Msxml2.XMLHTTP");
+	} 
+	catch (e) 
+	{
+		try 
+		{
+			xhr = new ActiveXObject("Microsoft.XMLHTTP");
+		}
+		catch(E) 
+		{
+			xhr = false;
+		}
+	}
+	if (!xhr && typeof XMLHttpRequest != 'undefined') 
+	{
+		xhr = new XMLHttpRequest();
+	}
+
+	return xhr;
+}
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~Post~~~~~~~~~~~~~~~~
+
+
+function action_reb()
+{
+	var r=confirm("Do you want to upgrade ?")
+	if (r==true)
+	{
+		saveUserInfo();
+	}
+	else{
+		return false;
+	}
+}
+
+function Waiting()
+{
+	var   secs  = 360;
+	for(var i=secs; i>=0; i--)
+	{
+		window.setTimeout('doUpdate(' + i + ')', (secs-i) * 1000);
+	}
+	document.getElementById("wait_display").style.display = "inline";
+	document.getElementById("display").style.display = "none";
+}
+
+function Waiting0()
+{
+	var   secs = 6;
+	for(var i=secs; i>=0; i--)
+	{
+		window.setTimeout('doUpdate(' + i + ')', (secs-i) * 1000);
+	}
+	document.getElementById("wait_display").style.display = "inline";
+	document.getElementById("display").style.display = "none";
+}
+
+function doUpdate(num) 
+{
+	document.getElementById('upgrade_wait').innerHTML ='&nbsp;You will return to Web Interface, please wait for '+ num + ' Sec.';
+	if(num == 0) 
+	{ 
+		document.getElementById("wait_display").style.display = "none";
+		document.getElementById("display").style.display = "inline";
+	}
+}	
+
+
+function checkFileSize(index) 
+{
+	if(index == 0)
+	{
+		fileObj = document.getElementById("upgrade_file1");	
+		if(fileObj.value != "") 
+		{
+			if(checkFileType(0) == true)
+			//if(1)
+			{
+				var form = document.forms['upfile_form1'];
+				
+				//把form的原始数据缓存起来
+				fileForm.f = form;
+				fileForm.a = form.getAttribute("action");  //form.action 为一个静态的对象，所以这里要使用getAttribute方法取值
+				fileForm.t = form.target;
+			
+				form.target = "check_file_frame1";
+				form.action = "../cgi-bin/upgrade.cgi";
+				form.submit(); 
+				//alert(00);
+				Waiting0();				 
+			}
+		 }else
+			alert("没有选择文件，请重新上传！");
+	}
+  	return false;
+}
+
+function checkFileType(index)
+{
+		var s_value = new String();
+		if(index == 0)
+		{
+			s_value = document.getElementById("upgrade_file1").value;
+			if(s_value.substring(s_value.length-4, s_value.length)==".tgz" || s_value.substring(s_value.length-4, s_value.length)==".bz2") 
+			{
+				return true;
+			}
+			else if(s_value.substring(s_value.length-4, s_value.length)!=".tgz" || s_value.substring(s_value.length-4, s_value.length)!=".bz2") 
+			{
+				alert("请重新选择文件. (*.tgz || *.bz2)");
+				return false;
+			}
+		}
+		return true;
+}
+
+function saveUserInfo() 
+ { 
+  // 	var f = document.form1; 
+	
+	var url = "../cgi-bin/upgrade0.cgi"; 
+   	var postStr = "reboot=submit";   
+   	var ajax = false; 
+		
+	//alert(postStr);
+   ajax = createXHR();
+
+   if (!ajax)  
+
+   {  
+     window.alert("Error!Can't creat XMLHttpRequest."); 
+     return false; 
+   } 
+   		
+   ajax.open("post", url, true); 
+
+   ajax.setRequestHeader("Content-Type","application/x-www-form-urlencoded");  
+   ajax.setRequestHeader("Content-Length", postStr.length);
+
+   ajax.send(postStr);
+   ajax.onreadystatechange = function()  
+   {  
+		 if (ajax.readyState == 4 && ajax.status == 200)  
+		 {  
+			  if(ajax.responseText == 0)
+			  {  	
+		//			checkModification();
+					Waiting();
+			  }else{
+					alert(ajax.responseText);
+			  }
+		}
+	}
+} 

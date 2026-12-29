@@ -1,0 +1,74 @@
+// --- method 0x0009 execShellCmd(Ljava/lang/String;Z)V
+    0: iconst_3            [line 46]
+    1: anewarray        #27      // java/lang/String
+    4: dup              
+    5: iconst_0         
+    6: ldc              #29      // "/bin/sh"
+    8: aastore          
+    9: dup              
+   10: iconst_1         
+   11: ldc              #31      // "-c"
+   13: aastore          
+   14: dup              
+   15: iconst_2         
+   16: aload_0          
+   17: aastore          
+   18: astore_2         
+   19: aconst_null         [line 47]
+   20: astore_3         
+   21: new              #33      // java/lang/ProcessBuilder   [line 49]
+   24: dup              
+   25: aload_2          
+   26: invokespecial    #35      // java/lang/ProcessBuilder.<init>([Ljava/lang/String;)V
+   29: iconst_1         
+   30: invokevirtual    #38      // java/lang/ProcessBuilder.redirectErrorStream(Z)Ljava/lang/ProcessBuilder;
+   33: invokevirtual    #42      // java/lang/ProcessBuilder.start()Ljava/lang/Process;   [line 50]
+   36: astore_3            [line 49]
+
+// --- method 0x0001 upgrade(Ljava/lang/String;)Ljava/util/Map;
+  175: aload            8   [line 767]
+  177: invokevirtual    #90      // java/io/File.exists()Z
+  180: ifeq             -> 208
+  183: new              #101     // java/lang/StringBuilder   [line 769]
+  186: dup              
+  187: ldc_w            #1045    // "mysql -uroot -ppbi6000v3bd2p1y < "
+  190: invokespecial    #105     // java/lang/StringBuilder.<init>(Ljava/lang/String;)V
+  193: aload            8   [line 770]
+  195: invokevirtual    #106     // java/io/File.getPath()Ljava/lang/String;
+  198: invokevirtual    #110     // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  201: invokevirtual    #114     // java/lang/StringBuilder.toString()Ljava/lang/String;   [line 769]
+  204: iconst_0            [line 770]
+  205: invokestatic     #888     // com/pbi/base/util/ShellUtils.execShellCmd(Ljava/lang/String;Z)V   [line 768]
+  208: aload_0             [line 773]
+  209: getfield         #62      // com/pbi/system/service/impl/SystemServiceImpl.systemManagerIF:Lcom/pbi/system/manager/SystemManagerIF;
+  212: invokeinterface  #64      // com/pbi/system/manager/SystemManagerIF.getSystemDaoIF()Lcom/pbi/system/dao/SystemDaoIF;
+  217: aload_2             [line 774]
+  218: invokevirtual    #855     // com/pbi/system/bean/UpgradeInfo.getVersion()Ljava/lang/String;
+  221: invokeinterface  #1047    // com/pbi/system/dao/SystemDaoIF.updateVersion(Ljava/lang/String;)V   [line 773]
+  226: iconst_2            [line 775]
+  227: anewarray        #166     // java/lang/String
+  230: dup              
+  231: iconst_0         
+  232: ldc_w            #1050    // "/bin/sh"
+  235: aastore          
+  236: dup              
+  237: iconst_1         
+  238: aload_3          
+  239: invokevirtual    #1052    // java/lang/StringBuffer.toString()Ljava/lang/String;
+  242: aastore          
+  243: astore           8
+  245: invokestatic     #1053    // java/lang/Runtime.getRuntime()Ljava/lang/Runtime;   [line 776]
+  248: aload            8
+  250: invokevirtual    #1059    // java/lang/Runtime.exec([Ljava/lang/String;)Ljava/lang/Process;
+  253: astore           9
+
+// --- method 0x0001 deleteUpgradeFiles(Ljava/lang/String;)Ljava/util/Map;
+   30: new              #101     // java/lang/StringBuilder   [line 800]
+   33: dup              
+   34: ldc_w            #1094    // "rm -rf "
+   37: invokespecial    #105     // java/lang/StringBuilder.<init>(Ljava/lang/String;)V
+   40: aload_1          
+   41: invokevirtual    #110     // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   44: invokevirtual    #114     // java/lang/StringBuilder.toString()Ljava/lang/String;
+   47: iconst_0         
+   48: invokestatic     #888     // com/pbi/base/util/ShellUtils.execShellCmd(Ljava/lang/String;Z)V

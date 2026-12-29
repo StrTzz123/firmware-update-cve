@@ -1,0 +1,51 @@
+# /etc/inittab
+#
+# Copyright (C) 2001 Erik Andersen <andersen@codepoet.org>
+#
+# Note: BusyBox init doesn't support runlevels.  The runlevels field is
+# completely ignored by BusyBox init. If you want runlevels, use
+# sysvinit.
+#
+# Format for each entry: <id>:<runlevels>:<action>:<process>
+#
+# id        == tty to run on, or empty for /dev/console
+# runlevels == ignored
+# action    == one of sysinit, respawn, askfirst, wait, and once
+# process   == program to run
+
+# Startup the system
+::sysinit:/bin/mount -o remount,rw /
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mount -t tmpfs none /tmp
+::sysinit:/bin/mkdir -p /dev/pts
+::sysinit:/sbin/fsck.ext4 -p /dev/mmcblk0p3
+::sysinit:/bin/mount -a
+::sysinit:/bin/mount -t tmpfs tmpfs /product
+::sysinit:/bin/echo 10 > /proc/sys/kernel/panic
+::sysinit:/bin/echo -n /var/lib/firmware > /sys/module/firmware_class/parameters/path
+::sysinit:/usr/bin/init_dev
+::sysinit:/usr/bin/init_etc
+::sysinit:/usr/bin/init_var
+::sysinit:/bin/mkdir -p /var/volatile/log /var/volatile/tmp
+::sysinit:/usr/bin/rtcinit
+::sysinit:/usr/bin/init_run
+::sysinit:/sbin/hwclock --hctosys --utc
+::sysinit:/sbin/insmod /lib/modules/`/bin/uname -r`/kernel/drivers/net/wireless/ti/wl18xx/wl18xx.ko
+::sysinit:/sbin/insmod /lib/modules/`/bin/uname -r`/kernel/drivers/net/wireless/ti/wlcore/wlcore_sdio.ko
+::sysinit:/usr/bin/prodinit
+::sysinit:/bin/hostname -F /etc/hostname
+::sysinit:/sbin/ifconfig lo 127.0.0.1 up
+::sysinit:/sbin/route add -net 127.0.0.0 netmask 255.0.0.0 lo
+# now run any rc scripts
+::sysinit:/etc/init.d/rcS
+
+#::respawn:/sbin/getty -l /bin/sh -L ttyS0 9600 vt100
+#::respawn:/sbin/getty -l /bin/sh -L ttyO1 115200 vt100
+#::respawn:/sbin/getty -l /bin/sh -L ttyS16 9600 vt100
+#::respawn:/sbin/getty -l /bin/sh -L ttyGS0 9600 vt100
+
+# Logging junk
+::sysinit:/bin/touch /var/log/messages
+::sysinit:/bin/touch /tmp/psema4
+::sysinit:/bin/touch /tmp/pshm
+#::respawn:/usr/bin/perleinit perleinit.log

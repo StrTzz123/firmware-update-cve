@@ -1,0 +1,53 @@
+#!/bin/sh
+# Capture read-only status from the guest on a separate UART.
+[ "$1" = start ] || exit 0
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+port=/dev/ttyS2
+grep -q '^2: uart:16550' /proc/tty/driver/serial || port=/dev/ttyS1
+stty -F "$port" 115200 -opost 2>/dev/null || :
+(
+  echo '--- START ---'
+  uname -a
+  cat /proc/cmdline /proc/tty/driver/serial /proc/partitions /proc/mounts
+  for f in /etc/PG.conf /usr/panaetc/ifadmin.conf /boot/grub/grub.cfg; do
+    [ ! -f "$f" ] || cat "$f"
+  done
+  echo '--- DMESG ---'
+  dmesg
+  echo '--- END DMESG ---'
+  for delay in 0 3 5 8 12 12 15 15 15 15 15; do
+    sleep "$delay"
+    echo '--- SNAPSHOT ---'
+    cat /proc/uptime
+    date -u
+    echo '--- ADDR ---'
+    ip addr
+    ip route
+    echo '--- NETSTAT ---'
+    netstat -lntup
+    echo '--- END NETSTAT ---'
+    echo '--- SS ---'
+    ss -lntup
+    echo '--- END SS ---'
+    ps -eo pid,ppid,state,comm
+    grep -E 'Huge|MemFree|MemAvailable' /proc/meminfo
+    lsmod
+    if [ -e /usr/ramdisk/bin/floweye ]; then
+      echo '--- CONFIG STATUS ---'
+      /usr/ramdisk/bin/floweye config stat | grep '^cfgload='
+    fi
+    if [ -r /dev/vcs1 ]; then
+      echo '--- VGA ---'
+      cat /dev/vcs1 | awk '{for (i=1;i<=length($0);i+=80) print substr($0,i,80)}'
+    fi
+    if [ -f /var/log/boot.log ]; then
+      echo '--- SYSV ---'
+      cat /var/log/boot.log
+    fi
+    echo '--- END SNAPSHOT ---'
+  done
+  echo '--- FINAL DMESG ---'
+  dmesg
+  echo '--- END OBSERVER ---'
+) </dev/null >"$port" 2>&1 &
+exit 0

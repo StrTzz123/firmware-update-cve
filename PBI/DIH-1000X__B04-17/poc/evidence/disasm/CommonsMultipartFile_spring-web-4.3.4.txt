@@ -1,0 +1,336 @@
+// class file tmp_springweb/CommonsMultipartFile.class  version 50.0
+// access 0x0021 this=org/springframework/web/multipart/commons/CommonsMultipartFile super=java/lang/Object
+// field 0x001C logger Lorg/apache/commons/logging/Log;:
+// field 0x0012 fileItem Lorg/apache/commons/fileupload/FileItem;:
+// field 0x0012 size J:
+
+// method 0x0001 <init>(Lorg/apache/commons/fileupload/FileItem;)V
+//   Code max_stack=3 max_locals=2 code_len=23
+//   locals: slot0=this, slot1=fileItem
+    0: aload_0             [line 55]
+    1: invokespecial    #1       // java/lang/Object.<init>()V
+    4: aload_0             [line 56]
+    5: aload_1          
+    6: putfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    9: aload_0             [line 57]
+   10: aload_0          
+   11: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   14: invokeinterface  #3       // org/apache/commons/fileupload/FileItem.getSize()J
+   19: putfield         #4       // org/springframework/web/multipart/commons/CommonsMultipartFile.size:J
+   22: return              [line 58]
+
+// method 0x0011 getFileItem()Lorg/apache/commons/fileupload/FileItem;
+//   Code max_stack=1 max_locals=1 code_len=5
+//   locals: slot0=this
+    0: aload_0             [line 66]
+    1: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    4: areturn          
+
+// method 0x0001 getName()Ljava/lang/String;
+//   Code max_stack=1 max_locals=1 code_len=10
+//   locals: slot0=this
+    0: aload_0             [line 71]
+    1: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    4: invokeinterface  #5       // org/apache/commons/fileupload/FileItem.getFieldName()Ljava/lang/String;
+    9: areturn          
+
+// method 0x0001 getOriginalFilename()Ljava/lang/String;
+//   Code max_stack=3 max_locals=5 code_len=60
+//   locals: slot0=this, slot1=filename, slot2=unixSep, slot3=winSep, slot4=pos
+    0: aload_0             [line 76]
+    1: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    4: invokeinterface  #6       // org/apache/commons/fileupload/FileItem.getName()Ljava/lang/String;
+    9: astore_1         
+   10: aload_1             [line 77]
+   11: ifnonnull        -> 17
+   14: ldc              #7       // ""   [line 79]
+   16: areturn          
+   17: aload_1             [line 83]
+   18: ldc              #8       // "/"
+   20: invokevirtual    #9       // java/lang/String.lastIndexOf(Ljava/lang/String;)I
+   23: istore_2         
+   24: aload_1             [line 85]
+   25: ldc              #10      // "\\"
+   27: invokevirtual    #9       // java/lang/String.lastIndexOf(Ljava/lang/String;)I
+   30: istore_3         
+   31: iload_3             [line 87]
+   32: iload_2          
+   33: if_icmple        -> 40
+   36: iload_3          
+   37: goto             -> 41
+   40: iload_2          
+   41: istore           4
+   43: iload            4   [line 88]
+   45: iconst_m1        
+   46: if_icmpeq        -> 58
+   49: aload_1             [line 90]
+   50: iload            4
+   52: iconst_1         
+   53: iadd             
+   54: invokevirtual    #11      // java/lang/String.substring(I)Ljava/lang/String;
+   57: areturn          
+   58: aload_1             [line 94]
+   59: areturn          
+
+// method 0x0001 getContentType()Ljava/lang/String;
+//   Code max_stack=1 max_locals=1 code_len=10
+//   locals: slot0=this
+    0: aload_0             [line 100]
+    1: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    4: invokeinterface  #12      // org/apache/commons/fileupload/FileItem.getContentType()Ljava/lang/String;
+    9: areturn          
+
+// method 0x0001 isEmpty()Z
+//   Code max_stack=4 max_locals=1 code_len=15
+//   locals: slot0=this
+    0: aload_0             [line 105]
+    1: getfield         #4       // org/springframework/web/multipart/commons/CommonsMultipartFile.size:J
+    4: lconst_0         
+    5: lcmp             
+    6: ifne             -> 13
+    9: iconst_1         
+   10: goto             -> 14
+   13: iconst_0         
+   14: ireturn          
+
+// method 0x0001 getSize()J
+//   Code max_stack=2 max_locals=1 code_len=5
+//   locals: slot0=this
+    0: aload_0             [line 110]
+    1: getfield         #4       // org/springframework/web/multipart/commons/CommonsMultipartFile.size:J
+    4: lreturn          
+
+// method 0x0001 getBytes()[B
+//   Code max_stack=3 max_locals=2 code_len=39
+//   locals: slot0=this, slot1=bytes
+    0: aload_0             [line 115]
+    1: invokevirtual    #13      // org/springframework/web/multipart/commons/CommonsMultipartFile.isAvailable()Z
+    4: ifne             -> 17
+    7: new              #14      // java/lang/IllegalStateException   [line 116]
+   10: dup              
+   11: ldc              #15      // "File has been moved - cannot be read again"
+   13: invokespecial    #16      // java/lang/IllegalStateException.<init>(Ljava/lang/String;)V
+   16: athrow           
+   17: aload_0             [line 118]
+   18: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   21: invokeinterface  #17      // org/apache/commons/fileupload/FileItem.get()[B
+   26: astore_1         
+   27: aload_1             [line 119]
+   28: ifnull           -> 35
+   31: aload_1          
+   32: goto             -> 38
+   35: iconst_0         
+   36: newarray         byte
+   38: areturn          
+
+// method 0x0001 getInputStream()Ljava/io/InputStream;
+//   Code max_stack=3 max_locals=2 code_len=39
+//   locals: slot0=this, slot1=inputStream
+    0: aload_0             [line 124]
+    1: invokevirtual    #13      // org/springframework/web/multipart/commons/CommonsMultipartFile.isAvailable()Z
+    4: ifne             -> 17
+    7: new              #14      // java/lang/IllegalStateException   [line 125]
+   10: dup              
+   11: ldc              #15      // "File has been moved - cannot be read again"
+   13: invokespecial    #16      // java/lang/IllegalStateException.<init>(Ljava/lang/String;)V
+   16: athrow           
+   17: aload_0             [line 127]
+   18: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   21: invokeinterface  #18      // org/apache/commons/fileupload/FileItem.getInputStream()Ljava/io/InputStream;
+   26: astore_1         
+   27: aload_1             [line 128]
+   28: ifnull           -> 35
+   31: aload_1          
+   32: goto             -> 38
+   35: invokestatic     #19      // org/springframework/util/StreamUtils.emptyInput()Ljava/io/InputStream;
+   38: areturn          
+//   throws java/io/IOException
+
+// method 0x0001 transferTo(Ljava/io/File;)V
+//   Code max_stack=4 max_locals=3 code_len=259
+//   locals: slot2=action, slot2=ex, slot2=ex, slot2=ex, slot0=this, slot1=dest
+    0: aload_0             [line 133]
+    1: invokevirtual    #13      // org/springframework/web/multipart/commons/CommonsMultipartFile.isAvailable()Z
+    4: ifne             -> 17
+    7: new              #14      // java/lang/IllegalStateException   [line 134]
+   10: dup              
+   11: ldc              #20      // "File has already been moved - cannot be transferred again"
+   13: invokespecial    #16      // java/lang/IllegalStateException.<init>(Ljava/lang/String;)V
+   16: athrow           
+   17: aload_1             [line 137]
+   18: invokevirtual    #21      // java/io/File.exists()Z
+   21: ifeq             -> 66
+   24: aload_1          
+   25: invokevirtual    #22      // java/io/File.delete()Z
+   28: ifne             -> 66
+   31: new              #23      // java/io/IOException   [line 138]
+   34: dup              
+   35: new              #24      // java/lang/StringBuilder
+   38: dup              
+   39: invokespecial    #25      // java/lang/StringBuilder.<init>()V
+   42: ldc              #26      // "Destination file ["
+   44: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   47: aload_1          
+   48: invokevirtual    #28      // java/io/File.getAbsolutePath()Ljava/lang/String;   [line 139]
+   51: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   54: ldc              #29      // "] already exists and could not be deleted"
+   56: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   59: invokevirtual    #30      // java/lang/StringBuilder.toString()Ljava/lang/String;
+   62: invokespecial    #31      // java/io/IOException.<init>(Ljava/lang/String;)V
+   65: athrow           
+   66: aload_0             [line 143]
+   67: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   70: aload_1          
+   71: invokeinterface  #32      // org/apache/commons/fileupload/FileItem.write(Ljava/io/File;)V
+   76: getstatic        #33      // org/springframework/web/multipart/commons/CommonsMultipartFile.logger:Lorg/apache/commons/logging/Log;   [line 144]
+   79: invokeinterface  #34      // org/apache/commons/logging/Log.isDebugEnabled()Z
+   84: ifeq             -> 197
+   87: ldc              #35      // "transferred"   [line 145]
+   89: astore_2         
+   90: aload_0             [line 146]
+   91: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   94: invokeinterface  #36      // org/apache/commons/fileupload/FileItem.isInMemory()Z
+   99: ifne             -> 117
+  102: aload_0             [line 147]
+  103: invokevirtual    #13      // org/springframework/web/multipart/commons/CommonsMultipartFile.isAvailable()Z
+  106: ifeq             -> 114
+  109: ldc              #37      // "copied"
+  111: goto             -> 116
+  114: ldc              #38      // "moved"
+  116: astore_2         
+  117: getstatic        #33      // org/springframework/web/multipart/commons/CommonsMultipartFile.logger:Lorg/apache/commons/logging/Log;   [line 149]
+  120: new              #24      // java/lang/StringBuilder
+  123: dup              
+  124: invokespecial    #25      // java/lang/StringBuilder.<init>()V
+  127: ldc              #39      // "Multipart file '"
+  129: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  132: aload_0          
+  133: invokevirtual    #40      // org/springframework/web/multipart/commons/CommonsMultipartFile.getName()Ljava/lang/String;
+  136: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  139: ldc              #41      // "' with original filename ["
+  141: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  144: aload_0          
+  145: invokevirtual    #42      // org/springframework/web/multipart/commons/CommonsMultipartFile.getOriginalFilename()Ljava/lang/String;   [line 150]
+  148: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  151: ldc              #43      // "], stored "
+  153: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  156: aload_0          
+  157: invokevirtual    #44      // org/springframework/web/multipart/commons/CommonsMultipartFile.getStorageDescription()Ljava/lang/String;
+  160: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  163: ldc              #45      // ": "
+  165: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  168: aload_2          
+  169: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  172: ldc              #46      // " to ["
+  174: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  177: aload_1          
+  178: invokevirtual    #28      // java/io/File.getAbsolutePath()Ljava/lang/String;   [line 151]
+  181: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  184: ldc              #47      // "]"
+  186: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  189: invokevirtual    #30      // java/lang/StringBuilder.toString()Ljava/lang/String;
+  192: invokeinterface  #48      // org/apache/commons/logging/Log.debug(Ljava/lang/Object;)V   [line 149]
+  197: goto             -> 258   [line 163]
+  200: astore_2            [line 154]
+  201: new              #14      // java/lang/IllegalStateException   [line 155]
+  204: dup              
+  205: aload_2          
+  206: invokevirtual    #50      // org/apache/commons/fileupload/FileUploadException.getMessage()Ljava/lang/String;
+  209: invokespecial    #16      // java/lang/IllegalStateException.<init>(Ljava/lang/String;)V
+  212: athrow           
+  213: astore_2            [line 157]
+  214: aload_2             [line 158]
+  215: athrow           
+  216: astore_2            [line 160]
+  217: getstatic        #33      // org/springframework/web/multipart/commons/CommonsMultipartFile.logger:Lorg/apache/commons/logging/Log;   [line 161]
+  220: ldc              #52      // "Could not transfer to file"
+  222: aload_2          
+  223: invokeinterface  #53      // org/apache/commons/logging/Log.error(Ljava/lang/Object;Ljava/lang/Throwable;)V
+  228: new              #23      // java/io/IOException   [line 162]
+  231: dup              
+  232: new              #24      // java/lang/StringBuilder
+  235: dup              
+  236: invokespecial    #25      // java/lang/StringBuilder.<init>()V
+  239: ldc              #54      // "Could not transfer to file: "
+  241: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  244: aload_2          
+  245: invokevirtual    #55      // java/lang/Exception.getMessage()Ljava/lang/String;
+  248: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  251: invokevirtual    #30      // java/lang/StringBuilder.toString()Ljava/lang/String;
+  254: invokespecial    #31      // java/io/IOException.<init>(Ljava/lang/String;)V
+  257: athrow           
+  258: return              [line 164]
+//   Exception table:
+//        66-  197  handler=  200  type=org/apache/commons/fileupload/FileUploadException
+//        66-  197  handler=  213  type=java/io/IOException
+//        66-  197  handler=  216  type=java/lang/Exception
+//   throws java/io/IOException, java/lang/IllegalStateException
+
+// method 0x0004 isAvailable()Z
+//   Code max_stack=4 max_locals=1 code_len=61
+//   locals: slot0=this
+    0: aload_0             [line 172]
+    1: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    4: invokeinterface  #36      // org/apache/commons/fileupload/FileItem.isInMemory()Z
+    9: ifeq             -> 14
+   12: iconst_1            [line 173]
+   13: ireturn          
+   14: aload_0             [line 176]
+   15: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   18: instanceof       #56      // org/apache/commons/fileupload/disk/DiskFileItem
+   21: ifeq             -> 38
+   24: aload_0             [line 177]
+   25: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   28: checkcast        #56      // org/apache/commons/fileupload/disk/DiskFileItem
+   31: invokevirtual    #57      // org/apache/commons/fileupload/disk/DiskFileItem.getStoreLocation()Ljava/io/File;
+   34: invokevirtual    #21      // java/io/File.exists()Z
+   37: ireturn          
+   38: aload_0             [line 180]
+   39: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   42: invokeinterface  #3       // org/apache/commons/fileupload/FileItem.getSize()J
+   47: aload_0          
+   48: getfield         #4       // org/springframework/web/multipart/commons/CommonsMultipartFile.size:J
+   51: lcmp             
+   52: ifne             -> 59
+   55: iconst_1         
+   56: goto             -> 60
+   59: iconst_0         
+   60: ireturn          
+
+// method 0x0001 getStorageDescription()Ljava/lang/String;
+//   Code max_stack=2 max_locals=1 code_len=65
+//   locals: slot0=this
+    0: aload_0             [line 189]
+    1: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+    4: invokeinterface  #36      // org/apache/commons/fileupload/FileItem.isInMemory()Z
+    9: ifeq             -> 15
+   12: ldc              #58      // "in memory"   [line 190]
+   14: areturn          
+   15: aload_0             [line 192]
+   16: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   19: instanceof       #56      // org/apache/commons/fileupload/disk/DiskFileItem
+   22: ifeq             -> 62
+   25: new              #24      // java/lang/StringBuilder   [line 193]
+   28: dup              
+   29: invokespecial    #25      // java/lang/StringBuilder.<init>()V
+   32: ldc              #59      // "at ["
+   34: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   37: aload_0          
+   38: getfield         #2       // org/springframework/web/multipart/commons/CommonsMultipartFile.fileItem:Lorg/apache/commons/fileupload/FileItem;
+   41: checkcast        #56      // org/apache/commons/fileupload/disk/DiskFileItem
+   44: invokevirtual    #57      // org/apache/commons/fileupload/disk/DiskFileItem.getStoreLocation()Ljava/io/File;
+   47: invokevirtual    #28      // java/io/File.getAbsolutePath()Ljava/lang/String;
+   50: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   53: ldc              #47      // "]"
+   55: invokevirtual    #27      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   58: invokevirtual    #30      // java/lang/StringBuilder.toString()Ljava/lang/String;
+   61: areturn          
+   62: ldc              #60      // "on disk"   [line 196]
+   64: areturn          
+
+// method 0x0008 <clinit>()V
+//   Code max_stack=1 max_locals=0 code_len=9
+    0: ldc              #61      // org/springframework/web/multipart/commons/CommonsMultipartFile   [line 44]
+    2: invokestatic     #62      // org/apache/commons/logging/LogFactory.getLog(Ljava/lang/Class;)Lorg/apache/commons/logging/Log;
+    5: putstatic        #33      // org/springframework/web/multipart/commons/CommonsMultipartFile.logger:Lorg/apache/commons/logging/Log;
+    8: return           

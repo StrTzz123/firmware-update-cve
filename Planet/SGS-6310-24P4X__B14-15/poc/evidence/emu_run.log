@@ -1,0 +1,42 @@
+# 2026-12-28T19:56:58+08:00 manakaao ; unicorn 2.1.4 ; QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+$ bash poc/reproduce.sh $HOME/FirmwareUpdateAudit/downloads/batch_14/planet/FW-SGS-6310-24P4X_2.2.0F_118865.zip <report_dir>/_work <report_dir>/poc/evidence
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python -I -u /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Planet/SGS-6310-24P4X__B14-15/poc/unpack_bdco.py /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_14/planet/FW-SGS-6310-24P4X_2.2.0F_118865.zip _work
+FW-SGS-6310-24P4X_2.2.0F_118865.zip: 7102560 bytes sha256=02928bf61895784a099c0e92e59c62494f3c613c34cb3f57723350f9b0b55206
+SGS-6310-24P4X_2.2.0F_118865.bin: 7184805 bytes sha256=1e2a62c93d345094ca6361c3e8e6a497423f0e31bc2c9434498bd1200be170fe
+BDCO ver=3 load=0x80010000 entry=0x80010000 packed=0x6a5616 payload_off=0x2040
+version=2.2.0F build=2023-10
+chunks=54 flash_image=28108032 bytes sha256=a8f268f772e64b3fc6d3b45de359d7f5a32ba7b6570f1786fc4498183e4c9fbf
+tail=207695 bytes at 0x6a7656 (packed end 0x6a7656)
+
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python -I -u /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Planet/SGS-6310-24P4X__B14-15/poc/craft_images.py _work/unzip/SGS-6310-24P4X_2.2.0F_118865.bin _work/images
+vendor: 7184805 bytes, TLV 0xA @0x6d9fc7, TLV 0xD @0x6da050, trailing digest 22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f
+vendor_original.bin         7184805 bytes sha256=1e2a62c93d345094... diff_bytes_vs_vendor=0
+tampered_norehash.bin       7184805 bytes sha256=10bafadd7b6d7e21... diff_bytes_vs_vendor=5
+tampered_resigned.bin       7184805 bytes sha256=c5ee060a4b66b1d5... diff_bytes_vs_vendor=66
+bad_magic_resigned.bin      7184805 bytes sha256=ef5f86903517da89... diff_bytes_vs_vendor=61
+no_aux_resigned.bin         7184805 bytes sha256=8138e023c806f274... diff_bytes_vs_vendor=60
+wrong_model_resigned.bin    7184805 bytes sha256=1915878c20c79f61... diff_bytes_vs_vendor=64
+garbage_digest.bin          7184805 bytes sha256=5c5185d635bf1628... diff_bytes_vs_vendor=62
+short.bin                   2097151 bytes sha256=f258eed221fd416e... diff_bytes_vs_vendor=0
+
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python -I -u /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Planet/SGS-6310-24P4X__B14-15/poc/emu_fw_check.py _work/payload/firmware.bin _work/images --json _work/emu_results.json
+flash image firmware.bin: 28108032 bytes sha256=a8f268f772e64b3fc6d3b45de359d7f5a32ba7b6570f1786fc4498183e4c9fbf
+unicorn MIPS32 BE: check=0x8028921c sha_tail=0x80288f68 SHA256=0x80f144e0 dispatch=0x80dca244 printf=0x8077dbe0
+bad_magic_resigned.bin     size= 7184805 rc= -3 REJECTED [  0.0s] TFTP:IOS siganature is wrong
+garbage_digest.bin         size= 7184805 rc= -8 REJECTED [ 35.7s] TFTP:ios SHA256 fignermark is mismatch
+                             strcmp: stored=0000000000000000000000000000000000000000000000000000000000000000
+                                     sha256()=22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f  (SHA256_Update calls: 1)
+no_aux_resigned.bin        size= 7184805 rc= -4 REJECTED [  0.0s] TFTP:not find aux ver info
+short.bin                  size= 2097151 rc= -2 REJECTED [  0.0s] TFTP:len too short to be a bin
+tampered_norehash.bin      size= 7184805 rc= -8 REJECTED [ 36.1s] TFTP:ios SHA256 fignermark is mismatch
+                             strcmp: stored=22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f
+                                     sha256()=9dd364675f29f15a506a7605318cb201f24e74b93cfc942880a218eab49c9a7e  (SHA256_Update calls: 1)
+tampered_resigned.bin      size= 7184805 rc=  0 ACCEPTED [ 36.1s] rc=0 -> caller continues (write image / apply)
+                             strcmp: stored=9dd364675f29f15a506a7605318cb201f24e74b93cfc942880a218eab49c9a7e
+                                     sha256()=9dd364675f29f15a506a7605318cb201f24e74b93cfc942880a218eab49c9a7e  (SHA256_Update calls: 1)
+vendor_original.bin        size= 7184805 rc=  0 ACCEPTED [ 36.5s] rc=0 -> caller continues (write image / apply)
+                             strcmp: stored=22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f
+                                     sha256()=22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f  (SHA256_Update calls: 1)
+wrong_model_resigned.bin   size= 7184805 rc= -6 REJECTED [  0.0s] TFTP:ios is not to be used the equipment
+
+exit=0

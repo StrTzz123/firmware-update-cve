@@ -1,0 +1,63 @@
+---- 0003cb60 <checkCodeImage>:
+0003cb60: push	{r4, r5, r6, lr}              
+0003cb62: sub	sp, #0x28                      
+0003cb64: add	r5, sp, #0x4                   
+0003cb66: mov	r6, r0                         
+0003cb68: mov.w	r2, #0x234                   
+0003cb6c: movs	r1, #0x4                      
+0003cb6e: mov	r0, r5                         
+0003cb70: blx	0x294f4 <reinfo@plt>           
+0003cb74: cmp	r0, #0x4                       
+0003cb76: beq	0x3cb7e <checkCodeImage+0x1e>  
+0003cb78: ldr	r0, [pc, #0x7c]                ; literal [0x3cbf8] = 0x0002d581
+0003cb7a: add	r0, pc                         ; -> 0x6a0ff "checkCodeImage() Internal error"
+0003cb7c: b	0x3cbf4 <checkCodeImage+0x94>    
+0003cb7e: movs	r2, #0x2                      
+0003cb80: movs	r1, #0x1                      
+0003cb82: add.w	r0, sp, r2                   
+0003cb86: blx	0x294f4 <reinfo@plt>           
+0003cb8a: cmp	r0, #0x1                       
+0003cb8c: mov	r2, r0                         
+0003cb8e: bne	0x3cb78 <checkCodeImage+0x18>  
+0003cb90: mov	r1, r0                         
+0003cb92: add.w	r0, sp, #0x3                 
+0003cb96: blx	0x294f4 <reinfo@plt>           
+0003cb9a: cmp	r0, #0x1                       
+0003cb9c: mov	r1, r0                         
+0003cb9e: bne	0x3cb78 <checkCodeImage+0x18>  
+0003cba0: movs	r2, #0x0                      
+0003cba2: add.w	r0, sp, #0x1                 
+0003cba6: blx	0x294f4 <reinfo@plt>           
+0003cbaa: cmp	r0, #0x1                       
+0003cbac: bne	0x3cb78 <checkCodeImage+0x18>  
+0003cbae: ldrb.w	r3, [sp, #0x1]              
+0003cbb2: movs	r4, #0x0                      
+0003cbb4: ldrb.w	r1, [sp, #0x3]              
+0003cbb8: ldrb.w	r0, [sp, #0x2]              
+0003cbbc: str	r3, [sp, #0x8]                 
+0003cbbe: add	r3, sp, #0x8                   
+0003cbc0: str	r3, [sp, #0x1c]                
+0003cbc2: str	r4, [sp, #0x18]                
+0003cbc4: str	r4, [sp, #0x14]                
+0003cbc6: str	r5, [sp, #0x20]                
+0003cbc8: blx	0x2a1f8 <getCompatibilityByte@plt> 
+0003cbcc: mov.w	r3, #0xffffffff              
+0003cbd0: str	r0, [sp, #0xc]                 
+0003cbd2: str	r3, [sp, #0x10]                
+0003cbd4: add	r3, sp, #0xc                   
+0003cbd6: str	r3, [sp, #0x24]                
+0003cbd8: mov	r2, r4                         
+0003cbda: add	r3, sp, #0x14                  
+0003cbdc: mov	r1, r4                         
+0003cbde: mov	r0, r6                         
+0003cbe0: blx	0x293e8 <fitFileCheck@plt>     
+0003cbe4: cmp	r0, #0x0                       
+0003cbe6: blt	0x3cbf0 <checkCodeImage+0x90>  
+0003cbe8: beq	0x3cbf4 <checkCodeImage+0x94>  
+0003cbea: ldr	r0, [pc, #0x10]                ; literal [0x3cbfc] = 0x0002d52f
+0003cbec: add	r0, pc                         ; -> 0x6a11f "The firmware image is incompatible with this product."
+0003cbee: b	0x3cbf4 <checkCodeImage+0x94>    
+0003cbf0: ldr	r0, [pc, #0xc]                 ; literal [0x3cc00] = 0x0002d55f
+0003cbf2: add	r0, pc                         ; -> 0x6a155 "The firmware image is invalid."
+0003cbf4: add	sp, #0x28                      
+0003cbf6: pop	{r4, r5, r6, pc}               

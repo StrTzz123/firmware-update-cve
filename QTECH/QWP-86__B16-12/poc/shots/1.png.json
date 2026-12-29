@@ -1,0 +1,14 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QTECH/QWP-86__B16-12/image/1.png",
+ "code": "$ nl -ba rootfs/usr/lib/lua/cpeagent/ipsec/ipsec.secrets      # rootfs = unsquashfs of the firmware\n     1\t : PSK \"kJ:,+syL:b0hJ~viH]x~~eMh6gV::?Z'<yPNH.?_qH7lQ5dM+%PuJTPj_73~AAW\"\n$ nl -ba rootfs/usr/lib/lua/wtm/templates/ipsec_psk.conf.template | sed -n '15,32p'      # rootfs = unsquashfs of the firmware\n    15\tconn wimark\n    16\t    left=%%any # double %% for lua formatting\n    17\t    leftauth=psk\n    18\t    leftupdown=/usr/lib/lua/cpeagent/ipsec/setup.sh\n    19\t    leftid=%s\n    20\t\n    21\t    rightauth=psk\n    22\t    rightsubnet=10.9.0.1/32\n    23\t\n    24\t    esp=%s\n    25\t    ike=aes256-sha1-modp1024\n    26\t\n    27\tconn wimark-wtm\n    28\t    also=wimark\n    29\t    right=%s\t# broker host (e.g. plarform.wimark.com, etc.)\n    30\t    rightid=%%any\n    31\t    auto=start\n    32\t    leftsourceip=%%config\n$ cat rootfs/etc/config/wimark      # rootfs = unsquashfs of the firmware\nconfig cpeagent 'broker'\n\toption tunnel 'ipsec'\n\toption localdomain ''\n$ ls rootfs/usr/lib/lua/cpeagent/ | grep -c apcm      # certificate service wimark.apcm is not shipped\n0\n",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  2,
+  6,
+  10,
+  19,
+  24
+ ],
+ "title": "usr/lib/lua/cpeagent/ipsec/ipsec.secrets:1 + usr/lib/lua/wtm/templates/ipsec_psk.conf.template:15-32 \u2014 fleet-wide IPsec PSK, rightauth=psk, rightid=%any"
+}

@@ -1,0 +1,71 @@
+
+----- intended upload directory /var/ftp/pub -----
+total 4
+drwxrwxrwx    2 root     root            60 Jan  1 00:00 .
+drwxr-xr-x    3 root     root            60 Jan  1 00:00 ..
+-rw-r--r--    1 nobody   nobody          57 Jan  1 00:00 poc_plain_3800D.tgz
+----- files created by upgrade.cgi outside /var/ftp/pub (traversal) -----
+-rw-r--r--    1 nobody   nobody          23 Jan  1 00:00 /usr/local/apache/htdocs/poc_b04_18.html
+-rw-r--r--    1 nobody   nobody          23 Jan  1 00:00 /usr/local/apache/htdocs/poc_b04_18_6edd9f4a.html
+[content]
+B04-18-PoC-01ba4719c80b[eof]
+[od -c tail]
+0000000   B   0   4   -   1   8   -   P   o   C   -   0   1   b   a   4
+0000020   7   1   9   c   8   0   b
+0000027
+a192517304008e2e6ae5303a2728d860d3a2534f694787602cc66d9d9a2eb81c  /usr/local/apache/htdocs/poc_b04_18.html
+----- file written by poc/poc_web.py (standalone PoC) -----
+-rw-r--r--    1 nobody   nobody          23 Jan  1 00:00 /usr/local/apache/htdocs/poc_b04_18.html
+-rw-r--r--    1 nobody   nobody          23 Jan  1 00:00 /usr/local/apache/htdocs/poc_b04_18_6edd9f4a.html
+----- traversal into a world-writable directory (/tmp) -----
+-rw-r--r--    1 nobody   nobody          70 Jan  1 00:00 /tmp/poc_b04_18_tmp.txt
+B04-18-PoC-01ba4719c80b written into world-writable /tmp via traversal[eof]
+----- the two-level variant ../../../ vs ../../ is NOT used; /var/usr does not exist -----
+ls: /var/usr: No such file or directory
+----- write attempt into a root-owned directory (/etc) -----
+ls: /etc/poc_b04_18_root_owned: No such file or directory
+poc files in /etc: 0
+----- vendor files after the test (must be unchanged) -----
+49a22c77810053bbdb727fd8327163fd6c6ccaad4943d9d11ca9d92312a8f243  /usr/local/apache/bin/httpd
+e41eaa62010f3a662456b2d1f1c25c34eecdead233da25139b7d967ce82a83f7  /usr/local/apache/conf/httpd.conf
+2e0a0d92c39af79f0fa937f1c329d3dfa32b3b85ae7fd69d41fb18093893270b  /usr/local/apache/cgi-bin/upgrade.cgi
+3fe4bffd077dee3c385acc46168ba159dc6cdee19f5be44ee0c1e1ad307b83c1  /usr/local/apache/htdocs/.passwd
+----- Apache error_log (tail) -----
+[Thu Jan  1 00:00:02 1970] [notice] Apache/1.3.39 (Unix) configured -- resuming normal operations
+[Thu Jan  1 00:00:02 1970] [notice] Accept mutex: sysvsem (Default: sysvsem)
+[Thu Jan  1 00:00:04 1970] [error] [client 10.10.70.2] user root: authentication failure for "/cgi-bin/upgrade.cgi": password mismatch
+----- processes -----
+PID   PPID  USER     GROUP    COMMAND
+    1     0 root     root     {init} /bin/sh /init
+    2     0 root     root     [kthreadd]
+    3     2 root     root     [kworker/0:0-eve]
+    4     2 root     root     [kworker/0:0H]
+    5     2 root     root     [kworker/u2:0-ev]
+    6     2 root     root     [mm_percpu_wq]
+    7     2 root     root     [ksoftirqd/0]
+    8     2 root     root     [kdevtmpfs]
+    9     2 root     root     [kworker/u3:0]
+   10     2 root     root     [netns]
+   11     2 root     root     [inet_frag_wq]
+   12     2 root     root     [oom_reaper]
+   13     2 root     root     [writeback]
+   14     2 root     root     [kcompactd0]
+   15     2 root     root     [kblockd]
+   16     2 root     root     [ata_sff]
+   17     2 root     root     [kswapd0]
+   18     2 root     root     [kworker/0:1-eve]
+   19     2 root     root     [kworker/u2:1-ev]
+   20     2 root     root     [scsi_eh_0]
+   21     2 root     root     [scsi_tmf_0]
+   22     2 root     root     [spi0]
+   23     2 root     root     [kworker/u2:2-ev]
+   24     2 root     root     [mld]
+   25     2 root     root     [ipv6_addrconf]
+   26     2 root     root     [kworker/u2:3-ev]
+   49     1 root     root     /usr/local/apache/bin/httpd
+   51    49 nobody   nobody   /usr/local/apache/bin/httpd
+   52    49 nobody   nobody   /usr/local/apache/bin/httpd
+   53    49 nobody   nobody   /usr/local/apache/bin/httpd
+   54    49 nobody   nobody   /usr/local/apache/bin/httpd
+   55    49 nobody   nobody   /usr/local/apache/bin/httpd
+   81     1 root     root     {ps} /bin/sh /init

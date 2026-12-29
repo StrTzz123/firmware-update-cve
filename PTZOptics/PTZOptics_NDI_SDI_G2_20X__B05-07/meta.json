@@ -1,0 +1,33 @@
+{
+  "id": "B05-07",
+  "vendor": "PTZOptics",
+  "product": "PTZOptics NDI SDI G2 20X (firmware V600S_F2.HI_V6.3.29_24M_20250507, HiSilicon Hi3516A, kernel 3.4.35, ARM/uClibc)",
+  "title": "PTZOptics NDI SDI G2 20X (V6.3.29): the root daemon /home/upgrade serves an unauthenticated file-transfer protocol on 0.0.0.0:5555 (CWE-306). Its 'D' command writes attacker-controlled content to an attacker-chosen path as root (CWE-22: name used verbatim, cwd-relative/../absolute), the only check is an MD5 supplied by the same client, and the name is pasted into popen() (root command injection, CWE-78). An image in /dev plus the flag file /dev/onvif_upgrade_flag written through the same socket arm the vendor flasher thread (killall + reboot); no update path verifies a firmware signature (CWE-345, batch verdict NO_VERIFY). Confirmed in full-system QEMU with the unmodified vendor rootfs.",
+  "cwe": "CWE-306 (primary), CWE-22, CWE-78, CWE-345",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_05/ptzoptics/V600S_F2.HI_V6.3.29_24M_20250507.img",
+  "sha256": "25678cabb36c302ec6fcaeb4de7c2fc9ced884478842c2335684d27b2674e454",
+  "file_url": "https://downloads.ptzoptics.com/firmware/ndi-sdi-g2-20x",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARM 32-bit LE, uClibc): qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a15 -accel tcg -m 512, Debian vmlinuz-6.1.0-50-armmp, vendor rootfs as initramfs (813 entries)",
+    "command": "cd <report_dir> && python3 poc/emu/vm_poc.py --rootfs _work/rootfs --out _work/emu/final   (boots QEMU with hostfwd 127.0.0.1:<port> -> guest 192.168.100.88:5555, then runs poc/poc_5555.py steps 1-7; exact QEMU argv in poc/emu/evidence_final/qemu.command)",
+    "observed": "Run 2026-12-29 05:06:20 +08:00. Guest netstat at 27.8 s: 0.0.0.0:5555 LISTEN 357/upgrade (root). Bare TCP connect, no credentials: 'D' request block (2320 bytes) -> reply status 3 -> payload -> reply status 4. Step 1 'poc_cwd.txt' -> /home/poc_cwd.txt (daemon cwd /home), step 2 '../home/poc_b05_07_traversal' -> /home/poc_b05_07_traversal, step 3 '/etc/poc_b05_07_absolute' -> /etc/poc_b05_07_absolute: each 232 attacker bytes, md5 17a75d1bbef333a8090659e6a7491bd7 = client value. Step 4 control (client md5 000..0): status 5, file removed. Step 5 srcfilename 'x; id > poc_b05_07_cmdin;': /home/poc_b05_07_cmdin contains 'uid=0(root) gid=0(root)' (popen in md5_verify). Step 6 '../dev/poc_plain.img' -> /dev/poc_plain.img; step 7 '../dev/onvif_upgrade_flag' (0 bytes) -> /dev/onvif_upgrade_flag; serial console then shows vendor 'mtd_upgrade_func upgrade_filename: /dev/poc_plain.img', killall of 11 service names, 'ALL_MTD upgrade succeed', 'MTD upgrade finish, reboot', 'reboot: Restarting system' (guest rebooted at +70 s). Reproduced twice (final and a relative-path verification run); the standalone CLI poc_5555.py was also run against the live guest (status 3 -> 4).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "not_verified": "Actual MTD erase/write (the VM has no flash: nothing was written, the thread only logged 'ALL_MTD upgrade succeed'); accepted image names on real hardware (table built from /proc/mtd); commands B/Q/R/U and UDP/multicast paths; other firmware versions.",
+    "reason": ""
+  },
+  "notes": "Re-verified 2026-12-29 against the firmware (sha256 unchanged, re-extracted with jefferson; JFFS2 at 0x380000). /home/upgrade sha256 0557a3554a972210711cea2569d4dff7976552cd4a8652c10d9c6be4fb46d897. Static: init_tcpsocket 0x9be8 (socket/htons(0x15b3)/INADDR_ANY/bind/listen, sole caller 0x2de10), waiting() 0x1cf14 accept 0x1cf84, per-connection thread 0x19144 (recv 0x910 MSG_WAITALL 0x19444), dispatcher unpack() 0xe5ec with jump table 0xe968 ('B' backup 0xf8f8, 'D' 0x10fd0, 'Q' 0xf7d0, 'R' 0x100f8, 'U' 0xe9b8), 'D' handler 0x10fd0-0x11b9c (strcat into empty buffer 0x11088, mkdir_p 0xd41c, fopen wb 0x11370, md5_verify 0xc198 with popen 0xc27c and memcmp 0xc424), mtd_upgrade_func 0x148b8 (access flags 0x14a54/0x14a78, popen 'ls /dev/ | grep .img' 0x14ab4). Corrections to analysis_batch_05/runs/B05-07/report.md: (1) the 5555 'D' handler does not flash; it only stores the file and checks the client MD5 - flashing is done by mtd_upgrade_func when /dev/onvif_upgrade_flag or /dev/mtd_upgrade exists; (2) files are NOT saved as '/dev/<name>': the client string is used verbatim (cwd /home, ../, absolute) -> arbitrary file write as root plus popen() command injection (new findings); (3) the literal \"homefs\" (0x4dfd8) is only a strcmp() argument at 0x1cb88 / 0x2a6d0 (clean-up routine), not the service name; (4) accept() runs in the main thread, the connection thread is 0x19144 and the dispatcher is unpack() 0xe5ec; the wire format, previously 'not fully reversed', is documented in poc/poc_5555.py. Codex emulation_evidence/ (earlier boot recording: listener up, web UI 401 Digest) was checked and is consistent, but it never contacted port 5555. Lab adaptations in the VM: Debian armmp kernel instead of the vendor 3.4.35 zImage (no Hi3516A machine in QEMU), empty /home/arm_version_file so vhd_start.sh takes its service branch, guest evidence typed into the vendor auto-login serial shell; rcS/vhd_start.sh/inittab/binaries unmodified."
+}

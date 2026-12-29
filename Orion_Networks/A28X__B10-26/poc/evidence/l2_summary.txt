@@ -1,0 +1,114 @@
+# B10-26 Level-2 emulation - vendor CLI /sbin/upgrade -f <pkg> under qemu-mips inside a bwrap jail
+# jail root = vendor rootfs (ro); /tmp,/data,/boot tmpfs; fake /sys/rgos/boot_version=1.0.1.00000001,
+# /proc/cmdline ker_name, /etc/rootfs_ver (device simulates an older build); captured 2026-12-29 on
+    manakaao
+
+$ python3 -I scripts/forge_pkg.py pkgs/stock.bin pkgs
+forged.bin             30074477 bytes  md5(main header+payload)=64b9324e91f465d4a7d14a21811f5668
+    sha256=bc5e31e2ba398bfea8a1cfacdb9385333dc5399c29dc9774ec417dd6bf453035
+forged_stalemd5.bin    30074477 bytes  md5(main header+payload)=64b9324e91f465d4a7d14a21811f5668
+    sha256=651dd5841848635aac3bece9f6f5c0daa1d21f212507e3fcc0eea5c113cd7f6a
+badmagic.bin           30074477 bytes  md5(main header+payload)=bb2711e408015fdcd3cb7a3c7eced142
+    sha256=b15f254c0c8ff059557c0102f364d9645a3d0cdcd0a926e064fa1ef6e7f13082
+stock                 30074477 bytes  md5(main header+payload)=bb2711e408015fdcd3cb7a3c7eced142
+    sha256=7147a75bf4710de44d665fb5a4f5538dceb7c1c2876f21a822a1d6f5056476bb
+tag 1004 MD5 in stock header @0xc4 = bb2711e408015fdcd3cb7a3c7eced142
+tag 1004 MD5 in forged.bin header = 64b9324e91f465d4a7d14a21811f5668   (recomputed, no key involved)
+container: lead+headers 0..0xa4c unchanged except tag 1004; payload @0xa4c 30071841 -> 30071841 bytes
+changed: System.map-3.10.18.34a70d15766c7f@0x1000: 0x400 NUL bytes (text erased; file is not written to
+    flash)
+changed: rootfs.ubi@0x180000: "B10-26-PoC" written over the image data
+changed: u-boot-nbs5700e.bin@0xae68: "U-Boot " -> "B10-26-PoC" (banner string overwritten)
+bytes differing stock vs forged.bin: 29949115
+
+$ bash scripts/run_l2.sh <rootfs> pkgs stock.bin l2/stock.txt <fake> 
+    # genuine vendor package (sha256 7147a75b...)
+    /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/stock.bin
+     Upgrade boot......
+    Upgrade boot [OK]
+    upgrade_cmpnt
+    Upgrade info [OK]
+        Boot version[1.0.1.00000001->1.0.2.3d88f750c2]
+    Reload system to take effect!
+    [exit status: 0]   (124/137 = lab timeout after 120s)
+    [vendor /tmp/.debug_upgrade_log] get used rootfs id failed, ret=-226
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] The upgrade system is not same system
+    [vendor /tmp/.debug_upgrade_log] cmpnt 4 support
+    [vendor /tmp/.debug_upgrade_log] cmpnt 1 not support
+    [vendor /tmp/.debug_upgrade_log] cmpnt 2 not support
+    [vendor /tmp/.debug_upgrade_log] parse_pkg same os is_single_rootfs:-226
+    [vendor /tmp/.debug_upgrade_log] upgrade_pkg os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] Upgrade patch package u-boot-nbs5700e.bin......path 
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log]  Upgrade boot......
+    [vendor /tmp/.debug_upgrade_log]  Upgrade boot......
+    [vendor /tmp/.debug_upgrade_log] Upgrade boot [OK]
+    [vendor /tmp/.debug_upgrade_log] Upgrade boot [OK]
+    [vendor /tmp/.debug_upgrade_log] upgrade_cmpnt
+    [vendor /tmp/.debug_upgrade_log] upgrade_cmpnt
+    [vendor /tmp/.debug_upgrade_log] type:1 not processing
+    [vendor /tmp/.debug_upgrade_log] type:2 not processing
+    [vendor /tmp/.debug_upgrade_log] Upgrade info [OK]
+    [vendor /tmp/.debug_upgrade_log]     Boot version[1.0.1.00000001->1.0.2.3d88f750c2]
+    [vendor /tmp/.debug_upgrade_log] Reload system to take effect!
+
+$ bash scripts/run_l2.sh <rootfs> pkgs forged.bin l2/forged.txt <fake> 
+    # payload changed, tag-1004 MD5 recomputed (no key)
+    /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/forged.bin
+     Upgrade boot......
+    Upgrade boot [OK]
+    upgrade_cmpnt
+    Upgrade info [OK]
+        Boot version[1.0.1.00000001->1.0.2.3d88f750c2]
+    Reload system to take effect!
+    [exit status: 0]   (124/137 = lab timeout after 120s)
+    [vendor /tmp/.debug_upgrade_log] get used rootfs id failed, ret=-226
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] The upgrade system is not same system
+    [vendor /tmp/.debug_upgrade_log] cmpnt 4 support
+    [vendor /tmp/.debug_upgrade_log] cmpnt 1 not support
+    [vendor /tmp/.debug_upgrade_log] cmpnt 2 not support
+    [vendor /tmp/.debug_upgrade_log] parse_pkg same os is_single_rootfs:-226
+    [vendor /tmp/.debug_upgrade_log] upgrade_pkg os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] Upgrade patch package u-boot-nbs5700e.bin......path 
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log]  Upgrade boot......
+    [vendor /tmp/.debug_upgrade_log]  Upgrade boot......
+    [vendor /tmp/.debug_upgrade_log] Upgrade boot [OK]
+    [vendor /tmp/.debug_upgrade_log] Upgrade boot [OK]
+    [vendor /tmp/.debug_upgrade_log] upgrade_cmpnt
+    [vendor /tmp/.debug_upgrade_log] upgrade_cmpnt
+    [vendor /tmp/.debug_upgrade_log] type:1 not processing
+    [vendor /tmp/.debug_upgrade_log] type:2 not processing
+    [vendor /tmp/.debug_upgrade_log] Upgrade info [OK]
+    [vendor /tmp/.debug_upgrade_log]     Boot version[1.0.1.00000001->1.0.2.3d88f750c2]
+    [vendor /tmp/.debug_upgrade_log] Reload system to take effect!
+
+$ bash scripts/run_l2.sh <rootfs> pkgs forged_stalemd5.bin l2/forged_stalemd5.txt <fake> 
+    # same payload changed, tag-1004 MD5 left stale
+    /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/forged_stalemd5.bin
+    Upgrade info [ERR]
+        Reason:Invalid package file(181)
+    Upgrade failure: Invalid package file(181)
+    [exit status: 0]   (124/137 = lab timeout after 120s)
+    [vendor /tmp/.debug_upgrade_log] get used rootfs id failed, ret=-226
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] The upgrade system is not same system
+    [vendor /tmp/.debug_upgrade_log] Upgrade info [ERR]
+    [vendor /tmp/.debug_upgrade_log]     Reason:Invalid package file(181)
+
+$ bash scripts/run_l2.sh <rootfs> pkgs badmagic.bin l2/badmagic.txt <fake> 
+    # genuine package with the RPM lead magic damaged
+    /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/badmagic.bin
+    Upgrade info [ERR]
+        Reason:Invalid package file(181)
+    Upgrade failure: Invalid package file(181)
+    [exit status: 0]   (124/137 = lab timeout after 120s)
+    [vendor /tmp/.debug_upgrade_log] get used rootfs id failed, ret=-226
+    [vendor /tmp/.debug_upgrade_log] same_os_flag = 0
+    [vendor /tmp/.debug_upgrade_log] The upgrade system is not same system
+    [vendor /tmp/.debug_upgrade_log] Upgrade info [ERR]
+    [vendor /tmp/.debug_upgrade_log]     Reason:Invalid package file(181)

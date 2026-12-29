@@ -1,0 +1,25 @@
+== guest: netstat -lntu  (lab BusyBox; vendor userland in factory configuration, e-RIC running)
+tcp        0      0 127.0.0.1:23            0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      
+udp        0      0 0.0.0.0:68              0.0.0.0:*                           
+udp        0      0 0.0.0.0:623             0.0.0.0:*                           
+udp        0      0 0.0.0.0:161             0.0.0.0:*                           
+== serial console: libpp_bmc_lanserv info log
+[INF]:[libpp_bmc_lanserv]:[lan_serv.c:211]:[LAN] channel initialized
+[INF]:[libpp_bmc_lanserv]:[rmcp.c:126]:[LAN] ASF: no IANA msg   # ping forwarded from the host into eth0, wrong IANA byte order
+== in-guest probe: /lab/rmcpprobe -target 127.0.0.1:623 -t 20s
+[rmcp_probe_guest] 2026-12-29 08:15:31Z  target 127.0.0.1:623
+ASF presence ping -> presence pong
+  0600ff06 000011be 40000010 be110000   00000000 81000000 00000000
+  (IPMI 2.0/RMCP+ supported: false)
+[INF]:[libpp_bmc_lanserv]:[lan_ipmi20.c:214]:[LAN] IPMIv20 message with incorrect payload size - ignored
+[RMCP+] user='admin' password='admin': Open Session: read udp ...->127.0.0.1:623: i/o timeout
+[RMCP+] user='admin' password='raritan': Open Session: read udp ...->127.0.0.1:623: i/o timeout
+== guest: /proc/net/snmp Udp counters, first and last snapshot (pings forwarded from the host)
+Udp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors
+Udp: 0 0 0 0 0 0 0 0 0
+...
+Udp: InDatagrams NoPorts InErrors OutDatagrams RcvbufErrors SndbufErrors InCsumErrors IgnoredMulti MemErrors
+Udp: 6 0 0 4 0 0 0 0 0

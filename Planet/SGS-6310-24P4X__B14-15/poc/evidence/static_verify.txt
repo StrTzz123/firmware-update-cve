@@ -1,0 +1,74 @@
+[1] container SGS-6310-24P4X_2.2.0F_118865.bin: 7184805 bytes sha256=1e2a62c93d345094ca6361c3e8e6a497423f0e31bc2c9434498bd1200be170fe
+    header: magic=b'BDCO' ver=3 load=0x80010000 entry=0x80010000 packed=0x6a5616 payload_off=0x2040 version=2.2.0F built=2023
+    flash image: 28108032 bytes sha256=a8f268f772e64b3fc6d3b45de359d7f5a32ba7b6570f1786fc4498183e4c9fbf (54 RAR chunks, every chunk CRC32-checked by unpack_bdco.py)
+
+[2] TLV tail (8-byte header: u32 key, u32 len incl. header) from file offset 0x6a7656
+    key= 0x1 len=  0x18d @ 0x6a7656  !!!!!!!!!
+    key= 0x2 len=0x327e4 @ 0x6a77e3  <run-time address table>
+    key= 0xa len=   0x89 @ 0x6d9fc7  key=matrix-220F_2928E_MIPS34KC
+    key= 0xd len=  0x109 @ 0x6da050  !!!!!!!!!
+    key= 0xc len=    0xc @ 0x6da159  ~y¡
+    after last TLV: 0x6da165; remaining 64 bytes = the digest field
+
+[3] the only integrity value: file[0x6da165:0x6da165+64] = '22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f'
+    hashlib.sha256(file[:0x6da165])                  = '22a01af2ae8d7d646569bc747f5d44707fbba729f2a8d4d343bcc1bd86591e6f'  -> MATCH
+    key=0 secret / key / signature field anywhere in the container: none (digest is plain SHA-256 of the other bytes)
+
+[4] default configuration shipped inside the image (TLV values)
+    TLV 0x1 @ 0x6a7656: aaa authentication enable default none
+    TLV 0x1 @ 0x6a7656: username admin password 0 admin
+    TLV 0x1 @ 0x6a7656: ip address dhcp
+    TLV 0x1 @ 0x6a7656: ip http server
+    TLV 0x1 @ 0x6a7656: snmp-server community 0 nmscloud RW
+    TLV 0xd @ 0x6da050: username admin password 0 admin
+    TLV 0xd @ 0x6da050: aaa authentication enable default none
+    TLV 0xd @ 0x6da050: ip address 192.168.0.1 255.255.0.0
+    TLV 0xd @ 0x6da050: ip http server
+
+[5] aux ver info TLV 0xA (model / version string the check looks at)
+    key=matrix-220F_2928E_MIPS34KC
+    littleVer=118865
+    bigVer=2.2.0F
+    cmd=update switch
+    BD_2928E_MIPS34KC_2.2.0F_118865.bin=switch.bin
+
+[6] callers of check() 0x8028921c in the flash image (jal):
+    0x80dca23c  tftp-server / copy module (TFTP: messages)
+    0x80dd14d8  copy module (ftp/other)
+    0x80dd37d8  copy module (ftp/other)
+    0x80dd99b4  copy module (ftp/other)
+    0x810e2330  HTTP upload handler: form action=/goform/UpdateFirmware -> /ios.asp
+
+[7] rc -> message of the tftpd caller (jump table @0x81272f4c, index = rc + 8, handler loads the string)
+    rc= -8 -> handler 0x80dca9a4 -> TFTP:ios SHA256 fignermark is mismatch
+    rc= -7 -> handler 0x80dca9b0 -> TFTP:ios is not to be used the equipment
+    rc= -6 -> handler 0x80dca9b0 -> TFTP:ios is not to be used the equipment
+    rc= -5 -> handler 0x80dca998 -> TFTP:not find aux ver info
+    rc= -4 -> handler 0x80dca998 -> TFTP:not find aux ver info
+    rc= -3 -> handler 0x80dca98c -> TFTP:IOS siganature is wrong
+    rc= -2 -> handler 0x80dca980 -> TFTP:len too short to be a bin
+    rc= -1 -> handler 0x80dca948 -> TFTP:NULL buf
+    other rc -> 'TFTP:check ios unknown error\n' (default path 0x80dca950)
+
+[8] rc -> log line of the HTTP upload handler (jump table @0x8129d200, lui 0x812a / addiu -0x2e00)
+    rc= -8 -> handler 0x810e247c -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(ios SHA256 fignermark is mismatch)
+    rc= -7 -> handler 0x810e24a0 -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(ios is not to be used the equipment)
+    rc= -6 -> handler 0x810e24a0 -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(ios is not to be used the equipment)
+    rc= -5 -> handler 0x810e2458 -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(not find aux ver info)
+    rc= -4 -> handler 0x810e2458 -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(not find aux ver info)
+    rc= -3 -> handler 0x810e2434 -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(IOS siganature is wrong)
+    rc= -2 -> handler 0x810e2410 -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(len too short to be a bin)
+    rc= -1 -> handler 0x810e23ec -> %%HTTP-%d-UPLOAD: User %s from %s upload file "%s" failed(NULL buf)
+
+[9] constants used by the check code
+    0x811cea78: '2928E_MIPS34KC'  <- model needle (strstr in check(), flash 0x11bea78)
+    0x811ddd30: '%02x'  <- sprintf format for the computed digest
+    0x8148fb48: 'application/octet-stream'  <- HTTP upload content type
+    0x8148fb64: '/ios.asp'  <- HTTP page after upload
+    0x8148fb7c: 'IOS updated'  <- HTTP success message
+    model needle occurs 2x in the image's own aux ver info (first at file offset 0x6d9fdf) - it is data the uploader supplies, not a device secret
+    plain SHA-256 (OpenSSL): K[0..7] table at flash 0x12706fc; H0 loaded via lui $v0,0x6a09 at 0x80f1167c, 0x80f1475c (SHA256_Init 0x80f11658, SHA256() 0x80f144e0)
+    RSA part of OpenSSL    in image: 1 occurrence(s) (SSL/SSH/HTTPS feature set; none on the check path)
+    X509_verify_cert       in image: 1 occurrence(s) (SSL/SSH/HTTPS feature set; none on the check path)
+    RSA_verify             in image: 4 occurrence(s) (SSL/SSH/HTTPS feature set; none on the check path)
+    ECDSA_verify           in image: 0 occurrence(s) (SSL/SSH/HTTPS feature set; none on the check path)

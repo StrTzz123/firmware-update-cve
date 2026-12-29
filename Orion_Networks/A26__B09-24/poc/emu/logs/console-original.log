@@ -1,0 +1,48 @@
+[    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+[    0.000000] FPU revision is: 00739300
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] Determined physical RAM map:
+[    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+[    2.908750] Problem parsing in-kernel X.509 certificate list
+mount: mounting /dev/ftla1 on /mnt/flash0 failed: No such device
+mount: mounting /dev/ftlb1 on /mnt/flash failed: No such device
+[    7.131202] linux_kernel_bde: version magic '2.6.21.1 preempt mod_unload MIPS32_R1 32BIT ' should be '4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT '
+insmod: can't insert '/lib/modules/linux-kernel-bde.ko': invalid module format
+[    7.163141] linux_user_bde: version magic '2.6.21.1 preempt mod_unload MIPS32_R1 32BIT ' should be '4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT '
+insmod: can't insert '/lib/modules/linux-user-bde.ko': invalid module format
+[    7.194003] reserved_ram_kernel: version magic '2.6.21.1 preempt mod_unload MIPS32_R1 32BIT ' should be '4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT '
+insmod: can't insert '/lib/modules/reserved_ram_kernel.ko': invalid module format
+[    7.247224] interrupt_kernel: version magic '2.6.21.1 preempt mod_unload MIPS32_R1 32BIT ' should be '4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT '
+insmod: can't insert '/lib/modules/interrupt_kernel.ko': invalid module format
+=== WATCH START ===
+--- marker file written by the command injected into /etc/init.sh:
+ls: /tmp/b09-24-poc: No such file or directory
+cat: can't open '/tmp/b09-24-poc': No such file or directory
+--- lines mentioning the B09-24 payload in /etc/init.sh:
+(grep exit 1)
+--- how /etc/profile hands over the console:
+11:if ps |grep "\ \ ./nos_console" >dev/null 2>&1; then
+12:	echo "the nos_console is already existed!"
+14:	./nos_console
+--- user processes:
+  PID USER       VSZ STAT COMMAND
+    1 0         2724 S    init
+   80 0         2724 S    {watch.sh} /bin/sh /lab/watch.sh
+   85 0         2788 R    ps
+=== WATCH DONE ===
+
+
+BusyBox v1.19.3 (2012-06-14 09:58:25 CST) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+mknod: /dev/intdrv: File exists
+bsp_int_init fail!
+bsp interrupt init fail!
+reserved ram open fail!
+reserved ram init fail!
+recv signal 11, tid 90
+/ # 

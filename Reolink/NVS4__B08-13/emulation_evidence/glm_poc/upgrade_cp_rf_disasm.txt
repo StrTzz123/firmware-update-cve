@@ -1,0 +1,52 @@
+ 313f0:  push     {r4, r5, r6, r7, r8, lr}
+ 313f4:  mov      r5, r1
+ 313f8:  sub      sp, sp, #0x7f00
+ 313fc:  mov      r1, #0x2f
+ 31400:  sub      sp, sp, #0x40
+ 31404:  mov      r4, r0
+ 31408:  mov      r0, r5
+ 3140c:  bl       #0x16040                                 ; -> strrchr@plt
+ 31410:  cmp      r0, #0
+ 31414:  addne    r7, r0, #1
+ 31418:  ldr      r0, [pc, #0x514]                         ; [0x31934]=0x0007a481 "mount -t vfat /dev/usb/usbhd1 /mnt/usb"
+ 3141c:  moveq    r7, r5
+ 31420:  bl       #0x15440                                 ; -> pip_system@plt
+ 31424:  mov      r1, #0
+ 31428:  ldr      r0, [pc, #0x508]                         ; [0x31938]=0x0007a3db "/mnt/usb/upgrade/"
+ 3142c:  bl       #0x15a94                                 ; -> access@plt
+ 31430:  cmp      r0, #0
+ 31434:  beq      #0x31444
+ 31438:  movw     r1, #0x1b6
+ 3143c:  ldr      r0, [pc, #0x4f4]                         ; [0x31938]=0x0007a3db "/mnt/usb/upgrade/"
+ 31440:  bl       #0x15adc                                 ; -> mkdir@plt
+ 31444:  add      r0, sp, #0xb0
+ 31448:  mov      r2, #0x80
+ 3144c:  mov      r1, #0
+ 31450:  sub      r0, r0, #8
+ 31454:  bl       #0x1577c                                 ; -> memset@plt
+ 31458:  add      r6, sp, #0xa8
+ 3145c:  add      r0, sp, #0x1b0
+ 31460:  mov      r2, #0x100
+ 31464:  mov      r1, #0
+ 31468:  sub      r0, r0, #8
+ 3146c:  bl       #0x1577c                                 ; -> memset@plt
+ 31470:  ldr      r3, [pc, #0x4c0]                         ; [0x31938]=0x0007a3db "/mnt/usb/upgrade/"
+ 31474:  ldr      r2, [pc, #0x4c0]                         ; [0x3193c]=0x0007c17f "%s%s"
+ 31478:  mov      r1, #0x80
+ 3147c:  str      r7, [sp]
+ 31480:  mov      r0, r6
+ 31484:  bl       #0x15818                                 ; -> snprintf@plt
+ 31488:  mov      r1, #0
+ 3148c:  mov      r0, r6
+ 31490:  bl       #0x15a94                                 ; -> access@plt
+ 31494:  cmp      r0, #0
+ 31498:  beq      #0x314bc
+ 3149c:  str      r6, [sp]
+ 314a0:  mov      r3, r5
+ 314a4:  ldr      r2, [pc, #0x494]                         ; [0x31940]=0x0007a4a8 "cp -rf %s %s"
+ 314a8:  mov      r1, #0x100
+ 314ac:  add      r0, sp, #0x1a8
+ 314b0:  bl       #0x15818                                 ; -> snprintf@plt
+ 314b4:  add      r0, sp, #0x1a8
+ 314b8:  bl       #0x15440                                 ; -> pip_system@plt
+ 314bc:  add      r2, sp, #0x5b0

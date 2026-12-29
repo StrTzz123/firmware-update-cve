@@ -1,0 +1,53 @@
+$ qemu-mips -L rootfs nos_drv img/nos.img img/nos_forged.img img/nos_forged_stalecrc.img img/nos_forged_badmagic.img
+qemu-mips img/nos.img img/nos_forged.img img/nos_forged_stalecrc.img img/nos_forged_badmagic.img: exit 0, 38 output lines -> _work/l2.new/l2_gate.part
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+B09-24 Orion A26 nos 7.0.3.5: vendor fsFileValidCheck / fsImplWrite under qemu-mips
+== img/nos.img : size=6713118  name=nos.img  magic@0x60=TSc=CFE@=H=UofB  [0x0c]=6713102  [0x10]=0xa731bb48
+   vendor sysCrc32Get(buf+0x100, size-0x100) = 0xa731bb48  == header field
+   fsFileOptGet("flash:/nos.img", write): rule type=0  flags8=0x00000013  <- checkOpt used by fsImplWrite()
+
+img file fileLen = 6713118!
+
+checking magic str...
+
+checking hw device type magic str...
+   fsFileValidCheck(checkOpt=0x00000013, fileOpt, &buf, &len) = 0  -> ACCEPT (0)
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+== img/nos_forged.img : size=6697570  name=nos.img  magic@0x60=TSc=CFE@=H=UofB  [0x0c]=6697330  [0x10]=0xb70df339
+   vendor sysCrc32Get(buf+0x100, size-0x100) = 0xb70df339  == header field
+   fsFileOptGet("flash:/nos.img", write): rule type=0  flags8=0x00000013  <- checkOpt used by fsImplWrite()
+
+img file fileLen = 6697570!
+
+checking magic str...
+
+checking hw device type magic str...
+   fsFileValidCheck(checkOpt=0x00000013, fileOpt, &buf, &len) = 0  -> ACCEPT (0)
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+== img/nos_forged_stalecrc.img : size=6697570  name=nos.img  magic@0x60=TSc=CFE@=H=UofB  [0x0c]=6697330  [0x10]=0xa731bb48
+   vendor sysCrc32Get(buf+0x100, size-0x100) = 0xb70df339  != header field (stale value)
+   fsFileOptGet("flash:/nos.img", write): rule type=0  flags8=0x00000013  <- checkOpt used by fsImplWrite()
+
+img file fileLen = 6697570!
+
+checking magic str...
+
+checking hw device type magic str...
+   fsFileValidCheck(checkOpt=0x00000013, fileOpt, &buf, &len) = 0  -> ACCEPT (0)
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+== img/nos_forged_badmagic.img : size=6697570  name=nos.img  magic@0x60=XSc=CFE@=H=UofB  [0x0c]=6697330  [0x10]=0xb70df339
+   vendor sysCrc32Get(buf+0x100, size-0x100) = 0xb70df339  == header field
+   fsFileOptGet("flash:/nos.img", write): rule type=0  flags8=0x00000013  <- checkOpt used by fsImplWrite()
+
+img file fileLen = 6697570!
+
+checking magic str...
+
+checking hw device type magic str...
+
+Invalid File: typeoffset:96, XSc=CFE@=H=UofB, TSc=CFE@=H=UofB
+   fsFileValidCheck(checkOpt=0x00000013, fileOpt, &buf, &len) = -31  -> REJECT -31 (invalid file / type)

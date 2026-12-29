@@ -1,0 +1,19 @@
+home/upgrade (V6.3.29, sha256 0557a355...897): stripped ARM ELF, runs as root, cwd /home
+init_tcpsocket() @ 0x9be8 (sole caller: main() @ 0x2de10): listening socket 0.0.0.0:5555
+
+    9c04:  mov  r0, #2                       ; r0 = AF_INET (2)
+    9c08:  mov  r1, #1                       ; r1 = SOCK_STREAM (1)
+    9c0c:  mov  r2, #0                       ; r2 = 0
+    9c10:  bl  #0x96ac ; <socket@plt>        ; socket(AF_INET, SOCK_STREAM, 0)
+        ...
+    9c74:  strh  r2, [r3]                    ; sin_family = AF_INET
+    9c78:  ldr  r0, [pc, #0x114] ; [r0=#0x15b3] ; literal 0x15b3 = 5555
+    9c7c:  bl  #0x99a0 ; <htons@plt>         ; sin_port = htons(5555)
+        ...
+    9c98:  str  r2, [r3, #4]                 ; sin_addr.s_addr = 0 -> INADDR_ANY (0.0.0.0)
+        ...
+    9ce8:  bl  #0x976c ; <bind@plt>          ; bind(fd, &sin, 16)
+        ...
+    9d44:  bl  #0x9874 ; <listen@plt>        ; listen(fd, 5)
+        ...
+    9d5c:  ldr  r1, [pc, #0x40] ; [r1=#0x4ab20] ; "init socket succeed" (upgrade.c:408)

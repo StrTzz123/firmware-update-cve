@@ -1,0 +1,21 @@
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mkdir -p /dev/pts /dev/shm 
+::sysinit:/bin/mount -t devpts devpts /dev/pts
+::sysinit:/bin/mount -t tmpfs -o nosuid,nodev,noexec tmpfs /dev/shm
+::sysinit:/bin/mount -t tmpfs tmpfs /tmp
+::sysinit:/bin/mount -t sysfs sysfs /sys
+::sysinit:/bin/mkdir -p /var/log
+::sysinit:/bin/mkdir -p /var/tmp
+::sysinit:/bin/mkdir -p /var/run
+::sysinit:/bin/mkdir -p /var/run/dropbear
+::sysinit:/bin/sh /lab.sh
+::sysinit:/bin/sh /sbin/fsck -p > /dev/null 2>&1
+::sysinit:/bin/mount -a -t vfat,ext3
+::sysinit:/bin/mount -t cgroup2 none /sys/fs/cgroup
+::sysinit:/bin/sh -c "echo \"+cpu\" > /sys/fs/cgroup/cgroup.subtree_control"
+
+::sysinit:/bin/sh /qtech/start.sh
+::sysinit:/bin/touch /tmp/lab-sysinit-complete
+::respawn:/qtech/qdman
+#ttyS0::respawn:/sbin/getty -n -l /bin/sh -L 115200 ttyS0 vt100
+::shutdown:/bin/umount -ra -t vfat,ext3

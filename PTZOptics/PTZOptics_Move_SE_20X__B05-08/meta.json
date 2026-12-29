@@ -1,0 +1,29 @@
+{
+  "id": "B05-08",
+  "vendor": "PTZOptics",
+  "product": "PTZOptics Move SE 20X (V60SS_F63.HI, SOC 9.1.44, SigmaStar SoC, eMMC, armhf)",
+  "title": "PTZOptics Move SE 20X — Firmware update has no signature verification: the uploader-declared Content-MD5 is the only check before the vendor updater unpacks the package over / and reflashes the boot chain and all partitions",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); also CWE-345 (Insufficient Verification of Data Authenticity), CWE-798 (Use of Hard-coded Credentials)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "armhf (ARMv7 hard-float, glibc 2.30). Level 2: vendor param.cgi + vendor busybox under qemu-arm 10.2.1 in a bwrap jail. Level 1: qemu-system-arm 10.2.1 -M virt, cortex-a15, TCG, Debian vmlinuz-6.1.0-50-armmp + vendor initramfs",
+    "command": "cd <report_dir>; python3 -I poc/unpack.py all <firmware.img> _work; bash poc/l2_param_cgi.sh $PWD/_work $PWD/_work/jail2 $PWD/_work/poc_l2   (full system, optional: bash poc/build_initramfs.sh $PWD/_work $PWD/_work/lab; python3 poc/emu_poc.py --lab $PWD/_work/lab --out $PWD/_work/poc_run/run1)",
+    "observed": "Level 2 (real output, emulation_evidence/poc_l2/transcript.txt): unmodified /customer/www/cgi-bin/param.cgi (sha256 50674c401485a7ed3f670d456fff7f215f9224ea70d9b6499d95c070bcf53975), multipart upload with Content-MD5=000...000 -> '{\"Response\":{\"Result\":\"Failed\",\"Msg\":\"Content-MD5 String Miss Match\"}}' and no /dev/mtd_upgrade; upload of the attacker-built, unsigned 955-byte ZIP V60SS_F63.HI_V9.1.44_poc.img with its own md5 -> '{\"Response\":{\"Result\":\"Success\"}}', file stored as /userdata/V60SS_F63.HI_V9.1.44_poc.img (md5 identical), /dev/mtd_upgrade and /dev/onvif_upgrade_flag created; vendor busybox `unzip -o /userdata/<pkg> -d /` (the call the upgrade daemon makes) -> 'inflating: dev/MBOOT ... dev/RECOVER ... dev/rootfs-recovery.img_s ... dev/compatible_version_flag ... userdata/upgrade.img ... etc/poc_marker_B05-08', /dev/MBOOT contains the attacker's text; vendor /customer/check_allow_upgrade.sh 4 <pkg> -> 'compatible_version_flag exist,upgrade!' exit 1 (allowed). Level 1 (emulation_evidence/poc_fullsystem/transcript.txt + netstat.txt): vendor init/rcS/vhd_start.sh boot, ./lighttpd -f ../config/lighttpd.conf (0.0.0.0:80, :443) and ./upgrade ARM_NO_EXIST (0.0.0.0:5555) running, GET / = 200 login page, /data/passwd.conf = admin/admin guest/guest, GET /cgi-bin/param.cgi without credentials = 401 + 'WWW-Authenticate: Digest ... algorithm=SHA-256'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Decisive check confirmed at Level 2 (qemu-user): the vendor CGI accepts an unsigned package whenever the uploader's own Content-MD5 matches and raises the upgrade flag. NOT exercised dynamically: the daemon's own access()/dd/simg2img writes to eMMC and the recovery boot (no eMMC device exists in QEMU virt or in the jail), and the authenticated upload in the full-system guest - the emulated vendor lighttpd rejected every Digest login with admin/admin (curl --digest and 7 hand-built variants incl. the vendor JS login flow) although /data/passwd.conf holds admin/admin, so the factory-default-credential claim and the end-to-end HTTP path are static-only. Unsaved diagnostic run: the vendor lighttpd loads passwd.conf at start-up (mod_authn_file.c:319 'key:username && value:admin', 'key:userpasswd && value:admin') and logs 'digest: auth failed for admin: wrong password'; cause not resolved. Lab-only changes to the vendor system: second serial console with /bin/sh, /sbin/reboot hook (not reached), lighttpd config copy with server.errorlog, bwrap jail with host /usr/bin/md5sum (popen runs on the host). No QEMU process left behind, _work/ deleted."
+  },
+  "notes": "Verified against the real firmware (sha256 0ebfef5a2231529fe7028492756092eea6398ac82916ae265dedcff95d0c75cc). Corrections/clarifications to state/batch_05_reports/B05-08/report.md: (1) The *_img_s partitions are standard Android sparse v1 images, not a vendor-specific variant. (2) check_allow_upgrade.sh has 54 lines; the commented-out version floor is at lines 39-54 (report: 44-73 / 47-50). (3) In param.cgi, check_content_m5d (symbol 0x39081, code 0x39080) takes the Content-MD5 part value as first argument and the stored path /userdata/<filename> as second, compared with strncmp(32) after md5sum via popen (0x390b6-0x3919e); on a match upload_postHandle calls system(\"touch /dev/onvif_upgrade_flag\") at 0x39a40 and system(\"touch /dev/mtd_upgrade\") at 0x39a4c. (4) A web upload with a wrong Content-MD5 is rejected and removed - no flag is raised; the report's 'MD5 failure still gets flashed' concerns the TCP 5555 path only and was not re-verified. (5) In /customer/upgrade: mtd_upgrade_func 0x1ce60 (access(\"/dev/mtd_upgrade\") 0x1cfc2, '.img' strstr 0x1d204) -> emmc_upgrade_NT98530 0x15e50 (execl(/usr/bin/unzip unzip -o <pkg> -d /) 0x15fd8, check_allow_upgrade.sh call 0x16026, dd MBOOT/RECOVER/rootfs-recovery 0x1609e-0x160ce, fw_setenv upgrade 1 at 0x16114 and 0x1658a) -> system(\"sync && reboot\") 0x1d3fe. Report addresses are virtual addresses (file offset + 0x10000) and match. (6) restore_upgrade_emmc.sh lines 13/14/22/29/35/41/49/55/67/85 confirmed. (7) No RSA/ECDSA/openssl/signature/X509 strings in param.cgi, upgrade, libmtd_upgrade.so, dfu, vhd_app (vhd_app links libcrypto but imports only MD5 functions). Not re-verified: U-Boot RSA infrastructure, TCP 5555 protocol layout, UDP discovery/config protocol, command injection in the Dst-Path branch."
+}

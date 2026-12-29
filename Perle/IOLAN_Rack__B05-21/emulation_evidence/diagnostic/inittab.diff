@@ -1,0 +1,63 @@
+--- _work/rootfs/etc/inittab	2020-01-22 22:57:01.000000000 +0800
++++ _work/extra/etc/inittab	2026-12-29 01:06:28.507585770 +0800
+@@ -14,26 +14,27 @@
+ # process   == program to run
+ 
+ # Startup the system
+-null::sysinit:/bin/mount -o remount,rw /
+-null::sysinit:/bin/mount -t proc proc /proc
+-null::sysinit:/bin/mount -t tmpfs none /tmp
+-null::sysinit:/bin/mkdir -p /dev/pts
+-null::sysinit:/sbin/fsck.ext4 -p /dev/mmcblk0p3
+-null::sysinit:/bin/mount -a
+-null::sysinit:/bin/echo 10 > /proc/sys/kernel/panic
+-null::sysinit:/bin/echo -n /var/lib/firmware > /sys/module/firmware_class/parameters/path
+-null::sysinit:/usr/bin/init_dev
+-null::sysinit:/usr/bin/init_etc
+-null::sysinit:/usr/bin/init_var
+-null::sysinit:/usr/bin/rtcinit
+-null::sysinit:/usr/bin/init_run
+-null::sysinit:/sbin/hwclock --hctosys --utc
+-null::sysinit:/sbin/insmod /lib/modules/`/bin/uname -r`/kernel/drivers/net/wireless/ti/wl18xx/wl18xx.ko
+-null::sysinit:/sbin/insmod /lib/modules/`/bin/uname -r`/kernel/drivers/net/wireless/ti/wlcore/wlcore_sdio.ko
+-null::sysinit:/usr/bin/prodinit
+-null::sysinit:/bin/hostname -F /etc/hostname
+-null::sysinit:/sbin/ifconfig lo 127.0.0.1 up
+-null::sysinit:/sbin/route add -net 127.0.0.0 netmask 255.0.0.0 lo
++::sysinit:/bin/mount -o remount,rw /
++::sysinit:/bin/mount -t proc proc /proc
++::sysinit:/bin/mount -t tmpfs none /tmp
++::sysinit:/bin/mkdir -p /dev/pts
++::sysinit:/sbin/fsck.ext4 -p /dev/mmcblk0p3
++::sysinit:/bin/mount -a
++::sysinit:/bin/echo 10 > /proc/sys/kernel/panic
++::sysinit:/bin/echo -n /var/lib/firmware > /sys/module/firmware_class/parameters/path
++::sysinit:/usr/bin/init_dev
++::sysinit:/usr/bin/init_etc
++::sysinit:/usr/bin/init_var
++::sysinit:/bin/mkdir -p /var/volatile/log /var/volatile/tmp
++::sysinit:/usr/bin/rtcinit
++::sysinit:/usr/bin/init_run
++::sysinit:/sbin/hwclock --hctosys --utc
++::sysinit:/sbin/insmod /lib/modules/`/bin/uname -r`/kernel/drivers/net/wireless/ti/wl18xx/wl18xx.ko
++::sysinit:/sbin/insmod /lib/modules/`/bin/uname -r`/kernel/drivers/net/wireless/ti/wlcore/wlcore_sdio.ko
++::sysinit:/usr/bin/prodinit
++::sysinit:/bin/hostname -F /etc/hostname
++::sysinit:/sbin/ifconfig lo 127.0.0.1 up
++::sysinit:/sbin/route add -net 127.0.0.0 netmask 255.0.0.0 lo
+ # now run any rc scripts
+ ::sysinit:/etc/init.d/rcS
+ 
+@@ -43,8 +44,8 @@
+ #::respawn:/sbin/getty -l /bin/sh -L ttyGS0 9600 vt100
+ 
+ # Logging junk
+-null::sysinit:/bin/touch /var/log/messages
+-null::sysinit:/bin/touch /tmp/psema4
+-null::sysinit:/bin/touch /tmp/pshm
++::sysinit:/bin/touch /var/log/messages
++::sysinit:/bin/touch /tmp/psema4
++::sysinit:/bin/touch /tmp/pshm
+ #null::respawn:/usr/bin/perleinit perleinit.log
+-null::respawn:/usr/bin/perleinit
++::respawn:/usr/bin/perleinit perleinit.log

@@ -1,0 +1,15 @@
+#!/bin/sh
+echo "=== STATE $1 ==="
+uname -a
+cat /proc/uptime
+cat /proc/mounts
+ifconfig -a
+ls -l /var/run /var/system_ready /webtmp/web/index.html
+ps
+echo "=== NET $1 ==="
+netstat -lntup || netstat -an
+for f in tcp tcp6 udp udp6; do
+  echo "/proc/net/$f"
+  cat /proc/net/$f
+done
+echo "=== END $1 ==="

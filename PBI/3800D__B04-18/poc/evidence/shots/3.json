@@ -1,0 +1,21 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/PBI/3800D__B04-18/image/3.png",
+ "lang": "apacheconf",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   2,
+   3
+  ],
+  [
+   9,
+   9
+  ],
+  [
+   26,
+   31
+  ]
+ ],
+ "title": "target.tgz!target/web/apache/conf/httpd.conf (Apache 1.3.39): Basic auth on /cgi-bin/ and the user file under DocumentRoot",
+ "code": "# ===== conf/httpd.conf:250-251  CGIs run as nobody, not root =====\nUser nobody\nGroup nobody\n\n# ===== conf/httpd.conf:284 =====\nDocumentRoot \"/usr/local/apache/htdocs\"\n\n# ===== conf/httpd.conf:392-396  only names starting with \".ht\" are denied -> /.passwd is served =====\n<Files ~ \"^\\.ht\">\n    Order allow,deny\n    Deny from all\n    Satisfy All\n</Files>\n\n# ===== conf/httpd.conf:583 and 590-595 =====\n    ScriptAlias /cgi-bin/ \"/usr/local/apache/cgi-bin/\"\n\n    <Directory \"/usr/local/apache/cgi-bin\">\n        AllowOverride None\n        Options None\n        Order allow,deny\n        Allow from all\n    </Directory>\n\n# ===== conf/httpd.conf:956-961  Basic auth for every CGI; the user file is the downloadable .passwd =====\n<Directory /usr/local/apache/cgi-bin/>\n     AuthName \" \"\n     Authtype Basic\n     AuthUserFile /usr/local/apache/htdocs/.passwd\n     Require valid-user\n</Directory>\n\n# ===== conf/httpd.conf:962-967  OEM CGIs, .oem-passwd =====\n<Directory /usr/local/apache/oem-cgi-bin/>\n     AuthName \"OEM\"\n     Authtype Basic\n     AuthUserFile /usr/local/apache/htdocs/.oem-passwd\n     Require valid-user\n</Directory>"
+}

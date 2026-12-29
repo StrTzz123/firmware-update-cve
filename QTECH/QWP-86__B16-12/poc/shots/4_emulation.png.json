@@ -1,0 +1,16 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QTECH/QWP-86__B16-12/image/4_emulation.png",
+ "code": "(serial console of the emulated AP, QEMU virt, vendor user space v1.14.0-e)\n==POC BEGIN==\n## 1. emulated device\n{\n\t\"kernel\": \"5.15.167\",\n\t\"hostname\": \"Qtech-1201\",\n\t\"system\": \"ARMv8 Processor rev 4\",\n\t\"model\": \"QTech QWP-86 (QEMU virt)\",\n\t\"board_name\": \"qtech,qwp-86\",\n\t\"rootfs_type\": \"initramfs\",\n\t\"release\": {\n\t\t\"distribution\": \"Wimark Firmware\",\n\t\t\"version\": \"v1.14.0-e\",\n\t\t\"revision\": \"r0-febbf24\",\n\t\t\"target\": \"mediatek/filogic\",\n\t\t\"description\": \"WiMark v1.14.0-e / Wimark Firmware v1.14.0-e\"\n\t}\n}\n\n## 2. management-tunnel trust anchor as rendered at boot\n-- grep -n PSK /usr/lib/lua/cpeagent/ipsec/ipsec.secrets\n1: : PSK \"kJ:,+syL:b0hJ~viH]x~~eMh6gV::?Z'<yPNH.?_qH7lQ5dM+%PuJTPj_73~AAW\"\n-- cat /etc/ipsec.secrets\n# /etc/ipsec.secrets - strongSwan IPsec secrets file\n\ninclude /var/ipsec/ipsec.secrets\n\n\n# Added by WiMark WTM\ninclude /usr/lib/lua/cpeagent/ipsec/ipsec.secrets\n-- grep -n -E 'auth=|rightid=|right=' /var/run/wtm-ipsec.conf\n18:    leftauth=psk\n22:    rightauth=psk\n30:    right=WIFI-CONTROLLER.localdomain\t# broker host (e.g. plarform.wimark.com, etc.)\n31:    rightid=%any\n-- logread | grep -E 'Using PSK|loading secrets'\nMon Dec 28 16:24:59 2026 daemon.info wtm[3299]: Cryptographic secrets not detected. Using PSK\n\n## 3. signature tooling on the device\n-- ls -l /usr/bin/ucert\nls: /usr/bin/ucert: No such file or directory\n-- grep -n REQUIRE_IMAGE_SIGNATURE /lib/upgrade/*.sh /sbin/sysupgrade /usr/libexec/validate_firmware_image\n/lib/upgrade/fwtool.sh:5:\t\tif [ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 ]; then\n/lib/upgrade/fwtool.sh:14:\t\t[ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 -a \"$FORCE\" != 1 ] && {\n/lib/upgrade/fwtool.sh:17:\t\t[ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 ] && return 1\n",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  22,
+  30,
+  32,
+  33,
+  35,
+  37,
+  41
+ ],
+ "title": "QEMU full-system run \u2014 boot-time state of the emulated AP: hardcoded PSK loaded, PSK mode chosen, rightid=%any, ucert absent"
+}

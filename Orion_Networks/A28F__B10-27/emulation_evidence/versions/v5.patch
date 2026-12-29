@@ -1,0 +1,19 @@
+--- board.c
++++ board.c
+@@ -63,7 +63,7 @@
+     case 0x405: case 0x305: v=0x60;break; /* TX ready, RX empty */
+     case 0x402: v=1;break;
+     case 0x302: v=pending?2:1; set_tx(0);break;
+-    case 0x300c: case 0x3010: v|=pending;break;
++    case 0x20: case 0x300c: case 0x3010: v|=pending;break;
+     case 0xf03c: v|=0x10000000;break;
+     case 0xf010: v|=1;break;
+     case 0xf108: case 0xf208: case 0xf308: case 0xf408: v|=3;break;
+@@ -88,7 +88,6 @@
+     const unsigned pages[]={0,3,1,6,5};
+     unsigned j=0x10000;
+     for(unsigned i=0;i<5;i++){
+-        put(0x100100+(pages[i]<<12),pages[i],4);
+         put(j,0x4bf00001 | (ids[i]<<8),4);
+         put(j+4,(i?0x01000000:0x18000000)|0x4201,4);
+         put(j+8,0x18000005|(pages[i]<<12),4);

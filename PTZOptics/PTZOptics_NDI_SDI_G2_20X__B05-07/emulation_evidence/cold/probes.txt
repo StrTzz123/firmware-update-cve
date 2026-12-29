@@ -1,0 +1,55 @@
+$ curl -q --noproxy '*' --silent --show-error --verbose --http1.1 --include --raw --connect-timeout 3 --max-time 5 -H 'Host: 192.168.100.88' -H 'Connection: close' http://127.0.0.1:35125/
+
+--- stderr ---
+*   Trying 127.0.0.1:35125...
+* Established connection to 127.0.0.1 (127.0.0.1 port 35125) from 127.0.0.1 port 53086 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.100.88
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+curl: (56) Recv failure: Connection reset by peer
+
+exit=56
+
+$ curl -q --noproxy '*' --silent --show-error --verbose --http1.1 --include --raw --connect-timeout 3 --max-time 5 -H 'Host: 192.168.100.88' -H 'Connection: close' --insecure https://127.0.0.1:50127/
+
+--- stderr ---
+*   Trying 127.0.0.1:50127...
+* ALPN: curl offers http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1543 bytes data]
+* SSL Trust: peer verification disabled
+* Recv failure: Connection reset by peer
+* TLS connect error: error:00000000:lib(0)::reason(0)
+* OpenSSL SSL_connect: Connection reset by peer in connection to 127.0.0.1:50127 
+* closing connection #0
+curl: (35) Recv failure: Connection reset by peer
+
+exit=35
+
+$ curl -q --noproxy '*' --silent --show-error --verbose --http1.1 --include --raw --connect-timeout 3 --max-time 5 -H 'Host: 192.168.100.88' -H 'Connection: close' http://127.0.0.1:35125/
+
+--- stderr ---
+*   Trying 127.0.0.1:35125...
+* Established connection to 127.0.0.1 (127.0.0.1 port 35125) from 127.0.0.1 port 41770 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.100.88
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+curl: (56) Recv failure: Connection reset by peer
+
+exit=56
+

@@ -1,0 +1,67 @@
+Unicorn function-level emulation of the vendor image gates (B10-27, MIPS32 BE)
+  Bootstrap.bin 936,880 bytes @0x83500000; NOS.bin 20,047,452 bytes (ELF32)
+  modelled (entry replaced by jr $ra in emulated RAM only):
+    bootstrap printf 0x8358F8F4, read 0x83591148, errno 0x8358E0A8, RAM bounds [0x835D521C]
+    NOS log 0x808FB6D0, 0x802A5740;  RAM_LOW=0x80100000 RAM_HIGH=0x82000000 (assumed)
+  run: ~/.conda/envs/iotverify/bin/python -I poc/emu/emu_gates.py <work>
+
+=== 1. bootstrap (boot-time gate, final arbiter before the image is decompressed and run) ===
+[bootstrap loader 0x8350B790] genuine vendor NOS member  (5,810,279 bytes)
+      | Decompress start...
+      | CRC Checking...OK
+      -> GATE PASSED: reached zlib decompressor entry 0x835A29D0
+         (src=0x81A757B8 dst=0x80100000 len=0x58A847)
+[bootstrap loader 0x8350B790] patched member, checksum field left stale (negative control)  (5,754,611 bytes)
+      | Decompress start...
+      | CRC Checking...Error
+      -> GATE FAILED: loader returned -1 before the decompressor
+[bootstrap loader 0x8350B790] patched member, checksum recomputed = unsigned byte sum  (5,754,611 bytes)
+      | Decompress start...
+      | CRC Checking...OK
+      -> GATE PASSED: reached zlib decompressor entry 0x835A29D0
+         (src=0x81A8312C dst=0x80100000 len=0x57CED3)
+[bootstrap loader 0x8350B790] patched member, checksum = signed byte sum  (5,754,611 bytes)
+      | Decompress start...
+      | CRC Checking...Error
+      -> GATE FAILED: loader returned -1 before the decompressor
+[bootstrap loader 0x8350B790] genuine member with ONE flipped payload byte (corruption)  (5,810,279 bytes)
+      | Decompress start...
+      | CRC Checking...Error
+      -> GATE FAILED: loader returned -1 before the decompressor
+
+=== 2. NOS extOamFileCrcCheck (extended-OAM file receive; magic + SIGNED additive byte sum) ===
+[NOS extOamFileCrcCheck 0x8049EA10] genuine vendor member
+      image: 5,810,279 bytes, 5,675 fragment(s) of 1,024 bytes
+      -> sum accumulated by the vendor loop = 0xFFCCFEFF; hdr[0x1C] = 0x2EECE4FF
+      -> return value -1
+[NOS extOamFileCrcCheck 0x8049EA10] genuine vendor member
+      image: 5,810,279 bytes, 1 fragment(s) of 5,810,279 bytes
+      -> sum accumulated by the vendor loop = 0xFFCCFE9F; hdr[0x1C] = 0x2EECE4FF
+      -> return value -1
+[NOS extOamFileCrcCheck 0x8049EA10] patched member, checksum = unsigned byte sum (bootable)
+      image: 5,754,611 bytes, 5,620 fragment(s) of 1,024 bytes
+      -> sum accumulated by the vendor loop = 0xFFD3993C; hdr[0x1C] = 0x2E75A43C
+      -> return value -1
+[NOS extOamFileCrcCheck 0x8049EA10] patched member, checksum = signed byte sum
+      image: 5,754,611 bytes, 5,620 fragment(s) of 1,024 bytes
+      | extOamFileCrcCheck: CRC OK.
+      -> sum accumulated by the vendor loop = 0xFFD3993C; hdr[0x1C] = 0xFFD3993C
+      -> return value 0
+[NOS extOamFileCrcCheck 0x8049EA10] patched member, checksum field left stale
+      image: 5,754,611 bytes, 5,620 fragment(s) of 1,024 bytes
+      -> sum accumulated by the vendor loop = 0xFFD3993C; hdr[0x1C] = 0x2EECE4FF
+      -> return value -1
+
+=== summary ===
+bootstrap 0x8350B790   ACCEPTED                 genuine vendor NOS member
+bootstrap 0x8350B790   REJECTED                 patched member, checksum field left stale (negative control)
+bootstrap 0x8350B790   ACCEPTED                 patched member, checksum recomputed = unsigned byte sum
+bootstrap 0x8350B790   REJECTED                 patched member, checksum = signed byte sum
+bootstrap 0x8350B790   REJECTED                 genuine member with ONE flipped payload byte (corruption)
+NOS 0x8049EA10         REJECTED                 genuine vendor member
+NOS 0x8049EA10         REJECTED                 genuine vendor member
+NOS 0x8049EA10         REJECTED                 patched member, checksum = unsigned byte sum (bootable)
+NOS 0x8049EA10         ACCEPTED (log "CRC OK")  patched member, checksum = signed byte sum
+NOS 0x8049EA10         REJECTED                 patched member, checksum field left stale
+
+10 case(s) emulated, 0 harness error(s)

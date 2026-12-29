@@ -1,0 +1,84 @@
+; lib/libsal.so.0.0 :: sal_sys_fwImageCrc32_check @ 0x2aae4  -- the only firmware image gate: magic + two CRC32 values
+; MIPS32 big-endian (capstone); 'GOT -> x' resolves the GOT slot, 'a0 = 0x...' the string reference;
+; nop, $gp reload and stack save/restore instructions are omitted for brevity
+
+0002aae4 lui $gp, 0xa
+0002aae8 addiu $gp, $gp, -0x4374
+0002aaec addu $gp, $gp, $t9 ; gp = 0xc6770
+0002aaf0 addiu $sp, $sp, -0x78
+0002ab10 sw $gp, 0x10($sp)
+0002ab14 beqz $a0, 0x2ac84
+0002ab18 addiu $v0, $zero, 0x1f0
+0002ab1c lw $a1, -0x7fd4($gp) ; GOT -> 0x70000
+0002ab20 lw $t9, -0x7688($gp) ; GOT -> fopen
+0002ab28 jalr $t9
+0002ab2c addiu $a1, $a1, 0x3784 ; a1 = 0x73784 "r"
+0002ab30 move $s3, $v0
+0002ab38 beqz $s3, 0x2ac84
+0002ab3c addiu $v0, $zero, 0x1e4
+0002ab40 lw $t9, -0x75c0($gp) ; GOT -> fread
+0002ab44 addiu $a0, $sp, 0x18
+0002ab48 addiu $a1, $zero, 1
+0002ab4c addiu $a2, $zero, 0x40
+0002ab50 jalr $t9
+0002ab54 move $a3, $s3
+0002ab60 lw $t9, -0x7354($gp) ; GOT -> fds_sys_firmwareMagicNumber_ret
+0002ab68 jalr $t9
+0002ab70 lw $v1, 0x18($sp)
+0002ab78 beq $v1, $v0, 0x2ab9c
+0002ab7c addiu $a1, $sp, 0x18
+0002ab80 lw $t9, -0x7728($gp) ; GOT -> fclose
+0002ab88 jalr $t9
+0002ab8c move $a0, $s3
+0002ab94 b 0x2ac84
+0002ab98 addiu $v0, $zero, 0x2f
+0002ab9c lw $t9, -0x7ac4($gp) ; GOT -> sal_util_crc32_ret
+0002aba0 lw $s0, 0x1c($sp)
+0002aba4 move $a0, $zero
+0002aba8 sw $zero, 0x1c($sp)
+0002abac jalr $t9
+0002abb0 addiu $a2, $zero, 0x40
+0002abb8 beq $s0, $v0, 0x2abdc
+0002abbc move $s4, $zero
+0002abc0 lw $t9, -0x7728($gp) ; GOT -> fclose
+0002abc8 jalr $t9
+0002abcc move $a0, $s3
+0002abd4 b 0x2ac84
+0002abd8 addiu $v0, $zero, 0x2e
+0002abdc lw $s1, 0x24($sp)
+0002abe0 lw $s5, 0x30($sp)
+0002abe4 beqz $s1, 0x2ac64
+0002abe8 ori $v0, $zero, 0xffff
+0002abec sltu $v0, $v0, $s1
+0002abf0 lw $t9, -0x6c80($gp) ; GOT -> malloc
+0002abf4 bnez $v0, 0x2ac00
+0002abf8 lui $s2, 1
+0002abfc move $s2, $s1
+0002ac00 jalr $t9
+0002ac04 move $a0, $s2
+0002ac0c move $a3, $s3
+0002ac10 lw $t9, -0x75c0($gp) ; GOT -> fread
+0002ac14 move $a0, $v0
+0002ac18 addiu $a1, $zero, 1
+0002ac1c move $a2, $s2
+0002ac20 jalr $t9
+0002ac24 move $s0, $v0
+0002ac2c move $a0, $s4
+0002ac30 lw $t9, -0x7ac4($gp) ; GOT -> sal_util_crc32_ret
+0002ac34 move $a1, $s0
+0002ac38 jalr $t9
+0002ac3c move $a2, $s2
+0002ac44 move $a0, $s0
+0002ac48 lw $t9, -0x7f30($gp) ; GOT -> free
+0002ac50 jalr $t9
+0002ac54 move $s4, $v0
+0002ac5c b 0x2abe4
+0002ac60 subu $s1, $s1, $s2
+0002ac64 lw $t9, -0x7728($gp) ; GOT -> fclose
+0002ac6c jalr $t9
+0002ac70 move $a0, $s3
+0002ac78 bne $s5, $s4, 0x2ac84
+0002ac7c addiu $v0, $zero, 0x2e
+0002ac80 move $v0, $zero
+0002aca0 jr $ra
+0002aca4 addiu $sp, $sp, 0x78

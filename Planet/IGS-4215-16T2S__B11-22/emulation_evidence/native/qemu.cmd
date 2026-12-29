@@ -1,0 +1,1 @@
+/usr/bin/qemu-system-mips -M malta -cpu 24Kf -m 256M -smp 1 -accel tcg\,thread=single -nodefaults -display none -monitor none -serial stdio -nic none -no-reboot -kernel /home/tangzhizhuo/lab_runs/B11-22/_work/stock.elf -append console=ttyS0\,115200\ earlyprintk\ loglevel=8 -pidfile /home/tangzhizhuo/lab_runs/B11-22/_work/native.pid 

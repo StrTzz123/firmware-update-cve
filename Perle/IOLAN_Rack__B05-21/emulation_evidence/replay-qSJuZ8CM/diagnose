@@ -1,0 +1,19 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+sleep 6
+i=0
+while [ "$i" -lt 14 ]; do
+  echo "=== SAMPLE $i ==="
+  cat /proc/uptime
+  ps | grep -v '\['
+  echo "=== NETSTAT before ==="
+  netstat -lntup
+  echo "=== END NETSTAT before ==="
+  for f in /perleinit.log /var/log/perleinit.log /tmp/perleinit.log /var/log/messages; do
+    if [ -s "$f" ]; then echo "$f"; tail -n 12 "$f"; fi
+  done
+  i=$((i+1))
+  sleep 2
+done
+echo '=== LAB FINISHED ==='
+poweroff -f

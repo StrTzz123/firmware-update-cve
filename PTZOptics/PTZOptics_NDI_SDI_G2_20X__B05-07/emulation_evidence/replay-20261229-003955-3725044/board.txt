@@ -1,0 +1,93 @@
+2026-12-29T00:40:05+08:00
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_ARCH_VIRT=y
+CONFIG_KUSER_HELPERS=y
+CONFIG_AEABI=y
+CONFIG_VFP=y
+CONFIG_COMPAT_32BIT_TIME=y
+CONFIG_BINFMT_ELF=y
+CONFIG_FAILOVER=m
+CONFIG_DEVTMPFS=y
+CONFIG_MTD=y
+CONFIG_VIRTIO_NET=m
+CONFIG_NET_FAILOVER=m
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MMIO=m
+CONFIG_TMPFS=y
+CONFIG_JFFS2_FS=m
+036ccc671e912e006afa223626503039c1d27558e00fa69d83af72cc94a90768  /home/tangzhizhuo/lab_runs/B05-07/_work/firmware.zImage
+1ae18b60e4720ef744afac6fb51d18a1cd377521072dab55772c2fc09ed290d4  /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp
+uImage header CRC32 matches: True data CRC32 matches: True
+size 2988416 load 0x80008000 entry 0x80008000
+Linux version 3.4.35 (lvp@UbuntuServer-ThinkStation-P300) (gcc version 4.8.3 20131202 (prerelease) (Hisilicon_v300) ) #14 Tue Jul 16 17:24:10 CST 2024
+HI3516A
+arch/arm/mach-hi3516a/clock.c
+mtdparts=
+-rwxr-xr-x 1 tangzhizhuo users 1284368 Dec 29 00:40 bin/busybox
+-rwxrwxr-x 1 tangzhizhuo users  456112 Dec 29 00:40 home/lighttpd/sbin/lighttpd
+lrwxrwxrwx 1 tangzhizhuo users      14 Dec 29 00:40 sbin/init -> ../bin/busybox
+lrwxrwxrwx 1 tangzhizhuo users      17 Dec 29 00:40 usr/sbin/httpd -> ../../bin/busybox
+::sysinit:/etc/init.d/rcS
+::respawn:/sbin/getty -L ttyS000 115200 vt100 -n root -I "Auto login as root ..."
+::restart:/sbin/init
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
+::shutdown:/sbin/swapoff -a
+proc		/proc		proc	defaults	0	0
+sysfs		/sys		sysfs	defaults	0	0
+tmpfs		/dev		tmpfs	defaults	0	0
+3:/bin/mount -a
+14:for initscript in /etc/init.d/S[0-9][0-9]*
+23:mount -t jffs2 /dev/mtdblock4 /data
+24:source /etc/init.d/loadNetwork /data/net.conf
+38:if mountpoint -q /data                                      
+40:echo "mount"                                
+42:echo "not mount"                         
+43:mount -t jffs2 /dev/mtdblock4 /data      
+44:source /etc/init.d/loadNetwork /data/net.conf
+47:sh /home/vhd_start.sh
+49:source /etc/init.d/loadWireless /data/wifi.conf
+20:#./load3516a -a -sensor mn34220 -osmem 96 -offline
+21:./load3516a -a -sensor mn34220 -osmem 256 -online
+28:if [ ! -f "/home/arm_version_file" ]; then
+29:    echo "upgrade arm file"
+33:    ./upgrade &
+35:    exit 0
+58:./net_command_main &
+66:dstrules=/home/lighttpd/config/conf.d/auth_digest.conf                                   
+67:auth_value=$(awk -F '"' '/httpauth = / {print $2}' ${auth_path})                              
+74:cd /home/lighttpd/sbin
+75:./lighttpd -f ../config/lighttpd.conf &
+78:./v600_hi3516a >/dev/null &
+85:./deamon_9022 &
+88:./upgrade &
+91:onvif_en=0
+93:onvif_en=`grep onvif_en ${content_path} | awk '{print $3}'`
+94:if [ "$onvif_en" = "\"1\"" ]; then
+95:	echo "onvif_en enable"
+99:	echo "onvif_en disable"
+var.server_root = "/home/www"
+include "../config/modules.conf"
+include "../config/conf.d/mime.conf"
+include "../config/conf.d/auth_digest.conf"
+include "/data/port.conf"
+include "/data/https.conf"
+include "/data/onvif.conf"
+server.document-root = server_root
+server.port = 80
+$SERVER["socket"] == ":443" {
+    ssl.engine= "enable"
+    ssl.pemfile= "/data/server.pem"
+    ssl.read-ahead= "disable"
+    server.document-root= server_root
+}
+workmode = "RTSP"
+httpauth = "1"
+total 0
+ls: cannot access 'home/arm_version_file': No such file or directory
+d0daa3a2125a258075445605bc9aa8bff77bcb05167e0e0a5ff36f602392abdd  home/www/index.html
+e4edb5fc0ff997f4119aafb6bb2848202674f8c84e9ee9c2d3b5b23090988ba5  home/vhd_start.sh
+4fca2050eb59fc4eb77ad3819fb4369a0252d77a0b90deedcdb4beecfd88ba43  home/lighttpd/sbin/lighttpd
+4785291273b8ffb9f3f273c5cecfdf21f4de8ba994b7f851c26fa0f551d43069  etc/init.d/rcS

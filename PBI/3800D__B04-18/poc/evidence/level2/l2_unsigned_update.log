@@ -1,0 +1,42 @@
+== lab jail: uid=0 gid=0 groups=65534,0,65534 | sh4 under qemu-sh4 user mode | /bin/sh -> /emu/xh | /bin/tar -> /emu/xh ==
+== /bin/forceupgrade is the vendor script (first line): #!/bin/sh ==
+== /bin/forceupgrade before the test (vendor script from target.tgz) ==
+2ccce83e2473dd9c1142082fa2b7095aafdf823f2d13c213ddf5706a406f358b  /bin/forceupgrade
+-rwxr-xr-x    1 0        0            10473 Dec 28 20:23 /bin/forceupgrade
+
+/var/ftp/pub:
+total 10
+drwxr-xr-x    2 0        0                1 Dec 28 20:23 .
+drwxr-xr-x    3 0        0                1 Dec 28 20:23 ..
+-rw-r--r--    1 0        0            10240 Dec 28 20:23 target.tgz
+== package dropped into /var/ftp/pub (as the web upload / FTP would do) ==
+-rw-r--r--    1 0        0            10240 Dec 28 20:23 /var/ftp/pub/target.tgz
+drwxr-xr-x root/root         0 2026-12-28 16:00:00 target/
+drwxr-xr-x root/root         0 2026-12-28 16:00:00 target/main/
+-rw-r--r-- root/root       339 2026-12-28 16:00:00 target/main/forceupgrade
+-rw-r--r-- root/root        60 2026-12-28 16:00:00 target/main/CB7102.bin
+-rw-r--r-- root/root        63 2026-12-28 16:00:00 target/main/version
+== run the vendor script exactly as 'forceupgrade &' does (output starts) ==
+target/
+target/main/
+target/main/forceupgrade
+target/main/CB7102.bin
+target/main/version
+[pkg-script] package-supplied script is running: uid=0 gid=0 groups=65534,0,65534 | argv0=/bin/forceupgrade
+[pkg-script] wrote /tmp/pwned_by_unsigned_package: B04-18-UNSIGNED-UPDATE-POC
+== vendor script exit code: 1 ==
+== /bin/forceupgrade after the test ==
+-rwxrwxrwx    1 0        0              339 Dec 28 16:00 /bin/forceupgrade
+#!/bin/sh
+# attacker-controlled "updater" shipped inside the unsigned update package (lab marker only)
+echo "[pkg-script] package-supplied script is running: $(id) | argv0=$0"
+== files created by the package-supplied script ==
+-rw-r--r--    1 0        0               27 Dec 28 20:23 /tmp/pwned_by_unsigned_package
+B04-18-UNSIGNED-UPDATE-POC
+== upgrade directory after the test ==
+total 10
+drwxr-xr-x    2 0        0                2 Dec 28 20:23 .
+drwxr-xr-x    3 0        0                1 Dec 28 20:23 ..
+-rw-r--r--    1 0        0                0 Dec 28 20:23 flag
+-rw-r--r--    1 0        0            10240 Dec 28 20:23 target.tgz
+bwrap exit code: 0

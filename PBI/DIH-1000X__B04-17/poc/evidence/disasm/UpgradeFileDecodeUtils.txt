@@ -1,0 +1,616 @@
+// class file /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/PBI/DIH-1000X__B04-17/_work/emu/_work/rootfs/usr/tomcat/webapps/6000V/WEB-INF/classes/com/pbi/system/util/UpgradeFileDecodeUtils.class  version 49.0
+// access 0x0021 this=com/pbi/system/util/UpgradeFileDecodeUtils super=java/lang/Object
+
+// method 0x0001 <init>()V
+//   Code max_stack=1 max_locals=1 code_len=5
+//   locals: slot0=this
+    0: aload_0             [line 18]
+    1: invokespecial    #8       // java/lang/Object.<init>()V
+    4: return           
+
+// method 0x0009 decodeFiles(Lorg/springframework/web/multipart/MultipartFile;)Lcom/pbi/system/bean/UpgradeInfo;
+//   throws java/lang/Exception
+//   Code max_stack=5 max_locals=36 code_len=688
+//   locals: slot0=multipartFile, slot1=fis, slot2=file_name, slot3=upgradeDir, slot4=parentPath, slot5=upgradeInfo, slot6=versionBytesLength, slot7=versionLength, slot8=versionBytes, slot9=versionfile, slot10=bw, slot11=fileCount, slot12=size, slot13=i, slot14=isFile, slot15=fileParentPathBytesLength, slot16=fileParentPathBytesSize, slot17=fileParentPathBytes, slot18=fileParentPath, slot19=fileNameSzieBytes, slot20=fileNameSize, slot21=fileNameBytes, slot22=fileName, slot23=fileSzieBytes, slot24=fileSzie, slot26=sb, slot27=tempPath, slot28=pf, slot27=filePath, slot28=file, slot29=os, slot30=num, slot32=num1, slot34=data, slot35=k, slot30=e
+    0: aload_0             [line 21]
+    1: invokeinterface  #19      // org/springframework/web/multipart/MultipartFile.getInputStream()Ljava/io/InputStream;
+    6: checkcast        #25      // java/io/FileInputStream
+    9: astore_1         
+   10: aload_0             [line 22]
+   11: invokeinterface  #27      // org/springframework/web/multipart/MultipartFile.getOriginalFilename()Ljava/lang/String;
+   16: astore_2         
+   17: aload_2             [line 23]
+   18: iconst_0         
+   19: aload_2          
+   20: ldc              #31      // "."
+   22: invokevirtual    #33      // java/lang/String.lastIndexOf(Ljava/lang/String;)I
+   25: invokevirtual    #39      // java/lang/String.substring(II)Ljava/lang/String;
+   28: astore_2         
+   29: new              #43      // java/lang/StringBuilder   [line 24]
+   32: dup              
+   33: ldc              #45      // "/usr/local/upgrades/"
+   35: invokespecial    #47      // java/lang/StringBuilder.<init>(Ljava/lang/String;)V
+   38: aload_2          
+   39: invokevirtual    #50      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+   42: invokevirtual    #54      // java/lang/StringBuilder.toString()Ljava/lang/String;
+   45: astore_3         
+   46: new              #57      // java/io/File   [line 25]
+   49: dup              
+   50: aload_3          
+   51: invokespecial    #59      // java/io/File.<init>(Ljava/lang/String;)V
+   54: astore           4
+   56: aload            4   [line 26]
+   58: invokevirtual    #60      // java/io/File.exists()Z
+   61: ifne             -> 70
+   64: aload            4   [line 27]
+   66: invokevirtual    #64      // java/io/File.mkdirs()Z
+   69: pop              
+   70: new              #67      // com/pbi/system/bean/UpgradeInfo   [line 30]
+   73: dup              
+   74: invokespecial    #69      // com/pbi/system/bean/UpgradeInfo.<init>()V
+   77: astore           5
+   79: aload            5   [line 31]
+   81: aload            4
+   83: invokevirtual    #70      // java/io/File.lastModified()J   [line 32]
+   86: invokestatic     #74      // com/pbi/base/util/DateFormatUtil.getPlusTime(J)Ljava/lang/String;   [line 31]
+   89: invokevirtual    #80      // com/pbi/system/bean/UpgradeInfo.setLastModified(Ljava/lang/String;)V
+   92: aload            5   [line 33]
+   94: aload_2          
+   95: invokevirtual    #83      // com/pbi/system/bean/UpgradeInfo.setName(Ljava/lang/String;)V
+   98: aload            5   [line 34]
+  100: aload_0          
+  101: invokeinterface  #86      // org/springframework/web/multipart/MultipartFile.getSize()J
+  106: invokevirtual    #89      // com/pbi/system/bean/UpgradeInfo.setSize(J)V
+  109: aload            5   [line 35]
+  111: aload_3          
+  112: invokevirtual    #93      // com/pbi/system/bean/UpgradeInfo.setPath(Ljava/lang/String;)V
+  115: iconst_4            [line 37]
+  116: newarray         byte
+  118: astore           6
+  120: aload_1             [line 38]
+  121: aload            6
+  123: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  126: pop              
+  127: aload            6   [line 40]
+  129: invokestatic     #100     // com/pbi/system/util/UpgradeFileDecodeUtils.byteToInt([B)I
+  132: istore           7
+  134: iload            7   [line 41]
+  136: newarray         byte
+  138: astore           8
+  140: aload_1             [line 42]
+  141: aload            8
+  143: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  146: pop              
+  147: aload            5   [line 43]
+  149: new              #34      // java/lang/String
+  152: dup              
+  153: aload            8
+  155: ldc              #103     // "UTF-8"
+  157: invokespecial    #105     // java/lang/String.<init>([BLjava/lang/String;)V
+  160: invokevirtual    #108     // com/pbi/system/bean/UpgradeInfo.setVersion(Ljava/lang/String;)V
+  163: new              #57      // java/io/File   [line 45]
+  166: dup              
+  167: new              #43      // java/lang/StringBuilder
+  170: dup              
+  171: aload_3          
+  172: invokestatic     #111     // java/lang/String.valueOf(Ljava/lang/Object;)Ljava/lang/String;
+  175: invokespecial    #47      // java/lang/StringBuilder.<init>(Ljava/lang/String;)V
+  178: getstatic        #115     // java/io/File.separator:Ljava/lang/String;
+  181: invokevirtual    #50      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  184: ldc              #119     // "version.conf"   [line 46]
+  186: invokevirtual    #50      // java/lang/StringBuilder.append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+  189: invokevirtual    #54      // java/lang/StringBuilder.toString()Ljava/lang/String;
+  192: invokespecial    #59      // java/io/File.<init>(Ljava/lang/String;)V   [line 45]
+  195: astore           9
+  197: aload            9   [line 47]
+  199: invokevirtual    #60      // java/io/File.exists()Z
+  202: ifne             -> 211
+  205: aload            9   [line 48]
+  207: invokevirtual    #121     // java/io/File.createNewFile()Z
+  210: pop              
+  211: new              #124     // java/io/BufferedWriter   [line 50]
+  214: dup              
+  215: new              #126     // java/io/FileWriter
+  218: dup              
+  219: aload            9
+  221: invokespecial    #128     // java/io/FileWriter.<init>(Ljava/io/File;)V
+  224: invokespecial    #131     // java/io/BufferedWriter.<init>(Ljava/io/Writer;)V
+  227: astore           10
+  229: aload            10   [line 51]
+  231: aload            5
+  233: invokevirtual    #134     // com/pbi/system/bean/UpgradeInfo.getVersion()Ljava/lang/String;
+  236: invokevirtual    #137     // java/io/BufferedWriter.write(Ljava/lang/String;)V
+  239: aload            10   [line 52]
+  241: invokevirtual    #140     // java/io/BufferedWriter.close()V
+  244: iconst_4            [line 54]
+  245: newarray         byte
+  247: astore           11
+  249: aload_1             [line 55]
+  250: aload            11
+  252: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  255: pop              
+  256: aload            11   [line 56]
+  258: invokestatic     #100     // com/pbi/system/util/UpgradeFileDecodeUtils.byteToInt([B)I
+  261: istore           12
+  263: iconst_0            [line 58]
+  264: istore           13
+  266: goto             -> 669
+  269: aload_1             [line 59]
+  270: invokevirtual    #143     // java/io/FileInputStream.read()I
+  273: istore           14
+  275: iconst_4            [line 61]
+  276: newarray         byte
+  278: astore           15
+  280: aload_1             [line 62]
+  281: aload            15
+  283: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  286: pop              
+  287: aload            15   [line 63]
+  289: invokestatic     #100     // com/pbi/system/util/UpgradeFileDecodeUtils.byteToInt([B)I
+  292: istore           16
+  294: iload            16   [line 65]
+  296: newarray         byte
+  298: astore           17
+  300: aload_1             [line 66]
+  301: aload            17
+  303: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  306: pop              
+  307: new              #34      // java/lang/String   [line 67]
+  310: dup              
+  311: aload            17
+  313: invokespecial    #146     // java/lang/String.<init>([B)V
+  316: astore           18
+  318: iconst_4            [line 69]
+  319: newarray         byte
+  321: astore           19
+  323: aload_1             [line 70]
+  324: aload            19
+  326: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  329: pop              
+  330: aload            19   [line 71]
+  332: invokestatic     #100     // com/pbi/system/util/UpgradeFileDecodeUtils.byteToInt([B)I
+  335: istore           20
+  337: iload            20   [line 73]
+  339: newarray         byte
+  341: astore           21
+  343: aload_1             [line 74]
+  344: aload            21
+  346: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  349: pop              
+  350: new              #34      // java/lang/String   [line 75]
+  353: dup              
+  354: aload            21
+  356: invokespecial    #146     // java/lang/String.<init>([B)V
+  359: astore           22
+  361: bipush           8   [line 77]
+  363: newarray         byte
+  365: astore           23
+  367: aload_1             [line 78]
+  368: aload            23
+  370: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  373: pop              
+  374: aload            23   [line 79]
+  376: invokestatic     #149     // com/pbi/system/util/UpgradeFileDecodeUtils.byteToLong([B)J
+  379: lstore           24
+  381: new              #153     // java/lang/StringBuffer   [line 84]
+  384: dup              
+  385: invokespecial    #155     // java/lang/StringBuffer.<init>()V
+  388: astore           26
+  390: aload            26   [line 85]
+  392: aload_3          
+  393: invokevirtual    #156     // java/lang/StringBuffer.append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+  396: pop              
+  397: aload            18   [line 86]
+  399: ldc              #159     // ""
+  401: invokevirtual    #161     // java/lang/String.equals(Ljava/lang/Object;)Z
+  404: ifeq             -> 427
+  407: aload            26   [line 87]
+  409: getstatic        #115     // java/io/File.separator:Ljava/lang/String;
+  412: invokevirtual    #156     // java/lang/StringBuffer.append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+  415: pop              
+  416: aload            26   [line 88]
+  418: aload            22
+  420: invokevirtual    #156     // java/lang/StringBuffer.append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+  423: pop              
+  424: goto             -> 496
+  427: aload            26   [line 90]
+  429: aload            18
+  431: invokevirtual    #156     // java/lang/StringBuffer.append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+  434: pop              
+  435: aload            26   [line 91]
+  437: invokevirtual    #165     // java/lang/StringBuffer.toString()Ljava/lang/String;
+  440: astore           27
+  442: aload            27   [line 92]
+  444: ldc              #166     // "\\"
+  446: getstatic        #115     // java/io/File.separator:Ljava/lang/String;
+  449: invokevirtual    #168     // java/lang/String.replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+  452: astore           27
+  454: new              #57      // java/io/File   [line 93]
+  457: dup              
+  458: aload            27
+  460: invokespecial    #59      // java/io/File.<init>(Ljava/lang/String;)V
+  463: astore           28
+  465: aload            28   [line 94]
+  467: invokevirtual    #60      // java/io/File.exists()Z
+  470: ifne             -> 479
+  473: aload            28   [line 95]
+  475: invokevirtual    #64      // java/io/File.mkdirs()Z
+  478: pop              
+  479: aload            26   [line 97]
+  481: getstatic        #115     // java/io/File.separator:Ljava/lang/String;
+  484: invokevirtual    #156     // java/lang/StringBuffer.append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+  487: pop              
+  488: aload            26   [line 98]
+  490: aload            22
+  492: invokevirtual    #156     // java/lang/StringBuffer.append(Ljava/lang/String;)Ljava/lang/StringBuffer;
+  495: pop              
+  496: aload            26   [line 101]
+  498: invokevirtual    #165     // java/lang/StringBuffer.toString()Ljava/lang/String;
+  501: ldc              #166     // "\\"
+  503: getstatic        #115     // java/io/File.separator:Ljava/lang/String;
+  506: invokevirtual    #168     // java/lang/String.replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+  509: astore           27
+  511: iload            14   [line 102]
+  513: tableswitch      default->666, 0..1 -> [536, 564]
+  536: new              #57      // java/io/File   [line 104]
+  539: dup              
+  540: aload            27
+  542: invokespecial    #59      // java/io/File.<init>(Ljava/lang/String;)V
+  545: astore           28
+  547: aload            28   [line 105]
+  549: invokevirtual    #60      // java/io/File.exists()Z
+  552: ifne             -> 666
+  555: aload            28   [line 106]
+  557: invokevirtual    #64      // java/io/File.mkdirs()Z
+  560: pop              
+  561: goto             -> 666   [line 108]
+  564: new              #172     // java/io/FileOutputStream   [line 115]
+  567: dup              
+  568: aload            27
+  570: invokespecial    #174     // java/io/FileOutputStream.<init>(Ljava/lang/String;)V
+  573: astore           29
+  575: lload            24   [line 116]
+  577: ldc2_w           #175     // 10240
+  580: ldiv             
+  581: lstore           30
+  583: lload            24   [line 117]
+  585: ldc2_w           #175     // 10240
+  588: lrem             
+  589: lstore           32
+  591: sipush           10240   [line 118]
+  594: newarray         byte
+  596: astore           34
+  598: iconst_0            [line 119]
+  599: istore           35
+  601: goto             -> 621
+  604: aload_1             [line 120]
+  605: aload            34
+  607: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  610: pop              
+  611: aload            29   [line 121]
+  613: aload            34
+  615: invokevirtual    #177     // java/io/FileOutputStream.write([B)V
+  618: iinc             35 by 1   [line 119]
+  621: iload            35
+  623: i2l              
+  624: lload            30
+  626: lcmp             
+  627: iflt             -> 604
+  630: lload            32   [line 123]
+  632: l2i              
+  633: newarray         byte
+  635: astore           34
+  637: aload_1             [line 124]
+  638: aload            34
+  640: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  643: pop              
+  644: aload            29   [line 125]
+  646: aload            34
+  648: invokevirtual    #177     // java/io/FileOutputStream.write([B)V
+  651: aload            29   [line 126]
+  653: invokevirtual    #179     // java/io/FileOutputStream.close()V
+  656: goto             -> 666
+  659: astore           30   [line 127]
+  661: aload            30   [line 128]
+  663: invokevirtual    #180     // java/lang/Exception.printStackTrace()V
+  666: iinc             13 by 1   [line 58]
+  669: iload            13
+  671: iload            12
+  673: if_icmplt        -> 269
+  676: aload_1             [line 134]
+  677: invokevirtual    #183     // java/io/FileInputStream.close()V
+  680: aload            5   [line 135]
+  682: invokestatic     #184     // com/pbi/system/util/UpgradeFileDecodeUtils.generateMD5File(Lcom/pbi/system/bean/UpgradeInfo;)V
+  685: aload            5   [line 136]
+  687: areturn          
+//   Exception table:
+//       564-  656  handler=  659  type=java/lang/Exception
+
+// method 0x0009 generateMD5File(Lcom/pbi/system/bean/UpgradeInfo;)V
+//   Code max_stack=4 max_locals=13 code_len=211
+//   locals: slot0=upgradeInfo, slot1=md, slot2=rootFile, slot3=files, slot4=f, slot8=fis, slot9=data, slot10=length
+    0: invokestatic     #235     // org/apache/commons/codec/digest/DigestUtils.getMd5Digest()Ljava/security/MessageDigest;   [line 140]
+    3: astore_1         
+    4: new              #57      // java/io/File   [line 141]
+    7: dup              
+    8: aload_0          
+    9: invokevirtual    #241     // com/pbi/system/bean/UpgradeInfo.getPath()Ljava/lang/String;
+   12: invokespecial    #59      // java/io/File.<init>(Ljava/lang/String;)V
+   15: astore_2         
+   16: aload_2             [line 142]
+   17: invokevirtual    #60      // java/io/File.exists()Z
+   20: ifeq             -> 210
+   23: aload_2             [line 143]
+   24: invokevirtual    #244     // java/io/File.listFiles()[Ljava/io/File;
+   27: astore_3         
+   28: aload_3             [line 144]
+   29: dup              
+   30: astore           7
+   32: arraylength      
+   33: istore           6
+   35: iconst_0         
+   36: istore           5
+   38: goto             -> 192
+   41: aload            7
+   43: iload            5
+   45: aaload           
+   46: astore           4
+   48: aload            4   [line 145]
+   50: invokevirtual    #248     // java/io/File.getName()Ljava/lang/String;
+   53: ldc              #251     // "md5"
+   55: invokevirtual    #161     // java/lang/String.equals(Ljava/lang/Object;)Z
+   58: ifne             -> 189
+   61: aload            4   [line 146]
+   63: invokevirtual    #248     // java/io/File.getName()Ljava/lang/String;
+   66: ldc              #119     // "version.conf"
+   68: invokevirtual    #161     // java/lang/String.equals(Ljava/lang/Object;)Z
+   71: ifeq             -> 77
+   74: goto             -> 189   [line 147]
+   77: aconst_null         [line 149]
+   78: astore           8
+   80: ldc              #253     // 65535   [line 151]
+   82: newarray         byte
+   84: astore           9
+   86: new              #25      // java/io/FileInputStream   [line 152]
+   89: dup              
+   90: aload            4
+   92: invokespecial    #254     // java/io/FileInputStream.<init>(Ljava/io/File;)V
+   95: astore           8
+   97: iconst_0            [line 153]
+   98: istore           10
+  100: goto             -> 112   [line 154]
+  103: aload_1             [line 155]
+  104: aload            9
+  106: iconst_0         
+  107: iload            10
+  109: invokevirtual    #255     // java/security/MessageDigest.update([BII)V
+  112: aload            8   [line 154]
+  114: aload            9
+  116: invokevirtual    #96      // java/io/FileInputStream.read([B)I
+  119: dup              
+  120: istore           10
+  122: iconst_m1        
+  123: if_icmpne        -> 103
+  126: aload            8   [line 157]
+  128: invokevirtual    #183     // java/io/FileInputStream.close()V
+  131: goto             -> 174
+  134: astore           9   [line 158]
+  136: aload            8   [line 160]
+  138: ifnull           -> 189
+  141: aload            8   [line 162]
+  143: invokevirtual    #183     // java/io/FileInputStream.close()V
+  146: goto             -> 189
+  149: astore           12   [line 163]
+  151: goto             -> 189
+  154: astore           11   [line 159]
+  156: aload            8   [line 160]
+  158: ifnull           -> 171
+  161: aload            8   [line 162]
+  163: invokevirtual    #183     // java/io/FileInputStream.close()V
+  166: goto             -> 171
+  169: astore           12   [line 163]
+  171: aload            11   [line 167]
+  173: athrow           
+  174: aload            8   [line 160]
+  176: ifnull           -> 189
+  179: aload            8   [line 162]
+  181: invokevirtual    #183     // java/io/FileInputStream.close()V
+  184: goto             -> 189
+  187: astore           12   [line 163]
+  189: iinc             5 by 1   [line 144]
+  192: iload            5
+  194: iload            6
+  196: if_icmplt        -> 41
+  199: aload_0             [line 169]
+  200: aload_1          
+  201: invokevirtual    #261     // java/security/MessageDigest.digest()[B
+  204: invokestatic     #265     // org/apache/commons/codec/digest/DigestUtils.md5Hex([B)Ljava/lang/String;
+  207: invokevirtual    #269     // com/pbi/system/bean/UpgradeInfo.setMd5(Ljava/lang/String;)V
+  210: return              [line 171]
+//   Exception table:
+//        80-  131  handler=  134  type=java/lang/Exception
+//       141-  146  handler=  149  type=java/io/IOException
+//        80-  136  handler=  154  type=any
+//       161-  166  handler=  169  type=java/io/IOException
+//       179-  184  handler=  187  type=java/io/IOException
+
+// method 0x0009 getFileTotalSize(Ljava/io/File;)J
+//   Code max_stack=4 max_locals=5 code_len=58
+//   locals: slot0=f, slot1=size, slot3=flist, slot4=i
+    0: lconst_0            [line 174]
+    1: lstore_1         
+    2: aload_0             [line 175]
+    3: invokevirtual    #244     // java/io/File.listFiles()[Ljava/io/File;
+    6: astore_3         
+    7: iconst_0            [line 176]
+    8: istore           4
+   10: goto             -> 49
+   13: aload_3             [line 177]
+   14: iload            4
+   16: aaload           
+   17: invokevirtual    #283     // java/io/File.isDirectory()Z
+   20: ifeq             -> 36
+   23: lload_1             [line 178]
+   24: aload_3          
+   25: iload            4
+   27: aaload           
+   28: invokestatic     #286     // com/pbi/system/util/UpgradeFileDecodeUtils.getFileTotalSize(Ljava/io/File;)J
+   31: ladd             
+   32: lstore_1         
+   33: goto             -> 46
+   36: lload_1             [line 180]
+   37: aload_3          
+   38: iload            4
+   40: aaload           
+   41: invokevirtual    #288     // java/io/File.length()J
+   44: ladd             
+   45: lstore_1         
+   46: iinc             4 by 1   [line 176]
+   49: iload            4
+   51: aload_3          
+   52: arraylength      
+   53: if_icmplt        -> 13
+   56: lload_1             [line 184]
+   57: lreturn          
+
+// method 0x0009 byteToInt([B)I
+//   Code max_stack=3 max_locals=1 code_len=41
+//   locals: slot0=values
+    0: aload_0             [line 188]
+    1: iconst_3         
+    2: baload           
+    3: sipush           255
+    6: iand             
+    7: bipush           24
+    9: ishl             
+   10: aload_0          
+   11: iconst_2         
+   12: baload           
+   13: sipush           255
+   16: iand             
+   17: bipush           16
+   19: ishl             
+   20: ior              
+   21: aload_0             [line 189]
+   22: iconst_1         
+   23: baload           
+   24: sipush           255
+   27: iand             
+   28: bipush           8
+   30: ishl             
+   31: ior                 [line 188]
+   32: aload_0             [line 189]
+   33: iconst_0         
+   34: baload           
+   35: sipush           255
+   38: iand             
+   39: ior                 [line 188]
+   40: ireturn          
+
+// method 0x0009 byteToLong([B)J
+//   Code max_stack=4 max_locals=19 code_len=157
+//   locals: slot0=b, slot1=s, slot3=s0, slot5=s1, slot7=s2, slot9=s3, slot11=s4, slot13=s5, slot15=s6, slot17=s7
+    0: lconst_0            [line 193]
+    1: lstore_1         
+    2: aload_0             [line 194]
+    3: iconst_0         
+    4: baload           
+    5: sipush           255
+    8: iand             
+    9: i2l              
+   10: lstore_3         
+   11: aload_0             [line 195]
+   12: iconst_1         
+   13: baload           
+   14: sipush           255
+   17: iand             
+   18: i2l              
+   19: lstore           5
+   21: aload_0             [line 196]
+   22: iconst_2         
+   23: baload           
+   24: sipush           255
+   27: iand             
+   28: i2l              
+   29: lstore           7
+   31: aload_0             [line 197]
+   32: iconst_3         
+   33: baload           
+   34: sipush           255
+   37: iand             
+   38: i2l              
+   39: lstore           9
+   41: aload_0             [line 198]
+   42: iconst_4         
+   43: baload           
+   44: sipush           255
+   47: iand             
+   48: i2l              
+   49: lstore           11
+   51: aload_0             [line 199]
+   52: iconst_5         
+   53: baload           
+   54: sipush           255
+   57: iand             
+   58: i2l              
+   59: lstore           13
+   61: aload_0             [line 200]
+   62: bipush           6
+   64: baload           
+   65: sipush           255
+   68: iand             
+   69: i2l              
+   70: lstore           15
+   72: aload_0             [line 201]
+   73: bipush           7
+   75: baload           
+   76: sipush           255
+   79: iand             
+   80: i2l              
+   81: lstore           17
+   83: lload            5   [line 202]
+   85: bipush           8
+   87: lshl             
+   88: lstore           5
+   90: lload            7   [line 203]
+   92: bipush           16
+   94: lshl             
+   95: lstore           7
+   97: lload            9   [line 204]
+   99: bipush           24
+  101: lshl             
+  102: lstore           9
+  104: lload            11   [line 205]
+  106: bipush           32
+  108: lshl             
+  109: lstore           11
+  111: lload            13   [line 206]
+  113: bipush           40
+  115: lshl             
+  116: lstore           13
+  118: lload            15   [line 207]
+  120: bipush           48
+  122: lshl             
+  123: lstore           15
+  125: lload            17   [line 208]
+  127: bipush           56
+  129: lshl             
+  130: lstore           17
+  132: lload_3             [line 209]
+  133: lload            5
+  135: lor              
+  136: lload            7
+  138: lor              
+  139: lload            9
+  141: lor              
+  142: lload            11
+  144: lor              
+  145: lload            13
+  147: lor              
+  148: lload            15
+  150: lor              
+  151: lload            17
+  153: lor              
+  154: lstore_1         
+  155: lload_1             [line 210]
+  156: lreturn          

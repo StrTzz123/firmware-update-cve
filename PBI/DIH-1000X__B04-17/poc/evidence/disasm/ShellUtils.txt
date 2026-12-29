@@ -1,0 +1,429 @@
+// class file /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/PBI/DIH-1000X__B04-17/_work/emu/_work/rootfs/usr/tomcat/webapps/6000V/WEB-INF/classes/com/pbi/base/util/ShellUtils.class  version 49.0
+// access 0x0021 this=com/pbi/base/util/ShellUtils super=java/lang/Object
+// field 0x001A logger Lorg/slf4j/Logger;:
+
+// method 0x0008 <clinit>()V
+//   Code max_stack=1 max_locals=0 code_len=9
+//   locals: 
+    0: ldc              #1       // com/pbi/base/util/ShellUtils   [line 12]
+    2: invokestatic     #10      // org/slf4j/LoggerFactory.getLogger(Ljava/lang/Class;)Lorg/slf4j/Logger;
+    5: putstatic        #16      // com/pbi/base/util/ShellUtils.logger:Lorg/slf4j/Logger;   [line 11]
+    8: return              [line 10]
+
+// method 0x0001 <init>()V
+//   Code max_stack=1 max_locals=1 code_len=5
+//   locals: slot0=this
+    0: aload_0             [line 10]
+    1: invokespecial    #21      // java/lang/Object.<init>()V
+    4: return           
+
+// method 0x0009 execShellCmd(Ljava/lang/String;)V
+//   Code max_stack=6 max_locals=6 code_len=120
+//   locals: slot0=cmd, slot1=cmds, slot2=process, slot3=bufferedReader, slot4=str
+    0: iconst_3            [line 15]
+    1: anewarray        #27      // java/lang/String
+    4: dup              
+    5: iconst_0         
+    6: ldc              #29      // "/bin/sh"
+    8: aastore          
+    9: dup              
+   10: iconst_1         
+   11: ldc              #31      // "-c"
+   13: aastore          
+   14: dup              
+   15: iconst_2         
+   16: aload_0          
+   17: aastore          
+   18: astore_1         
+   19: aconst_null         [line 16]
+   20: astore_2         
+   21: new              #33      // java/lang/ProcessBuilder   [line 18]
+   24: dup              
+   25: aload_1          
+   26: invokespecial    #35      // java/lang/ProcessBuilder.<init>([Ljava/lang/String;)V
+   29: iconst_1         
+   30: invokevirtual    #38      // java/lang/ProcessBuilder.redirectErrorStream(Z)Ljava/lang/ProcessBuilder;
+   33: invokevirtual    #42      // java/lang/ProcessBuilder.start()Ljava/lang/Process;   [line 19]
+   36: astore_2            [line 18]
+   37: new              #46      // java/io/BufferedReader   [line 20]
+   40: dup              
+   41: new              #48      // java/io/InputStreamReader   [line 21]
+   44: dup              
+   45: aload_2          
+   46: invokevirtual    #50      // java/lang/Process.getInputStream()Ljava/io/InputStream;
+   49: ldc              #56      // "UTF-8"
+   51: invokespecial    #58      // java/io/InputStreamReader.<init>(Ljava/io/InputStream;Ljava/lang/String;)V
+   54: invokespecial    #61      // java/io/BufferedReader.<init>(Ljava/io/Reader;)V   [line 20]
+   57: astore_3         
+   58: aconst_null         [line 22]
+   59: astore           4
+   61: aload_3             [line 23]
+   62: invokevirtual    #64      // java/io/BufferedReader.readLine()Ljava/lang/String;
+   65: dup              
+   66: astore           4
+   68: ifnonnull        -> 61
+   71: aload_3             [line 33]
+   72: invokevirtual    #68      // java/io/BufferedReader.close()V
+   75: aload_2             [line 34]
+   76: invokevirtual    #71      // java/lang/Process.destroy()V
+   79: aconst_null         [line 35]
+   80: astore_3         
+   81: aconst_null         [line 36]
+   82: astore_2         
+   83: goto             -> 111
+   86: astore_3            [line 37]
+   87: aload_2             [line 39]
+   88: ifnull           -> 119
+   91: aload_2             [line 40]
+   92: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+   95: goto             -> 119
+   98: astore           5   [line 38]
+  100: aload_2             [line 39]
+  101: ifnull           -> 108
+  104: aload_2             [line 40]
+  105: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  108: aload            5   [line 42]
+  110: athrow           
+  111: aload_2             [line 39]
+  112: ifnull           -> 119
+  115: aload_2             [line 40]
+  116: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  119: return              [line 43]
+//   Exception table:
+//        21-   83  handler=   86  type=java/lang/Exception
+//        21-   87  handler=   98  type=any
+
+// method 0x0009 execShellCmd(Ljava/lang/String;Z)V
+//   Code max_stack=6 max_locals=7 code_len=142
+//   locals: slot0=cmd, slot1=logFlag, slot2=cmds, slot3=process, slot4=bufferedReader, slot5=str
+    0: iconst_3            [line 46]
+    1: anewarray        #27      // java/lang/String
+    4: dup              
+    5: iconst_0         
+    6: ldc              #29      // "/bin/sh"
+    8: aastore          
+    9: dup              
+   10: iconst_1         
+   11: ldc              #31      // "-c"
+   13: aastore          
+   14: dup              
+   15: iconst_2         
+   16: aload_0          
+   17: aastore          
+   18: astore_2         
+   19: aconst_null         [line 47]
+   20: astore_3         
+   21: new              #33      // java/lang/ProcessBuilder   [line 49]
+   24: dup              
+   25: aload_2          
+   26: invokespecial    #35      // java/lang/ProcessBuilder.<init>([Ljava/lang/String;)V
+   29: iconst_1         
+   30: invokevirtual    #38      // java/lang/ProcessBuilder.redirectErrorStream(Z)Ljava/lang/ProcessBuilder;
+   33: invokevirtual    #42      // java/lang/ProcessBuilder.start()Ljava/lang/Process;   [line 50]
+   36: astore_3            [line 49]
+   37: new              #46      // java/io/BufferedReader   [line 51]
+   40: dup              
+   41: new              #48      // java/io/InputStreamReader   [line 52]
+   44: dup              
+   45: aload_3          
+   46: invokevirtual    #50      // java/lang/Process.getInputStream()Ljava/io/InputStream;
+   49: ldc              #56      // "UTF-8"
+   51: invokespecial    #58      // java/io/InputStreamReader.<init>(Ljava/io/InputStream;Ljava/lang/String;)V
+   54: invokespecial    #61      // java/io/BufferedReader.<init>(Ljava/io/Reader;)V   [line 51]
+   57: astore           4
+   59: aconst_null         [line 53]
+   60: astore           5
+   62: goto             -> 79   [line 54]
+   65: iload_1             [line 55]
+   66: ifeq             -> 79
+   69: getstatic        #16      // com/pbi/base/util/ShellUtils.logger:Lorg/slf4j/Logger;   [line 57]
+   72: aload            5
+   74: invokeinterface  #90      // org/slf4j/Logger.debug(Ljava/lang/String;)V
+   79: aload            4   [line 54]
+   81: invokevirtual    #64      // java/io/BufferedReader.readLine()Ljava/lang/String;
+   84: dup              
+   85: astore           5
+   87: ifnonnull        -> 65
+   90: aload            4   [line 60]
+   92: invokevirtual    #68      // java/io/BufferedReader.close()V
+   95: aload_3             [line 61]
+   96: invokevirtual    #71      // java/lang/Process.destroy()V
+   99: aconst_null         [line 62]
+  100: astore           4
+  102: aconst_null         [line 63]
+  103: astore_3         
+  104: goto             -> 133
+  107: astore           4   [line 64]
+  109: aload_3             [line 66]
+  110: ifnull           -> 141
+  113: aload_3             [line 67]
+  114: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  117: goto             -> 141
+  120: astore           6   [line 65]
+  122: aload_3             [line 66]
+  123: ifnull           -> 130
+  126: aload_3             [line 67]
+  127: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  130: aload            6   [line 69]
+  132: athrow           
+  133: aload_3             [line 66]
+  134: ifnull           -> 141
+  137: aload_3             [line 67]
+  138: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  141: return              [line 70]
+//   Exception table:
+//        21-  104  handler=  107  type=java/lang/Exception
+//        21-  109  handler=  120  type=any
+
+// method 0x0009 closeProcessStreams(Ljava/lang/Process;)V
+//   Code max_stack=1 max_locals=2 code_len=62
+//   locals: slot0=process, slot1=e, slot1=e, slot1=e, slot1=e
+    0: aload_0             [line 73]
+    1: ifnull           -> 61
+    4: aload_0             [line 75]
+    5: invokevirtual    #50      // java/lang/Process.getInputStream()Ljava/io/InputStream;
+    8: invokevirtual    #97      // java/io/InputStream.close()V
+   11: goto             -> 19
+   14: astore_1            [line 76]
+   15: aload_1             [line 77]
+   16: invokevirtual    #100     // java/io/IOException.printStackTrace()V
+   19: aload_0             [line 80]
+   20: invokevirtual    #105     // java/lang/Process.getErrorStream()Ljava/io/InputStream;
+   23: invokevirtual    #97      // java/io/InputStream.close()V
+   26: goto             -> 34
+   29: astore_1            [line 81]
+   30: aload_1             [line 82]
+   31: invokevirtual    #100     // java/io/IOException.printStackTrace()V
+   34: aload_0             [line 85]
+   35: invokevirtual    #108     // java/lang/Process.getOutputStream()Ljava/io/OutputStream;
+   38: invokevirtual    #112     // java/io/OutputStream.close()V
+   41: goto             -> 49
+   44: astore_1            [line 86]
+   45: aload_1             [line 87]
+   46: invokevirtual    #100     // java/io/IOException.printStackTrace()V
+   49: aload_0             [line 90]
+   50: invokevirtual    #71      // java/lang/Process.destroy()V
+   53: goto             -> 61
+   56: astore_1            [line 91]
+   57: aload_1             [line 92]
+   58: invokevirtual    #115     // java/lang/Exception.printStackTrace()V
+   61: return              [line 95]
+//   Exception table:
+//         4-   11  handler=   14  type=java/io/IOException
+//        19-   26  handler=   29  type=java/io/IOException
+//        34-   41  handler=   44  type=java/io/IOException
+//        49-   53  handler=   56  type=java/lang/Exception
+
+// method 0x0009 killPid(J)Z
+//   Code max_stack=6 max_locals=8 code_len=198
+//   locals: slot0=pid, slot2=resultFlag, slot3=process, slot4=cmds, slot5=str, slot6=bufferedReader, slot6=e
+    0: iconst_0            [line 98]
+    1: istore_2         
+    2: aconst_null         [line 99]
+    3: astore_3         
+    4: iconst_3            [line 100]
+    5: anewarray        #27      // java/lang/String
+    8: dup              
+    9: iconst_0         
+   10: ldc              #29      // "/bin/sh"
+   12: aastore          
+   13: dup              
+   14: iconst_1         
+   15: ldc              #31      // "-c"
+   17: aastore          
+   18: dup              
+   19: iconst_2         
+   20: new              #121     // java/lang/StringBuilder
+   23: dup              
+   24: ldc              #123     // "kill -9 "
+   26: invokespecial    #125     // java/lang/StringBuilder.<init>(Ljava/lang/String;)V
+   29: lload_0          
+   30: invokevirtual    #127     // java/lang/StringBuilder.append(J)Ljava/lang/StringBuilder;
+   33: invokevirtual    #131     // java/lang/StringBuilder.toString()Ljava/lang/String;
+   36: aastore          
+   37: astore           4
+   39: aconst_null         [line 101]
+   40: astore           5
+   42: new              #33      // java/lang/ProcessBuilder   [line 103]
+   45: dup              
+   46: aload            4
+   48: invokespecial    #35      // java/lang/ProcessBuilder.<init>([Ljava/lang/String;)V
+   51: iconst_1         
+   52: invokevirtual    #38      // java/lang/ProcessBuilder.redirectErrorStream(Z)Ljava/lang/ProcessBuilder;
+   55: invokevirtual    #42      // java/lang/ProcessBuilder.start()Ljava/lang/Process;   [line 104]
+   58: astore_3            [line 103]
+   59: new              #46      // java/io/BufferedReader   [line 105]
+   62: dup              
+   63: new              #48      // java/io/InputStreamReader   [line 106]
+   66: dup              
+   67: aload_3          
+   68: invokevirtual    #50      // java/lang/Process.getInputStream()Ljava/io/InputStream;
+   71: invokespecial    #134     // java/io/InputStreamReader.<init>(Ljava/io/InputStream;)V
+   74: invokespecial    #61      // java/io/BufferedReader.<init>(Ljava/io/Reader;)V   [line 105]
+   77: astore           6
+   79: aload            6   [line 107]
+   81: invokevirtual    #64      // java/io/BufferedReader.readLine()Ljava/lang/String;
+   84: astore           5
+   86: aload            6   [line 108]
+   88: invokevirtual    #68      // java/io/BufferedReader.close()V
+   91: aload_3             [line 109]
+   92: invokevirtual    #71      // java/lang/Process.destroy()V
+   95: aload            5   [line 110]
+   97: ifnull           -> 179
+  100: aload            5
+  102: ldc              #137     // "No such process"
+  104: invokevirtual    #139     // java/lang/String.indexOf(Ljava/lang/String;)I
+  107: iconst_m1        
+  108: if_icmpeq        -> 179
+  111: aload_3             [line 116]
+  112: ifnull           -> 119
+  115: aload_3             [line 117]
+  116: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  119: aconst_null         [line 120]
+  120: checkcast        #143     // [Ljava/lang/String;
+  123: astore           4
+  125: aconst_null         [line 121]
+  126: astore           5
+  128: iconst_1            [line 111]
+  129: ireturn          
+  130: astore           6   [line 113]
+  132: aload            6   [line 114]
+  134: invokevirtual    #115     // java/lang/Exception.printStackTrace()V
+  137: aload_3             [line 116]
+  138: ifnull           -> 145
+  141: aload_3             [line 117]
+  142: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  145: aconst_null         [line 120]
+  146: checkcast        #143     // [Ljava/lang/String;
+  149: astore           4
+  151: aconst_null         [line 121]
+  152: astore           5
+  154: goto             -> 196
+  157: astore           7   [line 115]
+  159: aload_3             [line 116]
+  160: ifnull           -> 167
+  163: aload_3             [line 117]
+  164: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  167: aconst_null         [line 120]
+  168: checkcast        #143     // [Ljava/lang/String;
+  171: astore           4
+  173: aconst_null         [line 121]
+  174: astore           5
+  176: aload            7   [line 122]
+  178: athrow           
+  179: aload_3             [line 116]
+  180: ifnull           -> 187
+  183: aload_3             [line 117]
+  184: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  187: aconst_null         [line 120]
+  188: checkcast        #143     // [Ljava/lang/String;
+  191: astore           4
+  193: aconst_null         [line 121]
+  194: astore           5
+  196: iload_2             [line 123]
+  197: ireturn          
+//   Exception table:
+//        42-  111  handler=  130  type=java/lang/Exception
+//        42-  111  handler=  157  type=any
+//       130-  137  handler=  157  type=any
+
+// method 0x0009 checkPortIsUse(J)Z
+//   Code max_stack=6 max_locals=7 code_len=158
+//   locals: slot0=port, slot2=process, slot3=cmds, slot3=cmds, slot4=bufferedReader, slot4=bufferedReader, slot5=str, slot5=str
+    0: aconst_null         [line 127]
+    1: astore_2         
+    2: iconst_3            [line 129]
+    3: anewarray        #27      // java/lang/String
+    6: dup              
+    7: iconst_0         
+    8: ldc              #29      // "/bin/sh"
+   10: aastore          
+   11: dup              
+   12: iconst_1         
+   13: ldc              #31      // "-c"
+   15: aastore          
+   16: dup              
+   17: iconst_2         
+   18: new              #121     // java/lang/StringBuilder
+   21: dup              
+   22: ldc              #148     // "netstat -anp | grep "
+   24: invokespecial    #125     // java/lang/StringBuilder.<init>(Ljava/lang/String;)V
+   27: lload_0          
+   28: invokevirtual    #127     // java/lang/StringBuilder.append(J)Ljava/lang/StringBuilder;
+   31: invokevirtual    #131     // java/lang/StringBuilder.toString()Ljava/lang/String;
+   34: aastore          
+   35: astore_3         
+   36: new              #33      // java/lang/ProcessBuilder   [line 130]
+   39: dup              
+   40: aload_3          
+   41: invokespecial    #35      // java/lang/ProcessBuilder.<init>([Ljava/lang/String;)V
+   44: iconst_1         
+   45: invokevirtual    #38      // java/lang/ProcessBuilder.redirectErrorStream(Z)Ljava/lang/ProcessBuilder;
+   48: invokevirtual    #42      // java/lang/ProcessBuilder.start()Ljava/lang/Process;   [line 131]
+   51: astore_2            [line 130]
+   52: new              #46      // java/io/BufferedReader   [line 132]
+   55: dup              
+   56: new              #48      // java/io/InputStreamReader   [line 133]
+   59: dup              
+   60: aload_2          
+   61: invokevirtual    #50      // java/lang/Process.getInputStream()Ljava/io/InputStream;
+   64: invokespecial    #134     // java/io/InputStreamReader.<init>(Ljava/io/InputStream;)V
+   67: invokespecial    #61      // java/io/BufferedReader.<init>(Ljava/io/Reader;)V   [line 132]
+   70: astore           4
+   72: aload            4   [line 134]
+   74: invokevirtual    #64      // java/io/BufferedReader.readLine()Ljava/lang/String;
+   77: astore           5
+   79: aload            4   [line 135]
+   81: invokevirtual    #68      // java/io/BufferedReader.close()V
+   84: aload_2             [line 136]
+   85: invokevirtual    #71      // java/lang/Process.destroy()V
+   88: aconst_null         [line 137]
+   89: astore           4
+   91: aconst_null         [line 138]
+   92: astore_2         
+   93: aload            5   [line 139]
+   95: ifnull           -> 111
+   98: aload            5
+  100: invokevirtual    #150     // java/lang/String.trim()Ljava/lang/String;
+  103: ldc              #153     // ""
+  105: invokevirtual    #155     // java/lang/String.equals(Ljava/lang/Object;)Z
+  108: ifeq             -> 121
+  111: aload_2             [line 146]
+  112: ifnull           -> 119
+  115: aload_2             [line 147]
+  116: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  119: iconst_0            [line 140]
+  120: ireturn          
+  121: aload_2             [line 146]
+  122: ifnull           -> 129
+  125: aload_2             [line 147]
+  126: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  129: iconst_1            [line 142]
+  130: ireturn          
+  131: astore_3            [line 144]
+  132: aload_2             [line 146]
+  133: ifnull           -> 156
+  136: aload_2             [line 147]
+  137: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  140: goto             -> 156
+  143: astore           6   [line 145]
+  145: aload_2             [line 146]
+  146: ifnull           -> 153
+  149: aload_2             [line 147]
+  150: invokestatic     #74      // com/pbi/base/util/ShellUtils.closeProcessStreams(Ljava/lang/Process;)V
+  153: aload            6   [line 149]
+  155: athrow           
+  156: iconst_0            [line 150]
+  157: ireturn          
+//   Exception table:
+//         2-  111  handler=  131  type=java/lang/Exception
+//         2-  111  handler=  143  type=any
+//       131-  132  handler=  143  type=any
+
+// method 0x0009 main([Ljava/lang/String;)V
+//   Code max_stack=2 max_locals=1 code_len=7
+//   locals: slot0=args
+    0: ldc              #161     // "sync && echo 3 > /proc/sys/vm/drop_caches"   [line 155]
+    2: iconst_1         
+    3: invokestatic     #163     // com/pbi/base/util/ShellUtils.execShellCmd(Ljava/lang/String;Z)V
+    6: return              [line 165]

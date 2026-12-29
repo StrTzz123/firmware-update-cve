@@ -1,0 +1,203 @@
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 4 --max-time 12 --raw -sS -i -H 'Connection: close' http://127.0.0.1:32829/
+HTTP/1.1 302 Found
+Server: Apache-Coyote/1.1
+Set-Cookie: JSESSIONID=279EA791FB4BC8E1772FE23662336C0A; Path=/; HttpOnly
+Location: jsp/user/login.jsp;jsessionid=279EA791FB4BC8E1772FE23662336C0A
+Content-Language: en-US
+Content-Length: 0
+Date: Mon, 28 Dec 2026 16:04:42 GMT
+Connection: close
+
+
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 4 --max-time 12 --raw -sS -i -H 'Connection: close' http://127.0.0.1:32829/languageChange.do
+HTTP/1.1 302 Found
+Server: Apache-Coyote/1.1
+Set-Cookie: JSESSIONID=480C51723F564A01FBA34FFBFB7658BD; Path=/; HttpOnly
+Location: jsp/user/login.jsp;jsessionid=480C51723F564A01FBA34FFBFB7658BD
+Content-Language: en-US
+Content-Length: 0
+Date: Mon, 28 Dec 2026 16:04:42 GMT
+Connection: close
+
+
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 4 --max-time 12 --raw -sS -i -H 'Connection: close' http://127.0.0.1:32829/jsp/user/login.jsp
+HTTP/1.1 200 OK
+Server: Apache-Coyote/1.1
+Set-Cookie: JSESSIONID=272DAEB9D422E46160686B0537D62E6A; Path=/; HttpOnly
+Cache-Control: no-store
+Pragma: no-cache
+Expires: Thu, 01 Jan 1970 00:00:00 GMT
+Content-Type: text/html;charset=UTF-8
+Content-Length: 3845
+vary: accept-encoding
+Date: Mon, 28 Dec 2026 16:04:43 GMT
+Connection: close
+
+
+
+
+
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://wwww.w3.org/TR/html4/loose.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<base href="http://127.0.0.1:32829/">
+
+<title></title>
+
+<meta http-equiv="pragma" content="no-cache">
+<meta http-equiv="cache-control" content="no-cache,must-revalidate">
+<meta http-equiv="expires" content="0">
+<meta http-equiv="keywords" content="keyword1,keyword2,keyword3">
+<meta http-equiv="description" content="">
+<!-- 引入EasyUI 样式 -->
+<link rel="stylesheet"
+	href="/easyui/themes/bootstrap/easyui.css"
+	type="text/css" />
+<link rel="stylesheet"
+	href="/easyui/themes/icon.css"
+	type="text/css" />
+<link rel="stylesheet"
+	href="/easyui/themes/color.css"
+	type="text/css" />
+
+<!-- 引入jQuery -->
+<script src="/easyui/jquery.min.js"
+	type="text/javascript" charset="utf-8"></script>
+<script src="/easyui/jquery.cookie.js"
+	type="text/javascript" charset="utf-8"></script>
+
+<!-- 图片 -->
+<link rel="stylesheet"
+	href="/icons/icon-all.css"
+	type="text/css" />
+<!-- 引入EasyUI -->
+<script type="text/javascript"
+	src="/easyui/jquery.easyui.min.js"></script>
+<script src="/js/user/login.js"
+	type="text/javascript"></script>
+<script src="/js/layout/top.js"
+	type="text/javascript"></script>
+</head>
+<style type="text/css">
+.login_auto_center { /* 	background: #F2F2F2; */
+	margin-left: auto;
+	margin-right: auto;
+	margin-top: 100px;
+	vertical-align: middle;
+	width: 400px;
+	height: 270px;
+	border-radius: 10px;
+	border: 1px solid #D4D4D4;
+	background: #F5F5F5;
+}
+
+.login_head {
+	position: absolute;
+	top: -15%;
+	left: 35%;
+}
+</style>
+
+<script type="text/javascript">
+	window.history.pushState('', null, '');
+	var message = "";
+	if (message) {
+		setTimeout(function() {
+			$.messager.alert("Error", message, "error", function() {
+				window.location.href = "/jsp/user/login.jsp";
+			});
+		}, 1);
+	}
+</script>
+<body style="margin: 0;padding: 0;">
+	<div id="loginLayout" class="easyui-layout"
+		style="width:100%;height:768px;">
+		<div
+			data-options="region:'north',height:60,href:'jsp/layout/top.jsp',onLoad:initTopModule"
+			style="overflow:hidden;"></div>
+		<div data-options="region:'center'"
+			style="text-align: center;overflow:hidden;background: #F2F2F2;">
+			<div id="loginLayout" class="login_auto_center">
+				<div style="padding-top:3px">
+					<h2></h2>
+				</div>
+				<form id="loginForm" method="post">
+					<div style="margin-top:0px">
+						<input id="username" class="easyui-textbox" name="username"
+							style="width:275px;height:40px;padding:12px"
+							data-options="prompt:'Username',iconCls:'icon-man',iconWidth:38,required:true">
+					</div>
+					<div style="margin-top:20px">
+						<input id="password" class="easyui-textbox" type="password"
+							name="password" style="width:275px;height:40px;padding:12px;"
+							data-options="prompt:'Password',iconCls:'icon-lock',iconWidth:38,required:true">
+					</div>
+
+					<div style="margin-top:15px;">
+						<div
+							style="width:275px;margin-left: auto;margin-right: auto;text-align:left;">
+							<input type="checkbox" checked="checked"
+								style="vertical-align: middle;margin-left:0px;"> <span
+								style="vertical-align: middle;"></span>
+						</div>
+					</div>
+
+					<div style="margin-top:15px;margin-bottom:10px;">
+						<input type="submit"  class="easyui-linkbutton c1"
+							onClick="login(0)" data-options="iconCls:'icon-ok'"
+							style="padding:5px 0px;width:135px;height:45px;" value="" />
+						<input type="submit"  class="easyui-linkbutton c8"
+							data-options="iconCls:'icon-ok'" onClick="login(1)"
+							style="padding:5px 0px;width:135px;height:45px;"
+							value="" />
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</body>
+</html>
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 4 --max-time 12 --raw -sS -i -H 'Connection: close' http://127.0.0.1:32829/css/base.css
+HTTP/1.1 200 OK
+Server: Apache-Coyote/1.1
+Accept-Ranges: bytes
+ETag: W/"263-1652339208000"
+Last-Modified: Thu, 12 May 2022 07:06:48 GMT
+Content-Type: text/css
+Content-Length: 263
+Date: Mon, 28 Dec 2026 16:04:43 GMT
+Connection: close
+
+.button_auto_center {
+	height: 28px;
+	text-align: center;
+	padding: 1px;
+	border-top-width: 1px;
+}
+/** close datagrid reload status  **/
+.datagrid-mask {
+	opacity: 0;
+	filter: alpha(opacity = 0);
+}
+
+.datagrid-mask-msg {
+	opacity: 0;
+	filter: alpha(opacity = 0);
+}
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 4 --max-time 12 --raw -sS -i -H 'Connection: close' http://127.0.0.1:32829/
+HTTP/1.1 302 Found
+Server: Apache-Coyote/1.1
+Set-Cookie: JSESSIONID=0139715A5D08E91B874165F0F1DA1EA6; Path=/; HttpOnly
+Location: jsp/user/login.jsp;jsessionid=0139715A5D08E91B874165F0F1DA1EA6
+Content-Language: en-US
+Content-Length: 0
+Date: Mon, 28 Dec 2026 16:04:58 GMT
+Connection: close
+
+
+

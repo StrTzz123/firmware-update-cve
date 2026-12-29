@@ -1,0 +1,52 @@
+{
+  "id": "B09-24",
+  "vendor": "Orion Networks",
+  "product": "A26",
+  "title": "Orion Networks A26 7.0.3.5(R0203.0032): NOS/boot-ROM firmware updates are not cryptographically verified - the only gate (fsImplWrite -> fsFileValidCheck) compares two fixed strings and a length field taken from the uploaded file; a forged nos.img with a root payload is accepted (confirmed under qemu-mips and in full-system QEMU)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary: CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "Orion_A26_7.0.3.5(R0203.0032).zip",
+    "sha256": "36e423bfa93f890e8d0eecb76a5870f024d48677c471b609176f2eaa37b8084d",
+    "nos_img": {
+      "file": "Orion_A26_7.0.3.5(R0203.0032)_nos.img",
+      "size": 6713118,
+      "md5": "f897b8d378124b3fe83097aedbabe060",
+      "sha256": "765296d5538d720a53f8f0761e77cd950a1e185e2f70daa35bda27e6b132624e"
+    },
+    "boot_rom": {
+      "file": "Orion_Alpha_A26_7.1.11_boot.rom",
+      "size": 484352,
+      "md5": "f57ae67cd184900d1b57e86389d1ee2d"
+    },
+    "forged_nos_img": {
+      "file": "poc output nos_forged.img",
+      "size": 6697570,
+      "sha256": "fcc9a8ea4c2d4c287d4c3da6ffd437af13241682d86cbe6e04eb8e52d2dd966f"
+    }
+  },
+  "file_url": "https://data.nag.wiki/Orion%20Networks/Firmwares/A26/Orion_A26_7.0.3.5%28R0203.0032%29.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "mipseb (ELF32 MSB, MIPS-II o32; qemu-mips 10.2.1 user mode with the firmware's glibc 2.8; full-system qemu-system-mips -M malta 24Kf)",
+    "command": "PYTHON=~/.conda/envs/iotverify/bin/python poc/emu/run_l2.sh <report_dir> <unpacked_dir> <img_dir> <out_dir>   # bwrap ... qemu-mips -L rootfs nos_drv img/nos.img img/nos_forged.img img/nos_forged_stalecrc.img img/nos_forged_badmagic.img ; qemu-mips -L rootfs nos_drv --impl img/<image> ; python3 poc/emu/fs_boot.py <nos.img> <label> <outdir>",
+    "observed": "Vendor fsFileValidCheck(checkOpt=0x13, fileOpt, &buf, &len) = 0 (ACCEPT) for the original nos.img and for the forged, backdoored nos_forged.img; also 0 for the forged image whose CRC32 header field was deliberately left stale (the CRC is not compared for single images); -31 ('Invalid File: typeoffset:96, XSc=CFE@=H=UofB, TSc=CFE@=H=UofB') when the magic string at +0x60 is changed. Vendor fsImplWrite('flash:/nos.img', <forged>, 6697570, opt=-1) runs with checkOpt=0x13, passes the gate and calls fsWrite (hook reported: nByte=6697570, first bytes 6e6f732e696d67 = 'nos.img'); the bad-magic variant ends with 'fsImplWrite: valid check fail', rv=-31, fsWrite never called. Full-system QEMU (stock vmlinux-4.19.0-21-4kc-malta, rdinit=/init, image initramfs + observer cpio): forged image -> /tmp/b09-24-poc owned by uid 0 with 'B09-24 PoC: attacker code ran as root at sysinit', /etc/profile line 14 = /bin/sh; original image (control) -> marker absent, line 14 = ./nos_console.",
+    "screenshots": [
+      "image/3.png",
+      "image/4.png",
+      "image/5.png"
+    ],
+    "reason": "Level 1 (IotAgentQemu live harness) is not usable for this firmware: emu_boot_probe.py reports NoWebDaemon and the vendor daemon nos dies with SIGSEGV under the stock Malta kernel because its BCM5836 drivers (linux-kernel-bde.ko etc., built for Linux 2.6.21.1) do not load (emulation_evidence/README_run.md). The decisive evidence was therefore produced at Level 2 by calling the vendor's unmodified gate functions (fsFileValidCheck, fsImplWrite, fsFileOptGet, sysCrc32Get) inside a scratch copy of nos under qemu-mips; only e_entry and the body of unused OpenSSL hardware-engine functions (0x89C130-0x89DD08) were replaced by the driver, the vendor fs/tftp/ftp code is byte-identical. The full-system runs boot the image's own initramfs with a substitute kernel and prove the payload executes; they do not exercise the vendor kernel or the boot ROM. Not verified: real hardware, the vendor 2.6.21 kernel/bootloader checks, the Web/CLI/SNMP front-ends, default state of the device-side TFTP server."
+  },
+  "notes": "Re-verified from the firmware (nos is unstripped; all addresses are symbol addresses). Verdict of the batch report (NO_VERIFY) confirmed; corrections: (1) nos.img header +0x10 is a plain zlib CRC32 over bytes 0x100..EOF (the report assumed a vendor-specific algorithm); (2) header +0x0C = file size - 0x10 (not - 0x210); (3) the CRC32 is only checked for multi-image pkg/rom containers (fsImgPkgCheck/fsRomPkgCheck) - for the distributed single-image nos.img the NOS gate is fsSinglePkgCheck, a length-field comparison only (shown dynamically: stale CRC accepted); (4) the anti-downgrade check fsFileVerCheck (-34) applies to boot-ROM image types (1, 2, 8) only and is skipped for NOS images (type 0); (5) 'The newer version exists!' is referenced at 0xF88CCC (string 0x13BB144, not 0x13BB146); (6) call order is writeLocalFile -> fs_write_file -> fsFuncWrite -> fsImplWrite -> fsFileValidCheck -> fsWrite (0xF8D684 is the file write after the gate); (7) statically observed: with isForceUpdate set, writeLocalFile passes opt=-5 and fsImplWrite calls fsFileValidCheck with checkOpt=0, i.e. no checks (not exercised dynamically). Crypto xref (RSA_verify, EVP_VerifyFinal, X509_verify_cert, DSA/ECDSA_verify) shows callers in TLS/PKCS7/OCSP/ASN.1 code only. Bootloader (boot.rom) checks at load time and default management credentials were not verified. Emulation deviations: the fsWrite GOT slot is hooked (nothing is written) and the vendor's printf output was made visible with a pty; the driver in the scratch copy of nos is the only patched code. [CVSS context: Attacker on the network path between switch and update server (plain TFTP/FTP) or controlling the update server during an administrator-initiated upgrade, hence AC:H. With the optional device-side TFTP server enabled (statically traced: tftpSvrRecvFile -> tftpServerWrite -> writeLocalFile; default state not verified) or with management credentials (CLI/Web/SNMP) the image can be supplied directly (AC:L).]"
+}

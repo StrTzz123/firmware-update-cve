@@ -1,0 +1,148 @@
+address-space: pci0-mem
+  0000000000000000-00000000ffffffff (prio 0, i/o): pci0-mem
+    00000000000a0000-00000000000bffff (prio 1, i/o): cirrus-lowmem-container
+      00000000000a0000-00000000000bffff (prio 0, i/o): cirrus-low-memory
+
+address-space: piix4-usb-uhci
+  0000000000000000-ffffffffffffffff (prio 0, i/o): bus master container
+
+address-space: piix4-ide
+  0000000000000000-ffffffffffffffff (prio 0, i/o): bus master container
+
+address-space: piix4-isa
+  0000000000000000-ffffffffffffffff (prio 0, i/o): bus master container
+
+address-space: I/O
+  0000000000000000-000000000000ffff (prio 0, i/o): io
+      0000000000000000-0000000000000003 (prio 0, i/o): acpi-evt
+      0000000000000004-0000000000000005 (prio 0, i/o): acpi-cnt
+      0000000000000008-000000000000000b (prio 0, i/o): acpi-tmr
+    0000000000000000-0000000000000007 (prio 0, i/o): dma-chan
+    0000000000000008-000000000000000f (prio 0, i/o): dma-cont
+    0000000000000020-0000000000000021 (prio 0, i/o): pic
+    0000000000000040-0000000000000043 (prio 0, i/o): pit
+    0000000000000060-0000000000000060 (prio 0, i/o): i8042-data
+    0000000000000064-0000000000000064 (prio 0, i/o): i8042-cmd
+    0000000000000070-0000000000000071 (prio 0, i/o): rtc
+      0000000000000070-0000000000000070 (prio 0, i/o): rtc-index
+    0000000000000081-0000000000000083 (prio 0, i/o): dma-page
+    0000000000000087-0000000000000087 (prio 0, i/o): dma-page
+    0000000000000089-000000000000008b (prio 0, i/o): dma-page
+    000000000000008f-000000000000008f (prio 0, i/o): dma-page
+    00000000000000a0-00000000000000a1 (prio 0, i/o): pic
+    00000000000000b2-00000000000000b3 (prio 0, i/o): apm-io
+    00000000000000c0-00000000000000cf (prio 0, i/o): dma-chan
+    00000000000000d0-00000000000000df (prio 0, i/o): dma-cont
+    0000000000000170-0000000000000177 (prio 0, i/o): ide
+    00000000000001f0-00000000000001f7 (prio 0, i/o): ide
+    00000000000002f8-00000000000002ff (prio 0, i/o): serial
+    0000000000000376-0000000000000376 (prio 0, i/o): ide
+    0000000000000378-000000000000037f (prio 0, i/o): parallel
+    00000000000003b0-00000000000003df (prio 0, i/o): cirrus-io
+    00000000000003f1-00000000000003f5 (prio 0, i/o): fdc
+    00000000000003f6-00000000000003f6 (prio 0, i/o): ide
+    00000000000003f7-00000000000003f7 (prio 0, i/o): fdc
+    00000000000003f8-00000000000003ff (prio 0, i/o): serial
+    00000000000004d0-00000000000004d0 (prio 0, i/o): elcr
+    00000000000004d1-00000000000004d1 (prio 0, i/o): elcr
+    0000000000000cf9-0000000000000cf9 (prio 1, i/o): piix-reset-control
+    0000000000001100-000000000000113f (prio 0, i/o): pm-smbus
+    000000000000afe0-000000000000afe3 (prio 0, i/o): acpi-gpe0
+
+address-space: PIIX4_PM
+  0000000000000000-ffffffffffffffff (prio 0, i/o): bus master container
+
+address-space: cpu-memory-0
+address-space: memory
+  0000000000000000-ffffffffffffffff (prio 0, i/o): system
+    0000000000000000-0000000007ffffff (prio 0, ram): alias mips_malta_low_preio.ram @mips_malta.ram 0000000000000000-0000000007ffffff
+    0000000000000000-000000001fffffff (prio -10000, i/o): empty-slot
+    0000000010000000-0000000017ffffff (prio 0, i/o): alias pci0-mem0 @pci0-mem 0000000010000000-0000000017ffffff
+    0000000018000000-00000000181fffff (prio 4, i/o): B10-27-partial-io
+    0000000018000000-00000000181fffff (prio 0, i/o): alias pci0-io @io 0000000000000000-00000000001fffff
+    0000000018200000-000000001bdfffff (prio 0, i/o): alias pci0-mem1 @pci0-mem 0000000018200000-000000001bdfffff
+    000000001be00000-000000001be00fff (prio 0, i/o): gt64120-isd
+      000000001be00cf8-000000001be00cfb (prio 1, i/o): pci-conf-idx
+      000000001be00cfc-000000001be00cff (prio 1, i/o): pci-conf-data
+    000000001e000000-000000001e3fffff (prio 0, romd): mips_malta.bios
+    000000001f000000-000000001f0008ff (prio 0, i/o): alias malta-fpga @malta-fpga 0000000000000000-00000000000008ff
+    000000001f000900-000000001f00093f (prio 0, i/o): serial
+    000000001f000a00-000000001f0fffff (prio 0, i/o): alias malta-fpga @malta-fpga 0000000000000a00-00000000000fffff
+    000000001fc00000-000000001fffffff (prio 0, rom): bios.1fc
+    0000000080000000-0000000087ffffff (prio 0, ram): mips_malta.ram
+
+address-space: gt64120_pci
+  0000000000000000-ffffffffffffffff (prio 0, i/o): bus master container
+
+address-space: cirrus-vga
+  0000000000000000-ffffffffffffffff (prio 0, i/o): bus master container
+
+memory-region: vga.vram
+  0000000000000000-00000000003fffff (prio 0, ram): vga.vram
+
+memory-region: system
+  0000000000000000-ffffffffffffffff (prio 0, i/o): system
+    0000000000000000-0000000007ffffff (prio 0, ram): alias mips_malta_low_preio.ram @mips_malta.ram 0000000000000000-0000000007ffffff
+    0000000000000000-000000001fffffff (prio -10000, i/o): empty-slot
+    0000000010000000-0000000017ffffff (prio 0, i/o): alias pci0-mem0 @pci0-mem 0000000010000000-0000000017ffffff
+    0000000018000000-00000000181fffff (prio 4, i/o): B10-27-partial-io
+    0000000018000000-00000000181fffff (prio 0, i/o): alias pci0-io @io 0000000000000000-00000000001fffff
+    0000000018200000-000000001bdfffff (prio 0, i/o): alias pci0-mem1 @pci0-mem 0000000018200000-000000001bdfffff
+    000000001be00000-000000001be00fff (prio 0, i/o): gt64120-isd
+      000000001be00cf8-000000001be00cfb (prio 1, i/o): pci-conf-idx
+      000000001be00cfc-000000001be00cff (prio 1, i/o): pci-conf-data
+    000000001e000000-000000001e3fffff (prio 0, romd): mips_malta.bios
+    000000001f000000-000000001f0008ff (prio 0, i/o): alias malta-fpga @malta-fpga 0000000000000000-00000000000008ff
+    000000001f000900-000000001f00093f (prio 0, i/o): serial
+    000000001f000a00-000000001f0fffff (prio 0, i/o): alias malta-fpga @malta-fpga 0000000000000a00-00000000000fffff
+    000000001fc00000-000000001fffffff (prio 0, rom): bios.1fc
+    0000000080000000-0000000087ffffff (prio 0, ram): mips_malta.ram
+
+memory-region: mips_malta.ram
+  0000000080000000-0000000087ffffff (prio 0, ram): mips_malta.ram
+
+memory-region: pci0-mem
+  0000000000000000-00000000ffffffff (prio 0, i/o): pci0-mem
+    00000000000a0000-00000000000bffff (prio 1, i/o): cirrus-lowmem-container
+      00000000000a0000-00000000000bffff (prio 0, i/o): cirrus-low-memory
+
+memory-region: io
+  0000000000000000-000000000000ffff (prio 0, i/o): io
+      0000000000000000-0000000000000003 (prio 0, i/o): acpi-evt
+      0000000000000004-0000000000000005 (prio 0, i/o): acpi-cnt
+      0000000000000008-000000000000000b (prio 0, i/o): acpi-tmr
+    0000000000000000-0000000000000007 (prio 0, i/o): dma-chan
+    0000000000000008-000000000000000f (prio 0, i/o): dma-cont
+    0000000000000020-0000000000000021 (prio 0, i/o): pic
+    0000000000000040-0000000000000043 (prio 0, i/o): pit
+    0000000000000060-0000000000000060 (prio 0, i/o): i8042-data
+    0000000000000064-0000000000000064 (prio 0, i/o): i8042-cmd
+    0000000000000070-0000000000000071 (prio 0, i/o): rtc
+      0000000000000070-0000000000000070 (prio 0, i/o): rtc-index
+    0000000000000081-0000000000000083 (prio 0, i/o): dma-page
+    0000000000000087-0000000000000087 (prio 0, i/o): dma-page
+    0000000000000089-000000000000008b (prio 0, i/o): dma-page
+    000000000000008f-000000000000008f (prio 0, i/o): dma-page
+    00000000000000a0-00000000000000a1 (prio 0, i/o): pic
+    00000000000000b2-00000000000000b3 (prio 0, i/o): apm-io
+    00000000000000c0-00000000000000cf (prio 0, i/o): dma-chan
+    00000000000000d0-00000000000000df (prio 0, i/o): dma-cont
+    0000000000000170-0000000000000177 (prio 0, i/o): ide
+    00000000000001f0-00000000000001f7 (prio 0, i/o): ide
+    00000000000002f8-00000000000002ff (prio 0, i/o): serial
+    0000000000000376-0000000000000376 (prio 0, i/o): ide
+    0000000000000378-000000000000037f (prio 0, i/o): parallel
+    00000000000003b0-00000000000003df (prio 0, i/o): cirrus-io
+    00000000000003f1-00000000000003f5 (prio 0, i/o): fdc
+    00000000000003f6-00000000000003f6 (prio 0, i/o): ide
+    00000000000003f7-00000000000003f7 (prio 0, i/o): fdc
+    00000000000003f8-00000000000003ff (prio 0, i/o): serial
+    00000000000004d0-00000000000004d0 (prio 0, i/o): elcr
+    00000000000004d1-00000000000004d1 (prio 0, i/o): elcr
+    0000000000000cf9-0000000000000cf9 (prio 1, i/o): piix-reset-control
+    0000000000001100-000000000000113f (prio 0, i/o): pm-smbus
+    000000000000afe0-000000000000afe3 (prio 0, i/o): acpi-gpe0
+
+memory-region: malta-fpga
+  0000000000000000-00000000000fffff (prio 0, i/o): malta-fpga
+

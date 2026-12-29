@@ -1,0 +1,69 @@
+#!/bin/sh
+# /init of the B04-18 PoC guest. Mirrors vendor config/rcS lines 9-14 + 34 (tmpfs /var, 777
+# upload dir, /var/password, Apache started as root with its own unmodified httpd.conf).
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root LANG=C
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || mdev -s
+exec </dev/console >/dev/console 2>&1
+ulimit -c 0
+echo '===== B04-18 SH4 PoC guest init ====='
+uname -a
+hostname dxp3800d
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+# --- vendor rcS: mount -t tmpfs -o size=40m tmpfs /var ; mkdir -p /var/ftp/pub ... ; chmod 777 /var/ftp/pub ; touch /var/password
+mount -t tmpfs -o size=40m tmpfs /var
+mkdir -p /var/ftp/pub /var/log /var/www /var/run
+chmod 777 /var/ftp/pub
+touch /var/password
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.10.70.48 netmask 255.255.255.0 up
+# restore the tar-recorded owner of the Apache tree (nobody:nobody = 99:99), as on the device
+chown -R 99:99 /usr/local/apache
+echo '----- vendor files in the guest (sha256) -----'
+sha256sum /usr/local/apache/bin/httpd /usr/local/apache/conf/httpd.conf /usr/local/apache/cgi-bin/upgrade.cgi /usr/local/apache/htdocs/.passwd
+echo '----- ownership / permissions before the test -----'
+ls -ld /var /var/ftp/pub /etc /usr/local/apache /usr/local/apache/cgi-bin /usr/local/apache/htdocs
+ls -l /usr/local/apache/htdocs/.passwd /usr/local/apache/cgi-bin/upgrade.cgi
+echo '----- htdocs/.passwd as shipped -----'
+cat /usr/local/apache/htdocs/.passwd
+HTTPD=/usr/local/apache/bin/httpd
+"$HTTPD" -v; echo "httpd -v rc=$?"
+"$HTTPD" -t; echo "httpd -t rc=$?"
+"$HTTPD"; echo "httpd rc=$?"
+sleep 2
+echo '----- httpd processes (user column) -----'
+ps -o pid,ppid,user,group,args | grep -v grep
+netstat -lntu
+echo '===== HTTP READY CHECK ====='
+# host runner performs the requests during this window
+sleep 55
+echo '===== FS EVIDENCE START ====='
+echo '----- intended upload directory /var/ftp/pub -----'
+ls -la /var/ftp/pub
+echo '----- files created by upgrade.cgi outside /var/ftp/pub (traversal) -----'
+ls -la /usr/local/apache/htdocs/poc* 2>&1
+echo '[content]'; cat /usr/local/apache/htdocs/poc_b04_18.html; echo '[eof]'
+echo '[od -c tail]'; od -c /usr/local/apache/htdocs/poc_b04_18.html | tail -4
+sha256sum /usr/local/apache/htdocs/poc_b04_18.html
+echo '----- file written by poc/poc_web.py (standalone PoC) -----'
+ls -la /usr/local/apache/htdocs/poc*
+echo '----- traversal into a world-writable directory (/tmp) -----'
+ls -la /tmp/poc_b04_18_tmp.txt
+cat /tmp/poc_b04_18_tmp.txt; echo '[eof]'
+echo '----- the two-level variant ../../../ vs ../../ is NOT used; /var/usr does not exist -----'
+ls -ld /var/usr 2>&1
+echo '----- write attempt into a root-owned directory (/etc) -----'
+ls -la /etc/poc_b04_18_root_owned 2>&1
+echo "poc files in /etc: $(ls /etc | grep -c poc)"
+echo '----- vendor files after the test (must be unchanged) -----'
+sha256sum /usr/local/apache/bin/httpd /usr/local/apache/conf/httpd.conf /usr/local/apache/cgi-bin/upgrade.cgi /usr/local/apache/htdocs/.passwd
+echo '----- Apache error_log (tail) -----'
+tail -30 /usr/local/apache/logs/error_log
+echo '----- processes -----'
+ps -o pid,ppid,user,group,args | grep -v grep
+echo '===== FS EVIDENCE END ====='
+poweroff -f
+while :; do sleep 10; done

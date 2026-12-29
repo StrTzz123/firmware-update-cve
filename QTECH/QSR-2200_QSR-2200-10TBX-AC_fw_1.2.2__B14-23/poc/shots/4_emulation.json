@@ -1,0 +1,17 @@
+{
+ "output": "<report_dir>/image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   8,
+   9
+  ],
+  [
+   10,
+   11
+  ]
+ ],
+ "title": "Level 2 emulation (qemu-aarch64, bwrap jail): vendor fs.checkBinary() on forged packages — evil_ok.bin accepted, MD5 mismatch rejected",
+ "code": "$ python3 -I poc/l2_checkbinary.py _work/unpack/rootfs/qtech/qdman _work/unpack/rootfs _work/l2 <package>   # bwrap jail + qemu-aarch64 10.2.1\nstub: 401 bytes at main.main+0x20 (0x10393d0); main.main body size 2320\npatched copy: qdman_l2 (sha256 differs from vendor only in main.main; first 0x20 bytes kept: ffff18a9ff1f0139201600f000001491e0a8cf97e0c300f90100009021803491)\n--- package under test: ctl_vendor_original.bin  (bind-mounted at /qtech/qprobe)  exit=0\nfs.checkBinary(\"/qtech/qprobe) = <nil>\n--- package under test: ctl_vendor_repacked.bin  (bind-mounted at /qtech/qprobe)  exit=0\nfs.checkBinary(\"/qtech/qprobe) = <nil>\n--- package under test: evil_ok.bin  (bind-mounted at /qtech/qprobe)  exit=0\nfs.checkBinary(\"/qtech/qprobe) = <nil>\n--- package under test: evil_stale.bin  (bind-mounted at /qtech/qprobe)  exit=1\nfs.checkBinary(\"/qtech/qprobe) = )image corrupted: incorrect md5 bin hash\n--- package under test: ctl_stale_dtb.bin  (bind-mounted at /qtech/qprobe)  exit=1\nfs.checkBinary(\"/qtech/qprobe) = )dtb corrupted: incorrect md5 bin hash\n--- package under test: evil_noboot.bin  (bind-mounted at /qtech/qprobe)  exit=0\nfs.checkBinary(\"/qtech/qprobe) = <nil>\n$ cat _work/l2/evil_ok.cmd\nbwrap --unshare-all --die-with-parent --new-session --clearenv --ro-bind /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QTECH/QSR-2200_QSR-2200-10TBX-AC_fw_1.2.2__B14-\n"
+}

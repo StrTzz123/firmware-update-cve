@@ -1,0 +1,26 @@
+{
+  "id": "B13-02",
+  "vendor": "Raritan",
+  "product": "Dominion PX",
+  "title": "Reported IPMI default credentials (admin/admin, operator/operator, user/user, anonymous admin with none auth) traced to an unused OpenIPMI sample file (etc/ipmi_lan.conf); RMCP listener confirmed bound on 0.0.0.0:623 in the factory configuration, credential claim not confirmed",
+  "cwe": "CWE-1392",
+  "cvss31": "n/a",
+  "status": "needs_review",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv7 soft-float, uClibc 0.9.29): unmodified vendor /bin/init and eric daemon on QEMU virt / Cortex-A15 with the lab Linux 6.6.166 kernel kept in emulation_evidence/runtime",
+    "command": "python3 poc/emu_vm_ipmi.py PX-1.5.13-11595.zip <work> <out> 215 poc/guest-init-goprobe.sh  (qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M ... -netdev user,restrict=on,hostfwd=udp:127.0.0.1:<p>-192.168.77.10:623); in-guest: /lab/rmcpprobe -target 127.0.0.1:623 -t 20s; host side: poc/rmcp_probe.py 127.0.0.1 <p>",
+    "observed": "Vendor userland boots to runlevel 3 ('e-RIC server started.'); guest netstat shows 'udp 0 0 0.0.0.0:623' owned by eric (bmc thread); host pings forwarded into eth0 are processed by libpp_bmc_lanserv ('[LAN] ASF: no IANA msg', rmcp.c:126, while the probe's IANA byte order was wrong; replies emitted once fixed: OutDatagrams 0->4); in-guest RMCP presence ping gets a real 28-byte presence pong. The probe's RMCP+ Open Session Request is dropped with '[LAN] IPMIv20 message with incorrect payload size - ignored' (lan_ipmi20.c:214), so no RAKP Message 2 status was obtained for any tested credential (admin/admin, admin/raritan, operator/operator, user/user, empty user).",
+    "screenshots": [
+      "image/3_emulation.png"
+    ],
+    "reason": "Listener reachability in the factory configuration is confirmed; default-credential acceptance/rejection is NOT dynamically verified because the test harness's RMCP+ open-session frame had a payload-length framing mismatch rejected by lan_ipmi20.c:214 (reflecting probe formatting rather than disabled RMCP+ support on the BMC) and replies to host-originated packets were not relayed back through the slirp UDP forward."
+  },
+  "notes": "VERIFICATION RESULT: the queued issue (OTHER_AUTH / CWE-1392) is not confirmed. (1) The cited file appfs.tgz:etc/ipmi_lan.conf lines 5-8 and 12-15 are quoted correctly and are installed to /etc by rc.sysinit lines 13-20, but no file in the image contains the string ipmi_lan.conf and no ELF under lib/ bin/ sbin/ contains its parser keywords (allowed_auths, priv_limit, chan_id): it is an unused OpenIPMI lanserv sample. (2) The LAN server lib/libpp_bmc_lanserv.so.1.0 (rmcp.c, lan_serv.c, lan_ipmi15.c, lan_ipmi20.c, lan_cipher.c, lan_cmds.c, lan_dev_conf.c) reads settings via pp_cfg_* and passes IPMI commands to libpp_bmc_core.so.1.0, which takes accounts and passwords from the user manager (imports pp_um_get_all_users, pp_um_user_get_password, pp_um_user_get_permission, pp_um_user_is_enabled, pp_um_user_get_uid); IPMI parameters are config keys user[%u].ipmi_uid, user[%u].ipmi.channel[%u].priv_level/.callback_only/.link_auth/.msg_enabled, bmc.channel_access[%u].authentication_type_enable[%s]. IPMI users are therefore device accounts, not the quoted admin/admin etc. (3) Corrections to the earlier analysis: libpp_ipmi.so.1.0 is the IPMI client library (the strings ipmi_lanplus_rakp1 / 'NULL user name not enabled' belong to it), not the server; the LAN channel is started as a BMC device ('[LAN] channel initialized', lan_serv.c:211), not by a firmware-update hook. (4) The precondition asked for in cve_note is answered: RMCP/UDP 623 is bound on all interfaces in the factory configuration and answers presence pings without any configuration. (5) Image-level check of Issue 1 still holds (16-byte header == MD5(file[16:])), but all update entry points need a device account or physical access, so without hidden default accounts there is no unauthenticated network -> persistent root chain. Residual, left to the reviewer: factory-default device admin password reuse over IPMI (not verified dynamically) and an always-on IPMI listener. Evidence: emulation_evidence/ (Codex boot) and emulation_evidence/glm_ipmi_rerun/ (this pass). Work done on the job server itself (ssh Tsinghua is not reachable from there)."
+}

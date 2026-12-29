@@ -1,0 +1,7 @@
+2026-12-28T18:26:40.603909+08:00 qemu-system-mips -M malta -cpu 24Kc -m 256M -accel tcg -display none -monitor none -qmp stdio -serial file:out/spi/console.log -serial file:out/spi/serial1.log -serial file:out/spi/serial2.log -bios _work/blank.bin -device loader,file=_work/payload/firmware.bin,addr=0x10000,force-raw=on -device loader,addr=0x80010000,cpu-num=0 -S -no-reboot -nic user,model=pcnet,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:46085-192.168.0.1:80 -d in_asm,int,guest_errors,unimp,invalid_mem -D _work/trace.fifo -plugin _work/board.so,dir=out/spi,spi=on
+2026-12-28T18:26:40.604763+08:00 pid 1048591 port 46085
+2026-12-28T18:26:55.812635+08:00 ss -ltnp sport = :46085
+2026-12-28T18:26:55.844656+08:00 ss -lunp sport = :46085
+2026-12-28T18:26:55.852433+08:00 curl -q --noproxy '*' --http1.1 --max-time 4 --connect-timeout 2 -iv -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:46085/
+2026-12-28T18:26:59.874708+08:00 curl exit 28
+2026-12-28T18:26:59.907616+08:00 QEMU exit 0

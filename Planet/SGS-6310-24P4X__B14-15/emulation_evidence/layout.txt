@@ -1,0 +1,371 @@
+B14-15  |  Remote Linux  |  2026-12-28T18:30:33+08:00
+Working directory: /home/tangzhizhuo/lab_runs/B14-15
+
+== Selected input, container and reconstructed main program ==
+02928bf61895784a099c0e92e59c62494f3c613c34cb3f57723350f9b0b55206  sample.fw
+1e2a62c93d345094ca6361c3e8e6a497423f0e31bc2c9434498bd1200be170fe  _work/unzip/SGS-6310-24P4X_2.2.0F_118865.bin
+d9e64a36f19826c986484071f22345444f39035e4978a3fbd5ed5af5dced3f39  _work/header.bin
+7bdc228fb31eed8a19c426188372038b7f20a7e74443792d4c9a65f78710b398  _work/tail.bin
+a8f268f772e64b3fc6d3b45de359d7f5a32ba7b6570f1786fc4498183e4c9fbf  _work/payload/firmware.bin
+
+== file and readelf -h (raw output) ==
+sample.fw:                                    Zip archive data, made by v3.1, extract using at least v2.0, last modified Oct 16 2023 12:07:32, uncompressed size 7184805, method=deflate
+_work/unzip/SGS-6310-24P4X_2.2.0F_118865.bin: data
+_work/header.bin:                             data
+_work/tail.bin:                               data
+_work/payload/firmware.bin:                   Applesoft BASIC program data, first line number 16
+$ readelf -h _work/unzip/SGS-6310-24P4X_2.2.0F_118865.bin
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+readelf exit=1
+$ readelf -h _work/payload/firmware.bin
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+readelf exit=1
+
+== Architecture assessment ==
+MIPS32, big-endian, monolithic VxWorks image. No usable ELF header, Linux init or separate rootfs detected.
+The file(1) Applesoft match on the raw image is inconsistent with both the instruction stream and the actual MIPS execution trace.
+The two 0x80010000 words in the BDCO header are interpreted as load address and entry PC.
+Use a physical address of 0x00010000 for the raw loader and virtual PC 0x80010000 (KSEG0).
+See out/*/trace.log and monitor.txt for the executed MIPS entry and MMIO.
+000000 42 44 43 4f 00 00 00 03 80 01 00 00 80 01 00 00  >BDCO............<
+000010 00 6a 56 16 00 00 20 40 02 02 00 46 07 e7 00 0a  >.jV... @...F....<
+000020 08 0b 22 38 df ce f5 63 00 00 00 00 00 00 00 02  >.."8...c........<
+000030 00 02 52 c3 00 02 32 68 00 02 e7 30 00 02 ad 1e  >..R...2h...0....<
+000040
+000000 3c 08 10 00 40 88 60 00 40 80 68 00 40 80 30 00  ><...@.`.@.h.@.0.<
+000010 0c 39 0a 81 00 00 00 c0 3c 1d 80 01 27 bd ff f0  >.9......<...'...<
+000020 24 02 00 01 40 82 48 00 40 80 58 00 3c 1c 81 ae  >$...@.H.@.X.<...<
+000030 27 9c 64 f0 0c 00 6b 5a 24 04 00 02 00 00 00 00  >'.d...kZ$.......<
+000040 3c 1f bf c0 03 e0 00 08 00 00 00 00 00 00 00 00  ><...............<
+000050
+
+== Entry (Capstone, MIPS32 BE) ==
+0x80010000  3c081000  lui        $t0, 0x1000
+0x80010004  40886000  mtc0       $t0, $t4, 0
+0x80010008  40806800  mtc0       $zero, $t5, 0
+0x8001000c  40803000  mtc0       $zero, $a2, 0
+0x80010010  0c390a81  jal        0x80e42a04
+0x80010014  000000c0  ehb        
+0x80010018  3c1d8001  lui        $sp, 0x8001
+0x8001001c  27bdfff0  addiu      $sp, $sp, -0x10
+0x80010020  24020001  addiu      $v0, $zero, 1
+0x80010024  40824800  mtc0       $v0, $t1, 0
+0x80010028  40805800  mtc0       $zero, $t3, 0
+0x8001002c  3c1c81ae  lui        $gp, 0x81ae
+0x80010030  279c64f0  addiu      $gp, $gp, 0x64f0
+0x80010034  0c006b5a  jal        0x8001ad68
+0x80010038  24040002  addiu      $a0, $zero, 2
+0x8001003c  00000000  nop        
+0x80010040  3c1fbfc0  lui        $ra, 0xbfc0
+0x80010044  03e00008  jr         $ra
+0x80010048  00000000  nop        
+
+== Selected firmware ASCII markers, offsets relative to firmware.bin ==
+0x11bd504 WIND version 2.10
+0x11bde7c VxWorks Events
+0x12910b4 VxWorks 6.5
+0x11bea78 2928E_MIPS34KC
+0x12904c0 RTL9301_3x8218D_4XGE_2928_P
+
+== Signature checks ==
+b'hsqs' 0
+b'sqsh' 0
+b'-rom1fs-' 0
+b'070701' 0
+b'\x7fELF' 1
+0x147ed40 b'\x7fELF\x00\x00\x00\x00Unknown object module format' EI_CLASS=0 and EI_DATA=0; embedded constant only, not an ELF header.
+
+== Selected non-secret tail metadata (static bytes only) ==
+0xc0 interface vlan 1
+0xd2  ip address dhcp
+0x110 ip http server
+0x32999 littleVer=118865
+0x329ab bigVer=2.2.0F
+0x329cb BD_2928E_MIPS34KC_2.2.0F_118865.bin=switch.bin
+0x32ab0 interface vlan 1
+0x32ac2   ip address 192.168.0.1 255.255.0.0
+0x32aeb ip http server
+Offsets relative to tail.bin. Multiple config fragments, no runtime address inferred.
+
+== Boot peripherals, firmware instructions at selected addresses ==
+
+0x800102f8  lui        $s1, 0xb800
+0x800102fc  lui        $s0, 0x81ae
+0x80010300  lui        $s2, 0xa6e
+0x80010304  addiu      $s0, $s0, -0x1b00
+0x80010308  ori        $v0, $s1, 0x2000
+0x8001030c  sw         $s3, 0x1c($sp)
+0x80010310  ori        $s2, $s2, 0x49c0
+0x80010314  addiu      $s3, $zero, 4
+0x80010318  addiu      $v1, $zero, 0x2580
+0x8001031c  move       $a0, $s0
+0x80010320  sw         $v0, 0x14($s0)
+0x80010324  sh         $s3, 0x1e($s0)
+0x80010328  sw         $s2, 0x24($s0)
+0x8001032c  sw         $v1, 0x20($s0)
+0x80010330  sw         $ra, 0x20($sp)
+0x80010334  jal        0x8001778c
+0x80010338  ori        $s1, $s1, 0x2100
+
+0x8001053c  jr         $ra
+0x80010540  lui        $v0, 0xb400
+0x80010544  jr         $ra
+0x80010548  lui        $v0, 0x26
+
+0x80017fd4  lui        $v0, 0x814c
+0x80017fd8  lw         $v1, -0x53cc($v0)
+0x80017fdc  lui        $a1, 0x10
+0x80017fe0  lui        $a0, 0xb800
+0x80017fe4  bnez       $v1, 0x80017ff0
+0x80017fe8  div        $zero, $a1, $v1
+0x80017fec  break      0, 7
+0x80017ff0  ori        $a2, $a0, 0x3000
+0x80017ff4  lw         $v0, ($a2)
+0x80017ff8  addiu      $v1, $zero, 1
+0x80017ffc  ori        $t0, $a0, 0x320c
+0x80018000  ori        $v0, $v0, 0xf80
+0x80018004  sw         $v0, ($a2)
+0x80018008  lui        $v0, 0x814c
+0x8001800c  sw         $v1, -0x53d4($v0)
+0x80018010  lui        $v0, 0x1100
+0x80018014  ori        $a3, $a0, 0x3200
+0x80018018  ori        $v0, $v0, 0xa7
+0x8001801c  ori        $a0, $a0, 0x3208
+0x80018020  lui        $v1, 0x11
+0x80018024  mflo       $a1
+0x80018028  sw         $a1, ($a3)
+0x8001802c  sw         $v0, ($a0)
+0x80018030  jr         $ra
+0x80018034  sw         $v1, ($t0)
+
+0x800180c4  lw         $a0, -0x53e0($v0)
+0x800180c8  lui        $v0, 0xb800
+0x800180cc  ori        $v0, $v0, 0x320c
+0x800180d0  lui        $v1, 0x11
+0x800180d4  jal        0x80286700
+0x800180d8  sw         $v1, ($v0)
+0x800180dc  lui        $v0, 0x814c
+
+0x800114b4  lw         $a3, 0xc($a0)
+0x800114b8  lw         $t0, 8($a0)
+0x800114bc  lui        $v0, 0xb800
+0x800114c0  ori        $a1, $v0, 0x1208
+0x800114c4  move       $t3, $zero
+0x800114c8  lui        $v1, 0x800
+0x800114cc  lw         $v0, ($a1)
+0x800114d0  and        $v0, $v0, $v1
+0x800114d4  beqz       $v0, 0x800114cc
+0x800114d8  lui        $v0, 0xc000
+
+0x80011f28  lbu        $v1, 0x10($sp)
+0x80011f2c  lbu        $v0, 0x11($sp)
+0x80011f30  lbu        $a1, 0x12($sp)
+0x80011f34  sll        $v1, $v1, 0x10
+0x80011f38  sll        $v0, $v0, 8
+0x80011f3c  or         $v1, $v1, $v0
+0x80011f40  lui        $v0, 0xef
+0x80011f44  lui        $a0, 0x814c
+0x80011f48  or         $v1, $v1, $a1
+0x80011f4c  ori        $v0, $v0, 0x4019
+0x80011f50  beq        $v1, $v0, 0x80011f90
+0x80011f54  addiu      $a0, $a0, -0x5e80
+
+IP7 dispatch table entry (mask, vector, mask, extra) at 0x814ba088: ['0x8000', '0x60', '0x8000', '0x0']
+
+== Image inventory, relative to run directory (bytes, path) ==
+   7102560 sample.fw
+   7184805 _work/unzip/SGS-6310-24P4X_2.2.0F_118865.bin
+      8256 _work/header.bin
+    152259 _work/rar/00.rar
+    143976 _work/rar/01.rar
+    190256 _work/rar/02.rar
+    175390 _work/rar/03.rar
+    187044 _work/rar/04.rar
+    167445 _work/rar/05.rar
+    186950 _work/rar/06.rar
+    198178 _work/rar/07.rar
+    222753 _work/rar/08.rar
+    180806 _work/rar/09.rar
+    186097 _work/rar/10.rar
+    174628 _work/rar/11.rar
+    187012 _work/rar/12.rar
+    197974 _work/rar/13.rar
+    222410 _work/rar/14.rar
+    174138 _work/rar/15.rar
+    161955 _work/rar/16.rar
+     37729 _work/rar/17.rar
+     57657 _work/rar/18.rar
+     64529 _work/rar/19.rar
+     62992 _work/rar/20.rar
+     56680 _work/rar/21.rar
+     64475 _work/rar/22.rar
+     73019 _work/rar/23.rar
+     56493 _work/rar/24.rar
+    126669 _work/rar/25.rar
+    204921 _work/rar/26.rar
+    198980 _work/rar/27.rar
+    196694 _work/rar/28.rar
+    188065 _work/rar/29.rar
+    201974 _work/rar/30.rar
+    208869 _work/rar/31.rar
+    193716 _work/rar/32.rar
+     83741 _work/rar/33.rar
+    194709 _work/rar/34.rar
+    198725 _work/rar/35.rar
+    138606 _work/rar/36.rar
+    148351 _work/rar/37.rar
+    128932 _work/rar/38.rar
+    132406 _work/rar/39.rar
+    137840 _work/rar/40.rar
+     56280 _work/rar/41.rar
+     47776 _work/rar/42.rar
+     78917 _work/rar/43.rar
+     55027 _work/rar/44.rar
+     24706 _work/rar/45.rar
+     70965 _work/rar/46.rar
+     82286 _work/rar/47.rar
+      7060 _work/rar/48.rar
+     43966 _work/rar/49.rar
+     55537 _work/rar/50.rar
+     54369 _work/rar/51.rar
+     49452 _work/rar/52.rar
+     76470 _work/rar/53.rar
+  28108032 _work/payload/firmware.bin
+    207695 _work/tail.bin
+
+== BDCO block table; every RAR contains one .temp, length & CRC checked ==
+_work/unzip/SGS-6310-24P4X_2.2.0F_118865.bin size=7184805 magic=BDCO load?=0x80010000 entry?=0x80010000 packed=0x6a5616 offset=0x2040
+index  offset      rar_bytes   file    unpacked    CRC32    image_offset
+00     0x0002040     152259    .temp    524288   447dd190 0x00000000
+01     0x0027303     143976    .temp    524288   420364df 0x00080000
+02     0x004a56b     190256    .temp    524288   149057aa 0x00100000
+03     0x0078c9b     175390    .temp    524288   92a84940 0x00180000
+04     0x00a39b9     187044    .temp    524288   00a34efe 0x00200000
+05     0x00d145d     167445    .temp    524288   5c99a458 0x00280000
+06     0x00fa272     186950    .temp    524288   cc38be5c 0x00300000
+07     0x0127cb8     198178    .temp    524288   7787944b 0x00380000
+08     0x01582da     222753    .temp    524288   93d6d08f 0x00400000
+09     0x018e8fb     180806    .temp    524288   ffad75e2 0x00480000
+10     0x01bab41     186097    .temp    524288   33f9c675 0x00500000
+11     0x01e8232     174628    .temp    524288   740b9ca1 0x00580000
+12     0x0212c56     187012    .temp    524288   05d7dd1f 0x00600000
+13     0x02406da     197974    .temp    524288   bcc74d27 0x00680000
+14     0x0270c30     222410    .temp    524288   cd36bf2a 0x00700000
+15     0x02a70fa     174138    .temp    524288   42fe8aca 0x00780000
+16     0x02d1934     161955    .temp    524288   b2450f22 0x00800000
+17     0x02f91d7      37729    .temp    524288   aa321680 0x00880000
+18     0x0302538      57657    .temp    524288   a885effb 0x00900000
+19     0x0310671      64529    .temp    524288   63cd9e99 0x00980000
+20     0x0320282      62992    .temp    524288   ba9d8eb0 0x00a00000
+21     0x032f892      56680    .temp    524288   d20db3ab 0x00a80000
+22     0x033d5fa      64475    .temp    524288   96cc61e8 0x00b00000
+23     0x034d1d5      73019    .temp    524288   f52d49b3 0x00b80000
+24     0x035ef10      56493    .temp    524288   47a7df2e 0x00c00000
+25     0x036cbbd     126669    .temp    524288   f5e8838c 0x00c80000
+26     0x038ba8a     204921    .temp    524288   d3d56563 0x00d00000
+27     0x03bdb03     198980    .temp    524288   27a20502 0x00d80000
+28     0x03ee447     196694    .temp    524288   3679363b 0x00e00000
+29     0x041e49d     188065    .temp    524288   61e53af7 0x00e80000
+30     0x044c33e     201974    .temp    524288   9652ff51 0x00f00000
+31     0x047d834     208869    .temp    524288   d62ed1eb 0x00f80000
+32     0x04b0819     193716    .temp    524288   4d8c75f1 0x01000000
+33     0x04dfccd      83741    .temp    524288   cf7c6097 0x01080000
+34     0x04f43ea     194709    .temp    524288   bf4cd354 0x01100000
+35     0x0523c7f     198725    .temp    524288   e5ce1633 0x01180000
+36     0x05544c4     138606    .temp    524288   af308d08 0x01200000
+37     0x0576232     148351    .temp    524288   be0c59c1 0x01280000
+38     0x059a5b1     128932    .temp    524288   ebe019aa 0x01300000
+39     0x05b9d55     132406    .temp    524288   5fd310ca 0x01380000
+40     0x05da28b     137840    .temp    524288   c40a8d4e 0x01400000
+41     0x05fbcfb      56280    .temp    524288   4f5ea2e6 0x01480000
+42     0x06098d3      47776    .temp    524288   fc28a581 0x01500000
+43     0x0615373      78917    .temp    524288   a8c3dedd 0x01580000
+44     0x06287b8      55027    .temp    524288   924c783b 0x01600000
+45     0x0635eab      24706    .temp    524288   1d3e772d 0x01680000
+46     0x063bf2d      70965    .temp    524288   b045676f 0x01700000
+47     0x064d462      82286    .temp    524288   24e54f46 0x01780000
+48     0x06615d0       7060    .temp    524288   2d7a407a 0x01800000
+49     0x0663164      43966    .temp    524288   e4a71713 0x01880000
+50     0x066dd22      55537    .temp    524288   2647dbc2 0x01900000
+51     0x067b613      54369    .temp    524288   4ee738b9 0x01980000
+52     0x0688a74      49452    .temp    524288   dcdd6591 0x01a00000
+53     0x0694ba0      76470    .temp    320768   568a3af3 0x01a80000
+RARs=54 total uncompressed=28108032 end=0x6a7656 trailing bytes=207695
+
+== ZIP listing and extraction ==
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=C.UTF-8,Utf16=on,HugeFiles=on,64 bits,64 CPUs x64)
+
+Scanning the drive for archives:
+1 file, 7102560 bytes (6937 KiB)
+
+Listing archive: sample.fw
+
+--
+Path = sample.fw
+Type = zip
+Physical Size = 7102560
+
+   Date      Time    Attr         Size   Compressed  Name
+------------------- ----- ------------ ------------  ------------------------
+2023-10-16 18:07:32 ....A      7184805      7102362  SGS-6310-24P4X_2.2.0F_118865.bin
+------------------- ----- ------------ ------------  ------------------------
+2023-10-16 18:07:32            7184805      7102362  1 files
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=C.UTF-8,Utf16=on,HugeFiles=on,64 bits,64 CPUs x64)
+
+Scanning the drive for archives:
+1 file, 7102560 bytes (6937 KiB)
+
+Extracting archive: sample.fw
+--
+Path = sample.fw
+Type = zip
+Physical Size = 7102560
+
+Everything is Ok
+
+Size:       7184805
+Compressed: 7102560
+
+== Remote tools ==
+Linux 6.18.52 x86_64
+/home/tangzhizhuo/.conda/envs/iotverify/bin/7z
+/home/tangzhizhuo/.conda/envs/iotverify/bin/binwalk
+/home/tangzhizhuo/.conda/envs/iotverify/bin/readelf
+/usr/bin/file
+/home/tangzhizhuo/.conda/envs/iotverify/bin/python
+/usr/bin/qemu-system-mips
+/usr/bin/ss
+/usr/bin/curl
+/usr/bin/gcc
+Python 3.11.18
+Capstone 5.0.6
+file-5.46
+GNU readelf (GNU Binutils) 2.46.1
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+Supported machines are:
+malta                MIPS Malta Core LV (default)
+none                 empty machine
+Available CPUs:
+  24Kc
+  24KEc
+  24Kf
+  34Kf
+  4Kc
+  4KEc
+  4KEcR1
+  4KEm
+  4KEmR1
+  4Km
+  74Kf
+  I7200
+  M14K
+  M14Kc
+  mips32r6-generic
+  P5600
+  XBurstR1
+  XBurstR2

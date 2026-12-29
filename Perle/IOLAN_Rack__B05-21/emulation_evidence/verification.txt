@@ -1,0 +1,42 @@
+sample.fw: SHA256 OK
+Firmware index.html: 334 bytes SHA256 bcc76df395f5786ea9bfd17c3cb4f84afb993be97d1641e03a8f083de71ffd6c
+Harness: BootFail 33145 {'ready': False, 'tcp_listening': True, 'http_status': 404, 'body_bytes': 124, 'hollow': False, 'reason': 'HTTP 404 is not an accepted readiness status'}
+Harness curl: b'HTTP/1.0 404 Not Found' 231 bytes
+Harness body equal to independent curl: True
+
+ out/attempt1 pid 735745 host TCP 54819
+ VM final record: 2026-12-28T17:04:40.613295+00:00 VM exit 0
+
+ out/with-perleinit pid 1059766 host TCP 41061
+ VM final record: 2026-12-28T17:05:23.112315+00:00 VM exit 0
+ guest: tcp        0      0 :::80                   :::*                    LISTEN      291/mini_httpd
+ GET /: HTTP/1.1 200 Ok 334 bytes, identical to index.html
+ GET /manage.cgi/: curl: (52) Empty reply from server
+
+ out/diagnostic pid 1995333 host TCP 32991
+ VM final record: 2026-12-28T17:07:58.786682+00:00 VM exit 0
+
+ out/control pid 2861859 host TCP 48977
+ VM final record: 2026-12-28T17:08:30.808323+00:00 VM exit 0
+
+ out pid 3254925 host TCP 57911
+ VM final record: 2026-12-28T17:09:27.192986+00:00 VM exit 0
+ guest: tcp        0      0 :::80                   :::*                    LISTEN      296/mini_httpd
+ GET /: HTTP/1.1 200 Ok 334 bytes, identical to index.html
+ GET /manage.cgi/: curl: (28) Operation timed out after 7002 milliseconds with 0 bytes received
+
+ out/systemd pid 4016552 host TCP 53561
+ VM final record: 2026-12-28T17:11:21.929324+00:00 VM exit 0
+ guest: tcp        0      0 :::80                   :::*                    LISTEN      261/mini_httpd
+ GET /: HTTP/1.1 200 Ok 334 bytes, identical to index.html
+ GET /manage.cgi/: curl: (52) Empty reply from server
+
+ out/systemd-wait pid 856537 host TCP 40583
+ VM final record: 2026-12-28T17:15:09.280947+00:00 VM exit 0
+ guest: tcp        0      0 :::80                   :::*                    LISTEN      300/mini_httpd
+ GET /: HTTP/1.1 200 Ok 334 bytes, identical to index.html
+
+ out/systemd-once pid 3064444 host TCP 43115
+ VM final record: 2026-12-28T17:18:09.589397+00:00 VM exit 0
+ guest: tcp        0      0 :::80                   :::*                    LISTEN      273/mini_httpd
+ GET /: HTTP/1.1 200 Ok 334 bytes, identical to index.html

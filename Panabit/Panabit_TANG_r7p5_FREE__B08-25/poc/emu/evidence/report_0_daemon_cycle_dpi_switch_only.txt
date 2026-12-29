@@ -1,0 +1,48 @@
+=== [B2] configuration files exactly as ajax_sys_news set_sys_conf / set_dpi_conf / set_app_conf write them ===
+--- /usr/panaetc/web/system_news_check.conf
+enable=0
+notice=0
+--- /usr/panaetc/web/system_dpi_check.conf
+enable=1
+upgrade=0
+notice=0
+--- /usr/panaetc/web/system_app_check.conf
+enable=0
+upgrade=0
+notice=0
+=== daemon started through the vendor appctrl (ajax_sys_news:83) ===
+07:57:57
+ 7883     1 root     /bin/sh /usr/ramdisk/app/webui/bin/system_news_check
+[waiting 140 s for the first cycle of the vendor daemon]
+08:00:17
+[daemon after its first cycle]
+ 7883     1 root     /bin/sh /usr/ramdisk/app/webui/bin/system_news_check
+[marker: payload executed inside the vendor daemon]
+2026-12-29 07:59:54 sourced-cloud-info RCE: pid=7883 user=root uid=0 cmdline=/bin/sh /usr/ramdisk/app/webui/bin/system_news_check 
+[persistent marker on the application partition]
+uid=0(root) gid=0(root) groups=0(root)
+[system_dpi.info written by the vendor script]
+check_time=1798502394
+file_md5=pocdeadbeef00000000000000000000
+news_type=1
+news_info=lab
+have_new=0
+[files kept by the vendor script]
+total 8
+drwxr-xr-x 2 root root  80 Dec 29 07:59 .
+drwxr-xr-x 5 root root 100 Dec 29 07:59 ..
+-rw-r--r-- 1 root root 475 Dec 29 07:59 cloud_dpi.info
+-rw-r--r-- 1 root root 100 Dec 29 07:59 system_dpi.info
+[upgrade dir after ipe_monitor 'upgrade_sigdb']
+ls: cannot access '/usr/ramdisk/upgrade/': No such file or directory
+cat: /usr/ramdisk/tmp/dpiupresult: No such file or directory
+[engine files: vendor dict.so md5 is 2120e5c8a14344aa5a4f82533d9105e3, vendor dpi.so md5 9afca02f8f148da3c19391e495c1836d]
+9afca02f8f148da3c19391e495c1836d  /usr/ramdisk/bin/dpi.so
+2120e5c8a14344aa5a4f82533d9105e3  /usr/ramdisk/bin/dict.so
+9afca02f8f148da3c19391e495c1836d  /usr/panabit/bin/dpi.so
+2120e5c8a14344aa5a4f82533d9105e3  /usr/panabit/bin/dict.so
+-rwxr-xr-x 1 root root 239048 Dec 29 07:49 /usr/panabit/bin/dict.so
+-rw-r--r-- 1 root root     28 Dec 29 07:57 /usr/panaetc/web/system_dpi_check.conf
+[attacker marker inside the persistent /usr/panabit/bin/dict.so]
+(marker not found)
+exit=0

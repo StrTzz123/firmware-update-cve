@@ -1,0 +1,11 @@
+$ bwrap --unshare-user --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session \
+    --ro-bind <vendor rootfs> / --dev /dev --tmpfs /tmp --bind <fake>/tmp/.debug_upgrade_log /tmp/.debug_upgrade_log \
+    --tmpfs /data --tmpfs /boot --tmpfs /mnt --ro-bind qemu-mips /mnt/qemu --ro-bind <pkgs> /mnt/pkg \
+    --tmpfs /sys --ro-bind <fake>/sys/rgos /sys/rgos --tmpfs /proc --ro-bind <fake>/proc/setmac /proc/setmac \
+    --ro-bind <fake>/proc/cmdline /proc/cmdline --ro-bind <fake>/etc/rootfs_ver /etc/rootfs_ver \
+    --clearenv --setenv PATH /no-such-dir --setenv HOME /root --chdir / --
+    /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/forged_stalemd5.bin
+Upgrade info [ERR]
+	Reason:Invalid package file(181)
+Upgrade failure: Invalid package file(181)
+[exit status: 0]   (124/137 = lab timeout after 120s)

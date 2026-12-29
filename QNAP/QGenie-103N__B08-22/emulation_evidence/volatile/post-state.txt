@@ -1,0 +1,95 @@
+42.49 20.26
+  PID USER       VSZ STAT COMMAND
+    1 root      1672 S    init       
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 IW<  [kworker/0:1H-ev]
+   29 root         0 SW   [watchdogd]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      521m S    /lab/busd --bus nvram --sock /lab/nvram_socket 
+   66 root      1672 S    /bin/sh /lab/observe.sh 
+  116 root      1136 S <  /sbin/udevd --daemon 
+  802 root      1672 S    /bin/sh /sbin/ifup_loop.sh 
+  881 root      1452 S    syslog-ng -f /tmp/syslog-ng.conf 
+  882 root      1680 S    /bin/sh -c logwrite -K -k DBG -s "&-EZP_IPT&-EZP_USR"
+  885 root      1744 S    logwrite -K -k DBG -s &-EZP_IPT&-EZP_USR -f -k IPT -s
+  979 nobody    1264 S    /usr/sbin/dnsmasq -K -F 192.168.60.20,192.168.60.69,2
+  980 root      1264 S    /usr/sbin/dnsmasq -K -F 192.168.60.20,192.168.60.69,2
+  988 root      1508 S    /usr/sbin/dropbear -p 8123 
+  998 root      1668 S    telnetd -l /usr/sbin/cli -b 192.168.60.1 
+ 1006 root      2064 S <  /usr/sbin/httpd -p 80 -d /www 
+ 1056 root      1672 S    init       
+ 1097 root      1664 S    sleep 10 
+ 1099 root      1672 R    ps 
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:192.168.60.1  Bcast:192.168.60.255  Mask:255.255.255.0
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:41 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:46 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:2653 (2.5 KiB)  TX bytes:8293 (8.0 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+=== POST NETSTAT BEGIN ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      
+tcp        0      0 192.168.60.1:23         0.0.0.0:*               LISTEN      
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           
+udp        0      0 0.0.0.0:67              0.0.0.0:*                           
+=== POST NETSTAT END ===
+/proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 12678 1 7e2e9ce4 100 0 0 10 0                             
+   1: 00000000:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 12549 1 19734498 100 0 0 10 0                             
+   2: 013CA8C0:0017 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 12620 1 c6ef689e 100 0 0 10 0                             
+   3: 013CA8C0:0050 023CA8C0:C7AC 06 00000000:00000000 03:0000139E 00000000     0        0 0 3 100fa0c7                                              
+/proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0035 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 12551 1 f868ca45 100 0 0 10 0
+   1: 00000000000000000000000000000000:1FBB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 12581 1 6bbf56b4 100 0 0 10 0
+/proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  239: 00000000:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 12548 2 93737b4d 0                 
+  253: 00000000:0043 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 12542 2 f8ea67f7 0                 
+/proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+  239: 00000000000000000000000000000000:0035 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 12550 2 8144e9fe 0

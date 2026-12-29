@@ -1,0 +1,30 @@
+--- Selected install paths in upgrade.sh ---
+_work/payload/jdk.sh:jdk_install_path="/usr/jdk"
+_work/payload/mserver-rtsp.sh:mserver_install_path="/usr/local/mserver-rtsp"
+_work/payload/mserver.sh:mserver_install_path="/usr/local/mserver"
+_work/payload/sdk.sh:sdk_install_path="/usr/local/sdk"
+_work/payload/upgrade.sh:old_jdk_path="/usr/jdk"
+_work/payload/upgrade.sh:old_tomcat_path="/usr/tomcat"
+_work/payload/upgrade.sh:old_app_path="/usr/tomcat/webapps/6000V"
+_work/payload/upgrade.sh:old_app_daemon_path="/usr/local/bin"
+--- Tomcat connector / context, welcome file ---
+    <Connector port="80" protocol="HTTP/1.1"
+        <Context path="" docBase="/usr/tomcat/webapps/6000V" /> 
+		<url-pattern>/</url-pattern>
+		<url-pattern>*.do</url-pattern>
+ 		<welcome-file>/languageChange.do</welcome-file> 
+--- MySQL location (no credentials) ---
+jdbc.url=jdbc:mysql://localhost:3306/6000V?useUnicode=true&characterEncoding=utf8
+--- SRS configuration ---
+listen  1935;
+http_server {
+    enabled  on;
+    listen  9000;
+http_api {
+    enabled  on;
+    listen  65530;
+--- RTSP daemon configuration ---
+[http]
+port=9101
+[rtsp]
+port=9100

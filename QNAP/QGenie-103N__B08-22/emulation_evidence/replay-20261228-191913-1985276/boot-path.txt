@@ -1,0 +1,60 @@
+=== Recovery_Instruction.pdf (selected lines, pdftotext) ===
+Recovery Mode
+1. Download the recovery image file from the product website. (QGenie_Recovery.bix)
+3. Manually setup PC’s IP to 192.168.60.2,
+and Gateway 192.168.60.1
+Open browser and go to http://192.168.60.1/ .
+5. Select “Browse” to select the recovery image file (QGenie_Recovery.bix) and click
+ The recovery image file will only enable basic functions.
+=== /etc/preinit (selected lines) ===
+25:    mknod /dev/nvram c 253 0
+35:    mknod /dev/nvram c 253 0
+55:    mknod   /dev/mtdblock5 b  31 5 
+109:nvram upgrade
+110:nvram boot
+127:/etc/rc.common /etc/init.d/network-lan boot	
+141:	mount_root
+155:	exec /sbin/init
+=== /etc/inittab ===
+::sysinit:/etc/init.d/rcS R boot
+::shutdown:/etc/init.d/rcS K stop
+#tts/0::askfirst:/bin/ash --login
+#ttyS1::askfirst:/bin/ash --login
+ttyS1::askfirst:/usr/sbin/cli
+=== /etc/init.d/rcS ===
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+
+# Focus on init.d only.
+# syslogd
+[ "$(nvram show log_rule 0 enable)" = "1" ] && {
+    syslog_ip=$(nvram show log_rule 0 ipaddr)
+    # run 'syslog-ng-init start' instead of 'syslogd'
+    if (which syslog-ng-init > /dev/null 2>&1) ;then
+        syslog-ng-init start
+    else
+        syslogd -C 16 ${syslog_ip:+-L -R $syslog_ip}
+    klogd
+    fi
+}
+                                              
+[ "$(nvram get no_rcd_run)" != "1" ] && {
+    for i in /etc/rc.d/$1*; do
+        [ -x $i ] && $i $2 2>/dev/null 1>/dev/null
+    done 
+}
+=== /etc/rc.d/R* ===
+lrwxrwxrwx 1 tangzhizhuo users 14 Sep 24  2014 etc/rc.d/R01boot -> ../init.d/boot
+lrwxrwxrwx 1 tangzhizhuo users 14 Sep 24  2014 etc/rc.d/R05kmod -> ../init.d/kmod
+lrwxrwxrwx 1 tangzhizhuo users 17 Sep 24  2014 etc/rc.d/R10dnsmasq -> ../init.d/dnsmasq
+lrwxrwxrwx 1 tangzhizhuo users 18 Sep 24  2014 etc/rc.d/R11dropbear -> ../init.d/dropbear
+lrwxrwxrwx 1 tangzhizhuo users 21 Sep 24  2014 etc/rc.d/R11telnetd-cli -> ../init.d/telnetd-cli
+lrwxrwxrwx 1 tangzhizhuo users 15 Sep 24  2014 etc/rc.d/R12httpd -> ../init.d/httpd
+lrwxrwxrwx 1 tangzhizhuo users 14 Sep 24  2014 etc/rc.d/R99done -> ../init.d/done
+=== /etc/init.d/done (selected lines) ===
+6:RECOVERY=99
+132:        ezp-i2c gauge host ready
+148:    nvram fset sysstat=ready
+=== /etc/init.d/boot (selected lines) ===
+32:	mkdir -p /var/run
+53:    date 010100002011

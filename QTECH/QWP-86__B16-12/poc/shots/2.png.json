@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QTECH/QWP-86__B16-12/image/2.png",
+ "code": "fwtool_check_signature() {\n\t[ $# -gt 1 ] && return 1\n\n\t[ ! -x /usr/bin/ucert ] && {\n\t\tif [ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 ]; then\n\t\t\treturn 1\n\t\telse\n\t\t\treturn 0\n\t\tfi\n\t}\n\n\tif ! fwtool -q -s /tmp/sysupgrade.ucert \"$1\"; then\n\t\tv \"Image signature not present\"\n\t\t[ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 -a \"$FORCE\" != 1 ] && {\n\t\t\tv \"Use sysupgrade -F to override this check when downgrading or flashing to vendor firmware\"\n\t\t}\n\t\t[ \"$REQUIRE_IMAGE_SIGNATURE\" = 1 ] && return 1\n\t\treturn 0\n\tfi\n\n\tfwtool -q -T -s /dev/null \"$1\" | \\\n\t\tucert -V -m - -c \"/tmp/sysupgrade.ucert\" -P /etc/opkg/keys\n\n\treturn $?\n}\n",
+ "lang": "bash",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   4,
+   10
+  ],
+  [
+   21,
+   22
+  ]
+ ],
+ "title": "lib/upgrade/fwtool.sh:1-25 \u2014 fwtool_check_signature(): ucert missing => return 0 (real verification at 12-24 unreachable)"
+}

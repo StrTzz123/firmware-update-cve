@@ -1,0 +1,6 @@
+$ qemu-aarch64 -L rootfs rootfs/usr/bin/fwtool -q -i vendor.meta <vendor image>; echo exit=$?
+exit=0
+$ qemu-aarch64 -L rootfs rootfs/usr/bin/fwtool -q -i x.meta v1_flip.bin   # vendor image with ONE payload byte flipped (offset 5000000)
+exit=1
+$ qemu-aarch64 -L rootfs rootfs/usr/bin/fwtool -q -i x.meta poc-forged.bin   # rebuilt rootfs, vendor trailer replayed, two CRC32 fields recomputed
+exit=0

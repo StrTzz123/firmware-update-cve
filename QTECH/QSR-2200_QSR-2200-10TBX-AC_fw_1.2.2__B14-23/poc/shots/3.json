@@ -1,0 +1,18 @@
+{
+ "output": "<report_dir>/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   3,
+   5
+  ],
+  [
+   20,
+   21
+  ],
+  25
+ ],
+ "title": "rootfs/etc/default-config-0-0:2-8,19-20 — admin/admin (privilege 15), user/user, \"service telnet run\" (sha256 = unsalted SHA-256)",
+ "code": "$ cat -n _work/unpack/rootfs/etc/default-config-0-0\n     1\tconfigure\n     2\t  username admin\n     3\t    privilege 15\n     4\t    password encrypted 8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918\n     5\t  !\n     6\t  username user\n     7\t    privilege 1\n     8\t    password encrypted 04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb\n     9\t  !\n    10\t  interface mgmt 0\n    11\t    no shutdown\n    12\t  !\n    13\t  interface tengigabitethernet0/1/1\n    14\t    no switchport\n    15\t  !\n    16\t  interface tengigabitethernet0/1/2\n    17\t    no switchport\n    18\t  !\n    19\t  service telnet\n    20\t    run\n    21\t  !\n    22\t!\n$ printf admin | sha256sum; printf user | sha256sum\n8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918  -\n04f8996da763b7a969b1028ee3007569eaf3a635486ddab211d512c85b9df8fb  -\n$ grep -n -E 'qdman|telnet' _work/unpack/rootfs/etc/inittab; ls _work/unpack/rootfs/etc/init.d | head -20\n17:::respawn:/qtech/qdman\nS01rsyslogd S48sntp S50dropbear S50sshd S50telnet S60openvpn ntp \n"
+}

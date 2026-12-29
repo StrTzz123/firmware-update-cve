@@ -1,0 +1,7 @@
+2026-12-28T18:22:39.653090+08:00 qemu-system-mips -M malta -cpu 24Kc -m 256M -accel tcg -display none -monitor none -qmp stdio -serial file:out/masked/console.log -serial file:out/masked/serial1.log -serial file:out/masked/serial2.log -bios _work/blank.bin -device loader,file=_work/payload/firmware.bin,addr=0x10000,force-raw=on -device loader,addr=0x80010000,cpu-num=0 -S -no-reboot -nic user,model=pcnet,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:43121-192.168.0.1:80 -d in_asm,int,guest_errors,unimp,invalid_mem -D _work/trace.fifo -device loader,addr=0x10000021,data=0xff,data-len=1 -device loader,addr=0x100000a1,data=0xff,data-len=1
+2026-12-28T18:22:39.653910+08:00 pid 2899217 port 43121
+2026-12-28T18:22:46.752811+08:00 ss -ltnp sport = :43121
+2026-12-28T18:22:46.784830+08:00 ss -lunp sport = :43121
+2026-12-28T18:22:46.792581+08:00 curl -q --noproxy '*' --http1.1 --max-time 4 --connect-timeout 2 -iv -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:43121/
+2026-12-28T18:22:50.813974+08:00 curl exit 28
+2026-12-28T18:22:50.822416+08:00 QEMU exit 0

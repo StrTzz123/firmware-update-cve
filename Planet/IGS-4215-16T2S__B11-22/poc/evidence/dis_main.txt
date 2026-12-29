@@ -1,0 +1,292 @@
+; home/web/cgi-bin/httpupload.cgi :: main @ 0x4076fc  -- firmware upload CGI
+; MIPS32 big-endian (capstone); 'GOT -> x' resolves the GOT slot, 'a0 = 0x...' the string reference;
+; nop, $gp reload and stack save/restore instructions are omitted for brevity
+
+004076fc lui $gp, 0xfc0
+00407700 addiu $gp, $gp, 0xac4
+00407704 addu $gp, $gp, $t9 ; gp = 0x100081c0
+00407708 addiu $sp, $sp, -0x280
+00407728 sw $gp, 0x10($sp)
+0040772c lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407730 lw $t9, -0x7e1c($gp) ; GOT -> getenv
+00407738 jalr $t9
+0040773c addiu $a0, $a0, 0x7220 ; a0 = 0x427220 "UP_STS"
+00407744 beqz $v0, 0x40778c
+0040774c lw $a1, -0x7fe8($gp) ; GOT -> 0x420000
+00407750 lw $t9, -0x7f14($gp) ; GOT -> memcmp
+00407754 move $a0, $v0
+00407758 addiu $a1, $a1, 0x7228 ; a1 = 0x427228 "block"
+0040775c jalr $t9
+00407760 addiu $a2, $zero, 5
+00407768 bnez $v0, 0x40778c
+00407770 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407774 lw $t9, -0x7ed4($gp) ; GOT -> web_util_statusPagePring_ret
+0040777c jalr $t9
+00407780 addiu $a0, $a0, 0x7230 ; a0 = 0x427230 "Another image is already processing. Please try it later."
+00407784 b 0x407a0c
+0040778c lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407790 lw $t9, -0x7e1c($gp) ; GOT -> getenv
+00407798 jalr $t9
+0040779c addiu $a0, $a0, 0x726c ; a0 = 0x42726c "SYS_MEM"
+004077a4 beqz $v0, 0x407808
+004077ac lw $a1, -0x7fe8($gp) ; GOT -> 0x420000
+004077b0 lw $t9, -0x7f14($gp) ; GOT -> memcmp
+004077b4 move $a0, $v0
+004077b8 addiu $a1, $a1, 0x7274 ; a1 = 0x427274 "insuff"
+004077bc jalr $t9
+004077c0 addiu $a2, $zero, 6
+004077c8 bnez $v0, 0x407808
+004077d0 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+004077d4 lw $t9, -0x7ed4($gp) ; GOT -> web_util_statusPagePring_ret
+004077dc jalr $t9
+004077e0 addiu $a0, $a0, 0x727c ; a0 = 0x42727c
+004077ec lw $t9, -0x7fe4($gp) ; GOT -> 0x400000
+004077f4 addiu $t9, $t9, 0x76a0 ; t9 = 0x4076a0
+004077f8 jalr $t9
+00407800 b 0x407a0c
+00407808 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+0040780c lw $t9, -0x7e1c($gp) ; GOT -> getenv
+00407814 jalr $t9
+00407818 addiu $a0, $a0, 0x7324 ; a0 = 0x427324 "IMGHDR_CRC"
+00407820 beqz $v0, 0x407858
+00407824 move $a0, $v0
+00407828 lw $a1, -0x7fe8($gp) ; GOT -> 0x420000
+0040782c lw $t9, -0x7f14($gp) ; GOT -> memcmp
+00407830 addiu $a1, $a1, 0x7414 ; a1 = 0x427414 "fail"
+00407834 jalr $t9
+00407838 addiu $a2, $zero, 4
+00407840 bnez $v0, 0x407858
+00407848 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+0040784c lw $t9, -0x7ed4($gp) ; GOT -> web_util_statusPagePring_ret
+00407850 b 0x4079d0
+00407854 addiu $a0, $a0, 0x7330 ; a0 = 0x427330 "Image Header CRC32 Error. Please make sure the image is correct"
+00407858 lw $v0, -0x7fe8($gp) ; GOT -> 0x420000
+0040785c lw $t9, -0x7f9c($gp) ; GOT -> isFileExist
+00407860 addiu $s1, $v0, 0x7208 ; s1 = 0x427208 "/tmp/tmp_vmlinux.bix"
+00407864 jalr $t9
+00407868 move $a0, $s1
+00407870 beqz $v0, 0x4078b8
+00407874 sw $v0, 0x258($sp)
+00407878 lw $t9, -0x7f98($gp) ; GOT -> open
+0040787c move $a0, $s1
+00407880 jalr $t9
+00407884 move $a1, $zero
+0040788c beqz $v0, 0x4078b8
+00407890 move $s0, $v0
+00407894 lw $t9, -0x7ef0($gp) ; GOT -> read
+00407898 move $a0, $v0
+0040789c addiu $a1, $sp, 0x258
+004078a0 jalr $t9
+004078a4 addiu $a2, $zero, 4
+004078a8 lw $v0, 0x258($sp)
+004078b0 bnez $v0, 0x4078d8
+004078b8 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+004078bc lw $t9, -0x7ed4($gp) ; GOT -> web_util_statusPagePring_ret
+004078c4 jalr $t9
+004078c8 addiu $a0, $a0, 0x7370 ; a0 = 0x427370 "Invalid firmware image"
+004078d0 b 0x407a84
+004078d8 lw $t9, -0x7fbc($gp) ; GOT -> close
+004078e0 jalr $t9
+004078e4 move $a0, $s0
+004078f0 lw $t9, -0x7e74($gp) ; GOT -> sal_sys_fwImageCrc32_check
+004078f8 jalr $t9
+004078fc move $a0, $s1
+00407900 move $v1, $v0
+00407908 bnez $v0, 0x4079a8
+0040790c sw $v0, 0x258($sp)
+00407910 lw $v0, -0x7fe0($gp) ; GOT -> 0x430000
+00407914 lw $t9, -0x7f2c($gp) ; GOT -> fopen
+00407918 addiu $s2, $v0, -0x4c90 ; s2 = 0x42b370 "r"
+0040791c move $a0, $s1
+00407920 jalr $t9
+00407924 move $a1, $s2
+00407928 move $s0, $v0
+00407930 beqz $s0, 0x407d08
+00407934 addiu $v0, $zero, 0x1e4
+00407938 lw $t9, -0x7f1c($gp) ; GOT -> fread
+0040793c addiu $a2, $zero, 0x40
+00407940 move $a3, $s0
+00407944 addiu $a1, $zero, 1
+00407948 jalr $t9
+0040794c addiu $a0, $sp, 0x18
+00407958 lw $t9, -0x7f3c($gp) ; GOT -> fclose
+00407960 jalr $t9
+00407964 move $a0, $s0
+0040796c lw $a1, 0x24($sp)
+00407970 lw $t9, -0x7e28($gp) ; GOT -> truncate
+00407974 addiu $a1, $a1, 0x40
+00407978 jalr $t9
+0040797c move $a0, $s1
+00407988 lw $t9, -0x7e74($gp) ; GOT -> sal_sys_fwImageCrc32_check
+00407990 jalr $t9
+00407994 move $a0, $s1
+00407998 move $v1, $v0
+004079a0 beqz $v0, 0x407a60
+004079a4 sw $v0, 0x258($sp)
+004079a8 addiu $v0, $zero, 0x2f
+004079ac lw $t9, -0x7ed4($gp) ; GOT -> web_util_statusPagePring_ret
+004079b0 bne $v1, $v0, 0x4079c4
+004079b8 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+004079bc b 0x4079d0
+004079c0 addiu $a0, $a0, 0x7388 ; a0 = 0x427388 "Image Signature Error. Please make sure the image is correct"
+004079c4 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+004079cc addiu $a0, $a0, 0x73c8 ; a0 = 0x4273c8 "Image CRC32 Error. Please make sure the image is correct"
+004079d0 jalr $t9
+004079e0 lw $t9, -0x7fe4($gp) ; GOT -> 0x400000
+004079e8 addiu $t9, $t9, 0x76a0 ; t9 = 0x4076a0
+004079ec jalr $t9
+004079fc lw $t9, -0x7ecc($gp) ; GOT -> sal_sys_fwImageLock_give
+00407a04 jalr $t9
+00407a14 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407a18 lw $a1, -0x7fe8($gp) ; GOT -> 0x420000
+00407a1c lw $t9, -0x7f2c($gp) ; GOT -> fopen
+00407a20 addiu $a0, $a0, 0x7404 ; a0 = 0x427404 "/tmp/http_uploadfail"
+00407a24 jalr $t9
+00407a28 addiu $a1, $a1, 0x741c ; a1 = 0x42741c "w"
+00407a30 beqz $v0, 0x407d04
+00407a34 move $s0, $v0
+00407a38 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407a3c lw $t9, -0x7e54($gp) ; GOT -> system
+00407a44 jalr $t9
+00407a48 addiu $a0, $a0, 0x7420 ; a0 = 0x427420 "killall -q -SIGHUP polld"
+00407a54 lw $t9, -0x7f3c($gp) ; GOT -> fclose
+00407a58 b 0x407cf8
+00407a5c move $a0, $s0
+00407a60 lw $v0, -0x7fe8($gp) ; GOT -> 0x420000
+00407a64 lw $t9, -0x7f2c($gp) ; GOT -> fopen
+00407a68 addiu $s5, $v0, 0x71f0 ; s5 = 0x4271f0 "/tmp/tmp_fwimg_httpinfo"
+00407a6c move $a1, $s2
+00407a70 jalr $t9
+00407a74 move $a0, $s5
+00407a7c bnez $v0, 0x407c80
+00407a80 move $s3, $v0
+00407a84 lw $t9, -0x7fe4($gp) ; GOT -> 0x400000
+00407a8c addiu $t9, $t9, 0x76a0 ; t9 = 0x4076a0
+00407a90 jalr $t9
+00407aa0 lw $t9, -0x7ecc($gp) ; GOT -> sal_sys_fwImageLock_give
+00407aa8 jalr $t9
+00407ab0 b 0x407d00
+00407ab8 lw $a1, -0x7fe8($gp) ; GOT -> 0x420000
+00407abc lw $t9, -0x7eec($gp) ; GOT -> strstr
+00407ac0 addiu $a1, $a1, 0x743c ; a1 = 0x42743c "filename=""
+00407ac4 jalr $t9
+00407ac8 move $a0, $s2
+00407ad0 beqz $v0, 0x407b60
+00407ad4 move $s0, $v0
+00407ad8 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407adc lw $a1, -0x7fe8($gp) ; GOT -> 0x420000
+00407ae0 lw $t9, -0x7f2c($gp) ; GOT -> fopen
+00407ae4 addiu $a0, $a0, 0x7448 ; a0 = 0x427448 "/tmp/http_write2filename"
+00407ae8 jalr $t9
+00407aec addiu $a1, $a1, 0x741c ; a1 = 0x42741c "w"
+00407af0 move $s1, $v0
+00407af8 bnez $v0, 0x407b0c
+00407afc addiu $s0, $s0, 0xa ; s0 = 0x42000a
+00407b00 b 0x407c80
+00407b08 addiu $s0, $v0, 1 ; s0 = 0x420001
+00407b0c lw $t9, -0x7fa0($gp) ; GOT -> strchr
+00407b10 move $a0, $s0
+00407b14 jalr $t9
+00407b18 addiu $a1, $zero, 0x5c
+00407b20 bnez $v0, 0x407b08
+00407b24 move $a0, $s0
+00407b28 lw $t9, -0x7fa0($gp) ; GOT -> strchr
+00407b30 jalr $t9
+00407b34 addiu $a1, $zero, 0x22
+00407b3c move $a0, $s0
+00407b40 lw $t9, -0x7f80($gp) ; GOT -> fwrite
+00407b44 subu $a2, $v0, $s0
+00407b48 addiu $a1, $zero, 1
+00407b4c jalr $t9
+00407b50 move $a3, $s1
+00407b58 b 0x407c68
+00407b5c move $a0, $s1
+00407b60 lw $a1, -0x7fe0($gp) ; GOT -> 0x430000
+00407b64 lw $t9, -0x7eec($gp) ; GOT -> strstr
+00407b68 addiu $a1, $a1, -0x374c ; a1 = 0x42c8b4 "partition"
+00407b6c jalr $t9
+00407b70 move $a0, $s2
+00407b78 beqz $v0, 0x407c80
+00407b80 lw $v0, -0x7fe8($gp) ; GOT -> 0x420000
+00407b84 lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407b88 addiu $s4, $v0, 0x741c ; s4 = 0x42741c "w"
+00407b8c lw $t9, -0x7f2c($gp) ; GOT -> fopen
+00407b90 addiu $a0, $a0, 0x7464 ; a0 = 0x427464 "/tmp/http_write2partition"
+00407b94 jalr $t9
+00407b98 move $a1, $s4
+00407ba0 beqz $v0, 0x407c80
+00407ba4 move $s0, $v0
+00407ba8 lw $t9, -0x7e30($gp) ; GOT -> fgets
+00407bac move $a0, $s2
+00407bb0 addiu $a1, $zero, 0x200
+00407bb4 jalr $t9
+00407bb8 move $a2, $s3
+00407bc0 move $a0, $s2
+00407bc4 lw $t9, -0x7e30($gp) ; GOT -> fgets
+00407bc8 addiu $a1, $zero, 0x200
+00407bcc jalr $t9
+00407bd0 move $a2, $s3
+00407bd8 move $a0, $s2
+00407bdc lw $v0, -0x7fe0($gp) ; GOT -> 0x430000
+00407be0 lw $t9, -0x7f18($gp) ; GOT -> sscanf
+00407be4 addiu $s1, $v0, -0x3734 ; s1 = 0x42c8cc "%d"
+00407be8 move $a1, $s1
+00407bec jalr $t9
+00407bf0 addiu $a2, $sp, 0x25c
+00407bf8 lw $a2, 0x25c($sp)
+00407bfc lw $t9, -0x7eb0($gp) ; GOT -> fprintf
+00407c00 move $a0, $s0
+00407c04 jalr $t9
+00407c08 move $a1, $s1
+00407c14 lw $t9, -0x7f3c($gp) ; GOT -> fclose
+00407c1c jalr $t9
+00407c20 move $a0, $s0
+00407c28 move $a1, $s4
+00407c2c lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407c30 lw $t9, -0x7f2c($gp) ; GOT -> fopen
+00407c38 jalr $t9
+00407c3c addiu $a0, $a0, 0x7480 ; a0 = 0x427480 "/tmp/tmp_fwimg_currselpart"
+00407c44 beqz $v0, 0x407c80
+00407c48 move $s0, $v0
+00407c4c lw $t9, -0x7eb0($gp) ; GOT -> fprintf
+00407c50 lw $a2, 0x25c($sp)
+00407c54 move $a0, $v0
+00407c58 jalr $t9
+00407c5c move $a1, $s1
+00407c64 move $a0, $s0
+00407c68 lw $t9, -0x7f3c($gp) ; GOT -> fclose
+00407c70 jalr $t9
+00407c80 lw $t9, -0x7e30($gp) ; GOT -> fgets
+00407c84 addiu $s2, $sp, 0x58
+00407c88 move $a0, $s2
+00407c8c addiu $a1, $zero, 0x200
+00407c90 jalr $t9
+00407c94 move $a2, $s3
+00407c9c bnez $v0, 0x407ab8
+00407ca4 lw $t9, -0x7f3c($gp) ; GOT -> fclose
+00407cac jalr $t9
+00407cb0 move $a0, $s3
+00407cbc lw $t9, -0x7f04($gp) ; GOT -> unlink
+00407cc4 jalr $t9
+00407cc8 move $a0, $s5
+00407cd4 lw $t9, -0x7ea0($gp) ; GOT -> web_tool_fileProcessingPage_get
+00407cdc jalr $t9
+00407cec lw $a0, -0x7fe8($gp) ; GOT -> 0x420000
+00407cf0 lw $t9, -0x7e54($gp) ; GOT -> system
+00407cf4 addiu $a0, $a0, 0x7420 ; a0 = 0x427420 "killall -q -SIGHUP polld"
+00407cf8 jalr $t9
+00407d04 move $v0, $zero
+00407d08 lw $ra, 0x278($sp)
+00407d0c lw $s5, 0x274($sp)
+00407d10 lw $s4, 0x270($sp)
+00407d14 lw $s3, 0x26c($sp)
+00407d18 lw $s2, 0x268($sp)
+00407d1c lw $s1, 0x264($sp)
+00407d24 jr $ra
+00407d28 addiu $sp, $sp, 0x280
+00407d30 lui $gp, 0xfc0
+00407d34 addiu $gp, $gp, 0x490 ; gp = 0xfc00490
+00407d38 addu $gp, $gp, $t9
+00407d3c addiu $sp, $sp, -0xb8
+00407d44 sw $gp, 0x10($sp)
+00407d48 lw $t9, -0x7f7c($gp) ; GOT -> stat

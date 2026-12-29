@@ -1,0 +1,16 @@
+2026-12-28T18:27:58.241300+08:00 qemu-system-mips -M malta -cpu 34Kf -m 256M -accel tcg -display none -monitor none -qmp stdio -serial file:out/nor34/console.log -serial file:out/nor34/serial1.log -serial file:out/nor34/serial2.log -bios _work/blank.bin -device loader,file=_work/payload/firmware.bin,addr=0x10000,force-raw=on -device loader,addr=0x80010000,cpu-num=0 -S -no-reboot -nic user,model=pcnet,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:38835-192.168.0.1:80 -d in_asm,int,guest_errors,unimp,invalid_mem -D _work/trace.fifo -plugin _work/board.so,dir=out/nor34,spi=nor
+2026-12-28T18:27:58.242205+08:00 pid 1816855 port 38835
+2026-12-28T18:27:58.790956+08:00 t 0.02 UART0 bytes 0
+2026-12-28T18:27:59.020961+08:00 t 0.25 UART0 bytes 0
+2026-12-28T18:27:59.771145+08:00 t 1.0 UART0 bytes 0
+2026-12-28T18:28:01.771260+08:00 t 3 UART0 bytes 172
+2026-12-28T18:28:06.771278+08:00 t 8 UART0 bytes 1368
+2026-12-28T18:28:11.771260+08:00 t 13 UART0 bytes 1368
+2026-12-28T18:28:16.771130+08:00 t 18 UART0 bytes 1368
+2026-12-28T18:28:21.771139+08:00 t 23 UART0 bytes 1368
+2026-12-28T18:28:23.771012+08:00 t 25.0 UART0 bytes 1368
+2026-12-28T18:28:23.774359+08:00 ss -ltnp sport = :38835
+2026-12-28T18:28:23.806383+08:00 ss -lunp sport = :38835
+2026-12-28T18:28:23.814242+08:00 curl -q --noproxy '*' --http1.1 --max-time 4 --connect-timeout 2 -iv -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:38835/
+2026-12-28T18:28:27.836934+08:00 curl exit 28
+2026-12-28T18:28:27.869941+08:00 QEMU exit 0

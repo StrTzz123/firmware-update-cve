@@ -1,0 +1,16 @@
+$ bwrap --unshare-user --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session \
+    --ro-bind <vendor rootfs> / --dev /dev --tmpfs /tmp --bind <fake>/tmp/.debug_upgrade_log /tmp/.debug_upgrade_log \
+    --tmpfs /data --tmpfs /boot --tmpfs /mnt --ro-bind qemu-mips /mnt/qemu --ro-bind <pkgs> /mnt/pkg \
+    --tmpfs /sys --ro-bind <fake>/sys/rgos /sys/rgos --tmpfs /proc --ro-bind <fake>/proc/setmac /proc/setmac \
+    --ro-bind <fake>/proc/cmdline /proc/cmdline --ro-bind <fake>/etc/rootfs_ver /etc/rootfs_ver \
+    --clearenv --setenv PATH /no-such-dir --setenv HOME /root --chdir / --
+    /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/stock.bin
+
+ Upgrade boot......
+Upgrade boot [OK]
+upgrade_cmpnt
+
+Upgrade info [OK]
+	Boot version[1.0.1.00000001->1.0.2.3d88f750c2]
+Reload system to take effect!
+[exit status: 0]   (124/137 = lab timeout after 120s)

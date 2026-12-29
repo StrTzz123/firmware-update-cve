@@ -1,0 +1,44 @@
+{
+  "id": "B10-26",
+  "vendor": "Orion Networks",
+  "product": "A28X",
+  "title": "Firmware update packages are accepted without any signature verification (keyless MD5 only): a forged package with altered U-Boot and rootfs images passes the vendor updater",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (secondary CWE-354, CWE-328)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "Orion-A28X_OS11.4(1)B72P0T1_12162415_install.bin",
+  "firmware_version": "NAG_RGOS 11.4(1)B72P0T1, Release(12162415) (Ruijie NBS5700 OEM, rootfs nbs5700 v1.0)",
+  "sha256": "7147a75bf4710de44d665fb5a4f5538dceb7c1c2876f21a822a1d6f5056476bb",
+  "verdict_original": "NO_VERIFY",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "mipseb (ELF32 MSB MIPS32r2 o32, uClibc rootfs)",
+    "command": "bash poc/run_l2.sh <rootfs> <pkgs> forged.bin <log> <fake>  =  bwrap --unshare-user --unshare-net --unshare-ipc --unshare-uts --unshare-pid --die-with-parent --new-session --ro-bind <vendor rootfs> / --dev /dev --tmpfs /tmp --tmpfs /data --tmpfs /boot --tmpfs /mnt --ro-bind qemu-mips /mnt/qemu --ro-bind <pkgs> /mnt/pkg --tmpfs /sys --ro-bind <fake>/sys/rgos /sys/rgos --tmpfs /proc --ro-bind <fake>/proc/setmac /proc/setmac --ro-bind <fake>/proc/cmdline /proc/cmdline --ro-bind <fake>/etc/rootfs_ver /etc/rootfs_ver --clearenv --setenv PATH /no-such-dir --setenv HOME /root --chdir / -- /mnt/qemu -L / /sbin/upgrade -f /mnt/pkg/forged.bin",
+    "observed": "stock.bin: 'Upgrade info [OK] / Boot version[1.0.1.00000001->1.0.2.3d88f750c2] / Reload system to take effect!'; forged.bin (u-boot-nbs5700e.bin banner and rootfs.ubi@0x180000 changed, signature tag-1004 MD5 recomputed, tag-1035 per-file MD5s stale): identical 'Upgrade info [OK]'; forged_stalemd5.bin (same payload, tag-1004 MD5 stale): 'Upgrade info [ERR] / Reason:Invalid package file(181) / Upgrade failure: Invalid package file(181)'; badmagic.bin: same error 181. Error 181 = -0xb5 returned by rpm_pkg_valid (libupgrade.so.1.1 0x25458) after memcmp of the MD5 at 0x25574.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "supporting_full_system": "Level 1 (record in emulation_evidence/, Codex pass 2026-12-29 05:23-05:25 CST): qemu-system-mips -M malta -cpu 24Kf -m 256 with stock Debian vmlinux-4.19.0-21-4kc-malta and the unmodified vendor rootfs as initramfs (rdinit=/lab/boot); vendor SysV init reaches run level 3 with /sbin/rg-upgrade, /sbin/upgrade_mgmt and /sbin/httpd.elf running; httpd.elf does not listen on 80/443 (harness outcome NoWebDaemon), so the Web upload entry could not be driven.",
+    "reason": "The decisive check was done at Level 2 with the unmodified vendor /sbin/upgrade and libupgrade.so.1.1 under qemu-mips in a bwrap jail: the forged package is accepted exactly like the genuine one, the stale-MD5 variant is rejected with the rpm_pkg_valid code 181. Marked partially_confirmed because the emulated device has no MTD devices and, for the simulated identity, the updater logs 'cmpnt 1 not support', 'cmpnt 2 not support', 'type:1/2 not processing' (only the U-Boot component goes through the policy step), so the flash_erase/write_file_to_mtd stage was not executed and the forged images were not booted; the write path is established statically. The vendor kernel does not boot on QEMU (Realtek platform), so Level 1 used a substitute kernel."
+  },
+  "notes": [
+    "Re-verified against the firmware file (sha256 7147a75b...): package = big-endian RPM layout, signature header tags 62/1000/1004/269/1007 only; PGP(1002)/GPG(1005)/DSA(267)/RSA(268) absent. Tag 1004 = binary MD5 over main header + payload (recomputed, matches, stored at file offset 0xC4); tag 269 = SHA-1 of the main header (matches).",
+    "CORRECTION 1 (batch report scanned wrong tag numbers 263/264/277/272/268/273): the signature header does contain an MD5 and a SHA-1 digest; both are keyless. The conclusion 'no digital signature' stands.",
+    "CORRECTION 2 (batch report called MD5File @0x24e44 dead code with zero callers): the function is exported as MDFile and is called by rpm_pkg_valid @0x25458 at 0x25550; the device does check the tag-1004 MD5 (stale-MD5 package rejected with 181). It is an unkeyed MD5 over attacker-controlled data with the expected value stored in the same file, so it gives no authenticity.",
+    "CORRECTION 3: tag 1007 value 42,458,592 is the uncompressed cpio size, not the gzip size (30,071,841 bytes).",
+    "Entry points importing pkg_mgmt_install_pkg: sbin/upgrade, sbin/httpd.elf, sbin/cwmp.elf, sbin/upgrade_mgmt (rg-upgrade and auto_upgrade import other pkg_mgmt_* functions). No RSA/DSA/ECDSA/X509/EVP_Verify import in any of them or in libupgrade.so.1.1; get_sha1_from_file has two call sites (0xdfe0, 0x2c54c), neither on the package.",
+    "Hidden switches confirmed: parse_pkg 0x1caa4-0x1cafc sets flag 0x1000 for package name ruijie_test/ruijie_test_ver or /etc/vir_upgrade; upgrade_check_cmpnt_uppolicy 0x29360 skips target matching when /tmp/target_ignore exists.",
+    "Attacker model: ability to deliver a package to an update entry point (management privilege via CLI/Web, or control of the TR-069 ACS / configured TFTP-FTP upgrade server). CVSS uses PR:H; unauthenticated reachability of the Web/TR-069 entries was not verified.",
+    "job deviation: `ssh -o BatchMode=yes Tsinghua` fails from this host because this host IS the Tsinghua server (hostname manakaao); all work was done locally and all artefacts were written only into report_dir."
+  ]
+}

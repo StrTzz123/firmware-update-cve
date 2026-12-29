@@ -1,0 +1,44 @@
+024e44: 3c1c0003  lui       $gp, 3                              
+024e48: 279c025c  addiu     $gp, $gp, 0x25c                       ; =0x3025c " the runing kernel file has been lost!
+"
+024e4c: 0399e021  addu      $gp, $gp, $t9                       
+024e50: 27bdef78  addiu     $sp, $sp, -0x1088                   
+024e54: afbf1084  sw        $ra, 0x1084($sp)                    
+024e58: afb31080  sw        $s3, 0x1080($sp)                    
+024e5c: afb2107c  sw        $s2, 0x107c($sp)                    
+024e60: afb11078  sw        $s1, 0x1078($sp)                    
+024e64: afb01074  sw        $s0, 0x1074($sp)                    
+024e68: 8f99830c  lw        $t9, -0x7cf4($gp)                     ; GOT[-0x7cf4]=0x24be8 MD5Init -> MD5Init
+024e6c: 27b01018  addiu     $s0, $sp, 0x1018                    
+024e70: afbc0010  sw        $gp, 0x10($sp)                      
+024e74: 00809821  move      $s3, $a0                            
+024e78: 02002021  move      $a0, $s0                            
+024e7c: 0320f809  jalr      $t9                                   ; call 0x24be8 MD5Init
+024e80: 00a09021  move      $s2, $a1                            
+024e84: 8fbc0010  lw        $gp, 0x10($sp)                      
+024e88: 27b10018  addiu     $s1, $sp, 0x18                      
+024e8c: 8f9982f0  lw        $t9, -0x7d10($gp)                     ; GOT[-0x7d10]=0x2f760 read -> read
+024e90: 02602021  move      $a0, $s3                            
+024e94: 02202821  move      $a1, $s1                            
+024e98: 0320f809  jalr      $t9                                   ; call 0x2f760 read
+024e9c: 24061000  addiu     $a2, $zero, 0x1000                  
+024ea0: 10400008  beqz      $v0, 0x24ec4                        
+024ea4: 8fbc0010  lw        $gp, 0x10($sp)                      
+024ea8: 8f9981e4  lw        $t9, -0x7e1c($gp)                     ; GOT[-0x7e1c]=0x24c24 MD5Update -> MD5Update
+024eac: 02002021  move      $a0, $s0                            
+024eb0: 02202821  move      $a1, $s1                            
+024eb4: 0320f809  jalr      $t9                                   ; call 0x24c24 MD5Update
+024eb8: 00403021  move      $a2, $v0                            
+024ebc: 1000fff3  b         0x24e8c                             
+024ec0: 8fbc0010  lw        $gp, 0x10($sp)                      
+024ec4: 8f998250  lw        $t9, -0x7db0($gp)                     ; GOT[-0x7db0]=0x24d60 MD5Final -> MD5Final
+024ec8: 02402021  move      $a0, $s2                            
+024ecc: 0320f809  jalr      $t9                                   ; call 0x24d60 MD5Final
+024ed0: 02002821  move      $a1, $s0                            
+024ed4: 8fbf1084  lw        $ra, 0x1084($sp)                    
+024ed8: 8fb31080  lw        $s3, 0x1080($sp)                    
+024edc: 8fb2107c  lw        $s2, 0x107c($sp)                    
+024ee0: 8fb11078  lw        $s1, 0x1078($sp)                    
+024ee4: 8fb01074  lw        $s0, 0x1074($sp)                    
+024ee8: 03e00008  jr        $ra                                 
+024eec: 27bd1088  addiu     $sp, $sp, 0x1088                    

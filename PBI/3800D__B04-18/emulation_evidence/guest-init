@@ -1,0 +1,92 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root LANG=C
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || mdev -s
+exec </dev/console >/dev/console 2>&1
+ulimit -c 0
+echo '===== B04-18 SH4 init ====='
+uname -a
+cat /proc/cpuinfo
+head /proc/meminfo
+hostname dxp3800d
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o size=40m tmpfs /var
+mkdir -p /var/ftp/pub /var/www /var/run /var/log /tmp
+chmod 777 /var/ftp/pub
+touch /var/password
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.10.70.48 netmask 255.255.255.0 up
+echo '===== network start ====='
+ifconfig -a
+echo '===== network end ====='
+echo '===== filesystems ====='
+mount
+ls -l /root
+ls -ld /lib/modules/2.6.23.17_stm23_A26-pdk7105/load_modules.sh /dev/stsys* /dev/stbuffer*
+if [ -x /root/CB7102.bin ]; then
+    main=CB7102.bin
+    # Restore target.tgz owner IDs inside this disposable guest only.
+    chown -R 99:99 /usr/local/apache
+    ls -l /usr/local/apache/htdocs/index.html /usr/local/apache/cgi-bin/top_menu0.cgi
+    sha256sum /usr/local/apache/htdocs/index.html /usr/local/apache/bin/httpd /root/CB7102.bin /usr/local/apache/conf/httpd.conf /usr/local/apache/cgi-bin/top_menu0.cgi
+    echo '===== vendor Apache ====='
+    HTTPD=/usr/local/apache/bin/httpd
+    "$HTTPD" -v; echo "httpd -v rc=$?"
+    "$HTTPD" -t; echo "httpd -t rc=$?"
+    "$HTTPD"; echo "httpd rc=$?"
+    sleep 1
+else
+    main=5200p.bin
+    sha256sum /root/5200p.bin /root/version /root/fpga.rbf
+fi
+echo '===== before main ====='
+netstat -lntu
+echo '===== vendor main ====='
+cd /root
+(ulimit -f 128; exec "/root/$main") >/tmp/main.log 2>&1 &
+main_pid=$!
+echo "$main pid=$main_pid"
+sleep 5
+check_main(){
+    if [ -d /proc/$main_pid ]; then
+        head /proc/$main_pid/status
+    elif [ -z "$waited" ]; then
+        wait "$main_pid"
+        echo "$main rc=$?"
+        waited=1
+    fi
+}
+check_main
+echo '===== main output start ====='
+head -c 8192 /tmp/main.log
+echo
+echo '===== main output end ====='
+echo '===== processes ====='
+ps
+echo '===== netstat start ====='
+netstat -lntu
+echo '===== netstat end ====='
+cat /proc/net/tcp /proc/net/udp
+if [ "$main" = CB7102.bin ]; then
+    echo '===== HTTP READY CHECK ====='
+    sleep 17
+else
+    sleep 4
+fi
+echo '===== final state ====='
+check_main
+tail -c 2048 /tmp/main.log
+echo
+ps
+netstat -lntu
+if [ -e /usr/local/apache/logs/error_log ]; then
+    echo '===== Apache log start ====='
+    tail -40 /usr/local/apache/logs/error_log
+    echo '===== Apache log end ====='
+fi
+echo '===== GUEST DONE ====='
+poweroff -f
+while :; do sleep 10; done

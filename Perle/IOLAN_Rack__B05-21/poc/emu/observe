@@ -1,0 +1,22 @@
+#!/bin/sh
+# B05-21 lab observer, runs inside the emulated device once /sbin/init has started.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+i=0
+while [ ! -e /tmp/pshm ] && [ "$i" -lt 24 ]; do sleep 1; i=$((i+1)); done
+echo '=== LAB 1: payload from the forged image, executed by vendor rcS at boot ==='
+ls -l /etc/init.d/S99b05_21_poc /usr/www/root/b05_21_poc.txt
+echo '--- /tmp/b05_21_poc.txt:'
+cat /tmp/b05_21_poc.txt
+echo '=== LAB 2: start the vendor web server (mini_httpd, unmodified) ==='
+/usr/bin/mini_httpd -D -C /etc/mini_httpd.conf -p 80 &
+sleep 4
+netstat -lnt 2>/dev/null | grep ':80 '
+echo '=== LAB 3: vendor libglobals.so checkCodeImage() inside the booted firmware ==='
+/lab/chkimg board 42 /lab/vendor_firmware.bin /lab/forged.itb
+echo '=== LAB 4: HTTP through the vendor mini_httpd (from inside the guest) ==='
+busybox wget -q -O - http://127.0.0.1/b05_21_poc.txt 2>&1 || echo 'busybox wget failed'
+echo '=== PROBE NOW ==='
+sleep 20
+echo '=== LAB FINISHED ==='
+sync
+poweroff -f

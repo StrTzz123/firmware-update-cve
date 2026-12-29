@@ -1,0 +1,243 @@
+#!/bin/sh
+# devtmpfs does not get automounted for initramfs
+/bin/mount -t devtmpfs devtmpfs /dev
+
+# use the /dev/console device node from devtmpfs if possible to not
+# confuse glibc's ttyname_r().
+# This may fail (E.G. booted with console=), and errors from exec will
+# terminate the shell, so use a subshell for the test
+if (exec 0</dev/console) 2>/dev/null; then
+    exec 0</dev/console
+    exec 1>/dev/console
+    exec 2>/dev/console
+fi
+
+exec /sbin/init "$@"
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mkdir -p /dev/pts /dev/shm 
+::sysinit:/bin/mount -t devpts devpts /dev/pts
+::sysinit:/bin/mount -t tmpfs -o nosuid,nodev,noexec tmpfs /dev/shm
+::sysinit:/bin/mount -t tmpfs tmpfs /tmp
+::sysinit:/bin/mount -t sysfs sysfs /sys
+::sysinit:/bin/mkdir -p /var/log
+::sysinit:/bin/mkdir -p /var/tmp
+::sysinit:/bin/mkdir -p /var/run
+::sysinit:/bin/mkdir -p /var/run/dropbear
+::sysinit:/bin/sh /sbin/fsck -p > /dev/null 2>&1
+::sysinit:/bin/mount -a -t vfat,ext3
+::sysinit:/bin/mount -t cgroup2 none /sys/fs/cgroup
+::sysinit:/bin/sh -c "echo \"+cpu\" > /sys/fs/cgroup/cgroup.subtree_control"
+
+::sysinit:/bin/sh /qtech/start.sh
+::respawn:/qtech/qdman
+#ttyS0::respawn:/sbin/getty -n -l /bin/sh -L 115200 ttyS0 vt100
+::shutdown:/bin/umount -ra -t vfat,ext3
+/dev/mmcblk0p1  /boot      vfat  ro,noatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro  0  2
+/dev/mmcblk0p2  /recovery  ext3  ro,noatime,errors=remount-ro  0  2
+/dev/mmcblk0p3  /storage   ext3  ro,noatime,errors=remount-ro  0  2
+#!/bin/sh
+
+mkdir -p /var/run/frr
+mkdir -p /var/lib/frr
+mkdir -p /var/log/frr
+mkdir -p /var/log/accel-ppp
+mkdir -p /var/run/qdman
+
+chown frr:frr /var/run/frr
+chmod 0775 /var/run/frr
+
+chown frr:frr /var/lib/frr
+chmod 0775 /var/lib/frr
+
+chown frr:frr /var/log/frr
+chmod 0775 /var/log/frr
+
+chown frr:frrvty /etc/frr
+chmod 0775 /etc/frr
+
+chown frr:frrvty /etc/frr/vtysh.conf
+chmod 0640 /etc/frr/vtysh.conf
+
+chown frr:frr /etc/frr/frr.conf
+chmod 0640 /etc/frr/frr.conf
+
+chown frr:frr /etc/frr/daemons
+chmod 0640 /etc/frr/daemons
+
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+mdev -d
+
+# restore permissions on some dev after mdev start
+chmod 0644 /dev/autofs
+chmod 0644 /dev/kmsg
+for d in full null ptmx random tty urandom zero; do
+	chmod 0666 /dev/$d
+done
+
+echo 33554432 > /proc/sys/net/core/rmem_max
+echo 33554432 > /proc/sys/net/core/wmem_max
+echo 4096 1048576 33554432 > /proc/sys/net/ipv4/tcp_rmem
+echo 4096 1048576 33554432 > /proc/sys/net/ipv4/tcp_wmem
+echo 10000 > /proc/sys/net/core/netdev_max_backlog
+echo 131072 > /proc/sys/net/ipv4/tcp_limit_output_bytes
+
+# for secondary ip addr promotion to primary in same subnet
+echo 1 > /proc/sys/net/ipv4/conf/default/promote_secondaries
+
+# increase available for user file descriptors
+ulimit -n 32768
+
+/sbin/start-stop-daemon --start --oknodo --verbose --exec /usr/sbin/rsyslogd -- -i /var/run/rsyslogd.pid -f /etc/rsyslog.conf || true
+
+modprobe baikal-smc-hw-rev
+modprobe baikal-smc-flash
+modprobe baikal-smc-watchdog
+modprobe qdsa
+
+watchdog -t 500ms /dev/baikal-smc-watchdog
+
+hwrev=`cat /sys/kernel/baikal-smc-hw-rev/hw_rev | tr -d '\n'`
+
+default_config=""
+rtc=""
+
+case "$hwrev" in
+	0.0)
+		default_config="default-config-0-0"
+		rtc="rtc1"
+		;;
+	0.1)
+		default_config="default-config-gt-0-0"
+		rtc="rtc1"
+		;;
+	1.0|2.0)
+		default_config="default-config-gt-0-0"
+		rtc="rtc2"
+		;;
+esac
+
+if [ ! -z "$default_config" ]; then
+	mv /etc/$default_config /etc/default-config
+	rm -f /etc/default-config-*
+fi
+
+if [ ! -z "$rtc" ]; then
+	ln -s /dev/$rtc /dev/rtc0
+fi
+
+hwclock -s
+
+ifconfig lo inet 127.0.0.1 up
+
+ethtool -K eth0 rx-vlan-filter off rx-vlan-offload off tx-vlan-offload off
+ethtool -K eth1 rx-vlan-filter off rx-vlan-offload off tx-vlan-offload off
+
+ethtool -G eth0 rx 4096 tx 4096
+ethtool -G eth1 rx 4096 tx 4096
+
+if [ ! -r /boot/serial.cfg ]; then
+	mount -o remount,rw /boot
+	/qtech/get_serial_cfg
+	mount -o remount,ro /boot
+fi
+
+if [ ! -r /boot/macs.cfg ]; then
+	mount -o remount,rw /boot
+	/qtech/get_macs_cfg
+	mount -o remount,ro /boot
+fi
+
+if [ ! -r /boot/secrets.key ]; then
+	mount -o remount,rw /boot
+	/qtech/gen_secrets_key
+	mount -o remount,ro /boot
+fi
+
+ifconfig eth0 up
+ifconfig eth1 up
+echo 01 > /proc/irq/32/smp_affinity
+echo 10 > /proc/irq/33/smp_affinity
+ifconfig eth0 down
+ifconfig eth1 down
+
+for iface in eth0 eth1; do
+	i=0
+	for val in 00 02 04 08 00 20 40 80; do
+		echo $val > /sys/class/net/$iface/queues/rx-$i/rps_cpus
+		echo $val > /sys/class/net/$iface/queues/tx-$i/xps_cpus
+		echo $val > /sys/class/net/$iface/queues/tx-$i/xps_rxqs
+		i=$((i + 1))
+	done
+done
+
+# turn off system request
+# BREAK + <char> kernel sequences
+echo 0 > /proc/sys/kernel/sysrq
+
+/usr/sbin/ipsec start
+/qtech/qdipc
+
+# frr kernel requirements
+modprobe nf_conntrack
+
+# for handle sequence support
+modprobe nft_nat
+modprobe nft_ct
+modprobe nfnetlink_log
+modprobe nft_log
+modprobe nft_limit
+modprobe nft_masq
+
+# mpls
+modprobe mpls_router
+modprobe mpls_iptunnel
+echo 1048575 > /proc/sys/net/mpls/platform_labels
+echo 1 > /proc/sys/net/mpls/conf/lo/input # support for explicit-null label stack 
+
+echo 1 > /proc/sys/net/ipv4/ip_forward
+echo 0 > /proc/sys/net/ipv6/conf/all/accept_ra
+echo 1 > /proc/sys/net/ipv4/conf/all/forwarding
+echo 1 > /proc/sys/net/ipv6/conf/all/keep_addr_on_down
+echo 1 > /proc/sys/net/ipv6/route/skip_notify_on_dev_down
+echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct
+echo 1 > /proc/sys/net/netfilter/nf_conntrack_timestamp
+echo 1 > /proc/sys/net/ipv4/conf/all/arp_ignore # support for frr vrrpd
+
+# arp limit
+echo 1024 > /proc/sys/net/ipv4/neigh/default/gc_thresh1
+echo 4096 > /proc/sys/net/ipv4/neigh/default/gc_thresh2
+echo 8192 > /proc/sys/net/ipv4/neigh/default/gc_thresh3
+echo 1024 > /proc/sys/net/ipv6/neigh/default/gc_thresh1
+echo 4096 > /proc/sys/net/ipv6/neigh/default/gc_thresh2
+echo 8192 > /proc/sys/net/ipv6/neigh/default/gc_thresh3
+
+/usr/sbin/frrinit.sh start >> /var/log/frr/start.log 2>&1
+
+echo 1 > /proc/sys/kernel/printk
+
+# openvpn
+mkdir -p /dev/net
+if [ ! -c /dev/net/tun ]; then
+    mknod /dev/net/tun c 10 200
+    chmod 0666 /dev/net/tun
+fi
+
+# ppp
+if [ ! -c /dev/ppp ]; then
+    mknod /dev/ppp c 108 0
+    chmod 0666 /dev/ppp
+fi
+
+# system leds
+echo usbport > /sys/class/leds/:usb/trigger
+echo 1 > /sys/class/leds/:usb/ports/usb3-port1
+
+# mgmt interface
+ifconfig eth2 hw ether `/qtech/get_macs_cfg -n 11`
+ip link set eth2 name mgmt0
+
+# dgram icmp for icmp probe
+cat /proc/sys/net/ipv4/ping_group_range >> /var/log/pgr.log 2>&1 || true
+echo "0 1" > /proc/sys/net/ipv4/ping_group_range 2>> /var/log/pgr.log || true
+cat /proc/sys/net/ipv4/ping_group_range >> /var/log/pgr.log 2>&1 || true
+

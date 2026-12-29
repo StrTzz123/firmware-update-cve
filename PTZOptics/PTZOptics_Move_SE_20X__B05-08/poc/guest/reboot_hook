@@ -1,0 +1,6 @@
+#!/bin/sh
+# B05-08 PoC LAB HOOK (replaces the busybox reboot symlink in the initramfs only).
+# The vendor updater ends with system("sync && reboot"); a real reboot would make QEMU exit
+# (-no-reboot) before the guest can be inspected. Keep the VM alive and log the request.
+echo "@@LAB-REBOOT-HOOK@@ reboot requested by: $(tr '\000' ' ' </proc/$PPID/cmdline 2>/dev/null)"
+exit 0

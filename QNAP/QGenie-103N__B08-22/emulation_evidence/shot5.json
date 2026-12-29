@@ -1,0 +1,16 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QNAP/QGenie-103N__B08-22/image/5_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  4,
+  5,
+  12,
+  15,
+  16,
+  17,
+  18
+ ],
+ "title": "Emulation: L1 VM mtd verify=verify:ok (stops at missing linux MTD); L2 qemu-user ezpup decrypts & rejects tampered CRC (write lacks /dev/nvram)",
+ "code": "; A. same VM: the vendor updater chain run on the forged file (upgraded <file> -> ezpup -> mtd), serial console (verbatim)\n[b08] upgraded exit code 0\nstop dnsmasq with pid 1093 1092 1091 1090\nCould not open mtd device: linux\n[b08] after 100s+manual run: /tmp/fw_correct=absent /tmp/fw_incorrect=absent /tmp/mtd.verify='verify:ok'\n\n; B. Level 2, qemu-user 10.2.1: unmodified vendor ezpup + unmodified vendor mtd on the forged files (poc/emu/l2_ezpup.sh)\n== attack_s.bin  (19016 bytes, md5 e6712f5d22124c3548881011397e2f39) -> ezpup exit code 0\n   /dev/nvram: No such file or directory\n   /dev/nvram: No such file or directory\n   Incorrect product category [,P]\n   stream 1 (-> mtd verify) 19008 bytes: byte-identical to the forged plaintext image\n   stream 2 (-> mtd write)  19008 bytes: byte-identical to the forged plaintext image\n== tampered.bin  (16456 bytes, md5 96a0f3339c542cbc3292ed64283fba98) -> ezpup exit code 255\n   Incorrect image data checksum [0xe3f31c70,0xc9f4a631]\n   Image file verify fail\n   stream 1 (-> mtd verify) 16448 bytes: DIFFERS from the forged plaintext image\n   stream 2 (-> mtd write): not reached (ezpup stopped after the failed verify)\n"
+}

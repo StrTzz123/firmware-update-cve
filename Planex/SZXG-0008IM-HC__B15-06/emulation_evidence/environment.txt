@@ -1,0 +1,179 @@
+2026-12-28T18:28:35+08:00
+Linux manakaao 6.18.52 #1-NixOS SMP PREEMPT_DYNAMIC Mon Sep 14 11:36:19 UTC 2026 x86_64 GNU/Linux
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+Supported machines are:
+malta                MIPS Malta Core LV (default)
+none                 empty machine
+Python 3.11.18
+usage: emu_boot_probe.py [-h] --rootfs ROOTFS [--probe PROBE]
+                         [--probe-file PROBE_FILE] [--json JSON]
+                         [--boot-timeout BOOT_TIMEOUT]
+                         [--readiness-wait READINESS_WAIT]
+                         [--max-body MAX_BODY]
+
+options:
+  -h, --help            show this help message and exit
+  --rootfs ROOTFS
+  --probe PROBE
+  --probe-file PROBE_FILE
+  --json JSON
+  --boot-timeout BOOT_TIMEOUT
+  --readiness-wait READINESS_WAIT
+  --max-body MAX_BODY
+/home/tangzhizhuo/.conda/envs/iotverify/bin/binwalk
+/home/tangzhizhuo/.conda/envs/iotverify/bin/xz
+/home/tangzhizhuo/.conda/envs/iotverify/bin/7z
+/home/tangzhizhuo/.conda/envs/iotverify/bin/unsquashfs
+/home/tangzhizhuo/.conda/envs/iotverify/bin/cpio
+/usr/bin/file
+/home/tangzhizhuo/.conda/envs/iotverify/bin/readelf
+/usr/bin/qemu-system-mips
+/usr/bin/curl
+/usr/bin/ss
+/home/tangzhizhuo/.local/go/bin/go
+/home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta: ELF 32-bit MSB executable, MIPS, MIPS32 rel2 version 1 (SYSV), statically linked, BuildID[sha1]=ea2cd70d43096e8823ea4a042126ff3e44b83285, not stripped
+/home/tangzhizhuo/datasets/kernels/mipseb/modules/mii.ko:              ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=1f2214017380c6982e8d1c3148e8e3e85b61c5b5, not stripped
+/home/tangzhizhuo/datasets/kernels/mipseb/modules/pcnet32.ko:          ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=d4eb4d61da9baf41dd74ff875bacae473b8e9411, not stripped
+bdd2bfdd1b8ba63cc9ab66d3ac547650015564c93eb0790c300a9cfbdfe969fa  emu_boot_probe.py
+3803357ef7821dbf691c901105fb9b2b00382abf67fce8a4be2a0d592267dc61  /home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta
+2b5649379e078c5405c431c370a2737e787325d8927d343e4303c864b8df4f00  /home/tangzhizhuo/datasets/kernels/mipseb/modules/mii.ko
+c07e3bdff4f5216a2f00a7c05e6468978d5f4a645f1e14153b508871ed86c383  /home/tangzhizhuo/datasets/kernels/mipseb/modules/pcnet32.ko
+Firmware components
+24079310d030ff72b5fd3717db78f38138476bc703919f3520abe2aba7a77efa  /home/tangzhizhuo/lab_runs/B15-06/_work/kernel.bin
+a67a3c308a3c7561ec790ee527f641007f1f35b208e6e7b72399c9c0b7a91bac  /home/tangzhizhuo/lab_runs/B15-06/_work/initrd.raw
+bb6f93b657a01fb75020ebbad7c8eacaedf9b6703afef1e77105e587af6fa388  /home/tangzhizhuo/lab_runs/B15-06/_work/rootfs/sqfs.img
+c899da75c02f79c58dab8eda2bd6a72b0ada020afb234f9da720d67b76374ab7  /home/tangzhizhuo/lab_runs/B15-06/_work/rootfs/modsqfs.img
+96019d917869bd0e60f64c862fc258c67e6261492bb843684820c1b089aa6a31  /home/tangzhizhuo/lab_runs/B15-06/_work/rootfs/bin/busybox
+ead26d70c61c941048cdec1cd909744622ee4d3aa572aa6abcb71e686a73cd17  /home/tangzhizhuo/lab_runs/B15-06/_work/rootfs/sqfs/bin/boa
+boa -c /home/ -s %s &
+boa -c /home/ %s &
+boa -c /home/ -s -w %s &
+boa -c /home/ -w %s &
+description=Switch DEFDB Module
+vermagic=3.18.24 mod_unload modversions MIPS32_R2 32BIT 
+crw-r--r--   1 root     root     126,   0 Sep  3 10:17 dev/defdb
+mount -t devpts devpts /dev/pts > /dev/null
+mount -t proc proc /proc > /dev/null
+mount -o loop /sqfs.img /sqfs > /dev/null
+mount -o loop /modsqfs.img /modsqfs > /dev/null
+mount -t jffs2 -o rw,sync %s %s > /dev/null
+/dev/mtdblock3
+/dev/mtdblock4
+/dev/mtdblock7
+Firmware /etc/inittab and /etc/rc
+::sysinit:/etc/rc
+ttyS0::respawn:/bin/sh
+     1	#!/bin/sh
+     2	
+     3	mkdir /var/empty
+     4	mkdir /dev/pts
+     5	
+     6	bootklogd
+     7	mountfs
+     8	
+     9	echo 1 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+    10	echo 1 > /proc/sys/net/ipv4/conf/default/arp_accept
+    11	echo 1 > /proc/sys/net/ipv4/conf/all/arp_accept
+    12	echo 1 > /proc/sys/net/ipv6/neigh/default/gc_thresh1
+    13	echo 512 > /proc/sys/net/ipv6/neigh/default/gc_thresh2
+    14	echo 576 > /proc/sys/net/ipv6/neigh/default/gc_thresh3
+    15	echo 1 > /proc/sys/net/ipv4/neigh/default/gc_thresh1
+    16	echo 512 > /proc/sys/net/ipv4/neigh/default/gc_thresh2
+    17	echo 576 > /proc/sys/net/ipv4/neigh/default/gc_thresh3
+    18	
+    19	cd /
+    20	test -d "/lib/modules/3.18.24/kernel"   && KPATH=/lib/modules/3.18.24
+    21	test -d "/lib/modules/2.6.19/kernel"    && KPATH=/lib/modules/2.6.19
+    22	EKPATH=$KPATH/extra
+    23	KPATH=$KPATH/kernel
+    24	
+    25	test -f $KPATH"/drivers/net/switch/rtcore/rtcore.ko" && insmod $KPATH/drivers/net/switch/rtcore/rtcore.ko
+    26	test -f $KPATH"/drivers/net/switch/rtk/rtk.ko"       && insmod $KPATH/drivers/net/switch/rtk/rtk.ko
+    27	test -f $KPATH"/net/switch/rtdrv/rtdrv.ko"           && insmod $KPATH/net/switch/rtdrv/rtdrv.ko
+    28	
+    29	#test -f $EKPATH"/rtcore.ko"      && insmod $EKPATH/rtcore.ko
+    30	#test -f $EKPATH"/rtk.ko"        && insmod $EKPATH/rtk.ko
+    31	#test -f $EKPATH"/rtdrv.ko"      && insmod $EKPATH/rtdrv.ko
+    32	test -f $EKPATH"/board_conf.ko" && insmod $EKPATH/board_conf.ko
+    33	test -f $EKPATH"/net.ko"        && insmod $EKPATH/net.ko
+    34	test -f $EKPATH"/defdb.ko"      && insmod $EKPATH/defdb.ko
+    35	test -f $EKPATH"/ksi.ko"        && insmod $EKPATH/ksi.ko
+    36	test -f $EKPATH"/osal.ko"        && insmod $EKPATH/osal.ko
+    37	
+    38	if test -f $EKPATH"/ski.ko"; then
+    39		if test -f "/mnt/ski_param"; then
+    40			insmod $EKPATH/ski.ko `cat /mnt/ski_param`
+    41		else
+    42			insmod $EKPATH/ski.ko
+    43		fi
+    44	fi
+    45	test -f $EKPATH"/board.ko"                && insmod $EKPATH/board.ko
+    46	test -f $EKPATH"/l2g_voice_vlan.ko"       && insmod $EKPATH/l2g_voice_vlan.ko
+    47	test -f $EKPATH"/l2g_surveillancevlan.ko" && insmod $EKPATH/l2g_surveillancevlan.ko
+    48	test -f $EKPATH"/l2g_gvrp.ko"    && insmod $EKPATH/l2g_gvrp.ko
+    49	test -f $EKPATH"/l2g_stp.ko"     && insmod $EKPATH/l2g_stp.ko
+    50	test -f $EKPATH"/l2g_acl.ko"     && insmod $EKPATH/l2g_acl.ko
+    51	test -f $EKPATH"/l2g_authmgr.ko" && insmod $EKPATH/l2g_authmgr.ko
+    52	test -f $EKPATH"/l2g_lacp.ko"    && insmod $EKPATH/l2g_lacp.ko
+    53	test -f $EKPATH"/l2g_igmp.ko"    && insmod $EKPATH/l2g_igmp.ko
+    54	test -f $EKPATH"/l2g_isg.ko"     && insmod $EKPATH/l2g_isg.ko
+    55	test -f $EKPATH"/l2g_dhcp.ko"    && insmod $EKPATH/l2g_dhcp.ko
+    56	test -f $EKPATH"/l2g_dai.ko"     && insmod $EKPATH/l2g_dai.ko
+    57	test -f $EKPATH"/l2g_lldp.ko"    && insmod $EKPATH/l2g_lldp.ko
+    58	test -f $EKPATH"/l2g_udld.ko"    && insmod $EKPATH/l2g_udld.ko
+    59	test -f $EKPATH"/l2g_macvlan.ko" && insmod $EKPATH/l2g_macvlan.ko
+    60	test -f $EKPATH"/l2g_rldp.ko"    && insmod $EKPATH/l2g_rldp.ko
+    61	test -f $EKPATH"/l2g_rlpp.ko"    && insmod $EKPATH/l2g_rlpp.ko
+    62	test -f $EKPATH"/l2g_erps.ko"    && insmod $EKPATH/l2g_erps.ko
+    63	test -f $EKPATH"/l2g_loopback.ko" && insmod $EKPATH/l2g_loopback.ko
+    64	test -f $EKPATH"/l2g_psdp.ko" && insmod $EKPATH/l2g_psdp.ko
+    65	test -f $EKPATH"/l2g_l2tunnel.ko" && insmod $EKPATH/l2g_l2tunnel.ko
+    66	test -f $EKPATH"/custom.ko"      && insmod $EKPATH/custom.ko
+    67	
+    68	# Remove ko from file system
+    69	if test -f "/modsqfs.img"; then
+    70		umount /modsqfs
+    71		rm -f /modsqfs.img
+    72	else
+    73		rm -rf /lib/modules
+    74	fi
+    75	
+    76	# OEM INFORMATION.
+    77	#将web连接到一个可以访问的位置
+    78	cp -rf /sqfs/home/web/web_org /webtmp/web
+    79	#用flash中的logo替换image中的logo
+    80	files=$(ls /oeminfo/*.png 2> /dev/null | wc -l)
+    81	if [ "$files" != "0" ] ; then
+    82		cp -rf /oeminfo/*.png /webtmp/web/images/logo/
+    83	fi
+    84	files=$(ls /oeminfo/usr_defconfig 2> /dev/null | wc -l)
+    85	if [ "$files" != "0" ] ; then
+    86		cp -rf /oeminfo/usr_defconfig /mnt/usr-default
+    87	fi
+    88	echo "Init OEM_INFOR ....OK"
+    89	
+    90	
+    91	echo 300 > /proc/sys/net/ipv4/tcp_keepalive_time
+    92	echo 10 > /proc/sys/net/ipv4/tcp_keepalive_intvl
+    93	echo 6 > /proc/sys/net/ipv4/tcp_keepalive_probes
+    94	
+    95	ifconfig lo 127.0.0.1
+    96	#route add -net 127.0.0.0 netmask 255.255.255.0 lo
+    97	echo 1 > /proc/sys/net/ipv4/ip_forward
+    98	echo 0 > /proc/sys/net/ipv6/conf/default/disable_ipv6
+    99	
+   100	echo 5 > /proc/sys/kernel/printk
+   101	
+   102	initd
+   103	inetd &
+   104	polld &
+   105	timed &
+   106	
+   107	if test -f "/bin/cli"; then
+   108		if test -f "/bin/login"; then
+   109			ln -s /bin/cli /bin/login
+   110		fi
+   111	fi
+   112	
+   113	

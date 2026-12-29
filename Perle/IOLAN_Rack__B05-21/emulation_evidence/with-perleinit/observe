@@ -1,0 +1,30 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+report() {
+  echo "=== REPORT $1 ==="
+  cat /proc/uptime
+  cat /proc/1/comm
+  cat /proc/mounts
+  ifconfig -a
+  ps
+  echo "=== NETSTAT $1 ==="
+  netstat -lntup || netstat -an
+  echo "=== END NETSTAT $1 ==="
+}
+sleep 14
+report before
+ls -la /product
+if ! netstat -lnt | grep -q ':80 '; then
+  echo '=== lab: manual Web start after initial observation ==='
+  cat /etc/mini_httpd.conf
+  /usr/bin/mini_httpd -D -C /etc/mini_httpd.conf -p 80 &
+  echo "mini_httpd launch PID $!"
+fi
+sleep 4
+report after
+echo '=== PROBE NOW ==='
+sleep 25
+report final
+echo '=== LAB FINISHED ==='
+sync
+poweroff -f

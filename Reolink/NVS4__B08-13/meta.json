@@ -1,0 +1,47 @@
+{
+  "id": "B08-13",
+  "vendor": "Reolink",
+  "product": "NVS4",
+  "title": "Reolink NVS4 — Firmware images are accepted on CRC32 alone (no signature) and the USB boot-time auto-upgrade is unauthenticated",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature; secondary (static only): CWE-78 OS Command Injection in upgrade ('cp -rf %s %s')",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "NVS4_v3.6.4.473_26021144.zip",
+    "sha256": "b270dda696110a6503c4b6e67a0c031fb62d159746682240d567ebfadad1a46c",
+    "package": "NVS4.473_26021144.paks",
+    "package_sha256": "613ce97bf8cf09dd360a9431b140997d86e647d78e994cc628cbbe5409db1507",
+    "version": "v3.6.4.473 build 26021144",
+    "board": "NVR_NNT3NA54P"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (qemu-system-arm -M virt,highmem=off -cpu max, TCG; vendor rootfs + app partition as initramfs on Debian vmlinuz-6.1.0-50-armmp)",
+    "command": "bash poc/emu/build_boot.sh <rootfs_with_mnt_app> <work> <kmod> <work>/emu/lab; bash poc/emu/run_vm_poc.sh <work> forged7 forged.paks  (qemu-system-arm -name B08-13-poc-forged7 -M virt,highmem=off -cpu max -smp 2 -m 1024M -accel tcg,thread=multi -kernel vmlinuz-6.1.0-50-armmp -initrd boot.cpio -append 'console=ttyAMA0,115200 rdinit=/lab/start loglevel=4 panic=-1 net.ifnames=0 LAB_PAK=forged.paks' -serial file:console.log ...; controls: run_vm_poc.sh <work> tampered tampered.paks / tampered2 tampered2.paks)",
+    "observed": "Unmodified vendor boot: do_before_app 'cur version:473_26021144 / dst version:999_00000000 / board type:NVR_NNT3NA54P' -> '==========cmd:/mnt/app/update 0 /mnt/usb/upgrade/*.paks fac_new 2 1  NVR_NNT3NA54P' -> update: 'flash type:nand flash, dev_name /dev/mtd12', 'id logo ... crc0x30177647, dst_addr 0x3f00000', 'update loader succ' ... 'update logo succ', 'update img count 7', 'img name logo ... dst addr 0x3f00000', 'reboot: Restarting system' (QEMU exit 0 after 55 s). Controls: 'paks crc check failed, crc_value(0x766bba8f), head_crc(0x5d380f0a)' and 'img:logo crc:0x30177647 not match:0x1b44c3c2', both 'parser parse failed', no image written.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "lab_substitutions": "nandsim with the device partition sizes + bind-mounted /proc/mtd file with the device partition names; softdog as /dev/watchdog; USB stick = directory /lab/usb bind-mounted by a lab mount shim at /usr/local/bin/mount, /dev/usb/usbhd1 -> mkfs.vfat'ed virtio disk; descriptor dst_ver=999_00000000 board=NVR_NNT3NA54P model=NVS4. No vendor ELF or init script patched.",
+    "not_verified": "booting the flashed image (virt cannot boot from nandsim), U-Boot secure boot/efuse state, web upload and cloud OTA paths, 'cp -rf %s %s' command injection (static only).",
+    "reason": ""
+  },
+  "notes": [
+    "Main finding (verdict NO_VERIFY, confidence high): the .paks container carries only CRC32 values (container, board header, per image); update+0x17264..0x172b0, +0x173c0..0x173ec and +0x17430..0x175a8 compare them and the flasher writes the images. bc_gen_crc (update+0x182dc, table update+0x1af00) is standard reflected CRC-32 with initial value 0 and no final XOR.",
+    "Unauthenticated USB path (confidence high after dynamic confirmation): do_before_app+0x1191c, board/strings compare +0x11e7c/+0x11eac, system('touch /mnt/tmp/will_upgrade') +0x11ee0, system('/mnt/app/update 0 /mnt/usb/upgrade/*.paks fac_new %d %d  %s') +0x11f60.",
+    "Corrections to state/batch_08_reports/B08-13/report.md: (1) stored values are plain CRC-32, not a custom CRC that fails to match zlib (the report compared against the wrong convention); (2) two container-level CRC32 checks (SKAP+4 over file[8:], DIDB+4 over file[0x1c:]) were missing from the report; (3) upgrade's 'cp -rf %s %s' is executed via pip_system@plt (+0x15440), not system@plt (+0x15930); (4) record +0x4c is file_offset and +0x50 is dst_addr, the flasher writes through the whole-chip partition 'all' (/dev/mtd12).",
+    "Secondary finding not dynamically tested and not traced to its source: unquoted 'cp -rf %s %s' (upgrade+0x314a4..0x314b8, callers +0x32a78/+0x34d74); candidate for a separate CVE, stated as static only.",
+    "Emulation evidence from the earlier Codex pass (emulation_evidence/README_run.md etc.) was read and cross-checked (vendor userland boots, nginx serves the login page after a lab config was started); it did not cover the update path, so the PoC runs in emulation_evidence/glm_poc/ were added.",
+    "Deviation from the job text: this job ran on the Tsinghua server itself (hostname manakaao); 'ssh Tsinghua' has no alias here, so no ssh was used.",
+    "Host incident during Level 2 (disclosed): the first qemu-arm -L run of the unmodified vendor update let its final system(\"reboot\") resolve through the inherited host PATH to the native host /usr/sbin/reboot (systemd); polkit refused it ('Call to Reboot failed: Access denied') and nothing was rebooted. poc/emu/run_l2.sh now passes -E PATH=/no-such-dir, and the later runs printed 'sh: 1: reboot: not found'."
+  ]
+}

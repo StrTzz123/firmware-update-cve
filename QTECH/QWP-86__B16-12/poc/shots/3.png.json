@@ -1,0 +1,25 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QTECH/QWP-86__B16-12/image/3.png",
+ "code": "function upgrader.download(url, md5sum)\n    if upgrader.state ~= states.IDLE and upgrader.state ~= states.SHARING then\n        error(\"Can not start download during current state\")\n    end\n\n    -- Delete old image file if exists\n    fs.remove(UPGRADE_IMAGE_PATH)\n\n    download_async(url, UPGRADE_IMAGE_PATH)\n\n    upgrader.available_md5 = md5sum\n    upgrader.state = states.DOWNLOADING\n\n    -- when download is completed, md5sum verification\n    -- will be performed in `download_complete_handler`,\n    -- and there necessary events for MQTT will be generated\nend\n\n--- Start sharing downloaded image via luci http server\n--  The image can be downloaded on address http://<address>/<UPGRADE_IMAGE>\n--  After sharing was started, service status is switched to SHARING\n--\nfunction upgrader.share()\n    local share_cmd = build_cmdline {\"ln\", \"-s\", UPGRADE_IMAGE_PATH, SHARED_IMAGE_PATH}\n    if os.execute(share_cmd) ~= 0 then\n        error(\"Failed to link image to shared location\")\n    end\n\n    print(\"Started upgrade image sharing\")\n    upgrader.state = states.SHARING\nend\n\n--- Start upgrade process\n-- \tAt first, image is verified via sysupgrade tool.\n--  In case of error it will immediatelly return error message\n--  (if force_upgrade is disabled).\n--  In case of success it will start upgrading process and change state\n--  to UPGRADING till the end of upgrade process\n--\n-- @param force_upgrade (bool) flash image even if checks are failed\nfunction upgrader.upgrade(force_upgrade)\n    if upgrader.state ~= states.IDLE and upgrader.state ~= states.SHARING then\n        error(\"Can not start upgrade during current state\")\n    end\n\n    -- Neccessary check cause this operation is dangerous\n    -- and should be handled carefully\n    if type(force_upgrade) ~= \"boolean\" then\n        error(\"Type mismatch: 'force_upgrade' should have bool value\")\n    end\n\n    local check_cmd = build_cmdline {\"sysupgrade\", \"--test\", UPGRADE_IMAGE_PATH}\n\n    if not force_upgrade and os.execute(check_cmd) ~= 0 then\n        fs.remove(UPGRADE_IMAGE_PATH)\n        error(\"Image check did not pass\")\n    end\n\n    print(\"Image check passed successfully\")\n\n    -- generate upgrade script and run it\n\n    local sysupgrade_cmd\n    if force_upgrade then\n        sysupgrade_cmd = build_cmdline {\"sysupgrade\", \"--force\", UPGRADE_IMAGE_PATH}\n    else\n        sysupgrade_cmd = build_cmdline {\"sysupgrade\", UPGRADE_IMAGE_PATH}\n    end\n",
+ "lang": "lua",
+ "start_line": 274,
+ "hl_lines": [
+  [
+   282,
+   284
+  ],
+  [
+   296,
+   297
+  ],
+  [
+   325,
+   330
+  ],
+  [
+   337,
+   338
+  ]
+ ],
+ "title": "usr/lib/lua/selfupgrade2.lua:274-341 \u2014 download(url, caller-supplied md5), share() into /www, upgrade(): only sysupgrade --test / --force"
+}

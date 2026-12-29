@@ -1,0 +1,14 @@
+{
+ "output": "<report_dir>/image/5_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  12,
+  14,
+  21,
+  37,
+  43
+ ],
+ "title": "Level 1 emulation (qemu-system-aarch64 virt, TCG): vendor rootfs boots, /qtech/qdman starts on the console but exits via imageRecover (poc/emu/run_vm.py, run 3)",
+ "code": "$ unshare -Urn sh -c 'ip link set lo up; exec python3 -I poc/emu/run_vm.py _work/emu _work/run3 780'   # QEMU 10.2.1, TCG, vendor rootfs as initramfs + Debian 6.1.0-\n[    0.000000] Linux version 6.1.0-50-arm64 (debian-kernel@lists.debian.org) (gcc-12 (Debian 12.2.0-14+deb12u1) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP\n[   11.539409] Run /init as init process\n=== LAB PREP ===\n[   13.693888]  mmcblk0: p1 p2 p3\nEnter serial number: 90000000000001423\nSerial number was saved successfully!\nBase MAC address was saved successfully!\nLAB synthetic revision 1.0\n=== LAB PID1: starting vendor /qtech/start.sh ===\nSecrets key was saved successfully!\n=== LAB PID1: start.sh returned, respawning /qtech/qdman on the console ===\n=== LAB START.SH RETURNED after 16 s ===\n=== LAB PID1: qdman exited with status 1 at uptime 99.04 s ===\n=== LAB PID1: qdman exited with status 1 at uptime 162.08 s ===\n=== LAB PID1: qdman exited with status 1 at uptime 225.02 s ===\n=== LAB PID1: qdman exited with status 1 at uptime 287.91 s ===\n[...]\n=== LAB STATE 1 (uptime 67.64 s) ===\nNetid State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                           \nqdman pid 516: State:\tS (sleeping) Threads:\t8  wchan=futex_wait_queue\n/boot:\ntotal 2\n-rwxr-xr-x    1 root     root            18 Dec 28 16:10 macs.cfg\n-rwxr-xr-x    1 root     root            32 Dec 28 16:10 secrets.key\n-rwxr-xr-x    1 root     root            18 Dec 28 16:10 serial.cfg\n\n/storage/poc:\ntotal 174576\n-rw-r--r--    1 root     root      57825280 Dec 28 16:10 evil_noboot.bin\n-rw-r--r--    1 root     root      66211840 Dec 28 16:10 evil_ok.bin\n-rw-r--r--    1 root     root      66211840 Dec 28 16:10 evil_stale.bin\n  516 root     /qtech/qdman\n=== LAB STATE END 1 ===\n[...]\n397:=== LAB PID1: start.sh returned, respawning /qtech/qdman on the console ===\n494:=== LAB PID1: qdman exited with status 1 at uptime 99.04 s ===\n549:=== LAB PID1: qdman exited with status 1 at uptime 162.08 s ===\n604:=== LAB PID1: qdman exited with status 1 at uptime 225.02 s ===\n659:=== LAB PID1: qdman exited with status 1 at uptime 287.91 s ===\n714:=== LAB PID1: qdman exited with status 1 at uptime 350.75 s ===\n$ grep -c 'qdman exited with status 1' _work/run3/console.log; cat _work/run3/vm.json\n5\n{\n  \"pid\": 3932036,\n  \"reason\": \"stop file\",\n  \"elapsed_s\": 381.8,\n  \"qemu_returncode\": 0\n}\n"
+}

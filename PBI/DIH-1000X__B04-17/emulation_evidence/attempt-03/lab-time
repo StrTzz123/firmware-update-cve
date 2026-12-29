@@ -1,0 +1,13 @@
+#!/bin/bash
+# Guest-only time query for the initramfs without systemd. No time setting.
+printf 'timedatectl %s\n' "$*" >>/tmp/lab-clock.log
+case "$1" in
+  ''|status)
+    echo "      Local time: $(date '+%a %Y-%m-%d %H:%M:%S %Z')"
+    echo "  Universal time: $(date -u '+%a %Y-%m-%d %H:%M:%S UTC')"
+    echo "       Time zone: $(cat /etc/timezone) ($(date '+%Z, %z'))"
+    echo ' NTP synchronized: no'
+    echo ' RTC in local TZ: no'
+    ;;
+  *) echo 'initramfs supports time queries only' >&2; exit 1 ;;
+esac

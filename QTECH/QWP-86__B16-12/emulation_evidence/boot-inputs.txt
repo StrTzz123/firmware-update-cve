@@ -1,0 +1,60 @@
+Firmware files from SquashFS
+1d1991b6b702247a2c59bc89b4ec700820339b06a84aefe1a424f7e451017e6b  init
+4cbf4e9535c1991c0db274b12bce2694a5407384db88f3283f43b137e6a2b2df  sbin/init
+71359247c57f1b14d9751c24c6cebbb76e701a729630a0224a0329be38687157  sbin/procd
+a4a12a2b5ae6378b6817e3da0764a790069fd98eea45f897ce7f75aecc757a5e  usr/sbin/uhttpd
+0197444ca2a7653a9273254ed699b0581bfaaa5ed9866ca6d2578eb175cd62b4  www/index.html
+4111b8abe941d7a187a2de65ecfe165019c64f9418e45cd1a5e28cadbeda0d37  etc/rc.local
+fb797d955d31b08ba62d8cbfd08aab344600df6677f52e0e1ff682bdb533da8b  usr/lib/lua/selfupgrade2.lua
+=== /init ===
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+export INITRAMFS=1
+
+# switch to tmpfs to allow run daemons in jail on initramfs boot
+DIRS=$(echo *)
+NEW_ROOT=/new_root
+
+mkdir -p $NEW_ROOT
+mount -t tmpfs tmpfs $NEW_ROOT
+
+cp -pr $DIRS $NEW_ROOT
+
+exec switch_root $NEW_ROOT /sbin/init
+=== /etc/inittab ===
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown
+::askconsole:/usr/libexec/login.sh
+=== /etc/rc.local ===
+# Put your custom commands here that should be executed once
+# the system init finished. By default this file does nothing.
+
+sleep 120; sh /usr/lib/lua/cpeagent/logwatcher.sh &
+exit 0
+=== /etc/board.d/02_network ===
+	qtech,qwp-86)
+		ucidef_set_interface_lan "eth0"
+		;;
+=== /usr/lib/lua/selfupgrade2.lua (input files and service initialization) ===
+   142	local function read_factory_partition()
+   143	    local part_id = wutil.exec_output("sh -c '(. /lib/functions.sh; find_mtd_index factory)'")
+   144	    local partname = ("/dev/mtd%d"):format(part_id)
+   145	    return fs.readfile(partname)
+   146	end
+   156	    -- The wifi mac is expected to be located on the "factory" partition
+   157	    -- with the offset=0x1020. The size is 6 bytes.
+   158	    local offset = 0x1020 + 1 -- lua indexing start from 1
+   159	    local size = 6
+   160	    local binmac = read_factory_partition():sub(offset, offset + size)
+   183	    -- The serial number is expected to be located on the "factory" partition
+   184	    -- with the offset=0x100F. The size is 15 bytes.
+   185	    local offset = 0x1010 + 1 -- lua indexing starts from 1
+   186	    local size = 15
+   187	    local binsn = read_factory_partition():sub(offset, offset + size - 1)
+   553	-- Retrieve static data on startup
+   554	upgrader.wifi_macaddr = get_wifi_macaddr()
+   555	upgrader.serial_number = get_serial_number()
+   556	upgrader.active_partition = dualboot_get_active()
+   557	pcall(function()
+   558	    upgrader.active_version = get_active_version()
+   559	end)

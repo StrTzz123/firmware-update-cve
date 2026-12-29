@@ -1,0 +1,111 @@
+== unpack
+/images/ramdisk@1 algo=md5 stored=5eb6927ff52a2ec68b13b26ffe42c8b3 actual=5eb6927ff52a2ec68b13b26ffe42c8b3 MATCH
+--- property names present in the device tree ---
+#address-cells, algo, arch, compression, data, default, description, entry, fdt, kernel, load, os, ramdisk, timestamp, type, value
+signature/key/hashed-nodes property names: NONE
+== forge
+set /images/kernel@1/hash@1/value = md5(data) = bbd26d254663e237b515ae43997e10c7
+set /images/ramdisk@1/hash@1/value = md5(data) = de7176468e639f59dda1b9319d2ea876
+wrote forge/forged_blobs.itb (227664 bytes, original 41330688)
+-rw-r--r-- 1 tangzhizhuo users 44643968 Dec 29 06:16 forge/forged.itb
+-rw-r--r-- 1 tangzhizhuo users   227664 Dec 29 06:16 forge/forged_blobs.itb
+-rw-r--r-- 1 tangzhizhuo users 44643968 Dec 29 06:16 forge/forged_stale_md5.itb
+== usermode
+# host: Linux 6.18.52 x86_64, qemu-arm version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# guest: vendor rootfs (ARMv7 hard-float, glibc 2.21), vendor /lib/libglobals.so unmodified
+# sha256 of the images under test:
+af643a19b58f02a8adb8d44c26c9f0000bc696448ffd64e84defaf6604438769  vendor_firmware.bin
+e443c52d2cc6be2301315586f662ae91e8346bfde5b15c74c4a381ec1f3edf71  forged.itb
+38a3ab0d369dc82f313263918eb57c44d0591f323c740eca8aeed1be5549e631  forged_stale_md5.itb
+c2439bd0dc444f45522d1e4a025220fdb5b51c57b77994f333bf612c539a5c5f  forged_blobs.itb
+
+$ qemu-arm -L rootfs ./chkimg check vendor_firmware.bin      # vendor getBoardID(): no perleinit shm off-device
+vendor_firmware.bin -> checkCodeImage = "The firmware image is incompatible with this product."  [REJECTED]
+
+$ qemu-arm -L rootfs ./chkimg file vendor_firmware.bin forged.itb forged_stale_md5.itb forged_blobs.itb
+vendor_firmware.bin -> fitFileCheck = 0  [ACCEPTED]
+forged.itb -> fitFileCheck = 0  [ACCEPTED]
+forged_stale_md5.itb -> fitFileCheck = -133  [REJECTED]
+forged_blobs.itb -> fitFileCheck = 0  [ACCEPTED]
+
+# device state: running firmware 5.0.G4, hwBuildID 42 (one of the six ids in the vendor image mask)
+$ qemu-arm -L rootfs ./chkimg board 42 vendor_firmware.bin forged.itb forged_stale_md5.itb forged_blobs.itb
+chkimg: device state = running vendor 5.0.G4, hwBuildID 42
+vendor_firmware.bin -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+forged.itb -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+forged_stale_md5.itb -> checkCodeImage = "The firmware image is invalid."  [REJECTED]
+forged_blobs.itb -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+
+$ qemu-arm -L rootfs ./chkimg board 7 forged.itb     # board id outside the image mask
+forged.itb -> checkCodeImage = "The firmware image is incompatible with this product."  [REJECTED]
+
+$ qemu-arm -L rootfs ./chkimg sweep forged_blobs.itb     # checkCodeImage for every hwBuildID 0..255
+forged_blobs.itb -> checkCodeImage over hwBuildID 0..255: accepted for 42 43 59 114 115 241  (6 of 256 accepted)
+
+$ qemu-arm -L rootfs ./chkimg sweep vendor_firmware.bin   # (same sweep on the vendor image)
+vendor_firmware.bin -> checkCodeImage over hwBuildID 0..255: accepted for 42 43 59 114 115 241  (6 of 256 accepted)
+rc=0
+== fullsystem
+211029 blocks
+168196 blocks
+initrd bytes 194163200
+qemu-system-arm -name B05-21-forged -no-user-config -nodefaults -M virt,highmem=off -cpu cortex-a15 -m 1024 -accel tcg -smp 1 -display none -monitor none -no-reboot -serial file:vmout/forged/console.log -pidfile lab/cpio_forged/guest.pid -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd lab/cpio_forged/boot.cpio -append 'console=ttyAMA0,115200 earlycon=pl011,0x9000000 rdinit=/lab-init panic=-1 loglevel=7' -netdev user,id=lab,restrict=on,ipv6=off,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:47861-192.168.0.1:80 -device virtio-net-device,netdev=lab
+pid 3838405 host_port 47861
+ss -lntp sport = :47861
+host-ss.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 8 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:47861/
+http_index.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 8 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:47861/b05_21_poc.txt
+http_poc.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 8 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:47861/no_such_file_b05_21
+http_missing.txt exit 0
+VM exit 0
+serial bytes 23931
+211028 blocks
+168196 blocks
+initrd bytes 194162688
+qemu-system-arm -name B05-21-vendor -no-user-config -nodefaults -M virt,highmem=off -cpu cortex-a15 -m 1024 -accel tcg -smp 1 -display none -monitor none -no-reboot -serial file:vmout/vendor/console.log -pidfile lab/cpio_vendor/guest.pid -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd lab/cpio_vendor/boot.cpio -append 'console=ttyAMA0,115200 earlycon=pl011,0x9000000 rdinit=/lab-init panic=-1 loglevel=7' -netdev user,id=lab,restrict=on,ipv6=off,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:45899-192.168.0.1:80 -device virtio-net-device,netdev=lab
+pid 196817 host_port 45899
+ss -lntp sport = :45899
+host-ss.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 8 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45899/
+http_index.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 8 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45899/b05_21_poc.txt
+http_poc.txt exit 0
+curl -q --noproxy '*' -sS -i --max-time 8 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45899/no_such_file_b05_21
+http_missing.txt exit 0
+VM exit 0
+serial bytes 23890
+no B05-21 QEMU process left
+=== vmout/forged: guest console (lab section) ===
+=== LAB 1: payload from the forged image, executed by vendor rcS at boot ===
+-rwxr-xr-x    1 root     root           277 Dec 28 22:18 /etc/init.d/S99b05_21_poc
+-rw-r--r--    1 root     root           129 Dec 28 22:03 /usr/www/root/b05_21_poc.txt
+--- /tmp/b05_21_poc.txt:
+B05-21 PoC payload ran as uid=0 kernel=6.1.0-50-armmp
+=== LAB 2: start the vendor web server (mini_httpd, unmodified) ===
+bind: Address already in use
+/usr/bin/mini_httpd: started as root without requesting chroot(), warning only
+tcp        0      0 :::80                   :::*                    LISTEN      
+=== LAB 3: vendor libglobals.so checkCodeImage() inside the booted firmware ===
+chkimg: device state = running vendor 5.0.G4, hwBuildID 42
+/lab/vendor_firmware.bin -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+/lab/forged.itb -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+--- host curl /b05_21_poc.txt: HTTP/1.1 200 Ok
+=== vmout/vendor: guest console (lab section) ===
+=== LAB 1: payload from the forged image, executed by vendor rcS at boot ===
+ls: /etc/init.d/S99b05_21_poc: No such file or directory
+ls: /usr/www/root/b05_21_poc.txt: No such file or directory
+--- /tmp/b05_21_poc.txt:
+cat: can't open '/tmp/b05_21_poc.txt': No such file or directory
+=== LAB 2: start the vendor web server (mini_httpd, unmodified) ===
+bind: Address already in use
+/usr/bin/mini_httpd: started as root without requesting chroot(), warning only
+tcp        0      0 :::80                   :::*                    LISTEN      
+=== LAB 3: vendor libglobals.so checkCodeImage() inside the booted firmware ===
+chkimg: device state = running vendor 5.0.G4, hwBuildID 42
+/lab/vendor_firmware.bin -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+/lab/forged.itb -> checkCodeImage = NULL  [ACCEPTED by vendor check]
+--- host curl /b05_21_poc.txt: HTTP/1.1 404 Not Found
+rc=0
+== ALL DONE

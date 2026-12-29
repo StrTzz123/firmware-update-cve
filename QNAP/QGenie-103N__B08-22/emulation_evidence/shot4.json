@@ -1,0 +1,15 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/QNAP/QGenie-103N__B08-22/image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  4,
+  6,
+  7,
+  9,
+  10,
+  12
+ ],
+ "title": "Emulation (full-system QEMU): unauthenticated GET /log.cgi vs. POST /upgrade.cgi after the admin password was changed",
+ "code": "; full-system QEMU: qemu-system-mipsel -M malta -cpu 24Kf -m 256, Debian kernel 4.19.0-21-4kc-malta, vendor rootfs as initramfs (run 2026-12-28 22:34)\n; host side - poc/emu/run_l1.py, plain sockets, NO Cookie header, NO credentials (result.json)\n  GET  /log.cgi    -> HTTP/1.1 200 OK | 6140 bytes | title 'EMERGENCY_FW - Login' | login form: True\n  POST /upgrade.cgi -> no HTTP response (httpd closed the connection after calling reboot()) | 19196 request bytes: multipart field \"binfile\" = forged update file attack_s.bin\n; guest serial console (verbatim)\n[b08] http_rule with the factory defaults : ^1^1^admin^admin^80   (^enable^remote^user^password^port)\n[b08] http_rule after the admin password change: ^1^1^admin^B08-PoC-Password-2026^80\n[b08] 15.60s httpd started (command line of etc/init.d/httpd, output -> console): pid(s) 479, listening: tcp 0 0 0.0.0.0:80 0.0.0.0:* LISTEN \nwaitfor timeout 30 secs\n[mtdshim pid 479] reboot(19088743) - intercepted by the emulator (VM keeps running)\n[b08] 143.31s after 100s: /tmp/fw_correct=absent /tmp/fw_incorrect=absent /tmp/mtd.verify=''\n[b08] files left by the chain in /tmp: -rw------- 1 root root 768 Jan 1 00:00 ezp_firmware_9YUoDV;\n"
+}

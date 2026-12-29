@@ -1,0 +1,836 @@
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/
+HTTP/1.1 200 OK
+Connection: close
+ETag: "ceb-346-67c96fe8"
+Last-Modified: Thu, 06 Mar 2025 09:50:32 GMT
+Date: Mon, 28 Dec 2026 09:13:43 GMT
+Content-Type: text/html
+Content-Length: 838
+
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+	<head>
+		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+		<meta http-equiv="Pragma" content="no-cache" />
+		<meta http-equiv="Expires" content="0" />
+		<meta http-equiv="Expires" content="Thu, 01 Jan 1970 00:00:00 GMT" />
+		<meta http-equiv="refresh" content="0; URL=cgi-bin/luci/" />
+		<style type="text/css">
+			body { background: white; font-family: arial, helvetica, sans-serif; }
+			a { color: black; }
+
+			@media (prefers-color-scheme: dark) {
+				body { background: black; }
+				a { color: white; }
+			}
+		</style>
+	</head>
+	<body>
+		<a href="cgi-bin/luci/">LuCI - Lua Configuration Interface</a>
+	</body>
+</html>
+
+[curl exit=0]
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/cgi-bin/luci/
+HTTP/1.1 403 Forbidden
+Connection: close
+Transfer-Encoding: chunked
+x-luci-login-required: yes
+content-type: text/html
+cache-control: no-cache
+expires: 0
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+x-content-type-options: nosniff
+
+F45
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<title>Qtech - LuCI</title>
+	<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="theme-color" content="#09c">
+	<meta name="msapplication-tap-highlight" content="no">
+	<meta name="msapplication-TileColor" content="#09c">
+	<meta name="application-name" content="Qtech - LuCI">
+	<meta name="apple-mobile-web-app-title" content="Qtech - LuCI">
+	<meta name="msapplication-TileImage" content="/luci-static/qtech/logo.png"/>
+	<link rel="icon" href="/luci-static/qtech/logo.png" sizes="144x144">
+	<link rel="apple-touch-icon-precomposed" href="/luci-static/qtech/logo.png" sizes="144x144">
+	<link rel="stylesheet" href="/luci-static/qtech/cascade.css?v=git-25.069.29059-fb0459a">
+	<link rel="shortcut icon" href="/luci-static/qtech/favicon.ico">
+	<script src="/cgi-bin/luci/admin/translations/ru?v=git-25.069.29059-fb0459a"></script>
+	<script src="/luci-static/resources/cbi.js?v=git-25.069.29059-fb0459a"></script>
+	<script src="/luci-static/resources/xhr.js?v=git-25.069.29059-fb0459a"></script>
+	<script type="text/javascript">//<![CDATA[
+		(function() {
+			function get_children(node) {
+				var children = [];
+
+				for (var k in node.children) {
+					if (!node.children.hasOwnProperty(k))
+						continue;
+
+					if (!node.children[k].satisfied)
+						continue;
+
+					if (!node.children[k].hasOwnProperty('title'))
+						continue;
+
+					children.push(Object.assign(node.children[k], { name: k }));
+				}
+
+				return children.sort(function(a, b) {
+					return ((a.order || 1000) - (b.order || 1000));
+				});
+			}
+
+			function render_mainmenu(tree, url, level) {
+				var l = (level || 0) + 1,
+				    ul = E('ul', { 'class': level ? 'slide-menu' : 'nav' }),
+				    children = get_children(tree);
+
+				if (children.length == 0 || l > 2)
+					return E([]);
+
+				for (var i = 0; i < children.length; i++) {
+					var submenu = render_mainmenu(children[i], url + '/' + children[i].name, l),
+					    hasChildren = submenu.children.length;
+
+					ul.appendChild(E('li', { 'class': hasChildren ? 'slide' : null }, [
+						E('a', {
+							'href': hasChildren ? '#' : L.url(url, children[i].name),
+							'class': hasChildren ? 'menu' : null,
+							'data-title': hasChildren ? _(children[i].name) : _(children[i].name),
+						}, [ _(children[i].title) ]),
+						submenu
+					]));
+				}
+
+				if (l == 1) {
+					var container = document.querySelector('#mainmenu');
+
+					container.appendChild(ul);
+					container.style.display = '';
+				}
+
+				return ul;
+			}
+
+			function render_modemenu(tree) {
+				var ul = document.querySelector('#modemenu'),
+				    children = get_children(tree);
+
+				for (var i = 0; i < children.length; i++) {
+					var isActive = (L.env.requestpath.length ? children[i].name == L.env.requestpath[0] : i == 0);
+
+					ul.appendChild(E('li', {}, [
+						E('a', {
+							'href': L.url(children[i].name),
+							'class': isActive ? 'active' : null
+						}, [ _(children[i].title) ])
+					]));
+
+					if (isActive)
+						render_mainmenu(children[i], children[i].name);
+				}
+
+				if (ul.children.length > 1)
+					ul.style.display = '';
+			}
+
+			function render_tabmenu(tree, url, level) {
+				var container = document.querySelector('#tabmenu'),
+				    l = (level || 0) + 1,
+				    ul = E('ul', { 'class': 'tabs' }),
+				    children = get_children(tree),
+				    activeNode = null;
+
+				if (children.length == 0)
+					return E([]);
+
+				for (var i = 0; i < children.length; i++) {
+					var isActive = (L.env.dispatchpath[l + 2] == children[i].name),
+					    activeClass = isActive ? ' active' : '',
+					    className = 'tabmenu-item-%s %s'.format(children[i].name, activeClass);
+
+					ul.appendChild(E('li', { 'class': className }, [
+						E('a', { 'href': L.u
+1000
+rl(url, children[i].name) }, [ _(children[i].title) ] )
+					]));
+
+					if (isActive)
+						activeNode = children[i];
+				}
+
+				container.appendChild(ul);
+				container.style.display = '';
+
+				if (activeNode)
+					container.appendChild(render_tabmenu(activeNode, url + '/' + activeNode.name, l));
+
+				return ul;
+			}
+
+			document.addEventListener('luci-loaded', function(ev) {
+				var tree = { },
+				    node = tree,
+				    url = '';
+
+				render_modemenu(tree);
+
+				if (L.env.dispatchpath.length >= 3) {
+					for (var i = 0; i < 3 && node; i++) {
+						node = node.children[L.env.dispatchpath[i]];
+						url = url + (url ? '/' : '') + L.env.dispatchpath[i];
+					}
+
+					if (node)
+						render_tabmenu(node, url);
+				}
+			});
+		})();
+	//]]></script>
+<script type="text/javascript" src="/luci-static/qtech/js/utils.js?v=git-25.069.29059-fb0459a"></script>
+</head>
+<body class="lang_ru  " data-page="">
+<header>
+	<div class="fill">
+		<div class="container">
+			<span class="showSide"></span>
+			<img src="/luci-static/qtech/qtech1x.png" srcset="/luci-static/qtech/qtech2x.png 2x" alt="Qtech" class="brand-logo">
+			<a class="brand" href="#">
+				<img src="/luci-static/qtech/wifi-router.svg" alt="" class="brand-router">
+				<span class="brand-text">
+					Qtech
+				</span>
+			</a>
+			<div class="pull-right">
+				<span id="xhr_poll_status" style="display:none" onclick="XHR.running() ? XHR.halt() : XHR.run()">
+					<span class="label success" id="xhr_poll_status_on"><span class="mobile-hide">Auto Refresh</span> on</span>
+					<span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide">Auto Refresh</span> выкл</span>
+				</span>
+			</div>
+		</div>
+	</div>
+</header>
+<div class="main">
+	<div style="" class="loading"><span><div class="loading-img"></div>Сбор данных...</span></div>
+	<div class="main-left" id="mainmenu" style="display:none"></div>
+	<div class="main-right">
+		<div class="darkMask"></div>
+		<div id="maincontent">
+			<div class="container"><noscript>
+					<div class="alert-message warning">
+						<h4>Требуется JavaScript!</h4>
+						<p>Для корректной работы LuCI необходимо включить JavaScript в браузере .</p>
+					</div>
+				</noscript>
+
+				<div id="tabmenu" style="display:none"></div>
+<script type="text/javascript" src="/luci-static/resources/promis.min.js?v=git-24.327.84347-ef27870"></script>
+<script type="text/javascript" src="/luci-static/resources/luci.js?v=git-24.327.84347-ef27870"></script>
+<script type="text/javascript">
+	L = new LuCI({ "media": "\/luci-static\/qtech", "resource": "\/luci-static\/resources", "scriptname": "\/cgi-bin\/luci", "pathinfo": null, "documentroot": "\/www", "requestpath": [ ], "dispatchpath": [ ], "pollinterval": 5, "ubuspath": "\/ubus\/", "sessionid": null, "token": null, "nodespec": { "satisfied": true, "action": { "type": "template", "path": "admin_status\/index" }, "depends": { "acl": [ "luci-mod-status-index" ] }, "order": 1, "title": "Overview" }, "apply_rollback": 90, "apply_holdoff": 4, "apply_timeout": 5, "apply_display": 1.5, "rollback_token": null });
+</script>
+
+<form method="post">
+
+	<div class="cbi-map">
+		<h2 name="content">Веб-интерфейс</h2>
+		<div class="cbi-map-descr">
+			Пожалуйста, введите имя пользователя и пароль.
+		</div>
+		<div class="cbi-section"><div class="cbi-section-node">
+			<div class="cbi-value">
+				<label class="cbi-value-title">Имя пользователя</label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="text" name="luci_username" value="root" />
+				</div>
+			</div>
+			<div class="cbi-value cbi-value-last">
+				<label class="cbi-value-title">Пароль</label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="password" name="luci_password" />
+				</div>
+			</div>
+		</div></div>
+	</div>
+
+	<div class="cbi-page-actions">
+		<input type="submit" value="Войти" class="btn cbi-button cbi-button-apply" />
+		<input type="reset" value="Очистить" c
+BD3
+lass="btn cbi-button cbi-button-reset" />
+	</div>
+</form>
+
+
+<script type="text/javascript">//<![CDATA[
+	var input = document.getElementsByName('luci_password')[0];
+
+	if (input)
+		input.focus();
+
+	if (document.location.protocol != 'https:') {
+		[ 443 ].forEach(function(port) {
+			var url = 'https://' + window.location.hostname + ':' + port + window.location.pathname;
+			var img = new Image();
+
+			img.onload = function() { window.location = url };
+			img.src = 'https://' + window.location.hostname + ':' + port + '/luci-static/resources/icons/loading.gif?' + Math.random();
+
+			setTimeout(function() { img.src = '' }, 5000);
+		});
+	}
+//]]></script>
+
+
+
+
+<script>
+	// thanks for Jo-Philipp Wich <jow@openwrt.org>
+	var luciLocation = { };
+</script>
+<script src="/luci-static/qtech/js/jquery.min.js?v=git-22.329.19737-79e48b5"></script>
+
+<script type="text/javascript">
+//<![CDATA[
+
+    L.require("rpc").then(function(rpc)	{
+    	/* privates */
+        rpc.handleCallReply = function(req, msg) {
+
+		var type = Object.prototype.toString,
+		    ret = null;
+
+        setTimeout(window.moveFooterBottom, 600)
+
+		try {
+			/* verify message frame */
+			if (!L.isObject(msg) || msg.jsonrpc != '2.0')
+				L.raise('RPCError', 'RPC call to %s/%s returned invalid message frame',
+					req.object, req.method);
+
+			/* check error condition */
+			if (L.isObject(msg.error) && msg.error.code && msg.error.message)
+				L.raise('RPCError', 'RPC call to %s/%s failed with error %d: %s',
+					req.object, req.method, msg.error.code, msg.error.message || '?');
+		}
+		catch (e) {
+			return req.reject(e);
+		}
+
+		if (!req.object && !req.method) {
+			ret = msg.result;
+		}
+		else if (Array.isArray(msg.result)) {
+			if (req.raise && msg.result[0] !== 0)
+				L.raise('RPCError', 'RPC call to %s/%s failed with ubus code %d: %s',
+					req.object, req.method, msg.result[0], this.getStatusText(msg.result[0]));
+
+			ret = (msg.result.length > 1) ? msg.result[1] : msg.result[0];
+		}
+
+		if (req.expect) {
+			for (var key in req.expect) {
+				if (ret != null && key != '')
+					ret = ret[key];
+
+				if (ret == null || type.call(ret) != type.call(req.expect[key]))
+					ret = req.expect[key];
+
+				break;
+			}
+		}
+
+		/* apply filter */
+		if (typeof(req.filter) == 'function') {
+			req.priv[0] = ret;
+			req.priv[1] = req.params;
+			ret = req.filter.apply(this, req.priv);
+		}
+
+		req.resolve(ret);
+	}
+});
+//]]>
+</script>
+
+<!-- We need to move footer text each time the page was loaded completely (after all rpc responses resolved).
+	 Because the RPC content increase page's height.
+	 If page size smaller than window size, then the footer text is moved to the bottom of page, by window.moveFooterBottom() JS function.
+	 If page size greater than window size, then nothing to do. In thic case the footer text isn't touch at all,
+	 because it is already in the bottom of long content (at the bottom of page).
+//-->
+
+<script src="/luci-static/qtech/js/script.js?v=git-22.329.19737-79e48b5"></script>
+</body>
+</html>
+
+<!-- Lua compatibility mode active: yes -->
+
+0
+
+
+[curl exit=0]
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' -k https://127.0.0.1:47735/
+HTTP/1.1 200 OK
+Connection: close
+ETag: "ceb-346-67c96fe8"
+Last-Modified: Thu, 06 Mar 2025 09:50:32 GMT
+Date: Mon, 28 Dec 2026 09:13:44 GMT
+Content-Type: text/html
+Content-Length: 838
+
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+	<head>
+		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+		<meta http-equiv="Pragma" content="no-cache" />
+		<meta http-equiv="Expires" content="0" />
+		<meta http-equiv="Expires" content="Thu, 01 Jan 1970 00:00:00 GMT" />
+		<meta http-equiv="refresh" content="0; URL=cgi-bin/luci/" />
+		<style type="text/css">
+			body { background: white; font-family: arial, helvetica, sans-serif; }
+			a { color: black; }
+
+			@media (prefers-color-scheme: dark) {
+				body { background: black; }
+				a { color: white; }
+			}
+		</style>
+	</head>
+	<body>
+		<a href="cgi-bin/luci/">LuCI - Lua Configuration Interface</a>
+	</body>
+</html>
+
+[curl exit=0]
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/
+HTTP/1.1 200 OK
+Connection: close
+ETag: "ceb-346-67c96fe8"
+Last-Modified: Thu, 06 Mar 2025 09:50:32 GMT
+Date: Mon, 28 Dec 2026 09:16:15 GMT
+Content-Type: text/html
+Content-Length: 838
+
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+	<head>
+		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+		<meta http-equiv="Pragma" content="no-cache" />
+		<meta http-equiv="Expires" content="0" />
+		<meta http-equiv="Expires" content="Thu, 01 Jan 1970 00:00:00 GMT" />
+		<meta http-equiv="refresh" content="0; URL=cgi-bin/luci/" />
+		<style type="text/css">
+			body { background: white; font-family: arial, helvetica, sans-serif; }
+			a { color: black; }
+
+			@media (prefers-color-scheme: dark) {
+				body { background: black; }
+				a { color: white; }
+			}
+		</style>
+	</head>
+	<body>
+		<a href="cgi-bin/luci/">LuCI - Lua Configuration Interface</a>
+	</body>
+</html>
+
+[curl exit=0]
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' http://127.0.0.1:39555/cgi-bin/luci/
+HTTP/1.1 403 Forbidden
+Connection: close
+Transfer-Encoding: chunked
+x-luci-login-required: yes
+content-type: text/html
+cache-control: no-cache
+expires: 0
+x-frame-options: SAMEORIGIN
+x-xss-protection: 1; mode=block
+x-content-type-options: nosniff
+
+F45
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<title>Qtech - LuCI</title>
+	<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport"/>
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="theme-color" content="#09c">
+	<meta name="msapplication-tap-highlight" content="no">
+	<meta name="msapplication-TileColor" content="#09c">
+	<meta name="application-name" content="Qtech - LuCI">
+	<meta name="apple-mobile-web-app-title" content="Qtech - LuCI">
+	<meta name="msapplication-TileImage" content="/luci-static/qtech/logo.png"/>
+	<link rel="icon" href="/luci-static/qtech/logo.png" sizes="144x144">
+	<link rel="apple-touch-icon-precomposed" href="/luci-static/qtech/logo.png" sizes="144x144">
+	<link rel="stylesheet" href="/luci-static/qtech/cascade.css?v=git-25.069.29059-fb0459a">
+	<link rel="shortcut icon" href="/luci-static/qtech/favicon.ico">
+	<script src="/cgi-bin/luci/admin/translations/ru?v=git-25.069.29059-fb0459a"></script>
+	<script src="/luci-static/resources/cbi.js?v=git-25.069.29059-fb0459a"></script>
+	<script src="/luci-static/resources/xhr.js?v=git-25.069.29059-fb0459a"></script>
+	<script type="text/javascript">//<![CDATA[
+		(function() {
+			function get_children(node) {
+				var children = [];
+
+				for (var k in node.children) {
+					if (!node.children.hasOwnProperty(k))
+						continue;
+
+					if (!node.children[k].satisfied)
+						continue;
+
+					if (!node.children[k].hasOwnProperty('title'))
+						continue;
+
+					children.push(Object.assign(node.children[k], { name: k }));
+				}
+
+				return children.sort(function(a, b) {
+					return ((a.order || 1000) - (b.order || 1000));
+				});
+			}
+
+			function render_mainmenu(tree, url, level) {
+				var l = (level || 0) + 1,
+				    ul = E('ul', { 'class': level ? 'slide-menu' : 'nav' }),
+				    children = get_children(tree);
+
+				if (children.length == 0 || l > 2)
+					return E([]);
+
+				for (var i = 0; i < children.length; i++) {
+					var submenu = render_mainmenu(children[i], url + '/' + children[i].name, l),
+					    hasChildren = submenu.children.length;
+
+					ul.appendChild(E('li', { 'class': hasChildren ? 'slide' : null }, [
+						E('a', {
+							'href': hasChildren ? '#' : L.url(url, children[i].name),
+							'class': hasChildren ? 'menu' : null,
+							'data-title': hasChildren ? _(children[i].name) : _(children[i].name),
+						}, [ _(children[i].title) ]),
+						submenu
+					]));
+				}
+
+				if (l == 1) {
+					var container = document.querySelector('#mainmenu');
+
+					container.appendChild(ul);
+					container.style.display = '';
+				}
+
+				return ul;
+			}
+
+			function render_modemenu(tree) {
+				var ul = document.querySelector('#modemenu'),
+				    children = get_children(tree);
+
+				for (var i = 0; i < children.length; i++) {
+					var isActive = (L.env.requestpath.length ? children[i].name == L.env.requestpath[0] : i == 0);
+
+					ul.appendChild(E('li', {}, [
+						E('a', {
+							'href': L.url(children[i].name),
+							'class': isActive ? 'active' : null
+						}, [ _(children[i].title) ])
+					]));
+
+					if (isActive)
+						render_mainmenu(children[i], children[i].name);
+				}
+
+				if (ul.children.length > 1)
+					ul.style.display = '';
+			}
+
+			function render_tabmenu(tree, url, level) {
+				var container = document.querySelector('#tabmenu'),
+				    l = (level || 0) + 1,
+				    ul = E('ul', { 'class': 'tabs' }),
+				    children = get_children(tree),
+				    activeNode = null;
+
+				if (children.length == 0)
+					return E([]);
+
+				for (var i = 0; i < children.length; i++) {
+					var isActive = (L.env.dispatchpath[l + 2] == children[i].name),
+					    activeClass = isActive ? ' active' : '',
+					    className = 'tabmenu-item-%s %s'.format(children[i].name, activeClass);
+
+					ul.appendChild(E('li', { 'class': className }, [
+						E('a', { 'href': L.u
+1000
+rl(url, children[i].name) }, [ _(children[i].title) ] )
+					]));
+
+					if (isActive)
+						activeNode = children[i];
+				}
+
+				container.appendChild(ul);
+				container.style.display = '';
+
+				if (activeNode)
+					container.appendChild(render_tabmenu(activeNode, url + '/' + activeNode.name, l));
+
+				return ul;
+			}
+
+			document.addEventListener('luci-loaded', function(ev) {
+				var tree = { },
+				    node = tree,
+				    url = '';
+
+				render_modemenu(tree);
+
+				if (L.env.dispatchpath.length >= 3) {
+					for (var i = 0; i < 3 && node; i++) {
+						node = node.children[L.env.dispatchpath[i]];
+						url = url + (url ? '/' : '') + L.env.dispatchpath[i];
+					}
+
+					if (node)
+						render_tabmenu(node, url);
+				}
+			});
+		})();
+	//]]></script>
+<script type="text/javascript" src="/luci-static/qtech/js/utils.js?v=git-25.069.29059-fb0459a"></script>
+</head>
+<body class="lang_ru  " data-page="">
+<header>
+	<div class="fill">
+		<div class="container">
+			<span class="showSide"></span>
+			<img src="/luci-static/qtech/qtech1x.png" srcset="/luci-static/qtech/qtech2x.png 2x" alt="Qtech" class="brand-logo">
+			<a class="brand" href="#">
+				<img src="/luci-static/qtech/wifi-router.svg" alt="" class="brand-router">
+				<span class="brand-text">
+					Qtech
+				</span>
+			</a>
+			<div class="pull-right">
+				<span id="xhr_poll_status" style="display:none" onclick="XHR.running() ? XHR.halt() : XHR.run()">
+					<span class="label success" id="xhr_poll_status_on"><span class="mobile-hide">Auto Refresh</span> on</span>
+					<span class="label" id="xhr_poll_status_off" style="display:none"><span class="mobile-hide">Auto Refresh</span> выкл</span>
+				</span>
+			</div>
+		</div>
+	</div>
+</header>
+<div class="main">
+	<div style="" class="loading"><span><div class="loading-img"></div>Сбор данных...</span></div>
+	<div class="main-left" id="mainmenu" style="display:none"></div>
+	<div class="main-right">
+		<div class="darkMask"></div>
+		<div id="maincontent">
+			<div class="container"><noscript>
+					<div class="alert-message warning">
+						<h4>Требуется JavaScript!</h4>
+						<p>Для корректной работы LuCI необходимо включить JavaScript в браузере .</p>
+					</div>
+				</noscript>
+
+				<div id="tabmenu" style="display:none"></div>
+<script type="text/javascript" src="/luci-static/resources/promis.min.js?v=git-24.327.84347-ef27870"></script>
+<script type="text/javascript" src="/luci-static/resources/luci.js?v=git-24.327.84347-ef27870"></script>
+<script type="text/javascript">
+	L = new LuCI({ "media": "\/luci-static\/qtech", "resource": "\/luci-static\/resources", "scriptname": "\/cgi-bin\/luci", "pathinfo": null, "documentroot": "\/www", "requestpath": [ ], "dispatchpath": [ ], "pollinterval": 5, "ubuspath": "\/ubus\/", "sessionid": null, "token": null, "nodespec": { "satisfied": true, "action": { "type": "template", "path": "admin_status\/index" }, "depends": { "acl": [ "luci-mod-status-index" ] }, "order": 1, "title": "Overview" }, "apply_rollback": 90, "apply_holdoff": 4, "apply_timeout": 5, "apply_display": 1.5, "rollback_token": null });
+</script>
+
+<form method="post">
+
+	<div class="cbi-map">
+		<h2 name="content">Веб-интерфейс</h2>
+		<div class="cbi-map-descr">
+			Пожалуйста, введите имя пользователя и пароль.
+		</div>
+		<div class="cbi-section"><div class="cbi-section-node">
+			<div class="cbi-value">
+				<label class="cbi-value-title">Имя пользователя</label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="text" name="luci_username" value="root" />
+				</div>
+			</div>
+			<div class="cbi-value cbi-value-last">
+				<label class="cbi-value-title">Пароль</label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="password" name="luci_password" />
+				</div>
+			</div>
+		</div></div>
+	</div>
+
+	<div class="cbi-page-actions">
+		<input type="submit" value="Войти" class="btn cbi-button cbi-button-apply" />
+		<input type="reset" value="Очистить" c
+BD3
+lass="btn cbi-button cbi-button-reset" />
+	</div>
+</form>
+
+
+<script type="text/javascript">//<![CDATA[
+	var input = document.getElementsByName('luci_password')[0];
+
+	if (input)
+		input.focus();
+
+	if (document.location.protocol != 'https:') {
+		[ 443 ].forEach(function(port) {
+			var url = 'https://' + window.location.hostname + ':' + port + window.location.pathname;
+			var img = new Image();
+
+			img.onload = function() { window.location = url };
+			img.src = 'https://' + window.location.hostname + ':' + port + '/luci-static/resources/icons/loading.gif?' + Math.random();
+
+			setTimeout(function() { img.src = '' }, 5000);
+		});
+	}
+//]]></script>
+
+
+
+
+<script>
+	// thanks for Jo-Philipp Wich <jow@openwrt.org>
+	var luciLocation = { };
+</script>
+<script src="/luci-static/qtech/js/jquery.min.js?v=git-22.329.19737-79e48b5"></script>
+
+<script type="text/javascript">
+//<![CDATA[
+
+    L.require("rpc").then(function(rpc)	{
+    	/* privates */
+        rpc.handleCallReply = function(req, msg) {
+
+		var type = Object.prototype.toString,
+		    ret = null;
+
+        setTimeout(window.moveFooterBottom, 600)
+
+		try {
+			/* verify message frame */
+			if (!L.isObject(msg) || msg.jsonrpc != '2.0')
+				L.raise('RPCError', 'RPC call to %s/%s returned invalid message frame',
+					req.object, req.method);
+
+			/* check error condition */
+			if (L.isObject(msg.error) && msg.error.code && msg.error.message)
+				L.raise('RPCError', 'RPC call to %s/%s failed with error %d: %s',
+					req.object, req.method, msg.error.code, msg.error.message || '?');
+		}
+		catch (e) {
+			return req.reject(e);
+		}
+
+		if (!req.object && !req.method) {
+			ret = msg.result;
+		}
+		else if (Array.isArray(msg.result)) {
+			if (req.raise && msg.result[0] !== 0)
+				L.raise('RPCError', 'RPC call to %s/%s failed with ubus code %d: %s',
+					req.object, req.method, msg.result[0], this.getStatusText(msg.result[0]));
+
+			ret = (msg.result.length > 1) ? msg.result[1] : msg.result[0];
+		}
+
+		if (req.expect) {
+			for (var key in req.expect) {
+				if (ret != null && key != '')
+					ret = ret[key];
+
+				if (ret == null || type.call(ret) != type.call(req.expect[key]))
+					ret = req.expect[key];
+
+				break;
+			}
+		}
+
+		/* apply filter */
+		if (typeof(req.filter) == 'function') {
+			req.priv[0] = ret;
+			req.priv[1] = req.params;
+			ret = req.filter.apply(this, req.priv);
+		}
+
+		req.resolve(ret);
+	}
+});
+//]]>
+</script>
+
+<!-- We need to move footer text each time the page was loaded completely (after all rpc responses resolved).
+	 Because the RPC content increase page's height.
+	 If page size smaller than window size, then the footer text is moved to the bottom of page, by window.moveFooterBottom() JS function.
+	 If page size greater than window size, then nothing to do. In thic case the footer text isn't touch at all,
+	 because it is already in the bottom of long content (at the bottom of page).
+//-->
+
+<script src="/luci-static/qtech/js/script.js?v=git-22.329.19737-79e48b5"></script>
+</body>
+</html>
+
+<!-- Lua compatibility mode active: yes -->
+
+0
+
+
+[curl exit=0]
+
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 3 --max-time 14 -sS -i --raw -H 'Host: 10.0.2.15' -H 'Connection: close' -k https://127.0.0.1:47735/
+HTTP/1.1 200 OK
+Connection: close
+ETag: "ceb-346-67c96fe8"
+Last-Modified: Thu, 06 Mar 2025 09:50:32 GMT
+Date: Mon, 28 Dec 2026 09:16:16 GMT
+Content-Type: text/html
+Content-Length: 838
+
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+	<head>
+		<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+		<meta http-equiv="Pragma" content="no-cache" />
+		<meta http-equiv="Expires" content="0" />
+		<meta http-equiv="Expires" content="Thu, 01 Jan 1970 00:00:00 GMT" />
+		<meta http-equiv="refresh" content="0; URL=cgi-bin/luci/" />
+		<style type="text/css">
+			body { background: white; font-family: arial, helvetica, sans-serif; }
+			a { color: black; }
+
+			@media (prefers-color-scheme: dark) {
+				body { background: black; }
+				a { color: white; }
+			}
+		</style>
+	</head>
+	<body>
+		<a href="cgi-bin/luci/">LuCI - Lua Configuration Interface</a>
+	</body>
+</html>
+
+[curl exit=0]

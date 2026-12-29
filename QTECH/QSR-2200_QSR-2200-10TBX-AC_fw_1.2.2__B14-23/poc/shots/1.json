@@ -1,0 +1,14 @@
+{
+ "output": "<report_dir>/image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  12,
+  [
+   13,
+   15
+  ]
+ ],
+ "title": "QSR-2200-10TBX-AC_1.2.2.bin: METAINFO = [u32be len][JSON][u32be CRC-32]; the only per-file integrity data is MD5 (poc/emu/unpack.py output)",
+ "code": "$ python3 -I poc/emu/unpack.py downloads/batch_14/qtech/QSR-2200-10TBX-AC_1.2.2.bin.zip _work/unpack\nfirmware /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_14/qtech/QSR-2200-10TBX-AC_1.2.2.bin.zip size 59304841 sha256 769c051bc656a540029e8df4f\nzip members ['QSR-2200-10TBX-AC_1.2.2.bin']\n.bin size 66222080 sha256 bdb59267dfdeb835e3cdee5d2385cdf7ce1eeda2a3b3fe34cd26769505e4409f\ntar member .              size=0         mode=0o700 owner=jenkins\ntar member ./Image        size=57786368  mode=0o644 owner=jenkins\ntar member ./METAINFO     size=317       mode=0o644 owner=jenkins\ntar member ./OPTMETA      size=97        mode=0o644 owner=jenkins\ntar member ./bootloader   size=8388608   mode=0o644 owner=jenkins\ntar member ./dtb          size=31697     mode=0o755 owner=jenkins\nMETAINFO {\"model\": \"QSR-2200-10TBX-AC\", \"files\": [{\"type\": \"dtb\", \"hash\": \"a451a07f90c12e6464dce4eb4cb53eb6\"}, {\"type\": \"image\", \"hash\": \"5cb2d164927e\nMETAINFO framing: total 317 bytes = u32be length 309 + json 309 + u32be crc32 0xd257447a; crc32(json) recomputed 0xd257447a; header prefix 00000135\nmanifest entry dtb        file=dtb        size=31697     md5=a451a07f90c12e6464dce4eb4cb53eb6  match=True  sha256=f1ce4e7a947ba3f7a9c337a94172785d69bf\nmanifest entry image      file=Image      size=57786368  md5=5cb2d164927e0372d8b0168ef486a60d  match=True  sha256=3c2d3560a0d5adec9aee7f7b6f651c677be2\nmanifest entry bootloader file=bootloader size=8388608   md5=884c1905e81ca447c13cdabd95b6bb18  match=True  sha256=bfd1000e3041e62eefb92cf237b7174e93a3\n\n$ od -Ax -t x1z _work/unpack/payload/METAINFO | head -2   (| tail -2)\n000000 00 00 01 35 7b 0a 20 20 22 6d 6f 64 65 6c 22 3a  >...5{.  \"model\":<\n000010 20 22 51 53 52 2d 32 32 30 30 2d 31 30 54 42 58  > \"QSR-2200-10TBX<\n000130 20 20 7d 0a 20 20 5d 0a 7d d2 57 44 7a           >  }.  ].}.WDz<\n00013d\n"
+}

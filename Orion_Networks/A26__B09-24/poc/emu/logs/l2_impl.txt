@@ -1,0 +1,70 @@
+$ qemu-mips -L rootfs nos_drv --impl img/nos.img
+B09-24 Orion A26 nos 7.0.3.5: vendor fsFileValidCheck / fsImplWrite under qemu-mips
+== fsImplWrite("flash:/nos.img", <img/nos.img>, 6713118 bytes, opt=-1)   [GOT slot of fsWrite() -> hook]
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+fsImplWrite: opt=0xffffffff,checkOpt=0x13
+
+img file fileLen = 6713118!
+
+checking magic str...
+
+checking hw device type magic str...
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+fsImplFileAttribGet: rv=-1fsImplIsFileExist: rv=0
+fsImplDriveFreeSpaceGet:path=flash:
+fsImplWrite: free space=272457793536
+fsImplWrite: file support EAW
+fsImplWrite: EAW, isNeedDeleteed=0
+fsImplMove: old=flash:/dcnfile, new=flash:/nos.img
+fsImplWrite: rv=-1
+  [HOOK fsWrite] flash file write reached: path=flash:/dcnfile buf=0x2b4e1000 nByte=6713118 opt=0x0000002e first16=6e6f732e696d67001001000000666f0e
+   fsImplWrite returned -1  -> ACCEPT: image passed fsFileValidCheck and was passed to the flash file write (fsWrite calls: 1)
+
+$ qemu-mips -L rootfs nos_drv --impl img/nos_forged.img
+B09-24 Orion A26 nos 7.0.3.5: vendor fsFileValidCheck / fsImplWrite under qemu-mips
+== fsImplWrite("flash:/nos.img", <img/nos_forged.img>, 6697570 bytes, opt=-1)   [GOT slot of fsWrite() -> hook]
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+fsImplWrite: opt=0xffffffff,checkOpt=0x13
+
+img file fileLen = 6697570!
+
+checking magic str...
+
+checking hw device type magic str...
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+fsImplFileAttribGet: rv=-1fsImplIsFileExist: rv=0
+fsImplDriveFreeSpaceGet:path=flash:
+fsImplWrite: free space=272457793536
+fsImplWrite: file support EAW
+fsImplWrite: EAW, isNeedDeleteed=0
+fsImplMove: old=flash:/dcnfile, new=flash:/nos.img
+fsImplWrite: rv=-1
+  [HOOK fsWrite] flash file write reached: path=flash:/dcnfile buf=0x2b4e1000 nByte=6697570 opt=0x0000002e first16=6e6f732e696d67001001000000663172
+   fsImplWrite returned -1  -> ACCEPT: image passed fsFileValidCheck and was passed to the flash file write (fsWrite calls: 1)
+
+$ qemu-mips -L rootfs nos_drv --impl img/nos_forged_badmagic.img
+B09-24 Orion A26 nos 7.0.3.5: vendor fsFileValidCheck / fsImplWrite under qemu-mips
+== fsImplWrite("flash:/nos.img", <img/nos_forged_badmagic.img>, 6697570 bytes, opt=-1)   [GOT slot of fsWrite() -> hook]
+drv=flash:,pd=/,name=nos.img,suffix=img
+Match opt rule: rulemask:0x1, drvname:, pd:, name=img, opt=0x2e
+fsImplWrite: opt=0xffffffff,checkOpt=0x13
+
+img file fileLen = 6697570!
+
+checking magic str...
+
+checking hw device type magic str...
+
+Invalid File: typeoffset:96, XSc=CFE@=H=UofB, TSc=CFE@=H=UofB
+fsImplWrite: valid check fail
+fsImplWrite: rv=-31
+   fsImplWrite returned -31  -> REJECT: fsFileValidCheck refused the image, fsWrite was never called (fsWrite calls: 0)
+

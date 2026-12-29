@@ -1,0 +1,29 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/PBI/3800D__B04-18/image/2.png",
+ "lang": "bash",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   5,
+   6
+  ],
+  [
+   12,
+   12
+  ],
+  [
+   22,
+   34
+  ],
+  [
+   42,
+   43
+  ],
+  [
+   52,
+   63
+  ]
+ ],
+ "title": "vendor update scripts (verbatim, tabs shown as 4 spaces): package-supplied updaters and unchecked flash write",
+ "code": "# ===== 3800D.tgz!target/upgrade:27-44  chip-type gate; the checker \"versionc\" is shipped by the package itself =====\n                if [ -f /var/target/versionc ];\n                then\n                    echo \"versionc is exist!\"\n                    cp /var/target/versionc /bin\n                    chmod 777 /bin/versionc\n\n                    versionc $MAIN_VERSION1\n                    ret=$?\n                    echo \"Check the CHIP TYPE!\"\n                    echo $ret\n                    if [ $ret == -1 ]\n                    then\n\n                        echo \"Upgrade file not match the chip type!\"\n                        echo \"Remove the kernel!\"\n                        rm /var/target/kernel/vmlinux.ub\n                        touch /var/flag\n                    fi\n\n# ===== 3800D.tgz!target/upgrade:54-66  a package-shipped updater replaces /bin/upgrade and is run as root =====\n                if [ -f /var/target/upgrade ];then\n                    if [ -f /var/flag ];then\n                        echo \"upgrade is new!\"\n                    else\n                        touch /var/flag\n                        cp /var/target/upgrade  /bin\n                        chmod 777 /bin/upgrade\n                        rm -r -f /var/target\n                        echo \"Upgrade upgrade file OK\"\n                        /bin/upgrade\n                        exit 1\n                    fi\n                fi\n\n# ===== 3800D.tgz!target/upgrade:92-99  kernel written to flash: no signature, hash or model check =====\n                if [ $KERNEL != $KERNEL1 ]\n                then\n                    if [ -f /var/target/kernel/vmlinux.ub ]\n                    then\n                        echo \"Upgrade Kernel Now ...\"\n                        flash_eraseall  /dev/mtd1\n                        flashcp /var/target/kernel/vmlinux.ub  /dev/mtd1\n                        echo \"Upgrade Kernel OK\"\n\n# ===== target.tgz!target/main/forceupgrade:8-24  web upload / FTP / USB path, package = /var/ftp/pub/target.tgz =====\nif [ -f /var/ftp/pub/target.tgz ]; then\n    cd /var/ftp/pub\n    tar -xvf  /var/ftp/pub/target.tgz\n    chmod 777 -R /var/ftp/pub/target\n\n    if [ -f /var/ftp/pub/target/main/forceupgrade ];then\n        if [ -f /var/ftp/pub/flag ];then\n            echo \"forceupgrade is new!\"\n        else\n            touch /var/ftp/pub/flag\n            mv /var/ftp/pub/target/main/forceupgrade  /bin\n            chmod 777 /bin/forceupgrade\n            rm -r -f /var/ftp/pub/target\n            /bin/forceupgrade\n            exit 1\n        fi\n    fi"
+}

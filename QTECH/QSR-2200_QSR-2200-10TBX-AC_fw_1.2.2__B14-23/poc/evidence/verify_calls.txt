@@ -1,0 +1,238 @@
+qdman: 47257 functions in .gopclntab (pclntab textStart field = 0x0, runtime.text = 0x402210)
+170 functions in package qdman/components/fs
+  0x725e10  size   816  qdman/components/fs.splitImage
+  0x726140  size  1152  qdman/components/fs.parseMeta
+  0x7265c0  size   672  qdman/components/fs.checkImage
+  0x726990  size  3136  qdman/components/fs.checkBinary
+  0x728300  size   416  qdman/components/fs.checkFileCorruptions
+  0x728700  size   752  qdman/components/fs.packImage
+  0x727d00  size  1120  qdman/components/fs.saveBinary
+  0x728a50  size   704  qdman/components/fs.prepareImage
+  0x71a4d0  size   848  qdman/components/fs.flashBootloaderIfPresent
+  0x71a050  size  1152  qdman/components/fs.runSpiflash
+
+--- direct callees of the key updater functions (runtime.* helpers omitted)
+  splitImage
+      -> encoding/json.Unmarshal
+      -> fmt.errorf
+      -> hash/crc32.MakeTable
+      -> hash/crc32.update
+  checkBinary
+      -> fmt.errorf
+      -> github.com/gen2brain/go-unarr.(*Archive).ReadAll
+      -> github.com/gen2brain/go-unarr.NewArchiveFromMemory
+      -> github.com/gen2brain/go-unarr/unarrc.ParseEntryFor
+      -> qdman/components/fs.checkFileCorruptions
+      -> qdman/components/fs.parseMeta
+  parseMeta
+      -> encoding/json.Unmarshal
+      -> fmt.Sprintf
+      -> fmt.errorf
+      -> hash/crc32.MakeTable
+      -> hash/crc32.update
+      -> strings.Join
+  checkImage
+      -> fmt.Sprintf
+      -> fmt.errorf
+      -> qdman/components/fs.checkFileCorruptions
+      -> strings.Join
+  checkFileCorruptions
+      -> crypto/md5.Sum
+      -> fmt.errorf
+  saveBinary
+      -> fmt.Sprintf
+      -> fmt.errorf
+      -> qdman/components/fs.ReadFile
+      -> qdman/components/fs.checkBinary
+      -> qdman/components/fs.eMMCExecutor
+  packImage
+      -> crypto/md5.Sum
+      -> encoding/json.Marshal
+      -> hash/crc32.MakeTable
+      -> hash/crc32.update
+  prepareImage
+      -> fmt.errorf
+      -> qdman/components/fs.CopyBZImageToPrimary
+      -> qdman/components/fs.CopyBinToPrimary
+      -> qdman/components/fs.eMMCExecutor
+  flashBootloaderIfPresent
+      -> fmt.errorf
+      -> os.(*File).Write
+      -> os.(*file).close
+      -> os.CreateTemp
+      -> path/filepath.Abs
+      -> qdman/components/fs.runSpiflash
+  runSpiflash
+      -> bufio.(*Scanner).Scan
+      -> fmt.errorf
+      -> os/exec.(*Cmd).Start
+      -> os/exec.(*Cmd).StdoutPipe
+      -> os/exec.(*Cmd).Wait
+      -> qdman/components/fs.parseSpiflashLine
+
+transitive closure over direct calls through qdman-internal code: 201 qdman functions (all in fs: False)
+
+external functions directly called by the closure: 110
+  bufio.(*Scanner).Scan
+  context.WithCancel
+  crypto/md5.Sum
+  crypto/rand.Read
+  encoding/base32.(*Encoding).EncodeToString
+  encoding/json.Marshal
+  encoding/json.Unmarshal
+  errors.Is
+  fmt.Sprintf
+  fmt.errorf
+  github.com/gen2brain/go-unarr.(*Archive).Close
+  github.com/gen2brain/go-unarr.(*Archive).ReadAll
+  github.com/gen2brain/go-unarr.NewArchiveFromMemory
+  github.com/gen2brain/go-unarr/unarrc.ParseEntryFor
+  golang.org/x/sys/unix.Statfs
+  hash/crc32.MakeTable
+  hash/crc32.update
+  internal/strconv.FormatInt
+  internal/stringslite.Cut
+  internal/stringslite.Index
+  internal/sync.(*Mutex).lockSlow
+  net.parseIP
+  net/url.Parse
+  net/url.splitHostPort
+  os.(*File).Read
+  os.(*File).Readdir
+  os.(*File).Sync
+  os.(*File).Write
+  os.(*Process).signal
+  os.(*file).close
+  os.CreateTemp
+  os.Lstat
+  os.MkdirAll
+  os.OpenFile
+  os.ReadDir
+  os.ReadFile
+  os.Remove
+  os.Stat
+  os.WriteFile
+  os.findProcess
+  os.readlink
+  os.rename
+  os/exec.(*Cmd).Start
+  os/exec.(*Cmd).StdoutPipe
+  os/exec.(*Cmd).Wait
+  os/exec.Command
+  os/exec.CommandContext
+  path/filepath.Abs
+  reflect.ValueOf
+  regexp.(*Regexp).ReplaceAllStringFunc
+  runtime.assertE2I
+  runtime.concatstring2
+  runtime.concatstring3
+  runtime.convT
+  runtime.convT32
+  runtime.convT64
+  runtime.convTnoptr
+  runtime.convTstring
+  runtime.decoderune
+  runtime.deferproc
+  runtime.deferreturn
+  runtime.gcWriteBarrier1
+  runtime.gcWriteBarrier2
+  runtime.gcWriteBarrier3
+  runtime.gcWriteBarrier4
+  runtime.gcWriteBarrier6
+  runtime.gcWriteBarrier7
+  runtime.gcWriteBarrier8
+  runtime.gopanic
+  runtime.growslice
+  runtime.ifaceeq
+  runtime.intstring
+  runtime.makemap_small
+  runtime.makeslice
+  runtime.mapIterNext
+  runtime.mapIterStart
+  runtime.mapaccess1
+  runtime.mapaccess1_faststr
+  runtime.mapaccess2_faststr
+  runtime.mapassign_faststr
+  runtime.memequal
+  runtime.memmove
+  runtime.morestack
+  runtime.morestack_noctxt
+  runtime.newobject
+  runtime.newproc
+  runtime.panicBounds
+  runtime.panicnildottype
+  runtime.panicunsafestringlen
+  runtime.panicunsafestringnilptr
+  runtime.selectgo
+  runtime.slicebytetostring
+  runtime.stringtoslicebyte
+  runtime.typeAssert
+  runtime.typedslicecopy
+  runtime.wbMove
+  strconv.Atoi
+  strconv.ParseFloat
+  strconv.ParseInt
+  strings.(*Builder).Grow
+  strings.Join
+  strings.LastIndex
+  strings.Replace
+  strings.TrimSpace
+  strings.genSplit
+  syscall.symlinkat
+  time.NewTicker
+  time.Now
+  time.Since
+  time.Time.Format
+
+--- selection: crypto / archive / verification related callees of the closure
+13 of 110
+  crypto/md5.Sum
+  crypto/rand.Read
+  github.com/gen2brain/go-unarr.(*Archive).Close
+  github.com/gen2brain/go-unarr.(*Archive).ReadAll
+  github.com/gen2brain/go-unarr.NewArchiveFromMemory
+  github.com/gen2brain/go-unarr/unarrc.ParseEntryFor
+  hash/crc32.MakeTable
+  hash/crc32.update
+  os/exec.(*Cmd).Start
+  os/exec.(*Cmd).StdoutPipe
+  os/exec.(*Cmd).Wait
+  os/exec.Command
+  os/exec.CommandContext
+
+--- direct callers of MD5 / CRC-32 / hex / equal helpers inside the closure
+  qdman/components/fs.(*fileSystem).handleCopy                   -> runtime.memequal
+  qdman/components/fs.(*fileSystem).handlerResetButtonActive.func1 -> runtime.memequal
+  qdman/components/fs.checkFileCorruptions                       -> crypto/md5.Sum, runtime.memequal
+  qdman/components/fs.checkImage                                 -> runtime.memequal
+  qdman/components/fs.generateStartupFile                        -> crypto/md5.Sum
+  qdman/components/fs.loadOptionalMeta                           -> encoding/json.Unmarshal
+  qdman/components/fs.packImage                                  -> crypto/md5.Sum
+  qdman/components/fs.parseMeta                                  -> encoding/json.Unmarshal, runtime.memequal
+  qdman/components/fs.parseSpiflashLine                          -> runtime.memequal
+  qdman/components/fs.readOptionalMeta                           -> encoding/json.Unmarshal
+  qdman/components/fs.splitImage                                 -> encoding/json.Unmarshal
+  qdman/components/fs.validatorDir                               -> runtime.memequal
+  qdman/components/fs.validatorImageDir                          -> runtime.memequal
+  qdman/components/fs.validatorUmount                            -> runtime.memequal
+  qdman/interfaces/fs.prepareFTPURL                              -> runtime.memequal
+  qdman/interfaces/register_object.(*registerObjectBuilder).GetResult -> runtime.memequal
+  qdman/interfaces/register_object.(*registerObjectBuilder).parseFormat -> runtime.memequal
+  qdman/interfaces/register_object.(*registerObjectBuilder).parseName -> runtime.memequal
+  qdman/interfaces/register_object.createAdaptiveAutocomplete    -> runtime.memequal
+  qdman/interfaces/register_object.createAdaptiveValidator       -> runtime.memequal
+  qdman/interfaces/register_object.validatorHandler              -> runtime.memequal
+
+public-key verification functions present in the binary (TLS/SSH/HTTPS client code): 9
+  crypto/ecdsa.VerifyASN1
+  crypto/ed25519.VerifyWithOptions
+  crypto/rsa.VerifyPSS
+  crypto/rsa.VerifyPKCS1v15
+  crypto/x509.(*Certificate).Verify
+  crypto/x509.(*Certificate).Verify.func1
+  crypto/x509.(*Certificate).VerifyHostname
+  crypto/x509.(*Certificate).CheckSignatureFrom
+  crypto/x509.(*Certificate).CheckSignature
+closure functions calling one of them directly: 0 []
+
+packages (external, selected) reached by the closure: crypto/md5, crypto/rand, encoding/base32, encoding/json, hash/crc32, os/exec, path/filepath

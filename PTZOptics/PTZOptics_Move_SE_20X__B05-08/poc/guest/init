@@ -1,0 +1,16 @@
+#!/bin/sh
+# B05-08 PoC initramfs entry (lab bootstrap, not vendor code).
+# Loads the modules the generic Debian armmp kernel needs for the virt board, then hands
+# control to the vendor /sbin/init -> vendor inittab / rcS / vhd_start.sh (unmodified).
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+echo '=== B05-08 PoC bootstrap ==='
+ulimit -c 0
+for mod in virtio_mmio failover net_failover virtio_net; do
+    insmod "/lab/$mod.ko" || echo "insmod $mod failed"
+done
+ifconfig lo up
+ifconfig eth0 up
+echo "Starting firmware /sbin/init"
+exec /sbin/init

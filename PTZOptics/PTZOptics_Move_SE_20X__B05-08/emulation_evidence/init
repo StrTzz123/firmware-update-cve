@@ -1,0 +1,15 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+echo '=== B05-08 bootstrap ==='
+ulimit -c 0
+for mod in virtio_mmio failover net_failover virtio_net; do
+    insmod "/lab/$mod.ko" || echo "insmod $mod failed"
+done
+ifconfig lo up
+ifconfig eth0 up
+echo "Starting observer and firmware /sbin/init"
+# Parent PID 1 will exec the original init. The observer keeps the console FD.
+sh /lab/watch.sh </dev/null &
+exec /sbin/init

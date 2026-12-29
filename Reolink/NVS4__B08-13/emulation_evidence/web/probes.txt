@@ -1,0 +1,42 @@
+
+### normal-http curl -q --noproxy '*' -sS -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:38041/
+curl: (56) Recv failure: Connection reset by peer
+
+### normal-https curl -q --noproxy '*' -sS -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.76.10' -H 'Connection: close' -k https://127.0.0.1:53723/
+curl: (35) Send failure: Broken pipe
+
+### late-http curl -q --noproxy '*' -sS -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:38041/
+HTTP/1.1 500 Internal Server Error
+Date: Mon, 28 Dec 2026 19:02:42 GMT
+Content-Type: text/html
+Content-Length: 186
+Connection: close
+
+<html>
+<head><title>500 Internal Server Error</title></head>
+<body bgcolor="white">
+<center><h1>500 Internal Server Error</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
+
+### late-https curl -q --noproxy '*' -sS -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.76.10' -H 'Connection: close' -k https://127.0.0.1:53723/
+curl: (35) Recv failure: Connection reset by peer
+
+### final-http curl -q --noproxy '*' -sS -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.76.10' -H 'Connection: close' http://127.0.0.1:38041/
+HTTP/1.1 500 Internal Server Error
+Date: Mon, 28 Dec 2026 19:02:59 GMT
+Content-Type: text/html
+Content-Length: 186
+Connection: close
+
+<html>
+<head><title>500 Internal Server Error</title></head>
+<body bgcolor="white">
+<center><h1>500 Internal Server Error</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
+
+### final-https curl -q --noproxy '*' -sS -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.76.10' -H 'Connection: close' -k https://127.0.0.1:53723/
+curl: (35) Send failure: Broken pipe

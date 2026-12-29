@@ -1,0 +1,1915 @@
+--- START ---
+Linux Panabit 5.4.119 #1 SMP Mon Jan 15 15:13:18 CST 2024 x86_64 GNU/Linux
+BOOT_IMAGE=/boot/vmlinuz-5.4.119 root=UUID=32298636-12c5-4759-b976-1cbe28bca200 ro rootdelay=10 tsc=reliable iommu=off udev.children-max=1 default_hugepagesz=1G hugepagesz=1G hugepagesz=2M net.ifnames=0 irqaffinity=0 isolcpus=1,2,3 nohz_full=1,2,3 rcu_nocbs=1,2,3
+serinfo:1.0 driver revision:
+0: uart:16550A port:000003F8 irq:4 tx:0 rx:0 CTS|DSR|CD
+1: uart:16550A port:000002F8 irq:3 tx:0 rx:0 CTS|DSR|CD
+2: uart:16550A port:000003E8 irq:4 tx:353 rx:0 RTS|CTS|DTR|DSR|CD
+3: uart:unknown port:000002E8 irq:3
+4: uart:unknown port:00000000 irq:0
+5: uart:unknown port:00000000 irq:0
+6: uart:unknown port:00000000 irq:0
+7: uart:unknown port:00000000 irq:0
+8: uart:unknown port:00000000 irq:0
+9: uart:unknown port:00000000 irq:0
+10: uart:unknown port:00000000 irq:0
+11: uart:unknown port:00000000 irq:0
+12: uart:unknown port:00000000 irq:0
+13: uart:unknown port:00000000 irq:0
+14: uart:unknown port:00000000 irq:0
+15: uart:unknown port:00000000 irq:0
+major minor  #blocks  name
+
+   8        0    8388608 sda
+   8        1     262144 sda1
+   8        2     131072 sda2
+   8        3     131072 sda3
+   8        4    7863296 sda4
+devtmpfs /dev devtmpfs rw,relatime,size=2048276k,nr_inodes=512069,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /run tmpfs rw,relatime 0 0
+/dev/sda1 / xfs rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota 0 0
+/dev/sda2 /usr/panabit xfs rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota 0 0
+/dev/sda3 /usr/panaetc xfs rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota 0 0
+/dev/sda4 /usr/panalog xfs rw,relatime,attr2,inode64,logbufs=8,logbsize=32k,noquota 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620,ptmxmode=000 0 0
+UPDATE_INTERNAL=360
+PGPATH=/usr/panabit
+DATAPATH=/usr/panalog
+PGETC=/usr/panaetc
+ADMIN_PORT=eth0
+DATA_PORTS="eth1|0000:00:04.0"
+ADMIN_IP=192.168.0.200
+ADMIN_MASK=255.255.255.0
+GATEWAY=192.168.0.1
+set default=0
+set timeout=5
+
+insmod part_gpt
+insmod xfs
+insmod font
+insmod all_video
+insmod gfxterm
+
+if loadfont /boot/grub/fonts/unicode.pf2; then
+	set gfxmode=auto
+	terminal_output gfxterm
+fi
+
+menuentry "Panabit" {
+	linux  /boot/vmlinuz-5.4.119 root=UUID="32298636-12c5-4759-b976-1cbe28bca200" ro rootdelay=10 tsc=reliable iommu=off udev.children-max=1 default_hugepagesz=1G hugepagesz=1G hugepagesz=2M net.ifnames=0 irqaffinity=0 isolcpus=1,2,3 nohz_full=1,2,3 rcu_nocbs=1,2,3
+	initrd /boot/initrd.img-5.4.119
+}
+--- DMESG ---
+[32m[    0.000000] [0mLinux version 5.4.119 (root@Panabit) (gcc version 9.5.0 (GCC)) #1 SMP Mon Jan 15 15:13:18 CST 2024
+[32m[    0.000000] [0m[33mCommand line[0m: BOOT_IMAGE=/boot/vmlinuz-5.4.119 root=UUID=32298636-12c5-4759-b976-1cbe28bca200 ro rootdelay=10 tsc=reliable iommu=off udev.children-max=1 default_hugepagesz=1G hugepagesz=1G hugepagesz=2M net.ifnames=0 irqaffinity=0 isolcpus=1,2,3 nohz_full=1,2,3 rcu_nocbs=1,2,3
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x002: 'SSE registers'
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x004: 'AVX registers'
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x020: 'AVX-512 opmask'
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x040: 'AVX-512 Hi256'
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x080: 'AVX-512 ZMM_Hi256'
+[32m[    0.000000] [0m[33mx86/fpu[0m: Supporting XSAVE feature 0x200: 'Protection Keys User registers'
+[32m[    0.000000] [0m[33mx86/fpu[0m: xstate_offset[2]:  576, xstate_sizes[2]:  256
+[32m[    0.000000] [0m[33mx86/fpu[0m: xstate_offset[5]:  832, xstate_sizes[5]:   64
+[32m[    0.000000] [0m[33mx86/fpu[0m: xstate_offset[6]:  896, xstate_sizes[6]:  512
+[32m[    0.000000] [0m[33mx86/fpu[0m: xstate_offset[7]: 1408, xstate_sizes[7]: 1024
+[32m[    0.000000] [0m[33mx86/fpu[0m: xstate_offset[9]: 2432, xstate_sizes[9]:    8
+[32m[    0.000000] [0m[33mx86/fpu[0m: Enabled xstate features 0x2e7, context size is 2440 bytes, using 'compacted' format.
+[32m[    0.000000] [0mBIOS-provided physical RAM map:
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x0000000000000000-0x000000000009fbff] usable
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x0000000000100000-0x000000007ffdefff] usable
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x000000007ffdf000-0x000000007fffffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x00000000b0000000-0x00000000bfffffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x00000000fed1c000-0x00000000fed1ffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+[32m[    0.000000] [0m[33mBIOS-e820[0m: [mem 0x0000000100000000-0x000000017fffffff] usable
+[32m[    0.000000] [0m[33mNX (Execute Disable) protection[0m: active
+[32m[    0.000000] [0mSMBIOS 2.8 present.
+[32m[    0.000000] [0m[33mDMI[0m: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.17.0-debian-1.17.0-1ubuntu1 04/01/2014
+[32m[    0.000000] [0m[33mHypervisor detected[0m: KVM
+[32m[    0.000000] [0m[33mkvm-clock[0m: Using msrs 4b564d01 and 4b564d00
+[32m[    0.000000] [0m[33mkvm-clock[0m: cpu 0, msr 21e1001, primary cpu clock
+[32m[    0.000000] [0m[33mkvm-clock[0m: using sched offset of 5868862200 cycles
+[32m[    0.000002] [0m[33mclocksource[0m: kvm-clock: mask: 0xffffffffffffffff max_cycles: 0x1cd42e4dffb, max_idle_ns: 881590591483 ns
+[32m[    0.000003] [0m[33mtsc[0m: Detected 2900.000 MHz processor
+[32m[    0.001479] [0m[33me820[0m: update [mem 0x00000000-0x00000fff] usable ==> reserved
+[32m[    0.001480] [0m[33me820[0m: remove [mem 0x000a0000-0x000fffff] usable
+[32m[    0.001482] [0mlast_pfn = 0x180000 max_arch_pfn = 0x400000000
+[32m[    0.001526] [0m[33mMTRR default type[0m: write-back
+[32m[    0.001527] [0mMTRR fixed ranges enabled:
+[32m[    0.001527] [0m  00000-9FFFF write-back
+[32m[    0.001528] [0m  A0000-BFFFF uncachable
+[32m[    0.001528] [0m  C0000-FFFFF write-protect
+[32m[    0.001529] [0mMTRR variable ranges enabled:
+[32m[    0.001530] [0m  0 base 0000C0000000 mask 3FFFC0000000 uncachable
+[32m[    0.001530] [0m  1 disabled
+[32m[    0.001530] [0m  2 disabled
+[32m[    0.001530] [0m  3 disabled
+[32m[    0.001531] [0m  4 disabled
+[32m[    0.001531] [0m  5 disabled
+[32m[    0.001531] [0m  6 disabled
+[32m[    0.001531] [0m  7 disabled
+[32m[    0.001541] [0m[33mx86/PAT[0m: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+[32m[    0.001548] [0mlast_pfn = 0x7ffdf max_arch_pfn = 0x400000000
+[32m[    0.007973] [0mfound SMP MP-table at [mem 0x000f5450-0x000f545f]
+[32m[    0.008006] [0m[33mcheck[0m: Scanning 1 areas for low memory corruption
+[32m[    0.008085] [0mUsing GB pages for direct mapping
+[32m[    0.011839] [0m[33mRAMDISK[0m: [mem 0x377df000-0x37be6fff]
+[32m[    0.011846] [0m[33mACPI[0m: Early table checksum verification disabled
+[32m[    0.011850] [0m[33mACPI[0m: RSDP 0x00000000000F5260 000014 (v00 BOCHS )
+[32m[    0.011853] [0m[33mACPI[0m: RSDT 0x000000007FFE2548 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011858] [0m[33mACPI[0m: FACP 0x000000007FFE2328 0000F4 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011862] [0m[33mACPI[0m: DSDT 0x000000007FFE0040 0022E8 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011865] [0m[33mACPI[0m: FACS 0x000000007FFE0000 000040
+[32m[    0.011867] [0m[33mACPI[0m: APIC 0x000000007FFE241C 000090 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011869] [0m[33mACPI[0m: HPET 0x000000007FFE24AC 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011872] [0m[33mACPI[0m: MCFG 0x000000007FFE24E4 00003C (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011874] [0m[33mACPI[0m: WAET 0x000000007FFE2520 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[32m[    0.011876] [0m[33mACPI[0m: Reserving FACP table memory at [mem 0x7ffe2328-0x7ffe241b]
+[32m[    0.011876] [0m[33mACPI[0m: Reserving DSDT table memory at [mem 0x7ffe0040-0x7ffe2327]
+[32m[    0.011877] [0m[33mACPI[0m: Reserving FACS table memory at [mem 0x7ffe0000-0x7ffe003f]
+[32m[    0.011877] [0m[33mACPI[0m: Reserving APIC table memory at [mem 0x7ffe241c-0x7ffe24ab]
+[32m[    0.011878] [0m[33mACPI[0m: Reserving HPET table memory at [mem 0x7ffe24ac-0x7ffe24e3]
+[32m[    0.011878] [0m[33mACPI[0m: Reserving MCFG table memory at [mem 0x7ffe24e4-0x7ffe251f]
+[32m[    0.011879] [0m[33mACPI[0m: Reserving WAET table memory at [mem 0x7ffe2520-0x7ffe2547]
+[32m[    0.011926] [0m[33mACPI[0m: Local APIC address 0xfee00000
+[32m[    0.012203] [0mNo NUMA configuration found
+[32m[    0.012204] [0mFaking a node at [mem 0x0000000000000000-0x000000017fffffff]
+[32m[    0.012207] [0mNODE_DATA(0) allocated [mem 0x17fff4000-0x17fffdfff]
+[32m[    0.013134] [0mZone ranges:
+[32m[    0.013135] [0m  DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+[32m[    0.013136] [0m  DMA32    [mem 0x0000000001000000-0x00000000ffffffff]
+[32m[    0.013137] [0m  Normal   [mem 0x0000000100000000-0x000000017fffffff]
+[32m[    0.013137] [0mMovable zone start for each node
+[32m[    0.013138] [0mEarly memory node ranges
+[32m[    0.013139] [0m[33m  node   0[0m: [mem 0x0000000000001000-0x000000000009efff]
+[32m[    0.013139] [0m[33m  node   0[0m: [mem 0x0000000000100000-0x000000007ffdefff]
+[32m[    0.013140] [0m[33m  node   0[0m: [mem 0x0000000100000000-0x000000017fffffff]
+[32m[    0.015759] [0m[33mZeroed struct page in unavailable ranges[0m: 131 pages
+[32m[    0.015761] [0mInitmem setup node 0 [mem 0x0000000000001000-0x000000017fffffff]
+[32m[    0.015762] [0m[33mOn node 0 totalpages[0m: 1048445
+[32m[    0.015763] [0m[33m  DMA zone[0m: 64 pages used for memmap
+[32m[    0.015763] [0m[33m  DMA zone[0m: 21 pages reserved
+[32m[    0.015764] [0m[33m  DMA zone[0m: 3998 pages, LIFO batch:0
+[32m[    0.015970] [0m[33m  DMA32 zone[0m: 8128 pages used for memmap
+[32m[    0.015971] [0m[33m  DMA32 zone[0m: 520159 pages, LIFO batch:63
+[32m[    0.245676] [0m[33m  Normal zone[0m: 8192 pages used for memmap
+[32m[    0.245679] [0m[33m  Normal zone[0m: 524288 pages, LIFO batch:63
+[32m[    0.353160] [0m[33mACPI[0m: PM-Timer IO Port: 0x608
+[32m[    0.353163] [0m[33mACPI[0m: Local APIC address 0xfee00000
+[32m[    0.353180] [0m[33mACPI[0m: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+[32m[    0.353228] [0m[33mIOAPIC[0][0m: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+[32m[    0.353230] [0m[33mACPI[0m: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+[32m[    0.353231] [0m[33mACPI[0m: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+[32m[    0.353232] [0m[33mACPI[0m: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+[32m[    0.353233] [0m[33mACPI[0m: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+[32m[    0.353233] [0m[33mACPI[0m: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+[32m[    0.353234] [0m[33mACPI[0m: IRQ0 used by override.
+[32m[    0.353235] [0m[33mACPI[0m: IRQ5 used by override.
+[32m[    0.353235] [0m[33mACPI[0m: IRQ9 used by override.
+[32m[    0.353236] [0m[33mACPI[0m: IRQ10 used by override.
+[32m[    0.353236] [0m[33mACPI[0m: IRQ11 used by override.
+[32m[    0.353238] [0mUsing ACPI (MADT) for SMP configuration information
+[32m[    0.353239] [0m[33mACPI[0m: HPET id: 0x8086a201 base: 0xfed00000
+[32m[    0.353242] [0mTSC deadline timer available
+[32m[    0.353244] [0m[33msmpboot[0m: Allowing 4 CPUs, 0 hotplug CPUs
+[32m[    0.353264] [0mKVM setup pv sched yield
+[32m[    0.353273] [0m[mem 0xc0000000-0xfed1bfff] available for PCI devices
+[32m[    0.353273] [0mBooting paravirtualized kernel on KVM
+[32m[    0.353279] [0m[33mclocksource[0m: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[32m[    0.353287] [0m[33msetup_percpu[0m: NR_CPUS:128 nr_cpumask_bits:128 nr_cpu_ids:4 nr_node_ids:1
+[32m[    0.355701] [0m[33mpercpu[0m: Embedded 47 pages/cpu s152664 r8192 d31656 u524288
+[32m[    0.355706] [0m[33mpcpu-alloc[0m: s152664 r8192 d31656 u524288 alloc=1*2097152
+[32m[    0.355706] [0m[33mpcpu-alloc[0m: [0] 0 1 2 3 
+[32m[    0.355735] [0mKVM setup async PF for cpu 0
+[32m[    0.355742] [0m[33mkvm-stealtime[0m: cpu 0, msr 17ba1aec0
+[32m[    0.355748] [0m[33mBuilt 1 zonelists, mobility grouping on.  Total pages[0m: 1032040
+[32m[    0.355749] [0m[33mPolicy zone[0m: Normal
+[32m[    0.355750] [0m[33mKernel command line[0m: BOOT_IMAGE=/boot/vmlinuz-5.4.119 root=UUID=32298636-12c5-4759-b976-1cbe28bca200 ro rootdelay=10 tsc=reliable iommu=off udev.children-max=1 default_hugepagesz=1G hugepagesz=1G hugepagesz=2M net.ifnames=0 irqaffinity=0 isolcpus=1,2,3 nohz_full=1,2,3 rcu_nocbs=1,2,3
+[32m[    0.360690] [0m[33mDentry cache hash table entries[0m: 524288 (order: 10, 4194304 bytes, linear)
+[32m[    0.363677] [0m[33mInode-cache hash table entries[0m: 262144 (order: 9, 2097152 bytes, linear)
+[32m[    0.363773] [0m[33mmem auto-init[0m: stack:off, heap alloc:off, heap free:off
+[32m[    0.371474] [0m[33mMemory[0m: 4096528K/4193780K available (10242K kernel code, 628K rwdata, 2108K rodata, 1096K init, 2268K bss, 97252K reserved, 0K cma-reserved)
+[32m[    0.373837] [0m[33mSLUB[0m: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[32m[    0.375115] [0m[33mrcu[0m: Hierarchical RCU implementation.
+[32m[    0.375115] [0m[33mrcu[0m: 	CONFIG_RCU_FANOUT set to non-default value of 32.
+[32m[    0.375117] [0m[33mrcu[0m: 	RCU restricting CPUs from NR_CPUS=128 to nr_cpu_ids=4.
+[32m[    0.375118] [0m[33mrcu[0m: RCU calculated value of scheduler-enlistment delay is 10 jiffies.
+[32m[    0.375119] [0m[33mrcu[0m: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+[32m[    0.375137] [0m[33mNR_IRQS[0m: 8448, nr_irqs: 456, preallocated irqs: 16
+[32m[    0.375331] [0m[33mNO_HZ[0m: Full dynticks CPUs: 1-3.
+[32m[    0.375332] [0m[33mrcu[0m: 	Offload RCU callbacks from CPUs: 1-3.
+[32m[    0.375351] [0m[33mrandom[0m: crng init done
+[32m[    0.386275] [0m[33mConsole[0m: colour VGA+ 80x25
+[32m[    0.386280] [0m[33mprintk[0m: console [tty0] enabled
+[32m[    0.386311] [0m[33mACPI[0m: Core revision 20190816
+[32m[    0.386441] [0m[33mclocksource[0m: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[32m[    0.386557] [0m[33mAPIC[0m: Switch to symmetric I/O mode setup
+[32m[    0.386781] [0mx2apic enabled
+[32m[    0.386996] [0mSwitched APIC routing to physical x2apic.
+[32m[    0.386999] [0mKVM setup pv IPIs
+[32m[    0.387937] [0m[33m..TIMER[0m: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+[32m[    0.387958] [0m[33mclocksource[0m: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x29cd42e80b2, max_idle_ns: 440795228349 ns
+[32m[    0.387961] [0mCalibrating delay loop (skipped) preset value.. 5800.00 BogoMIPS (lpj=29000000)
+[32m[    0.387963] [0m[33mpid_max[0m: default: 32768 minimum: 301
+[32m[    0.388035] [0m[33mMount-cache hash table entries[0m: 8192 (order: 4, 65536 bytes, linear)
+[32m[    0.388084] [0m[33mMountpoint-cache hash table entries[0m: 8192 (order: 4, 65536 bytes, linear)
+[32m[    0.388479] [0m[33mx86/cpu[0m: User Mode Instruction Prevention (UMIP) activated
+[32m[    0.388486] [0m[33mLast level iTLB entries[0m: 4KB 0, 2MB 0, 4MB 0
+[32m[    0.388487] [0m[33mLast level dTLB entries[0m: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+[32m[    0.388497] [0m[33mSpectre V1 [0m: Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+[32m[    0.388498] [0m[33mSpectre V2 [0m[31m: WARNING: Unprivileged eBPF is enabled with eIBRS on, data leaks possible via Spectre v2 BHB attacks![0m
+[32m[    0.388501] [0m[33mSpectre V2 [0m: Mitigation: Enhanced IBRS
+[32m[    0.388501] [0m[33mSpectre V2 [0m: Spectre v2 / SpectreRSB mitigation: Filling RSB on context switch
+[32m[    0.388502] [0m[33mSpectre V2 [0m: mitigation: Enabling conditional Indirect Branch Prediction Barrier
+[32m[    0.388503] [0m[33mSpeculative Store Bypass[0m: Mitigation: Speculative Store Bypass disabled via prctl and seccomp
+[32m[    0.388508] [0m[33mMMIO Stale Data[0m: Mitigation: Clear CPU buffers
+[32m[    0.388668] [0m[33mFreeing SMP alternatives memory[0m: 28K
+[32m[    0.388864] [0m[33msmpboot[0m: CPU0: Intel(R) Xeon(R) Gold 6326 CPU @ 2.90GHz (family: 0x6, model: 0x6a, stepping: 0x6)
+[32m[    0.389023] [0m[33mPerformance Events[0m: PEBS fmt0-, Icelake events, full-width counters, Intel PMU driver.
+[32m[    0.389053] [0m[33m... version[0m:                2
+[32m[    0.389053] [0m[33m... bit width[0m:              48
+[32m[    0.389054] [0m[33m... generic registers[0m:      8
+[32m[    0.389054] [0m[33m... value mask[0m:             0000ffffffffffff
+[32m[    0.389055] [0m[33m... max period[0m:             00007fffffffffff
+[32m[    0.389055] [0m[33m... fixed-purpose events[0m:   3
+[32m[    0.389055] [0m[33m... event mask[0m:             00000007000000ff
+[32m[    0.389112] [0m[33mrcu[0m: Hierarchical SRCU implementation.
+[32m[    0.389260] [0m[33msmp[0m: Bringing up secondary CPUs ...
+[32m[    0.389416] [0m[33mx86[0m: Booting SMP configuration:
+[32m[    0.389417] [0m[33m.... node  #0, CPUs[0m:      #1
+[32m[    0.012619] [0m[33mkvm-clock[0m: cpu 1, msr 21e1041, secondary cpu clock
+[32m[    0.389731] [0mKVM setup async PF for cpu 1
+[32m[    0.389731] [0m[33mkvm-stealtime[0m: cpu 1, msr 17ba9aec0
+[32m[    0.389731] [0m[1m #2[0m
+[32m[    0.012619] [0m[33mkvm-clock[0m: cpu 2, msr 21e1081, secondary cpu clock
+[32m[    0.389731] [0mKVM setup async PF for cpu 2
+[32m[    0.389731] [0m[33mkvm-stealtime[0m: cpu 2, msr 17bb1aec0
+[32m[    0.389731] [0m[1m #3[0m
+[32m[    0.012619] [0m[33mkvm-clock[0m: cpu 3, msr 21e10c1, secondary cpu clock
+[32m[    0.389731] [0mKVM setup async PF for cpu 3
+[32m[    0.389731] [0m[33mkvm-stealtime[0m: cpu 3, msr 17bb9aec0
+[32m[    0.389731] [0m[33msmp[0m: Brought up 1 node, 4 CPUs
+[32m[    0.389731] [0m[33msmpboot[0m: Max logical packages: 1
+[32m[    0.389731] [0m[33msmpboot[0m: Total of 4 processors activated (23200.00 BogoMIPS)
+[32m[    0.389731] [0m[33mdevtmpfs[0m: initialized
+[32m[    0.389731] [0m[33mclocksource[0m: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[32m[    0.389731] [0m[33mfutex hash table entries[0m: 1024 (order: 4, 65536 bytes, linear)
+[32m[    0.389731] [0m[33mNET[0m: Registered protocol family 16
+[32m[    0.389731] [0m[33mcpuidle[0m: using governor ladder
+[32m[    0.389731] [0m[33mcpuidle[0m: using governor menu
+[32m[    0.389731] [0mKVM setup pv remote TLB flush
+[32m[    0.389731] [0m[33mACPI[0m: bus type PCI registered
+[32m[    0.389731] [0m[33mPCI[0m: MMCONFIG for domain 0000 [bus 00-ff] at [mem 0xb0000000-0xbfffffff] (base 0xb0000000)
+[32m[    0.389731] [0m[33mPCI[0m: MMCONFIG at [mem 0xb0000000-0xbfffffff] reserved in E820
+[32m[    0.389731] [0m[33mPCI[0m: Using configuration type 1 for base access
+[32m[    0.389736] [0mHugeTLB registered 1.00 GiB page size, pre-allocated 0 pages
+[32m[    0.389737] [0mHugeTLB registered 2.00 MiB page size, pre-allocated 0 pages
+[32m[    0.392164] [0m[33mACPI[0m: Added _OSI(Module Device)
+[32m[    0.392164] [0m[33mACPI[0m: Added _OSI(Processor Device)
+[32m[    0.392165] [0m[33mACPI[0m: Added _OSI(3.0 _SCP Extensions)
+[32m[    0.392165] [0m[33mACPI[0m: Added _OSI(Processor Aggregator Device)
+[32m[    0.392166] [0m[33mACPI[0m: Added _OSI(Linux-Dell-Video)
+[32m[    0.392167] [0m[33mACPI[0m: Added _OSI(Linux-Lenovo-NV-HDMI-Audio)
+[32m[    0.392167] [0m[33mACPI[0m: Added _OSI(Linux-HPI-Hybrid-Graphics)
+[32m[    0.392883] [0m[33mACPI[0m: 1 ACPI AML tables successfully acquired and loaded
+[32m[    0.393803] [0m[33mACPI[0m: Interpreter enabled
+[32m[    0.393807] [0m[33mACPI[0m: (supports S0 S5)
+[32m[    0.393808] [0m[33mACPI[0m: Using IOAPIC for interrupt routing
+[32m[    0.393822] [0m[33mPCI[0m: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[32m[    0.393889] [0m[33mACPI[0m: Enabled 2 GPEs in block 00 to 3F
+[32m[    0.395320] [0m[33mACPI[0m: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+[32m[    0.395323] [0m[33macpi PNP0A08:00[0m: _OSC: OS supports [ExtendedConfig ASPM ClockPM Segments MSI HPX-Type3]
+[32m[    0.395368] [0m[33macpi PNP0A08:00[0m: _OSC: platform does not support [LTR]
+[32m[    0.395399] [0m[33macpi PNP0A08:00[0m: _OSC: OS now controls [PME AER PCIeCapability]
+[32m[    0.395425] [0mPCI host bridge to bus 0000:00
+[32m[    0.395426] [0m[33mpci_bus 0000:00[0m: root bus resource [io  0x0000-0x0cf7 window]
+[32m[    0.395427] [0m[33mpci_bus 0000:00[0m: root bus resource [io  0x0d00-0xffff window]
+[32m[    0.395428] [0m[33mpci_bus 0000:00[0m: root bus resource [mem 0x000a0000-0x000bffff window]
+[32m[    0.395428] [0m[33mpci_bus 0000:00[0m: root bus resource [mem 0x80000000-0xafffffff window]
+[32m[    0.395429] [0m[33mpci_bus 0000:00[0m: root bus resource [mem 0xc0000000-0xfebfffff window]
+[32m[    0.395430] [0m[33mpci_bus 0000:00[0m: root bus resource [mem 0xe0000000000-0xe07ffffffff window]
+[32m[    0.395430] [0m[33mpci_bus 0000:00[0m: root bus resource [bus 00-ff]
+[32m[    0.395460] [0m[33mpci 0000:00:00.0[0m: [8086:29c0] type 00 class 0x060000
+[32m[    0.398020] [0m[33mpci 0000:00:01.0[0m: [1234:1111] type 00 class 0x030000
+[32m[    0.400295] [0m[33mpci 0000:00:01.0[0m: reg 0x10: [mem 0xfd000000-0xfdffffff pref]
+[32m[    0.402385] [0m[33mpci 0000:00:01.0[0m: reg 0x18: [mem 0xfebf0000-0xfebf0fff]
+[32m[    0.407843] [0m[33mpci 0000:00:01.0[0m: reg 0x30: [mem 0xfebe0000-0xfebeffff pref]
+[32m[    0.408431] [0m[33mpci 0000:00:02.0[0m: [1af4:1005] type 00 class 0x00ff00
+[32m[    0.409648] [0m[33mpci 0000:00:02.0[0m: reg 0x10: [io  0xc080-0xc09f]
+[32m[    0.410632] [0m[33mpci 0000:00:02.0[0m: reg 0x14: [mem 0xfebf1000-0xfebf1fff]
+[32m[    0.414011] [0m[33mpci 0000:00:02.0[0m: reg 0x20: [mem 0xe0040000000-0xe0040003fff 64bit pref]
+[32m[    0.415642] [0m[33mpci 0000:00:03.0[0m: [8086:100e] type 00 class 0x020000
+[32m[    0.416637] [0m[33mpci 0000:00:03.0[0m: reg 0x10: [mem 0xfeb80000-0xfeb9ffff]
+[32m[    0.420480] [0m[33mpci 0000:00:03.0[0m: reg 0x14: [io  0xc000-0xc03f]
+[32m[    0.430332] [0m[33mpci 0000:00:03.0[0m: reg 0x30: [mem 0xfeb00000-0xfeb7ffff pref]
+[32m[    0.430541] [0m[33mpci 0000:00:04.0[0m: [8086:10c9] type 00 class 0x020000
+[32m[    0.432365] [0m[33mpci 0000:00:04.0[0m: reg 0x10: [mem 0xfeba0000-0xfebbffff]
+[32m[    0.436010] [0m[33mpci 0000:00:04.0[0m: reg 0x14: [mem 0xfebc0000-0xfebdffff]
+[32m[    0.437310] [0m[33mpci 0000:00:04.0[0m: reg 0x18: [io  0xc0a0-0xc0bf]
+[32m[    0.438623] [0m[33mpci 0000:00:04.0[0m: reg 0x1c: [mem 0xe0000000000-0xe0000003fff 64bit]
+[32m[    0.441320] [0m[33mpci 0000:00:04.0[0m: enabling Extended Tags
+[32m[    0.443158] [0m[33mpci 0000:00:04.0[0m: reg 0x184: [mem 0x00000000-0x00003fff 64bit pref]
+[32m[    0.443164] [0m[33mpci 0000:00:04.0[0m: VF(n) BAR0 space: [mem 0x00000000-0x0001ffff 64bit pref] (contains BAR0 for 8 VFs)
+[32m[    0.447977] [0m[33mpci 0000:00:04.0[0m: reg 0x190: [mem 0x00000000-0x00003fff 64bit pref]
+[32m[    0.447979] [0m[33mpci 0000:00:04.0[0m: VF(n) BAR3 space: [mem 0x00000000-0x0001ffff 64bit pref] (contains BAR3 for 8 VFs)
+[32m[    0.449908] [0m[33mpci 0000:00:1f.0[0m: [8086:2918] type 00 class 0x060100
+[32m[    0.450281] [0m[33mpci 0000:00:1f.0[0m: quirk: [io  0x0600-0x067f] claimed by ICH6 ACPI/GPIO/TCO
+[32m[    0.450470] [0m[33mpci 0000:00:1f.2[0m: [8086:2922] type 00 class 0x010601
+[32m[    0.454314] [0m[33mpci 0000:00:1f.2[0m: reg 0x20: [io  0xc0c0-0xc0df]
+[32m[    0.455240] [0m[33mpci 0000:00:1f.2[0m: reg 0x24: [mem 0xfebf2000-0xfebf2fff]
+[32m[    0.456463] [0m[33mpci 0000:00:1f.3[0m: [8086:2930] type 00 class 0x0c0500
+[32m[    0.459903] [0m[33mpci 0000:00:1f.3[0m: reg 0x20: [io  0x0700-0x073f]
+[32m[    0.461176] [0m[33mACPI[0m: PCI Interrupt Link [LNKA] (IRQs 5 *10 11)
+[32m[    0.461265] [0m[33mACPI[0m: PCI Interrupt Link [LNKB] (IRQs 5 *10 11)
+[32m[    0.461326] [0m[33mACPI[0m: PCI Interrupt Link [LNKC] (IRQs 5 10 *11)
+[32m[    0.461372] [0m[33mACPI[0m: PCI Interrupt Link [LNKD] (IRQs 5 10 *11)
+[32m[    0.461419] [0m[33mACPI[0m: PCI Interrupt Link [LNKE] (IRQs 5 *10 11)
+[32m[    0.461464] [0m[33mACPI[0m: PCI Interrupt Link [LNKF] (IRQs 5 *10 11)
+[32m[    0.461510] [0m[33mACPI[0m: PCI Interrupt Link [LNKG] (IRQs 5 10 *11)
+[32m[    0.461555] [0m[33mACPI[0m: PCI Interrupt Link [LNKH] (IRQs 5 10 *11)
+[32m[    0.461577] [0m[33mACPI[0m: PCI Interrupt Link [GSIA] (IRQs *16)
+[32m[    0.461581] [0m[33mACPI[0m: PCI Interrupt Link [GSIB] (IRQs *17)
+[32m[    0.461588] [0m[33mACPI[0m: PCI Interrupt Link [GSIC] (IRQs *18)
+[32m[    0.461596] [0m[33mACPI[0m: PCI Interrupt Link [GSID] (IRQs *19)
+[32m[    0.461605] [0m[33mACPI[0m: PCI Interrupt Link [GSIE] (IRQs *20)
+[32m[    0.461612] [0m[33mACPI[0m: PCI Interrupt Link [GSIF] (IRQs *21)
+[32m[    0.461620] [0m[33mACPI[0m: PCI Interrupt Link [GSIG] (IRQs *22)
+[32m[    0.461626] [0m[33mACPI[0m: PCI Interrupt Link [GSIH] (IRQs *23)
+[32m[    0.462024] [0m[33miommu[0m: Default domain type: Passthrough 
+[32m[    0.462159] [0m[33mpci 0000:00:01.0[0m: vgaarb: setting as boot VGA device
+[32m[    0.462162] [0m[33mpci 0000:00:01.0[0m: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+[32m[    0.462163] [0m[33mpci 0000:00:01.0[0m: vgaarb: bridge control possible
+[32m[    0.462164] [0m[33mvgaarb[0m: loaded
+[32m[    0.462342] [0mSCSI subsystem initialized
+[32m[    0.462491] [0mlibata version 3.00 loaded.
+[32m[    0.462508] [0m[33mACPI[0m: bus type USB registered
+[32m[    0.462544] [0m[33musbcore[0m: registered new interface driver usbfs
+[32m[    0.462555] [0m[33musbcore[0m: registered new interface driver hub
+[32m[    0.462561] [0m[33musbcore[0m: registered new device driver usb
+[32m[    0.462577] [0m[33mpps_core[0m: LinuxPPS API ver. 1 registered
+[32m[    0.462578] [0m[33mpps_core[0m: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[32m[    0.462579] [0mPTP clock support registered
+[32m[    0.462588] [0m[33mEDAC MC[0m: Ver: 3.0.0
+[32m[    0.462794] [0m[33mPCI[0m: Using ACPI for IRQ routing
+[32m[    0.510860] [0m[33mPCI[0m: pci_cache_line_size set to 64 bytes
+[32m[    0.510997] [0m[33me820[0m: reserve RAM buffer [mem 0x0009fc00-0x0009ffff]
+[32m[    0.511003] [0m[33me820[0m: reserve RAM buffer [mem 0x7ffdf000-0x7fffffff]
+[32m[    0.511553] [0m[33mhpet0[0m: at MMIO 0xfed00000, IRQs 2, 8, 0
+[32m[    0.511557] [0m[33mhpet0[0m: 3 comparators, 64-bit 100.000000 MHz counter
+[32m[    0.514703] [0m[33mclocksource[0m: Switched to clocksource kvm-clock
+[32m[    0.514878] [0m[33mpnp[0m: PnP ACPI init
+[32m[    0.514975] [0m[33mpnp 00:00[0m: Plug and Play ACPI device, IDs PNP0303 (active)
+[32m[    0.514992] [0m[33mpnp 00:01[0m: Plug and Play ACPI device, IDs PNP0f13 (active)
+[32m[    0.515001] [0m[33mpnp 00:02[0m: Plug and Play ACPI device, IDs PNP0501 (active)
+[32m[    0.515016] [0m[33mpnp 00:03[0m: Plug and Play ACPI device, IDs PNP0501 (active)
+[32m[    0.515028] [0m[33mpnp 00:04[0m: Plug and Play ACPI device, IDs PNP0501 (active)
+[32m[    0.515041] [0m[33mpnp 00:05[0m: Plug and Play ACPI device, IDs PNP0b00 (active)
+[32m[    0.515061] [0m[33msystem 00:06[0m: [mem 0xb0000000-0xbfffffff window] has been reserved
+[32m[    0.515063] [0m[33msystem 00:06[0m: Plug and Play ACPI device, IDs PNP0c01 (active)
+[32m[    0.515232] [0m[33mpnp[0m: PnP ACPI: found 7 devices
+[32m[    0.516169] [0m[33mthermal_sys[0m: Registered thermal governor 'step_wise'
+[32m[    0.516169] [0m[33mthermal_sys[0m: Registered thermal governor 'user_space'
+[32m[    0.517959] [0m[33mclocksource[0m: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[32m[    0.517959] [0m[33mpci 0000:00:04.0[0m: BAR 7: assigned [mem 0xe0000004000-0xe0000023fff 64bit pref]
+[32m[    0.517959] [0m[33mpci 0000:00:04.0[0m: BAR 10: assigned [mem 0xe0000024000-0xe0000043fff 64bit pref]
+[32m[    0.517959] [0m[33mpci_bus 0000:00[0m: resource 4 [io  0x0000-0x0cf7 window]
+[32m[    0.517959] [0m[33mpci_bus 0000:00[0m: resource 5 [io  0x0d00-0xffff window]
+[32m[    0.517959] [0m[33mpci_bus 0000:00[0m: resource 6 [mem 0x000a0000-0x000bffff window]
+[32m[    0.517959] [0m[33mpci_bus 0000:00[0m: resource 7 [mem 0x80000000-0xafffffff window]
+[32m[    0.517959] [0m[33mpci_bus 0000:00[0m: resource 8 [mem 0xc0000000-0xfebfffff window]
+[32m[    0.517959] [0m[33mpci_bus 0000:00[0m: resource 9 [mem 0xe0000000000-0xe07ffffffff window]
+[32m[    0.517959] [0m[33mNET[0m: Registered protocol family 2
+[32m[    0.517959] [0m[33mIP idents hash table entries[0m: 65536 (order: 7, 524288 bytes, linear)
+[32m[    0.517959] [0m[33mtcp_listen_portaddr_hash hash table entries[0m: 2048 (order: 3, 32768 bytes, linear)
+[32m[    0.517959] [0m[33mTCP established hash table entries[0m: 32768 (order: 6, 262144 bytes, linear)
+[32m[    0.518521] [0m[33mTCP bind hash table entries[0m: 32768 (order: 7, 524288 bytes, linear)
+[32m[    0.518884] [0m[33mTCP[0m: Hash tables configured (established 32768 bind 32768)
+[32m[    0.519023] [0m[33mUDP hash table entries[0m: 2048 (order: 4, 65536 bytes, linear)
+[32m[    0.519067] [0m[33mUDP-Lite hash table entries[0m: 2048 (order: 4, 65536 bytes, linear)
+[32m[    0.519153] [0m[33mNET[0m: Registered protocol family 1
+[32m[    0.519165] [0m[33mNET[0m: Registered protocol family 44
+[32m[    0.519225] [0m[33mpci 0000:00:01.0[0m: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+[32m[    0.519277] [0m[33mPCI[0m: CLS 0 bytes, default 64
+[32m[    0.519341] [0mUnpacking initramfs...
+[32m[    1.001418] [0m[33mFreeing initrd memory[0m: 4128K
+[32m[    1.001530] [0m[33mclocksource[0m: tsc: mask: 0xffffffffffffffff max_cycles: 0x29cd42e80b2, max_idle_ns: 440795228349 ns
+[32m[    1.002534] [0m[33mcheck[0m: Scanning for low memory corruption every 60 seconds
+[32m[    1.002830] [0m[33mworkingset[0m: timestamp_bits=38 max_order=20 bucket_order=0
+[32m[    1.003994] [0m[33mfuse[0m: init (API version 7.31)
+[32m[    1.004051] [0mSGI XFS with security attributes, no debug enabled
+[32m[    1.007595] [0mBlock layer SCSI generic (bsg) driver version 0.4 loaded (major 250)
+[32m[    1.007598] [0mio scheduler mq-deadline registered
+[32m[    1.007902] [0m[33minput[0m: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0
+[32m[    1.007907] [0m[33mACPI[0m: Power Button [PWRF]
+[32m[    1.008389] [0mPCI Interrupt Link [GSIG] enabled at IRQ 22
+[32m[    1.010285] [0m[33mSerial[0m: 8250/16550 driver, 16 ports, IRQ sharing enabled
+[32m[    1.034366] [0m[33m00:02[0m: ttyS2 at I/O 0x3e8 (irq = 4, base_baud = 115200) is a 16550A
+[32m[    1.056994] [0m[33m00:03[0m: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[32m[    1.079981] [0m[33m00:04[0m: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[32m[    1.080546] [0mNon-volatile memory driver v1.3
+[32m[    1.082513] [0m[33mloop[0m: module loaded
+[32m[    1.082627] [0m[33mlpc_ich 0000:00:1f.0[0m: I/O space for GPIO uninitialized
+[32m[    1.082660] [0mVMware PVSCSI driver - version 1.0.7.0-k
+[32m[    1.082668] [0m[33mhv_vmbus[0m: registering driver hv_storvsc
+[32m[    1.082834] [0m[33mahci 0000:00:1f.2[0m: version 3.0
+[32m[    1.083045] [0mPCI Interrupt Link [GSIA] enabled at IRQ 16
+[32m[    1.083588] [0m[33mahci 0000:00:1f.2[0m: AHCI 0001.0000 32 slots 6 ports 1.5 Gbps 0x3f impl SATA mode
+[32m[    1.083591] [0m[33mahci 0000:00:1f.2[0m: flags: 64bit ncq only 
+[32m[    1.084292] [0m[33mscsi host0[0m: ahci
+[32m[    1.084392] [0m[33mscsi host1[0m: ahci
+[32m[    1.087555] [0m[33mscsi host2[0m: ahci
+[32m[    1.087640] [0m[33mscsi host3[0m: ahci
+[32m[    1.087718] [0m[33mscsi host4[0m: ahci
+[32m[    1.087787] [0m[33mscsi host5[0m: ahci
+[32m[    1.087850] [0m[33mata1[0m: SATA max UDMA/133 abar m4096@0xfebf2000 port 0xfebf2100 irq 24
+[32m[    1.087855] [0m[33mata2[0m: SATA max UDMA/133 abar m4096@0xfebf2000 port 0xfebf2180 irq 24
+[32m[    1.087859] [0m[33mata3[0m: SATA max UDMA/133 abar m4096@0xfebf2000 port 0xfebf2200 irq 24
+[32m[    1.087864] [0m[33mata4[0m: SATA max UDMA/133 abar m4096@0xfebf2000 port 0xfebf2280 irq 24
+[32m[    1.087868] [0m[33mata5[0m: SATA max UDMA/133 abar m4096@0xfebf2000 port 0xfebf2300 irq 24
+[32m[    1.087872] [0m[33mata6[0m: SATA max UDMA/133 abar m4096@0xfebf2000 port 0xfebf2380 irq 24
+[32m[    1.087947] [0m[33mehci_hcd[0m: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+[32m[    1.087947] [0m[33mehci-pci[0m: EHCI PCI platform driver
+[32m[    1.087955] [0m[33mohci_hcd[0m: USB 1.1 'Open' Host Controller (OHCI) Driver
+[32m[    1.087972] [0m[33mohci-pci[0m: OHCI PCI platform driver
+[32m[    1.087980] [0m[33muhci_hcd[0m: USB Universal Host Controller Interface driver
+[32m[    1.088006] [0m[33musbcore[0m: registered new interface driver usb-storage
+[32m[    1.088029] [0m[33mi8042[0m: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+[32m[    1.088603] [0m[33mserio[0m: i8042 KBD port at 0x60,0x64 irq 1
+[32m[    1.088607] [0m[33mserio[0m: i8042 AUX port at 0x60,0x64 irq 12
+[32m[    1.088729] [0m[33mrtc_cmos 00:05[0m: RTC can wake from S4
+[32m[    1.089146] [0m[33minput[0m: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+[32m[    1.089335] [0m[33mrtc_cmos 00:05[0m: registered as rtc0
+[32m[    1.089345] [0m[33mrtc_cmos 00:05[0m: alarms up to one day, y3k, 242 bytes nvram, hpet irqs
+[32m[    1.089640] [0m[33mi801_smbus 0000:00:1f.3[0m: SMBus using PCI interrupt
+[32m[    1.089819] [0m[33miTCO_wdt[0m: Intel TCO WatchDog Timer Driver v1.11
+[32m[    1.089871] [0m[33miTCO_wdt[0m: Found a ICH9 TCO device (Version=2, TCOBASE=0x0660)
+[32m[    1.089938] [0m[33miTCO_wdt[0m: initialized. heartbeat=30 sec (nowayout=0)
+[32m[    1.089944] [0m[33miTCO_vendor_support[0m: vendor-support=0
+[32m[    1.089945] [0m[33mintel_pstate[0m: CPU model not supported
+[32m[    1.089975] [0m[33msdhci[0m: Secure Digital Host Controller Interface driver
+[32m[    1.089975] [0m[33msdhci[0m: Copyright(c) Pierre Ossman
+[32m[    1.089990] [0m[33musbcore[0m: registered new interface driver ushc
+[32m[    1.090037] [0m[33mhidraw[0m: raw HID events driver (C) Jiri Kosina
+[32m[    1.090054] [0m[33mhv_utils[0m: Registering HyperV Utility Driver
+[32m[    1.090054] [0m[33mhv_vmbus[0m: registering driver hv_utils
+[32m[    1.090055] [0m[33mhv_vmbus[0m: registering driver hv_balloon
+[32m[    1.090201] [0m[33mNET[0m: Registered protocol family 10
+[32m[    1.090469] [0mSegment Routing with IPv6
+[32m[    1.090491] [0m[33mNET[0m: Registered protocol family 17
+[32m[    1.090538] [0m[33mIPI shorthand broadcast[0m: enabled
+[32m[    1.090551] [0m[33msched_clock[0m: Marking stable (1085345324, 2619634)->(1101345785, -13380827)
+[32m[    1.090666] [0mregistered taskstats version 1
+[32m[    1.090831] [0m[33mrtc_cmos 00:05[0m: setting system clock to 2026-12-28T19:17:13 UTC (1798485433)
+[32m[    1.421619] [0m[33mata3[0m: SATA link down (SStatus 0 SControl 300)
+[32m[    1.421759] [0m[33mata2[0m: SATA link down (SStatus 0 SControl 300)
+[32m[    1.421890] [0m[33mata4[0m: SATA link down (SStatus 0 SControl 300)
+[32m[    1.422019] [0m[33mata5[0m: SATA link down (SStatus 0 SControl 300)
+[32m[    1.422161] [0m[33mata1[0m: SATA link up 1.5 Gbps (SStatus 113 SControl 300)
+[32m[    1.422267] [0m[33mata1.00[0m: ATA-7: QEMU HARDDISK, 2.5+, max UDMA/100
+[32m[    1.422268] [0m[33mata1.00[0m: 16777216 sectors, multi 16: LBA48 NCQ (depth 32)
+[32m[    1.422271] [0m[33mata1.00[0m: applying bridge limits
+[32m[    1.422346] [0m[33mata1.00[0m: configured for UDMA/100
+[32m[    1.422461] [0m[33mata6[0m: SATA link down (SStatus 0 SControl 300)
+[32m[    1.422702] [0m[33mscsi 0:0:0:0[0m: Direct-Access     ATA      QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5
+[32m[    1.422854] [0m[33mscsi 0:0:0:0[0m: Attached scsi generic sg0 type 0
+[32m[    1.422994] [0m[33msd 0:0:0:0[0m: [sda] 16777216 512-byte logical blocks: (8.59 GB/8.00 GiB)
+[32m[    1.423001] [0m[33msd 0:0:0:0[0m: [sda] Write Protect is off
+[32m[    1.423002] [0m[33msd 0:0:0:0[0m: [sda] Mode Sense: 00 3a 00 00
+[32m[    1.423012] [0m[33msd 0:0:0:0[0m: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[32m[    1.423648] [0m[33m sda[0m: sda1 sda2 sda3 sda4
+[32m[    1.423906] [0m[33msd 0:0:0:0[0m: [sda] Attached SCSI disk
+[32m[    1.424625] [0m[33mFreeing unused kernel image memory[0m: 1096K
+[32m[    1.458039] [0m[33mWrite protecting the kernel read-only data[0m: 16384k
+[32m[    1.459809] [0m[33mFreeing unused kernel image memory[0m: 2016K
+[32m[    1.461378] [0m[33mFreeing unused kernel image memory[0m: 1988K
+[32m[    1.461387] [0mRun /init as init process
+[32m[    1.469378] [0m[33mudevd[100][0m: starting version 3.2.9
+[32m[    1.478235] [0m[33mudevd[101][0m: starting eudev-3.2.9
+[32m[    1.799758] [0mFusion MPT base driver 3.04.20
+[32m[    1.799759] [0mCopyright (c) 1999-2008 LSI Corporation
+[32m[    1.800462] [0mFusion MPT SPI Host driver 3.04.20
+[32m[    1.802603] [0mFusion MPT SAS Host driver 3.04.20
+[32m[    1.805100] [0mmpt3sas version 31.100.00.00 loaded
+[32m[    1.806864] [0m[33mmegasas[0m: 07.710.50.00-rc1
+[32m[    1.812586] [0mGuest personality initialized and is inactive
+[32m[    1.812710] [0mVMCI host device registered (name=vmci, major=10, minor=61)
+[32m[    1.812711] [0mInitialized host personality
+[32m[   11.907099] [0m[33mXFS (sda1)[0m: Mounting V5 Filesystem
+[32m[   11.977834] [0m[33mXFS (sda1)[0m: Ending clean mount
+[32m[   14.522574] [0m[33mudevd[195][0m: starting version 3.2.9
+[32m[   14.544648] [0m[33mudevd[196][0m: starting eudev-3.2.9
+[32m[   14.756847] [0m[33me1000[0m[1m: loading out-of-tree module taints kernel.[0m
+[32m[   14.757481] [0m[33me1000[0m: Intel(R) PRO/1000 Network Driver - version 7.3.21-k8-NAPI
+[32m[   14.757763] [0m[33me1000[0m: Copyright (c) 1999-2006 Intel Corporation.
+[32m[   14.758298] [0mPCI Interrupt Link [GSIH] enabled at IRQ 23
+[32m[   15.140815] [0m[33me1000 0000:00:03.0 eth0[0m: (PCI:33MHz:32-bit) 52:54:00:08:25:01
+[32m[   15.141114] [0m[33me1000 0000:00:03.0 eth0[0m: Intel(R) PRO/1000 Network Connection
+[32m[   15.147193] [0mdca service started, version 1.12.1
+[32m[   15.150381] [0m[33migb[0m: Intel(R) Gigabit Ethernet Network Driver - version 5.6.0-k
+[32m[   15.150687] [0m[33migb[0m: Copyright (c) 2007-2014 Intel Corporation.
+[32m[   15.151236] [0mPCI Interrupt Link [GSIE] enabled at IRQ 20
+[32m[   15.572824] [0m[33migb 0000:00:04.0[0m: added PHC on eth1
+[32m[   15.573086] [0m[33migb 0000:00:04.0[0m: Intel(R) Gigabit Ethernet Network Connection
+[32m[   15.573268] [0m[33migb 0000:00:04.0[0m: eth1: (PCIe:unknown:unknown) 52:54:00:08:25:02
+[32m[   15.573479] [0m[33migb 0000:00:04.0[0m: eth1: PBA No: Unknown
+[32m[   15.573623] [0m[33migb 0000:00:04.0[0m: Using MSI-X interrupts. 4 rx queue(s), 4 tx queue(s)
+[32m[   15.740708] [0m[33minput[0m: PC Speaker as /devices/platform/pcspkr/input/input3
+[32m[   16.635386] [0m[1mxfs filesystem being remounted at / supports timestamps until 2038 (0x7fffffff)[0m
+[32m[   16.646211] [0m[33mXFS (sda2)[0m: Mounting V5 Filesystem
+[32m[   16.695484] [0m[33mXFS (sda2)[0m: Ending clean mount
+[32m[   16.734142] [0m[1mxfs filesystem being mounted at /usr/panabit supports timestamps until 2038 (0x7fffffff)[0m
+[32m[   16.735300] [0m[33mXFS (sda3)[0m: Mounting V5 Filesystem
+[32m[   16.763190] [0m[33mXFS (sda3)[0m: Ending clean mount
+[32m[   16.771670] [0m[1mxfs filesystem being mounted at /usr/panaetc supports timestamps until 2038 (0x7fffffff)[0m
+[32m[   16.772832] [0m[33mXFS (sda4)[0m: Mounting V5 Filesystem
+[32m[   16.809209] [0m[33mXFS (sda4)[0m: Ending clean mount
+[32m[   16.817267] [0m[1mxfs filesystem being mounted at /usr/panalog supports timestamps until 2038 (0x7fffffff)[0m
+--- END DMESG ---
+--- SNAPSHOT ---
+18.58 69.66
+Mon Dec 28 19:17:31 UTC 2026
+--- ADDR ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
+    link/ether 52:54:00:08:25:01 brd ff:ff:ff:ff:ff:ff
+3: eth1: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
+    link/ether 52:54:00:08:25:02 brd ff:ff:ff:ff:ff:ff
+--- NETSTAT ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      373/dropbear        
+tcp6       0      0 :::22                   :::*                    LISTEN      373/dropbear        
+--- END NETSTAT ---
+--- SS ---
+Netid   State    Recv-Q   Send-Q     Local Address:Port     Peer Address:Port   Process                                                                         
+tcp     LISTEN   0        1000             0.0.0.0:22            0.0.0.0:*       users:(("dropbear",pid=373,fd=3))                                              
+tcp     LISTEN   0        1000                [::]:22               [::]:*       users:(("dropbear",pid=373,fd=4))                                              
+--- END SS ---
+  PID  PPID S COMMAND
+    1     0 S init
+    2     0 S kthreadd
+    3     2 I rcu_gp
+    4     2 I rcu_par_gp
+    5     2 I kworker/0:0-rcu_gp
+    6     2 I kworker/0:0H-events_highpri
+    7     2 I kworker/u8:0-events_unbound
+    8     2 I kworker/0:1H-events_highpri
+    9     2 I mm_percpu_wq
+   10     2 S ksoftirqd/0
+   11     2 I rcu_sched
+   12     2 S migration/0
+   13     2 S cpuhp/0
+   14     2 S cpuhp/1
+   15     2 S migration/1
+   16     2 S ksoftirqd/1
+   17     2 I kworker/1:0-mm_percpu_wq
+   18     2 I kworker/1:0H
+   19     2 S rcuog/1
+   20     2 S rcuos/1
+   21     2 S cpuhp/2
+   22     2 S migration/2
+   23     2 S ksoftirqd/2
+   24     2 I kworker/2:0-mm_percpu_wq
+   25     2 I kworker/2:0H
+   26     2 S rcuog/2
+   27     2 S rcuos/2
+   28     2 S cpuhp/3
+   29     2 S migration/3
+   30     2 S ksoftirqd/3
+   31     2 I kworker/3:0-mm_percpu_wq
+   32     2 I kworker/3:0H
+   33     2 S rcuos/3
+   34     2 S kdevtmpfs
+   35     2 I netns
+   36     2 D kworker/0:1+events
+   37     2 S oom_reaper
+   38     2 I writeback
+   39     2 S kcompactd0
+   63     2 I kblockd
+   64     2 I blkcg_punt_bio
+   65     2 I ata_sff
+   66     2 I edac-poller
+   67     2 S watchdogd
+   68     2 S kswapd0
+   69     2 I xfsalloc
+   70     2 I xfs_mru_cache
+   72     2 I acpi_thermal_pm
+   73     2 I nvme-wq
+   74     2 I nvme-reset-wq
+   75     2 I nvme-delete-wq
+   76     2 S scsi_eh_0
+   77     2 I scsi_tmf_0
+   78     2 S scsi_eh_1
+   79     2 I scsi_tmf_1
+   80     2 S scsi_eh_2
+   81     2 I scsi_tmf_2
+   82     2 S scsi_eh_3
+   83     2 I scsi_tmf_3
+   84     2 S scsi_eh_4
+   85     2 I scsi_tmf_4
+   86     2 S scsi_eh_5
+   87     2 I scsi_tmf_5
+   88     2 I kworker/u8:1-events_unbound
+   89     2 I ipv6_addrconf
+   90     2 I kworker/u8:2-events_unbound
+   91     2 I kworker/u8:3-events_unbound
+   92     2 I kworker/u8:4-events_unbound
+   93     2 I kworker/u8:5-events_unbound
+   94     2 I kworker/u8:6-events_unbound
+   95     2 I kworker/u8:7-events_unbound
+  105     2 I kworker/1:1-mm_percpu_wq
+  106     2 I kworker/3:1-mm_percpu_wq
+  107     2 I kworker/2:1-mm_percpu_wq
+  111     2 I kworker/0:2-xfs-buf/sda2
+  120     2 I xfs-buf/sda1
+  121     2 I xfs-conv/sda1
+  122     2 I xfs-cil/sda1
+  123     2 I xfs-reclaim/sda
+  124     2 I xfs-eofblocks/s
+  125     2 I xfs-log/sda1
+  126     2 S xfsaild/sda1
+  196     1 S udevd
+  199   196 S udevd
+  202     2 S hwrng
+  272     2 I xfs-buf/sda2
+  273     2 I xfs-conv/sda2
+  274     2 I xfs-cil/sda2
+  275     2 I xfs-reclaim/sda
+  276     2 I xfs-eofblocks/s
+  277     2 I xfs-log/sda2
+  278     2 S xfsaild/sda2
+  279     2 I xfs-buf/sda3
+  280     2 I xfs-conv/sda3
+  281     2 I xfs-cil/sda3
+  282     2 I xfs-reclaim/sda
+  283     2 I xfs-eofblocks/s
+  284     2 I xfs-log/sda3
+  285     2 S xfsaild/sda3
+  286     2 I xfs-buf/sda4
+  287     2 I xfs-conv/sda4
+  288     2 I xfs-cil/sda4
+  289     2 I xfs-reclaim/sda
+  290     2 I xfs-eofblocks/s
+  291     2 I xfs-log/sda4
+  292     2 S xfsaild/sda4
+  344     1 S rc
+  373     1 S dropbear
+  382     1 S S98observe
+  383   344 S S99rclocal
+  388   383 S ipectrl
+  427   388 D cp
+  438   382 R ps
+MemFree:         3001244 kB
+MemAvailable:    2888988 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+FileHugePages:         0 kB
+HugePages_Total:       1
+HugePages_Free:        1
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:    1048576 kB
+Hugetlb:         1048576 kB
+Module                  Size  Used by
+tcp_diag               16384  0
+udp_diag               16384  0
+inet_diag              20480  2 tcp_diag,udp_diag
+pcspkr                 16384  0
+igb                   159744  0
+dca                    16384  1 igb
+e1000                 106496  0
+virtio_rng             16384  0
+vmw_vmci               53248  0
+megaraid_sas          139264  0
+mpt3sas               237568  0
+raid_class             16384  1 mpt3sas
+mptsas                 40960  0
+scsi_transport_sas     32768  2 mptsas,mpt3sas
+mptspi                 20480  0
+mptscsih               24576  2 mptsas,mptspi
+mptbase                61440  3 mptsas,mptspi,mptscsih
+--- VGA ---
+  *   Mounting root file system in read-only mode...                   [  OK  ] 
+  *   Checking file systems...                                         [  OK  ] 
+      Remounting root file system in read-write mode...[   16.635386] xfs filesy
+stem being remounted at / supports timestamps until 2038 (0x7fffffff)           
+  *                                                                    [  OK  ] 
+      Mounting remaining file systems...[   16.646211] XFS (sda2): Mounting V5 F
+ilesystem                                                                       
+[   16.695484] XFS (sda2): Ending clean mount                                   
+[   16.734142] xfs filesystem being mounted at /usr/panabit supports timestamps 
+until 2038 (0x7fffffff)                                                         
+[   16.735300] XFS (sda3): Mounting V5 Filesystem                               
+[   16.763190] XFS (sda3): Ending clean mount                                   
+[   16.771670] xfs filesystem being mounted at /usr/panaetc supports timestamps 
+until 2038 (0x7fffffff)                                                         
+[   16.772832] XFS (sda4): Mounting V5 Filesystem                               
+[   16.809209] XFS (sda4): Ending clean mount                                   
+[   16.817267] xfs filesystem being mounted at /usr/panalog supports timestamps 
+until 2038 (0x7fffffff)                                                         
+  *                                                                    [  OK  ] 
+  *   Cleaning file systems: /tmp                                      [  OK  ] 
+  *   Retrying failed uevents, if any...                               [  OK  ] 
+INIT: Entering runlevel: 3                                                      
+  *   Initializing kernel random number generator...                   [  OK  ] 
+  *   Starting Dropbear Server...                                      [  OK  ] 
+                                                                                
+--- END SNAPSHOT ---
+--- SNAPSHOT ---
+21.71 72.81
+Mon Dec 28 19:17:34 UTC 2026
+--- ADDR ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
+    link/ether 52:54:00:08:25:01 brd ff:ff:ff:ff:ff:ff
+3: eth1: <NO-CARRIER,BROADCAST,MULTICAST,PROMISC,UP> mtu 1500 xdpgeneric/id:4 qdisc mq state DOWN group default qlen 1000
+    link/ether 52:54:00:08:25:02 brd ff:ff:ff:ff:ff:ff
+--- NETSTAT ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      373/dropbear        
+tcp6       0      0 :::22                   :::*                    LISTEN      373/dropbear        
+--- END NETSTAT ---
+--- SS ---
+Netid   State    Recv-Q   Send-Q     Local Address:Port     Peer Address:Port   Process                                                                         
+tcp     LISTEN   0        1000             0.0.0.0:22            0.0.0.0:*       users:(("dropbear",pid=373,fd=3))                                              
+tcp     LISTEN   0        1000                [::]:22               [::]:*       users:(("dropbear",pid=373,fd=4))                                              
+--- END SS ---
+  PID  PPID S COMMAND
+    1     0 S init
+    2     0 S kthreadd
+    3     2 I rcu_gp
+    4     2 I rcu_par_gp
+    5     2 I kworker/0:0-rcu_gp
+    6     2 I kworker/0:0H-events_highpri
+    7     2 I kworker/u8:0-events_unbound
+    8     2 I kworker/0:1H-events_highpri
+    9     2 I mm_percpu_wq
+   10     2 S ksoftirqd/0
+   11     2 I rcu_sched
+   12     2 S migration/0
+   13     2 S cpuhp/0
+   14     2 S cpuhp/1
+   15     2 S migration/1
+   16     2 S ksoftirqd/1
+   17     2 I kworker/1:0-mm_percpu_wq
+   18     2 I kworker/1:0H
+   19     2 S rcuog/1
+   20     2 S rcuos/1
+   21     2 S cpuhp/2
+   22     2 S migration/2
+   23     2 S ksoftirqd/2
+   24     2 I kworker/2:0-mm_percpu_wq
+   25     2 I kworker/2:0H
+   26     2 S rcuog/2
+   27     2 S rcuos/2
+   28     2 S cpuhp/3
+   29     2 S migration/3
+   30     2 S ksoftirqd/3
+   31     2 I kworker/3:0-mm_percpu_wq
+   32     2 I kworker/3:0H
+   33     2 S rcuos/3
+   34     2 S kdevtmpfs
+   35     2 I netns
+   36     2 I kworker/0:1-events
+   37     2 S oom_reaper
+   38     2 I writeback
+   39     2 S kcompactd0
+   63     2 I kblockd
+   64     2 I blkcg_punt_bio
+   65     2 I ata_sff
+   66     2 I edac-poller
+   67     2 S watchdogd
+   68     2 S kswapd0
+   69     2 I xfsalloc
+   70     2 I xfs_mru_cache
+   72     2 I acpi_thermal_pm
+   73     2 I nvme-wq
+   74     2 I nvme-reset-wq
+   75     2 I nvme-delete-wq
+   76     2 S scsi_eh_0
+   77     2 I scsi_tmf_0
+   78     2 S scsi_eh_1
+   79     2 I scsi_tmf_1
+   80     2 S scsi_eh_2
+   81     2 I scsi_tmf_2
+   82     2 S scsi_eh_3
+   83     2 I scsi_tmf_3
+   84     2 S scsi_eh_4
+   85     2 I scsi_tmf_4
+   86     2 S scsi_eh_5
+   87     2 I scsi_tmf_5
+   88     2 I kworker/u8:1-events_unbound
+   89     2 I ipv6_addrconf
+   90     2 I kworker/u8:2-events_unbound
+   91     2 I kworker/u8:3-events_unbound
+   92     2 I kworker/u8:4-events_unbound
+   93     2 I kworker/u8:5-events_unbound
+   94     2 I kworker/u8:6-events_unbound
+   95     2 I kworker/u8:7-events_unbound
+  105     2 I kworker/1:1-mm_percpu_wq
+  106     2 I kworker/3:1-mm_percpu_wq
+  107     2 I kworker/2:1-mm_percpu_wq
+  111     2 I kworker/0:2-events
+  120     2 I xfs-buf/sda1
+  121     2 I xfs-conv/sda1
+  122     2 I xfs-cil/sda1
+  123     2 I xfs-reclaim/sda
+  124     2 I xfs-eofblocks/s
+  125     2 I xfs-log/sda1
+  126     2 S xfsaild/sda1
+  196     1 S udevd
+  199   196 S udevd
+  202     2 S hwrng
+  272     2 I xfs-buf/sda2
+  273     2 I xfs-conv/sda2
+  274     2 I xfs-cil/sda2
+  275     2 I xfs-reclaim/sda
+  276     2 I xfs-eofblocks/s
+  277     2 I xfs-log/sda2
+  278     2 S xfsaild/sda2
+  279     2 I xfs-buf/sda3
+  280     2 I xfs-conv/sda3
+  281     2 I xfs-cil/sda3
+  282     2 I xfs-reclaim/sda
+  283     2 I xfs-eofblocks/s
+  284     2 I xfs-log/sda3
+  285     2 S xfsaild/sda3
+  286     2 I xfs-buf/sda4
+  287     2 I xfs-conv/sda4
+  288     2 I xfs-cil/sda4
+  289     2 I xfs-reclaim/sda
+  290     2 I xfs-eofblocks/s
+  291     2 I xfs-log/sda4
+  292     2 S xfsaild/sda4
+  344     1 S rc
+  373     1 S dropbear
+  382     1 S S98observe
+  383   344 S S99rclocal
+  388   383 S ipectrl
+  479     1 S panaos
+  484   479 R panaos
+  522   382 R ps
+MemFree:         2408144 kB
+MemAvailable:    2303172 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+FileHugePages:         0 kB
+HugePages_Total:       1
+HugePages_Free:        1
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:    1048576 kB
+Hugetlb:         1048576 kB
+Module                  Size  Used by
+joskm                  20480  0
+tcp_diag               16384  0
+udp_diag               16384  0
+inet_diag              20480  2 tcp_diag,udp_diag
+pcspkr                 16384  0
+igb                   159744  0
+dca                    16384  1 igb
+e1000                 106496  0
+virtio_rng             16384  0
+vmw_vmci               53248  0
+megaraid_sas          139264  0
+mpt3sas               237568  0
+raid_class             16384  1 mpt3sas
+mptsas                 40960  0
+scsi_transport_sas     32768  2 mptsas,mpt3sas
+mptspi                 20480  0
+mptscsih               24576  2 mptsas,mptspi
+mptbase                61440  3 mptsas,mptspi,mptscsih
+--- CONFIG STATUS ---
+--- VGA ---
+net.ipv4.tcp_keepalive_time = 3                                                 
+[   19.195057] JOSKM 1.30: netifs 00000000cf70a515 ====> 000000009258fac8       
+[   19.195383] JOSKM 1.30: Network Interface Start                              
+msgpipe ramdisk created!                                                        
+system.product=Standard PC (Q35 + ICH9, 2009)                                   
+system.vendor=QEMU                                                              
+system.version=pc-q35-10.2                                                      
+Not Settablesystem.uuid=                                                        
+CPU frequency: 2000000000                                                       
+read: Operation not permitted                                                   
+Kernel version: 5.4                                                             
+MZONE INFO: va=0x7f009f700000, pa=(nil), size=512M                              
+                                                                                
+MZONE INFO: va=0x7f009f700000, pa=0x1725ed000, size=512M                        
+Kernel version: 5.4                                                             
+PANAOS RUN IN CLOUD!                                                            
+TSC freq: 2000000000                                                            
+boottime: 1798485432                                                            
+        eth1@0000:00:04.0: 0x8086:0x10c9, line=10, pin=1                        
+get_iface_addr4: Cannot assign requested address                                
+eth1: ifindex=3, mtu=1500, mac=52:54:00:08:25:02                                
+libbpf: Kernel error message: underlying driver does not support XDP in native m
+ode                                                                             
+[   21.481263] device eth1 entered promiscuous mode                             
+                                                                                
+--- END SNAPSHOT ---
+--- SNAPSHOT ---
+27.33 80.75
+Mon Dec 28 19:17:40 UTC 2026
+--- ADDR ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    link/ether 52:54:00:08:25:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.0.200/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:2501/64 scope link 
+       valid_lft forever preferred_lft forever
+3: eth1: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1500 xdpgeneric/id:8 qdisc mq state UP group default qlen 1000
+    link/ether 52:54:00:08:25:02 brd ff:ff:ff:ff:ff:ff
+    inet6 fe80::5054:ff:fe08:2502/64 scope link 
+       valid_lft forever preferred_lft forever
+default via 192.168.0.1 dev eth0 onlink 
+192.168.0.0/24 dev eth0 proto kernel scope link src 192.168.0.200 
+--- NETSTAT ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:6000            0.0.0.0:*               LISTEN      584/ipe_mgd         
+tcp6       0      0 :::443                  :::*                    LISTEN      868/ipe_httpd       
+udp        0      0 0.0.0.0:63146           0.0.0.0:*                           537/panaos          
+--- END NETSTAT ---
+--- SS ---
+Netid   State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process                                                                         
+udp     UNCONN   0        0                0.0.0.0:63146          0.0.0.0:*      users:(("panaos",pid=537,fd=35))                                               
+tcp     LISTEN   0        1024             0.0.0.0:6000           0.0.0.0:*      users:(("ipe_mgd",pid=584,fd=3))                                               
+tcp     LISTEN   0        1024                   *:443                  *:*      users:(("ipe_httpd",pid=868,fd=4))                                             
+--- END SS ---
+  PID  PPID S COMMAND
+    1     0 S init
+    2     0 S kthreadd
+    3     2 I rcu_gp
+    4     2 I rcu_par_gp
+    5     2 I kworker/0:0-events
+    6     2 I kworker/0:0H-events_highpri
+    7     2 I kworker/u8:0-events_unbound
+    8     2 I kworker/0:1H-events_highpri
+    9     2 I mm_percpu_wq
+   10     2 S ksoftirqd/0
+   11     2 I rcu_sched
+   12     2 S migration/0
+   13     2 S cpuhp/0
+   14     2 S cpuhp/1
+   15     2 S migration/1
+   16     2 S ksoftirqd/1
+   17     2 I kworker/1:0-mm_percpu_wq
+   18     2 I kworker/1:0H
+   19     2 S rcuog/1
+   20     2 S rcuos/1
+   21     2 S cpuhp/2
+   22     2 S migration/2
+   23     2 S ksoftirqd/2
+   24     2 I kworker/2:0-mm_percpu_wq
+   25     2 I kworker/2:0H
+   26     2 S rcuog/2
+   27     2 S rcuos/2
+   28     2 S cpuhp/3
+   29     2 S migration/3
+   30     2 S ksoftirqd/3
+   31     2 I kworker/3:0-mm_percpu_wq
+   32     2 I kworker/3:0H
+   33     2 S rcuos/3
+   34     2 S kdevtmpfs
+   35     2 I netns
+   36     2 I kworker/0:1-mm_percpu_wq
+   37     2 S oom_reaper
+   38     2 I writeback
+   39     2 S kcompactd0
+   63     2 I kblockd
+   64     2 I blkcg_punt_bio
+   65     2 I ata_sff
+   66     2 I edac-poller
+   67     2 S watchdogd
+   68     2 S kswapd0
+   69     2 I xfsalloc
+   70     2 I xfs_mru_cache
+   72     2 I acpi_thermal_pm
+   73     2 I nvme-wq
+   74     2 I nvme-reset-wq
+   75     2 I nvme-delete-wq
+   76     2 S scsi_eh_0
+   77     2 I scsi_tmf_0
+   78     2 S scsi_eh_1
+   79     2 I scsi_tmf_1
+   80     2 S scsi_eh_2
+   81     2 I scsi_tmf_2
+   82     2 S scsi_eh_3
+   83     2 I scsi_tmf_3
+   84     2 S scsi_eh_4
+   85     2 I scsi_tmf_4
+   86     2 S scsi_eh_5
+   87     2 I scsi_tmf_5
+   88     2 I kworker/u8:1-events_unbound
+   89     2 I ipv6_addrconf
+   90     2 I kworker/u8:2-events_unbound
+   91     2 I kworker/u8:3-events_unbound
+   92     2 I kworker/u8:4-events_unbound
+   93     2 I kworker/u8:5-events_unbound
+   94     2 I kworker/u8:6-events_unbound
+   95     2 I kworker/u8:7-events_unbound
+  105     2 I kworker/1:1-mm_percpu_wq
+  106     2 I kworker/3:1-mm_percpu_wq
+  107     2 I kworker/2:1-mm_percpu_wq
+  111     2 I kworker/0:2-events
+  120     2 I xfs-buf/sda1
+  121     2 I xfs-conv/sda1
+  122     2 I xfs-cil/sda1
+  123     2 I xfs-reclaim/sda
+  124     2 I xfs-eofblocks/s
+  125     2 I xfs-log/sda1
+  126     2 S xfsaild/sda1
+  196     1 S udevd
+  199   196 S udevd
+  202     2 S hwrng
+  272     2 I xfs-buf/sda2
+  273     2 I xfs-conv/sda2
+  274     2 I xfs-cil/sda2
+  275     2 I xfs-reclaim/sda
+  276     2 I xfs-eofblocks/s
+  277     2 I xfs-log/sda2
+  278     2 S xfsaild/sda2
+  279     2 I xfs-buf/sda3
+  280     2 I xfs-conv/sda3
+  281     2 I xfs-cil/sda3
+  282     2 I xfs-reclaim/sda
+  283     2 I xfs-eofblocks/s
+  284     2 I xfs-log/sda3
+  285     2 S xfsaild/sda3
+  286     2 I xfs-buf/sda4
+  287     2 I xfs-conv/sda4
+  288     2 I xfs-cil/sda4
+  289     2 I xfs-reclaim/sda
+  290     2 I xfs-eofblocks/s
+  291     2 I xfs-log/sda4
+  292     2 S xfsaild/sda4
+  382     1 S S98observe
+  479     1 S panaos
+  537   479 S panaos
+  547     2 I kworker/0:3-events
+  548     2 I kworker/0:4-events
+  549     2 I kworker/0:5
+  579     1 S ipe_monitor
+  580     1 S ipe_datamon
+  581     1 S ipe_xping
+  584     1 S ipe_mgd
+  753     1 S check_apupgrade
+  754     1 S sac_crontab
+  764   754 S sleep
+  775     1 S pa_malc_sync
+  778   753 S check_apupgrade
+  784   778 S curl
+  793   775 S sleep
+  809     1 S ipdb_monitor
+  819   809 S sleep
+  841     1 S check_message
+  858   841 S sleep
+  868     1 S ipe_httpd
+  875     1 S agetty
+  876     1 S agetty
+  877     1 S agetty
+  878     1 S agetty
+  879     1 S agetty
+  880     1 S agetty
+  881     1 S agetty
+  882     1 S agetty
+  909   382 R ps
+MemFree:         2382132 kB
+MemAvailable:    2278736 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+FileHugePages:         0 kB
+HugePages_Total:       1
+HugePages_Free:        1
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:    1048576 kB
+Hugetlb:         1048576 kB
+Module                  Size  Used by
+joskm                  20480  0
+tcp_diag               16384  0
+udp_diag               16384  0
+inet_diag              20480  2 tcp_diag,udp_diag
+pcspkr                 16384  0
+igb                   159744  0
+dca                    16384  1 igb
+e1000                 106496  0
+virtio_rng             16384  0
+vmw_vmci               53248  0
+megaraid_sas          139264  0
+mpt3sas               237568  0
+raid_class             16384  1 mpt3sas
+mptsas                 40960  0
+scsi_transport_sas     32768  2 mptsas,mpt3sas
+mptspi                 20480  0
+mptscsih               24576  2 mptsas,mptspi
+mptbase                61440  3 mptsas,mptspi,mptscsih
+--- CONFIG STATUS ---
+cfgload=1
+--- VGA ---
+                                                                                
+Panabit login: [   24.698008] e1000 0000:00:03.0: TX DMA map failed             
+[   25.338001] e1000 0000:00:03.0: TX DMA map failed                            
+[   25.737992] e1000 0000:00:03.0: TX DMA map failed                            
+[   26.778173] e1000 0000:00:03.0: TX DMA map failed                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+--- SYSV ---
+Dec 29 03:17:26 +08:00 (none)  Mounting virtual file systems: /run OK
+Dec 29 03:17:26 +08:00 (none)  Bringing up the loopback interface... OK
+Dec 29 03:17:26 +08:00 (none)  Setting hostname to Panabit... OK
+Dec 29 03:17:26 +08:00 Panabit  Populating /dev with device nodes...  OK
+Dec 29 03:17:29 +08:00 Panabit  Activating all swap files/partitions... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting root file system in read-only mode...  OK
+Dec 29 03:17:29 +08:00 Panabit  Checking file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Remounting root file system in read-write mode... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting remaining file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Cleaning file systems: /tmp OK
+Dec 29 03:17:29 +08:00 Panabit  Retrying failed uevents, if any... OK
+Dec 29 03:17:30 +08:00 Panabit  Initializing kernel random number generator... OK
+Dec 29 03:17:30 +08:00 Panabit  Starting Dropbear Server... OK
+Dec 29 03:17:36 +08:00 Panabit  Stopping Dropbear Server... OK
+--------
+--- END SNAPSHOT ---
+--- SNAPSHOT ---
+35.45 88.61
+Mon Dec 28 19:17:48 UTC 2026
+--- ADDR ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    link/ether 52:54:00:08:25:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.0.200/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:2501/64 scope link 
+       valid_lft forever preferred_lft forever
+3: eth1: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1500 xdpgeneric/id:8 qdisc mq state UP group default qlen 1000
+    link/ether 52:54:00:08:25:02 brd ff:ff:ff:ff:ff:ff
+    inet6 fe80::5054:ff:fe08:2502/64 scope link 
+       valid_lft forever preferred_lft forever
+default via 192.168.0.1 dev eth0 onlink 
+192.168.0.0/24 dev eth0 proto kernel scope link src 192.168.0.200 
+--- NETSTAT ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:6000            0.0.0.0:*               LISTEN      584/ipe_mgd         
+tcp6       0      0 :::443                  :::*                    LISTEN      868/ipe_httpd       
+udp        0      0 0.0.0.0:63146           0.0.0.0:*                           537/panaos          
+--- END NETSTAT ---
+--- SS ---
+Netid   State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process                                                                         
+udp     UNCONN   0        0                0.0.0.0:63146          0.0.0.0:*      users:(("panaos",pid=537,fd=35))                                               
+tcp     LISTEN   0        1024             0.0.0.0:6000           0.0.0.0:*      users:(("ipe_mgd",pid=584,fd=3))                                               
+tcp     LISTEN   0        1024                   *:443                  *:*      users:(("ipe_httpd",pid=868,fd=4))                                             
+--- END SS ---
+  PID  PPID S COMMAND
+    1     0 S init
+    2     0 S kthreadd
+    3     2 I rcu_gp
+    4     2 I rcu_par_gp
+    5     2 I kworker/0:0-events
+    6     2 I kworker/0:0H-events_highpri
+    7     2 I kworker/u8:0-events_unbound
+    8     2 I kworker/0:1H-events_highpri
+    9     2 I mm_percpu_wq
+   10     2 S ksoftirqd/0
+   11     2 I rcu_sched
+   12     2 S migration/0
+   13     2 S cpuhp/0
+   14     2 S cpuhp/1
+   15     2 S migration/1
+   16     2 S ksoftirqd/1
+   17     2 I kworker/1:0-mm_percpu_wq
+   18     2 I kworker/1:0H
+   19     2 S rcuog/1
+   20     2 S rcuos/1
+   21     2 S cpuhp/2
+   22     2 S migration/2
+   23     2 S ksoftirqd/2
+   24     2 I kworker/2:0-mm_percpu_wq
+   25     2 I kworker/2:0H
+   26     2 S rcuog/2
+   27     2 S rcuos/2
+   28     2 S cpuhp/3
+   29     2 S migration/3
+   30     2 S ksoftirqd/3
+   31     2 I kworker/3:0-mm_percpu_wq
+   32     2 I kworker/3:0H
+   33     2 S rcuos/3
+   34     2 S kdevtmpfs
+   35     2 I netns
+   36     2 I kworker/0:1-events_power_efficient
+   37     2 S oom_reaper
+   38     2 I writeback
+   39     2 S kcompactd0
+   63     2 I kblockd
+   64     2 I blkcg_punt_bio
+   65     2 I ata_sff
+   66     2 I edac-poller
+   67     2 S watchdogd
+   68     2 S kswapd0
+   69     2 I xfsalloc
+   70     2 I xfs_mru_cache
+   72     2 I acpi_thermal_pm
+   73     2 I nvme-wq
+   74     2 I nvme-reset-wq
+   75     2 I nvme-delete-wq
+   76     2 S scsi_eh_0
+   77     2 I scsi_tmf_0
+   78     2 S scsi_eh_1
+   79     2 I scsi_tmf_1
+   80     2 S scsi_eh_2
+   81     2 I scsi_tmf_2
+   82     2 S scsi_eh_3
+   83     2 I scsi_tmf_3
+   84     2 S scsi_eh_4
+   85     2 I scsi_tmf_4
+   86     2 S scsi_eh_5
+   87     2 I scsi_tmf_5
+   88     2 I kworker/u8:1-events_unbound
+   89     2 I ipv6_addrconf
+   90     2 I kworker/u8:2-events_unbound
+   91     2 I kworker/u8:3-events_unbound
+   92     2 I kworker/u8:4-events_unbound
+   93     2 I kworker/u8:5-events_unbound
+   94     2 I kworker/u8:6-events_unbound
+   95     2 I kworker/u8:7-events_unbound
+  105     2 I kworker/1:1-mm_percpu_wq
+  106     2 I kworker/3:1-mm_percpu_wq
+  107     2 I kworker/2:1-mm_percpu_wq
+  111     2 I kworker/0:2-events
+  120     2 I xfs-buf/sda1
+  121     2 I xfs-conv/sda1
+  122     2 I xfs-cil/sda1
+  123     2 I xfs-reclaim/sda
+  124     2 I xfs-eofblocks/s
+  125     2 I xfs-log/sda1
+  126     2 S xfsaild/sda1
+  196     1 S udevd
+  202     2 S hwrng
+  272     2 I xfs-buf/sda2
+  273     2 I xfs-conv/sda2
+  274     2 I xfs-cil/sda2
+  275     2 I xfs-reclaim/sda
+  276     2 I xfs-eofblocks/s
+  277     2 I xfs-log/sda2
+  278     2 S xfsaild/sda2
+  279     2 I xfs-buf/sda3
+  280     2 I xfs-conv/sda3
+  281     2 I xfs-cil/sda3
+  282     2 I xfs-reclaim/sda
+  283     2 I xfs-eofblocks/s
+  284     2 I xfs-log/sda3
+  285     2 S xfsaild/sda3
+  286     2 I xfs-buf/sda4
+  287     2 I xfs-conv/sda4
+  288     2 I xfs-cil/sda4
+  289     2 I xfs-reclaim/sda
+  290     2 I xfs-eofblocks/s
+  291     2 I xfs-log/sda4
+  292     2 S xfsaild/sda4
+  382     1 S S98observe
+  479     1 S panaos
+  537   479 S panaos
+  547     2 I kworker/0:3-events
+  548     2 I kworker/0:4-events
+  549     2 I kworker/0:5
+  579     1 S ipe_monitor
+  580     1 S ipe_datamon
+  581     1 S ipe_xping
+  584     1 S ipe_mgd
+  753     1 S check_apupgrade
+  754     1 S sac_crontab
+  764   754 S sleep
+  775     1 S pa_malc_sync
+  778   753 S check_apupgrade
+  784   778 S curl
+  809     1 S ipdb_monitor
+  819   809 S sleep
+  841     1 S check_message
+  858   841 S sleep
+  868     1 S ipe_httpd
+  875     1 S agetty
+  876     1 S agetty
+  877     1 S agetty
+  878     1 S agetty
+  879     1 S agetty
+  880     1 S agetty
+  881     1 S agetty
+  882     1 S agetty
+ 1000   775 S sleep
+ 1018   382 R ps
+MemFree:         2382416 kB
+MemAvailable:    2279044 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+FileHugePages:         0 kB
+HugePages_Total:       1
+HugePages_Free:        1
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:    1048576 kB
+Hugetlb:         1048576 kB
+Module                  Size  Used by
+joskm                  20480  0
+tcp_diag               16384  0
+udp_diag               16384  0
+inet_diag              20480  2 tcp_diag,udp_diag
+pcspkr                 16384  0
+igb                   159744  0
+dca                    16384  1 igb
+e1000                 106496  0
+virtio_rng             16384  0
+vmw_vmci               53248  0
+megaraid_sas          139264  0
+mpt3sas               237568  0
+raid_class             16384  1 mpt3sas
+mptsas                 40960  0
+scsi_transport_sas     32768  2 mptsas,mpt3sas
+mptspi                 20480  0
+mptscsih               24576  2 mptsas,mptspi
+mptbase                61440  3 mptsas,mptspi,mptscsih
+--- CONFIG STATUS ---
+cfgload=1
+--- VGA ---
+[   29.498439] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   29.898183] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   29.898554] e1000 0000:00:03.0: TX DMA map failed                            
+[   30.938000] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   30.938288] e1000 0000:00:03.0: TX DMA map failed                            
+[   31.578394] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   31.977977] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   31.978316] e1000 0000:00:03.0: TX DMA map failed                            
+[   33.018059] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   33.018420] e1000 0000:00:03.0: TX DMA map failed                            
+[   33.658453] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   34.057976] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   34.058334] e1000 0000:00:03.0: TX DMA map failed                            
+[   35.097979] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   35.098343] e1000 0000:00:03.0: TX DMA map failed                            
+                                                                                
+--- SYSV ---
+Dec 29 03:17:26 +08:00 (none)  Mounting virtual file systems: /run OK
+Dec 29 03:17:26 +08:00 (none)  Bringing up the loopback interface... OK
+Dec 29 03:17:26 +08:00 (none)  Setting hostname to Panabit... OK
+Dec 29 03:17:26 +08:00 Panabit  Populating /dev with device nodes...  OK
+Dec 29 03:17:29 +08:00 Panabit  Activating all swap files/partitions... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting root file system in read-only mode...  OK
+Dec 29 03:17:29 +08:00 Panabit  Checking file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Remounting root file system in read-write mode... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting remaining file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Cleaning file systems: /tmp OK
+Dec 29 03:17:29 +08:00 Panabit  Retrying failed uevents, if any... OK
+Dec 29 03:17:30 +08:00 Panabit  Initializing kernel random number generator... OK
+Dec 29 03:17:30 +08:00 Panabit  Starting Dropbear Server... OK
+Dec 29 03:17:36 +08:00 Panabit  Stopping Dropbear Server... OK
+--------
+--- END SNAPSHOT ---
+--- SNAPSHOT ---
+47.56 100.29
+Mon Dec 28 19:18:00 UTC 2026
+--- ADDR ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    link/ether 52:54:00:08:25:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.0.200/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:2501/64 scope link 
+       valid_lft forever preferred_lft forever
+3: eth1: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1500 xdpgeneric/id:8 qdisc mq state UP group default qlen 1000
+    link/ether 52:54:00:08:25:02 brd ff:ff:ff:ff:ff:ff
+    inet6 fe80::5054:ff:fe08:2502/64 scope link 
+       valid_lft forever preferred_lft forever
+default via 192.168.0.1 dev eth0 onlink 
+192.168.0.0/24 dev eth0 proto kernel scope link src 192.168.0.200 
+--- NETSTAT ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:6000            0.0.0.0:*               LISTEN      584/ipe_mgd         
+tcp6       0      0 :::443                  :::*                    LISTEN      868/ipe_httpd       
+udp        0   1280 0.0.0.0:63146           0.0.0.0:*                           537/panaos          
+--- END NETSTAT ---
+--- SS ---
+Netid   State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process                                                                         
+udp     UNCONN   0        1280             0.0.0.0:63146          0.0.0.0:*      users:(("panaos",pid=537,fd=35))                                               
+tcp     LISTEN   0        1024             0.0.0.0:6000           0.0.0.0:*      users:(("ipe_mgd",pid=584,fd=3))                                               
+tcp     LISTEN   0        1024                   *:443                  *:*      users:(("ipe_httpd",pid=868,fd=4))                                             
+--- END SS ---
+  PID  PPID S COMMAND
+    1     0 S init
+    2     0 S kthreadd
+    3     2 I rcu_gp
+    4     2 I rcu_par_gp
+    5     2 I kworker/0:0-xfs-sync/sda2
+    6     2 I kworker/0:0H-events_highpri
+    7     2 I kworker/u8:0-events_unbound
+    8     2 I kworker/0:1H-events_highpri
+    9     2 I mm_percpu_wq
+   10     2 S ksoftirqd/0
+   11     2 I rcu_sched
+   12     2 S migration/0
+   13     2 S cpuhp/0
+   14     2 S cpuhp/1
+   15     2 S migration/1
+   16     2 S ksoftirqd/1
+   17     2 I kworker/1:0-mm_percpu_wq
+   18     2 I kworker/1:0H
+   19     2 S rcuog/1
+   20     2 S rcuos/1
+   21     2 S cpuhp/2
+   22     2 S migration/2
+   23     2 S ksoftirqd/2
+   24     2 I kworker/2:0-mm_percpu_wq
+   25     2 I kworker/2:0H
+   26     2 S rcuog/2
+   27     2 S rcuos/2
+   28     2 S cpuhp/3
+   29     2 S migration/3
+   30     2 S ksoftirqd/3
+   31     2 I kworker/3:0-mm_percpu_wq
+   32     2 I kworker/3:0H
+   33     2 S rcuos/3
+   34     2 S kdevtmpfs
+   35     2 I netns
+   36     2 I kworker/0:1-xfs-buf/sda4
+   37     2 S oom_reaper
+   38     2 I writeback
+   39     2 S kcompactd0
+   63     2 I kblockd
+   64     2 I blkcg_punt_bio
+   65     2 I ata_sff
+   66     2 I edac-poller
+   67     2 S watchdogd
+   68     2 S kswapd0
+   69     2 I xfsalloc
+   70     2 I xfs_mru_cache
+   72     2 I acpi_thermal_pm
+   73     2 I nvme-wq
+   74     2 I nvme-reset-wq
+   75     2 I nvme-delete-wq
+   76     2 S scsi_eh_0
+   77     2 I scsi_tmf_0
+   78     2 S scsi_eh_1
+   79     2 I scsi_tmf_1
+   80     2 S scsi_eh_2
+   81     2 I scsi_tmf_2
+   82     2 S scsi_eh_3
+   83     2 I scsi_tmf_3
+   84     2 S scsi_eh_4
+   85     2 I scsi_tmf_4
+   86     2 S scsi_eh_5
+   87     2 I scsi_tmf_5
+   88     2 I kworker/u8:1-events_unbound
+   89     2 I ipv6_addrconf
+   90     2 I kworker/u8:2-events_unbound
+   91     2 I kworker/u8:3-events_unbound
+   92     2 I kworker/u8:4-events_unbound
+   93     2 I kworker/u8:5-events_unbound
+   94     2 I kworker/u8:6-events_unbound
+   95     2 I kworker/u8:7-events_unbound
+  105     2 I kworker/1:1-mm_percpu_wq
+  106     2 I kworker/3:1-mm_percpu_wq
+  107     2 I kworker/2:1-mm_percpu_wq
+  111     2 I kworker/0:2-events_power_efficient
+  120     2 I xfs-buf/sda1
+  121     2 I xfs-conv/sda1
+  122     2 I xfs-cil/sda1
+  123     2 I xfs-reclaim/sda
+  124     2 I xfs-eofblocks/s
+  125     2 I xfs-log/sda1
+  126     2 S xfsaild/sda1
+  196     1 S udevd
+  202     2 S hwrng
+  272     2 I xfs-buf/sda2
+  273     2 I xfs-conv/sda2
+  274     2 I xfs-cil/sda2
+  275     2 I xfs-reclaim/sda
+  276     2 I xfs-eofblocks/s
+  277     2 I xfs-log/sda2
+  278     2 S xfsaild/sda2
+  279     2 I xfs-buf/sda3
+  280     2 I xfs-conv/sda3
+  281     2 I xfs-cil/sda3
+  282     2 I xfs-reclaim/sda
+  283     2 I xfs-eofblocks/s
+  284     2 I xfs-log/sda3
+  285     2 S xfsaild/sda3
+  286     2 I xfs-buf/sda4
+  287     2 I xfs-conv/sda4
+  288     2 I xfs-cil/sda4
+  289     2 I xfs-reclaim/sda
+  290     2 I xfs-eofblocks/s
+  291     2 I xfs-log/sda4
+  292     2 S xfsaild/sda4
+  382     1 S S98observe
+  479     1 S panaos
+  537   479 S panaos
+  547     2 I kworker/0:3-xfs-sync/sda3
+  548     2 I kworker/0:4-events
+  549     2 I kworker/0:5
+  579     1 S ipe_monitor
+  580     1 S ipe_datamon
+  581     1 S ipe_xping
+  584     1 S ipe_mgd
+  753     1 S check_apupgrade
+  754     1 S sac_crontab
+  764   754 S sleep
+  775     1 S pa_malc_sync
+  778   753 S check_apupgrade
+  809     1 S ipdb_monitor
+  819   809 S sleep
+  841     1 S check_message
+  858   841 S sleep
+  868     1 S ipe_httpd
+  875     1 S agetty
+  876     1 S agetty
+  877     1 S agetty
+  878     1 S agetty
+  879     1 S agetty
+  880     1 S agetty
+  881     1 S agetty
+  882     1 S agetty
+ 1036   778 S curl
+ 1130   775 S sleep
+ 1167   382 R ps
+MemFree:         2382916 kB
+MemAvailable:    2279608 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+FileHugePages:         0 kB
+HugePages_Total:       1
+HugePages_Free:        1
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:    1048576 kB
+Hugetlb:         1048576 kB
+Module                  Size  Used by
+joskm                  20480  0
+tcp_diag               16384  0
+udp_diag               16384  0
+inet_diag              20480  2 tcp_diag,udp_diag
+pcspkr                 16384  0
+igb                   159744  0
+dca                    16384  1 igb
+e1000                 106496  0
+virtio_rng             16384  0
+vmw_vmci               53248  0
+megaraid_sas          139264  0
+mpt3sas               237568  0
+raid_class             16384  1 mpt3sas
+mptsas                 40960  0
+scsi_transport_sas     32768  2 mptsas,mpt3sas
+mptspi                 20480  0
+mptscsih               24576  2 mptsas,mptspi
+mptbase                61440  3 mptsas,mptspi,mptscsih
+--- CONFIG STATUS ---
+cfgload=1
+--- VGA ---
+[   41.978499] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   42.378078] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   42.378436] e1000 0000:00:03.0: TX DMA map failed                            
+[   43.417981] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   43.418347] e1000 0000:00:03.0: TX DMA map failed                            
+[   44.058447] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   44.458077] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   44.458631] e1000 0000:00:03.0: TX DMA map failed                            
+[   45.498155] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   45.498525] e1000 0000:00:03.0: TX DMA map failed                            
+[   46.138455] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   46.537980] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   46.538343] e1000 0000:00:03.0: TX DMA map failed                            
+[   47.578144] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   47.578477] e1000 0000:00:03.0: TX DMA map failed                            
+                                                                                
+--- SYSV ---
+Dec 29 03:17:26 +08:00 (none)  Mounting virtual file systems: /run OK
+Dec 29 03:17:26 +08:00 (none)  Bringing up the loopback interface... OK
+Dec 29 03:17:26 +08:00 (none)  Setting hostname to Panabit... OK
+Dec 29 03:17:26 +08:00 Panabit  Populating /dev with device nodes...  OK
+Dec 29 03:17:29 +08:00 Panabit  Activating all swap files/partitions... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting root file system in read-only mode...  OK
+Dec 29 03:17:29 +08:00 Panabit  Checking file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Remounting root file system in read-write mode... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting remaining file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Cleaning file systems: /tmp OK
+Dec 29 03:17:29 +08:00 Panabit  Retrying failed uevents, if any... OK
+Dec 29 03:17:30 +08:00 Panabit  Initializing kernel random number generator... OK
+Dec 29 03:17:30 +08:00 Panabit  Starting Dropbear Server... OK
+Dec 29 03:17:36 +08:00 Panabit  Stopping Dropbear Server... OK
+--------
+--- END SNAPSHOT ---
+--- SNAPSHOT ---
+59.68 112.06
+Mon Dec 28 19:18:12 UTC 2026
+--- ADDR ---
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    link/ether 52:54:00:08:25:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.0.200/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:2501/64 scope link 
+       valid_lft forever preferred_lft forever
+3: eth1: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1500 xdpgeneric/id:8 qdisc mq state UP group default qlen 1000
+    link/ether 52:54:00:08:25:02 brd ff:ff:ff:ff:ff:ff
+    inet6 fe80::5054:ff:fe08:2502/64 scope link 
+       valid_lft forever preferred_lft forever
+default via 192.168.0.1 dev eth0 onlink 
+192.168.0.0/24 dev eth0 proto kernel scope link src 192.168.0.200 
+--- NETSTAT ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:6000            0.0.0.0:*               LISTEN      584/ipe_mgd         
+tcp6       0      0 :::443                  :::*                    LISTEN      868/ipe_httpd       
+udp        0      0 0.0.0.0:63146           0.0.0.0:*                           537/panaos          
+--- END NETSTAT ---
+--- SS ---
+Netid   State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process                                                                         
+udp     UNCONN   0        0                0.0.0.0:63146          0.0.0.0:*      users:(("panaos",pid=537,fd=35))                                               
+tcp     LISTEN   0        1024             0.0.0.0:6000           0.0.0.0:*      users:(("ipe_mgd",pid=584,fd=3))                                               
+tcp     LISTEN   0        1024                   *:443                  *:*      users:(("ipe_httpd",pid=868,fd=4))                                             
+--- END SS ---
+  PID  PPID S COMMAND
+    1     0 S init
+    2     0 S kthreadd
+    3     2 I rcu_gp
+    4     2 I rcu_par_gp
+    5     2 I kworker/0:0-xfs-sync/sda2
+    6     2 I kworker/0:0H-events_highpri
+    7     2 I kworker/u8:0-events_unbound
+    8     2 I kworker/0:1H-events_highpri
+    9     2 I mm_percpu_wq
+   10     2 S ksoftirqd/0
+   11     2 I rcu_sched
+   12     2 S migration/0
+   13     2 S cpuhp/0
+   14     2 S cpuhp/1
+   15     2 S migration/1
+   16     2 S ksoftirqd/1
+   17     2 I kworker/1:0-mm_percpu_wq
+   18     2 I kworker/1:0H
+   19     2 S rcuog/1
+   20     2 S rcuos/1
+   21     2 S cpuhp/2
+   22     2 S migration/2
+   23     2 S ksoftirqd/2
+   24     2 I kworker/2:0-mm_percpu_wq
+   25     2 I kworker/2:0H
+   26     2 S rcuog/2
+   27     2 S rcuos/2
+   28     2 S cpuhp/3
+   29     2 S migration/3
+   30     2 S ksoftirqd/3
+   31     2 I kworker/3:0-mm_percpu_wq
+   32     2 I kworker/3:0H
+   33     2 S rcuos/3
+   34     2 S kdevtmpfs
+   35     2 I netns
+   36     2 I kworker/0:1-xfs-buf/sda4
+   37     2 S oom_reaper
+   38     2 I writeback
+   39     2 S kcompactd0
+   63     2 I kblockd
+   64     2 I blkcg_punt_bio
+   65     2 I ata_sff
+   66     2 I edac-poller
+   67     2 S watchdogd
+   68     2 S kswapd0
+   69     2 I xfsalloc
+   70     2 I xfs_mru_cache
+   72     2 I acpi_thermal_pm
+   73     2 I nvme-wq
+   74     2 I nvme-reset-wq
+   75     2 I nvme-delete-wq
+   76     2 S scsi_eh_0
+   77     2 I scsi_tmf_0
+   78     2 S scsi_eh_1
+   79     2 I scsi_tmf_1
+   80     2 S scsi_eh_2
+   81     2 I scsi_tmf_2
+   82     2 S scsi_eh_3
+   83     2 I scsi_tmf_3
+   84     2 S scsi_eh_4
+   85     2 I scsi_tmf_4
+   86     2 S scsi_eh_5
+   87     2 I scsi_tmf_5
+   88     2 I kworker/u8:1-events_unbound
+   89     2 I ipv6_addrconf
+   90     2 I kworker/u8:2-events_unbound
+   91     2 I kworker/u8:3-events_unbound
+   92     2 I kworker/u8:4-events_unbound
+   93     2 I kworker/u8:5-events_unbound
+   94     2 I kworker/u8:6-events_unbound
+   95     2 I kworker/u8:7-events_unbound
+  105     2 I kworker/1:1-mm_percpu_wq
+  106     2 I kworker/3:1-mm_percpu_wq
+  107     2 I kworker/2:1-mm_percpu_wq
+  111     2 I kworker/0:2-events
+  120     2 I xfs-buf/sda1
+  121     2 I xfs-conv/sda1
+  122     2 I xfs-cil/sda1
+  123     2 I xfs-reclaim/sda
+  124     2 I xfs-eofblocks/s
+  125     2 I xfs-log/sda1
+  126     2 S xfsaild/sda1
+  196     1 S udevd
+  202     2 S hwrng
+  272     2 I xfs-buf/sda2
+  273     2 I xfs-conv/sda2
+  274     2 I xfs-cil/sda2
+  275     2 I xfs-reclaim/sda
+  276     2 I xfs-eofblocks/s
+  277     2 I xfs-log/sda2
+  278     2 S xfsaild/sda2
+  279     2 I xfs-buf/sda3
+  280     2 I xfs-conv/sda3
+  281     2 I xfs-cil/sda3
+  282     2 I xfs-reclaim/sda
+  283     2 I xfs-eofblocks/s
+  284     2 I xfs-log/sda3
+  285     2 S xfsaild/sda3
+  286     2 I xfs-buf/sda4
+  287     2 I xfs-conv/sda4
+  288     2 I xfs-cil/sda4
+  289     2 I xfs-reclaim/sda
+  290     2 I xfs-eofblocks/s
+  291     2 I xfs-log/sda4
+  292     2 S xfsaild/sda4
+  382     1 S S98observe
+  479     1 S panaos
+  537   479 S panaos
+  547     2 I kworker/0:3-xfs-sync/sda3
+  548     2 I kworker/0:4-events
+  549     2 I kworker/0:5
+  579     1 S ipe_monitor
+  580     1 S ipe_datamon
+  581     1 S ipe_xping
+  584     1 S ipe_mgd
+  753     1 S check_apupgrade
+  754     1 S sac_crontab
+  764   754 S sleep
+  775     1 S pa_malc_sync
+  778   753 S check_apupgrade
+  809     1 S ipdb_monitor
+  819   809 S sleep
+  841     1 S check_message
+  858   841 S sleep
+  868     1 S ipe_httpd
+  875     1 S agetty
+  876     1 S agetty
+  877     1 S agetty
+  878     1 S agetty
+  879     1 S agetty
+  880     1 S agetty
+  881     1 S agetty
+  882     1 S agetty
+ 1186   778 S curl
+ 1250   775 S sleep
+ 1317   382 R ps
+MemFree:         2382680 kB
+MemAvailable:    2279372 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+FileHugePages:         0 kB
+HugePages_Total:       1
+HugePages_Free:        1
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:    1048576 kB
+Hugetlb:         1048576 kB
+Module                  Size  Used by
+joskm                  20480  0
+tcp_diag               16384  0
+udp_diag               16384  0
+inet_diag              20480  2 tcp_diag,udp_diag
+pcspkr                 16384  0
+igb                   159744  0
+dca                    16384  1 igb
+e1000                 106496  0
+virtio_rng             16384  0
+vmw_vmci               53248  0
+megaraid_sas          139264  0
+mpt3sas               237568  0
+raid_class             16384  1 mpt3sas
+mptsas                 40960  0
+scsi_transport_sas     32768  2 mptsas,mpt3sas
+mptspi                 20480  0
+mptscsih               24576  2 mptsas,mptspi
+mptbase                61440  3 mptsas,mptspi,mptscsih
+--- CONFIG STATUS ---
+cfgload=1
+--- VGA ---
+[   54.458904] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   54.858066] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   54.858452] e1000 0000:00:03.0: TX DMA map failed                            
+[   55.257985] e1000 0000:00:03.0: swiotlb buffer is full (sz: 70 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   55.258358] e1000 0000:00:03.0: TX DMA map failed                            
+[   55.898000] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   55.898375] e1000 0000:00:03.0: TX DMA map failed                            
+[   56.538406] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   56.937977] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   56.938354] e1000 0000:00:03.0: TX DMA map failed                            
+[   57.978090] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   57.978678] e1000 0000:00:03.0: TX DMA map failed                            
+[   58.618418] e1000 0000:00:03.0: swiotlb buffer is full (sz: 1522 bytes), tota
+l 0 (slots), used 0 (slots)                                                     
+[   59.017978] e1000 0000:00:03.0: swiotlb buffer is full (sz: 60 bytes), total 
+0 (slots), used 0 (slots)                                                       
+[   59.018345] e1000 0000:00:03.0: TX DMA map failed                            
+                                                                                
+--- SYSV ---
+Dec 29 03:17:26 +08:00 (none)  Mounting virtual file systems: /run OK
+Dec 29 03:17:26 +08:00 (none)  Bringing up the loopback interface... OK
+Dec 29 03:17:26 +08:00 (none)  Setting hostname to Panabit... OK
+Dec 29 03:17:26 +08:00 Panabit  Populating /dev with device nodes...  OK
+Dec 29 03:17:29 +08:00 Panabit  Activating all swap files/partitions... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting root file system in read-only mode...  OK
+Dec 29 03:17:29 +08:00 Panabit  Checking file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Remounting root file system in read-write mode... OK
+Dec 29 03:17:29 +08:00 Panabit  Mounting remaining file systems... OK
+Dec 29 03:17:29 +08:00 Panabit  Cleaning file systems: /tmp OK
+Dec 29 03:17:29 +08:00 Panabit  Retrying failed uevents, if any... OK
+Dec 29 03:17:30 +08:00 Panabit  Initializing kernel random number generator... OK
+Dec 29 03:17:30 +08:00 Panabit  Starting Dropbear Server... OK
+Dec 29 03:17:36 +08:00 Panabit  Stopping Dropbear Server... OK
+--------
+--- END SNAPSHOT ---

@@ -1,0 +1,56 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root LANG=C
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || mdev -s
+exec </dev/console >/dev/console 2>&1
+ulimit -c 0
+echo '===== B04-18 SH4 init ====='
+uname -a
+cat /proc/cpuinfo
+cat /proc/meminfo | head
+hostname dxp3800d
+mkdir -p /dev/pts /var/ftp/pub /var/www /var/run /var/log /tmp
+mount -t devpts devpts /dev/pts
+touch /var/password
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.10.70.48 netmask 255.255.255.0 up
+ifconfig -a
+echo '===== vendor Apache ====='
+HTTPD=/usr/local/apache/bin/httpd
+"$HTTPD" -v; echo "httpd -v rc=$?"
+"$HTTPD" -t; echo "httpd -t rc=$?"
+"$HTTPD"; echo "httpd rc=$?"
+sleep 1
+echo '===== before main ====='
+netstat -lntup
+echo '===== vendor main ====='
+(
+    ulimit -f 128
+    /root/CB7102.bin
+    echo "CB7102.bin rc=$?" >/tmp/main.exit
+) >/tmp/main.log 2>&1 &
+sleep 4
+[ ! -f /tmp/main.exit ] || cat /tmp/main.exit
+head -c 4096 /tmp/main.log
+echo
+echo '===== processes ====='
+ps
+echo '===== netstat start ====='
+netstat -lntup
+echo '===== netstat end ====='
+cat /proc/net/tcp /proc/net/udp
+[ ! -f /usr/local/apache/logs/error_log ] || tail -20 /usr/local/apache/logs/error_log
+echo '===== HTTP READY CHECK ====='
+sleep 15
+echo '===== after HTTP ====='
+[ ! -f /tmp/main.exit ] || cat /tmp/main.exit
+tail -c 2048 /tmp/main.log
+echo
+ps
+netstat -lntup
+[ ! -f /usr/local/apache/logs/error_log ] || tail -20 /usr/local/apache/logs/error_log
+echo '===== GUEST DONE ====='
+poweroff -f
+while :; do sleep 10; done

@@ -1,0 +1,64 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root LANG=C
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || mdev -s
+exec </dev/console >/dev/console 2>&1
+ulimit -c 0
+echo '===== B04-18 SH4 init ====='
+uname -a
+cat /proc/cpuinfo
+head /proc/meminfo
+hostname dxp3800d
+mkdir -p /dev/pts /var/ftp/pub /var/www /var/run /var/log /tmp
+mount -t devpts devpts /dev/pts
+touch /var/password
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.10.70.48 netmask 255.255.255.0 up
+ifconfig -a
+echo '===== filesystems ====='
+id
+mount
+ls -la /usr/local/apache/
+ls -ld /tmp /var/* /root/CB7102.bin
+ls -l /usr/local/apache/htdocs/index.html /usr/local/apache/cgi-bin/top_menu0.cgi
+sha256sum /usr/local/apache/htdocs/index.html /usr/local/apache/bin/httpd /root/CB7102.bin /usr/local/apache/conf/httpd.conf
+ls -la /usr/local/apache/logs
+echo '===== vendor Apache ====='
+HTTPD=/usr/local/apache/bin/httpd
+"$HTTPD" -v; echo "httpd -v rc=$?"
+"$HTTPD" -t; echo "httpd -t rc=$?"
+"$HTTPD"; echo "httpd rc=$?"
+sleep 1
+echo '===== before main ====='
+ls -la /usr/local/apache/logs
+netstat -lntu
+echo '===== vendor main ====='
+cd /root
+(ulimit -f 128; exec /root/CB7102.bin) >/tmp/main.log 2>&1 &
+main_pid=$!
+echo "CB7102.bin pid=$main_pid"
+sleep 4
+if [ ! -d /proc/$main_pid ]; then wait $main_pid; echo "CB7102.bin rc=$?"; fi
+ls -la /tmp
+head -c 4096 /tmp/main.log
+echo
+echo '===== processes ====='
+ps
+echo '===== netstat start ====='
+netstat -lntu
+echo '===== netstat end ====='
+cat /proc/net/tcp /proc/net/udp
+tail -20 /usr/local/apache/logs/error_log
+echo '===== HTTP READY CHECK ====='
+sleep 8
+echo '===== after HTTP ====='
+tail -c 2048 /tmp/main.log
+echo
+ps
+netstat -lntu
+tail -20 /usr/local/apache/logs/error_log
+echo '===== GUEST DONE ====='
+poweroff -f
+while :; do sleep 10; done

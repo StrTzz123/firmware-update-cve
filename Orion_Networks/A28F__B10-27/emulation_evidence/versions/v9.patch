@@ -1,0 +1,81 @@
+--- board.c
++++ board.c
+@@ -64,6 +64,7 @@
+     case 0x402: v=1;break;
+     case 0x302: v=pending?2:1; set_tx(0);break;
+     case 0x300c: case 0x3010: v|=pending;break;
++    case 0x28c: put(0x28c,0,4);break; /* read-to-clear completion */
+     case 0xf03c: v|=0x10000000;break;
+     case 0xf010: v|=1;break;
+     case 0xf108: case 0xf208: case 0xf308: case 0xf408: v|=3;break;
+@@ -74,11 +75,61 @@
+ static void wr(void *opaque,u64 a,u64 v,unsigned n){
+     if(n>8 || a>SIZE-n) return;
+     record('W',a,v,n);
+-    if(a==0x300 && !(reg[0x303]&128)){ fputc(v&255,tx);set_tx(!!(reg[0x301]&2));return;}
++    if(a==0x300 && !(reg[0x303]&128)){ static unsigned txbytes; if(txbytes++<4u*1024*1024)fputc(v&255,tx);set_tx(!!(reg[0x301]&2));return;}
+     put(a,v,n);
++    if(a==0x284 && (v&0x80000000)){
++        /* SPI controller completes immediately. Only the status byte
++           acknowledges a read. Switch registers otherwise return zero. */
++        u64 cmd=get(0x288,4);
++        put(0x288,cmd==0xfe60 || cmd==0x60fe0000 ? 0x20202020:0,4);
++        put(0x284,v&0x7fffffff,4);put(0x28c,4,4);
++    }
+     if(a==0x301 && !(reg[0x303]&128)) set_tx(!!(v&2));
+ }
+ static const Ops ops={.read=rd,.write=wr};
++/* Volatile, erased-on-start, 16MiB x16 NOR test part. Chip select and
++   byte lanes follow the observed NOS bus writes. No file backing. */
++#define NOR_SIZE (16u*1024*1024)
++#define SECT 0x20000u
++static alignas(max_align_t) unsigned char nor_region[4096];
++static unsigned char nor[NOR_SIZE];
++static unsigned mode,locked,erasing,reported;
++static u64 flash_read(void *unused,u64 a,unsigned n){
++    if(n>8||a>NOR_SIZE-n)return 0;
++    if(mode==1){
++        u64 id=(a==0)?0xc200:(a==2)?0x7e22:(a==28)?0x2122:(a==30)?0x0122:0;
++        if(reported++<120)fprintf(io,"NOR ID read +%llx n=%u -> %04llx\n",(unsigned long long)a,n,(unsigned long long)id);
++        return id;
++    }
++    u64 v=0;
++    for(unsigned i=0;i<n;i++)v=(v<<8)|nor[a+i];
++    return v;
++}
++static void flash_write(void *unused,u64 a,u64 v,unsigned n){
++    if(n>8||a>NOR_SIZE-n)return;
++    if(reported++<120) fprintf(io,"NOR write +%llx n=%u value=%04llx\n",(unsigned long long)a,n,(unsigned long long)v);
++    if(mode==2){
++        for(unsigned i=0;i<n;i++)nor[a+n-1-i]&=(v>>(8*i))&255;
++        mode=0;return;
++    }
++    unsigned c=n==2?v>>8:v&255;
++    if(c==0xf0||c==0xff){mode=locked=erasing=0;return;}
++    if(c==0xaa && ((a&0xffff)==0xaaaa || (a&0xfff)==0xaaa)){locked=1;return;}
++    if(locked==1 && c==0x55){locked=2;return;}
++    if(locked!=2){locked=0;return;}
++    locked=0;
++    if(c==0x90)mode=1;
++    if(c==0xa0)mode=2;
++    if(c==0x80)erasing=1;
++    if(c==0x30 && erasing){memset(nor+(a&~(SECT-1)),255,SECT);erasing=0;}
++    if(c==0x10 && erasing){memset(nor,255,sizeof(nor));erasing=0;}
++}
++static const Ops nor_ops={.read=flash_read,.write=flash_write};
++static void mount_nor(void){
++    memset(nor,255,sizeof(nor));
++    memory_region_init_io(nor_region,NULL,&nor_ops,NULL,"B10-27-volatile-NOR",NOR_SIZE);
++    memory_region_add_subregion_overlap(get_system_memory(),0x1c000000,nor_region,4);
++}
+ static void setup(Notice *nt,void *data){
+     /* Synthetic AI component directory, not a dump of a physical switch. */
+     put(0,0x1051cf09,4);
+@@ -98,6 +149,7 @@
+     put(j,15,4);
+     memory_region_init_io(region,NULL,&ops,NULL,"B10-27-partial-io",SIZE);
+     memory_region_add_subregion_overlap(get_system_memory(),0x18000000,region,4);
++    mount_nor();
+     if(isa_pic) tx_irq=isa_bus_get_irq(isa_bus_from_device(isa_pic),4);
+     fprintf(io,"IRQ available %d\n",tx_irq!=NULL);
+     fprintf(io,"Partial MMIO model installed\n");

@@ -1,0 +1,45 @@
+{
+  "id": "B08-22",
+  "vendor": "QNAP",
+  "product": "QGenie-103N",
+  "title": "Unauthenticated firmware upgrade endpoint (httpd POST /upgrade.cgi) in QGenie-103N emergency recovery firmware accepts unsigned, attacker-forged firmware",
+  "cwe": [
+    "CWE-306",
+    "CWE-347",
+    "CWE-321"
+  ],
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "QGenie_Recovery.zip",
+    "sha256": "ce54d0e819eb6410a80674b63f55ce652db8cf33c9689e2150499750c57d0222",
+    "version": "rootfs fw_version 3.1.1-A07-FW (EZPacket SDK, platform M2E)",
+    "url": "https://eu1.qnap.com/Storage/QGenie-103N/QGenie_Recovery.zip"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "mipsel (MIPS32 LE, uClibc 0.9.29) on qemu-system-mipsel -M malta, Debian kernel 4.19.0-21-4kc-malta; Level 2 qemu-mipsel 10.2.1",
+    "command": "python3 poc/emu/run_l1.py <work> <out>  (after poc/emu/build_l1.sh <work>); bash poc/emu/l2_ezpup.sh <rootfs> <fw_dir> <out>",
+    "observed": "In L1 full-system QEMU (with volatile NVRAM shim), after changing the admin password in http_rule, GET /log.cgi (non-NULL auth hook) returns the login page ('EMERGENCY_FW - Login'), whereas unauthenticated POST /upgrade.cgi (NULL auth hook) executes do_upgrade_post/do_upgrade (creates /tmp/ezp_firmware_9YUoDV, logs 'waitfor timeout 30 secs', calls reboot(RB_AUTOBOOT)). Running /usr/sbin/upgraded on the forged attack_s.bin in the L1 VM produces mtd verify = 'verify:ok', and mtd write passes NVRAM category/platform checks before stopping at 'Could not open mtd device: linux'. In L2 qemu-user (no /dev/nvram), ezpup decrypts attack_s.bin byte-identically and rejects tampered.bin at stage-1 mtd verify ('Incorrect image data checksum', 'Image file verify fail'), while stage-2 mtd write rejects attack_s.bin with 'Incorrect product category [,P]' due to absent /dev/nvram.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Unauthenticated reachability of the upgrade handler and acceptance of the forged image by the vendor tools are confirmed. Not shown in emulation: httpd copied only 768 bytes of the upload into its temp file in the VM (waitfor(fileno(stream),30) never sees data with the emulated NIC under TCG), so httpd did not launch upgraded itself, and the flash write could not be demonstrated (emulator kernel has no MTD; the LD_PRELOAD flash back-end did not take effect for the vendor mtd: 'Could not open mtd device: linux'). Emulator adaptations: volatile NVRAM via harness bus + nvram shim; rcS stalls in R10dnsmasq, so httpd was started with the init script's command line by the observer and the R12httpd link removed; reboot() intercepted. Vendor binaries unmodified.",
+    "evidence": [
+      "emulation_evidence/README_run.md (baseline boot)",
+      "emulation_evidence/l1-unauth-upgrade-20261228T2234/",
+      "emulation_evidence/l2-qemu-user/l2_ezpup_output.txt"
+    ]
+  },
+  "notes": "Scope note: the analysed archive QGenie_Recovery.zip (QGenie_Recovery.bix) is QNAP's emergency recovery firmware image (model=EMERGENCY_FW); whether full shipping production firmware shares the NULL auth hook on upgrade.cgi* was not separately verified. CVSS 8.8 uses AV:A (CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) for adjacent Layer-2 LAN reachability. Corrections to the initial triage report verified by disassembly and emulation: (1) image_check requires legacy uImage magic 0x27051956; (2) ezpup CTR counter is 64-bit little-endian; (3) ih_time encodes product category/sub-category/version (P,1,3.1.1); (4) mtd verify checks only payload CRC-32 (image_verify), whereas image_check runs only in mtd write - linux.",
+  "status_original": "cve"
+}

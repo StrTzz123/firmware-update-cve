@@ -1,0 +1,14 @@
+#!/bin/ash
+for mark in first settled; do
+   ping -c 7 127.0.0.1 >/dev/null
+   /lab/state "$mark"
+done
+ping -c 4 127.0.0.1 >/dev/null
+if ! test -f /var/run/boa.pid; then
+  echo "=== B15-06 launching firmware Boa -c /etc -d ==="
+  /bin/boa -c /etc -d >/tmp/boa.out 2>&1 &
+  echo "Boa PID $!"
+fi
+ping -c 6 127.0.0.1 >/dev/null
+/lab/state manual
+head -c 1500 /tmp/boa.out || dd if=/tmp/boa.out bs=1024 count=1

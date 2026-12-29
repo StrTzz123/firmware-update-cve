@@ -1,0 +1,55 @@
+{
+  "id": "B10-27",
+  "vendor": "Orion Networks",
+  "product": "A28F",
+  "title": "Orion Networks A28F — Firmware updates lack cryptographic signatures: Web/CLI/TFTP paths check header fields only and Bootstrap accepts forged images with a 32-bit additive byte sum",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary: CWE-345 (Insufficient Verification of Data Authenticity), CWE-306 (Missing Authentication for Critical Function)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "NOS_4.15.1584.A28F-WEB.002.20190227.zip",
+    "size": 6166059,
+    "sha256": "13222083da58b81e464c67cb8fea2b8d4423530f8f1916d6d6f8846f72311d7b",
+    "members": {
+      "NOS_4.15.1584.A28F-WEB.002.20190227": {
+        "size": 5810279,
+        "sha256": "01fcef3dc7a4d524198c124034bf4b33035e5f836df1e5f1fbd3c5a556a82c85",
+        "header_checksum_0x1C": "0x2EECE4FF",
+        "expanded": "20047452-byte ELF32 MSB MIPS32r2 VxWorks 6.8 image, entry 0x80100000, sha256 0dac1c3b514d9538d398756dadb0f72effe3a712024b5f92112b5166d3c0a92a"
+      },
+      "Bootstrap_3.1.10.Alpha-A28F.0.20170414": {
+        "size": 375648,
+        "sha256": "b2031edac3514775f7733dca45dac573a05439f721288542dbf84fd5d9470903",
+        "header_checksum_0x1C": "0x02F903E3",
+        "expanded": "936880-byte flat MIPS BE code at 0x83500000, sha256 39d1d2e348ddfc53248b56d6c5647d9cbe2061ccb1dca27865ed4c2f91991ef9"
+      },
+      "README_first.txt": {
+        "size": 333,
+        "note": "Russian: check the bootstrap version with 'sh ver' before updating"
+      }
+    },
+    "forged_examples": "poc/forge_image.py output (5754611 bytes each, deterministic): forged_unsigned.img hdr[0x1C]=0x2E75A43C sha256 89939030c983f51b..., forged_signed.img hdr[0x1C]=0xFFD3993C sha256 1dd4e5a9712f6d81..., forged_nofix.img sha256 d8313bfd174eb75a..."
+  },
+  "file_url": "https://data.nag.wiki/Orion%20Networks/Firmwares/A28F/NOS_4.15.1584.A28F-WEB.002.20190227.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "mipseb (MIPS32r2 big-endian VxWorks 6.8 monolithic ELF; function-level emulation with Unicorn Engine 2.1.4 = QEMU TCG core). Full system: qemu-system-mips 10.2.1 -M malta -cpu 74Kf, attempted by the Codex pass (emulation_evidence/), not sufficient",
+    "command": "bash poc/emu/run.sh <NOS_4.15.1584.A28F-WEB.002.20190227.zip> <scratch_dir>      # = ~/.conda/envs/iotverify/bin/python -I poc/unpack.py; ... poc/forge_image.py; ... poc/emu/emu_gates.py <scratch_dir>",
+    "observed": "Bootstrap loader 0x8350B790 (printf/read/errno/RAM-bounds modelled, vendor code unmodified): genuine NOS member -> 'Decompress start...' 'CRC Checking...OK', zlib decompressor entry 0x835A29D0 reached; patched member (string vxTarget -> b10-27!!, re-deflated) with the checksum field left stale -> 'CRC Checking...Error', rc -1; genuine member with one flipped payload byte -> 'CRC Checking...Error'; patched member with hdr[0x1C] = recomputed unsigned byte sum 0x2E75A43C -> 'CRC Checking...OK', decompressor reached (FORGED IMAGE ACCEPTED); patched member with the signed byte sum -> 'CRC Checking...Error'. NOS extOamFileCrcCheck 0x8049EA10 (lstFirst/lstNext unmodified, image in 1,024-byte fragments): genuine member rc -1 (sum 0xFFCCFEFF != 0x2EECE4FF); patched member with the signed sum -> 'extOamFileCrcCheck: CRC OK.', rc 0; unsigned-sum and stale variants rc -1. 10 cases, 0 harness errors, re-run from a clean scratch directory with identical output (poc/emu/logs/emu_gates.log).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 is not available for a bare VxWorks image: emu_boot_probe.py reports UnsupportedArch/NoWebDaemon, and the Codex full-system record (25 QEMU Malta runs with a plugin board model) stops in switch-chip initialisation (TLB load exception at 0x80BCE188 in bcm_tms_vlan_init, task tRosApp) before any management service starts, so no update request could be delivered at system level. The function-level run proves the gate itself (vendor checksum loop executed over all 5.8 million body bytes, negative controls reject, forged image accepted). NOT exercised: delivering the file through an entry point (extended OAM / Web / SNMP / CLI), the flash write and the reboot into the forged image - that part is static analysis, hence partially_confirmed."
+  },
+  "notes": "Verdict of the batch report (NO_VERIFY: no signature, additive checksum only) confirmed and re-verified from the real file (zip members, 32-byte headers, additive sums of both members, zlib offsets 0x21/0x4311, bootstrap checksum routine 0x8350F468 + call site 0x8350B9C8 + decompressor 0x835A29D0, five magic sites in the NOS, callers of 0x8073C890/0x8088AD68/0x8049EA10, version-check flag at 0x8073CDBC). Corrections: (1) At 0x804A1994..0x804A1A70, beq $v1, 2, 0x804a1a3c skips extOamFileCrcCheck only when the peer's file type equals 2 (STARTUP config, committed at 0x804A1A74), whereas type != 2 (SYSBOOT=1, FPGA=3, BOOTSTARP=4) calls extOamFileCrcCheck (0x8049EA10), which adds SIGNED bytes (lbu; sll 24; sra 24) and therefore rejects normal unsigned-sum images (rc -1 under emulation) unless high-bit byte counts align modulo 2^24; Web/CLI/TFTP upgrade paths bypass extOamFileCrcCheck entirely and check header fields only. (2) The OAM entry is not open on every port: the operator must have configured 'extended-oam start <port-list> active|passive', and 802.3ah OAM is link-local. (3) Header type/version/product are 32-bit words (NOS 0x01000002 / 0x040F0630 / 0x00060068). (4) emu_boot_probe.py cannot be used (no rootfs). Not re-traced (quoted from the batch report): Web login requirement, 'no check' on the CLI download path, DHCP auto-upgrade callback, extOam flash write 0x80BE9224. emu_gates.py: the emulated vendor image is never patched on disk, only printf/read/errno/log entries and the RAM-bound callback pointer are modelled in emulated RAM; RAM_LOW/RAM_HIGH (0x80100000/0x82000000) are assumptions."
+}

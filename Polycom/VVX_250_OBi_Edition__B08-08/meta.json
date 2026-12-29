@@ -1,0 +1,29 @@
+{
+  "id": "B08-08",
+  "vendor": "Polycom",
+  "product": "VVX 250 OBi Edition",
+  "title": "Unsigned firmware package manifest (MD5 with hard-coded salt) lets an attacker re-target signed sections to other flash partitions -> persistent denial of service",
+  "cwe": "CWE-347",
+  "cvss31": "5.9 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png",
+    "image/6_emulation.png"
+  ],
+  "notes": "Re-extracted from sha256 bf102ca8...7f2fe: Skyline_FW_PKG0 header/section table; zlib app image (37,839,448 bytes); root/obi/obiapp 6,657,900 bytes ARM EABI5 stripped. Confirmed with llvm-objdump + dynamic ARM execution: PROV/TR-069 converge on 0x706f8 (callers 0x72c10, 0x73fc4) -> precheck 0x6fcd0 -> installer 0x700bc; header check 0x6c574 (called 0x6fd6c) and section check 0x6c6cc (called 0x6fdc8) are salted-MD5-only and fail closed; single signature call site 0x702a8 (0x21350 -> hwSigVerify 0x1d738) verifies either the raw body (size-0x40 when flags[1]==0) or the zlib-decompressed image produced by 0x70010 at 0x70418..0x704c8 (37,839,448 bytes when flags[1]==1); type 5 -> BootROM1/2-nand via 0x6ac00 (0x70528), type 3 -> ubi-app1/2 via 0x69dc8 (0x70574); partition table at .data 0x5754fc. Manifest digests reproduced bit-exactly and accepted by obiapp 0x6c574/0x6c6cc under Unicorn ARM32. CVSS 5.9 (AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H) reflects network MITM on plain HTTP/TFTP provisioning (5.3 for adjacent L2 AV:A/AC:H; 7.5 for AV:N/AC:L if the provisioning/ACS server itself is compromised).",
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARM EABI5 glibc userland on qemu-system-arm -M virt -cpu cortex-a15, Linux 6.1.0-50-armmp; Level-2 Unicorn ARM32 execution of unmodified obiapp 0x6c574/0x6c6cc)",
+    "command": "bash emulation_evidence/commands.sh  # full-system boot; python3 poc/verify_manifest_emu.py <extracted_obiapp> OBi_Edition-6-4-3-10072.fw  # Level-2 ARM execution of obiapp hdr_check/sec_check",
+    "observed": "Level 1 (full-system QEMU): unmodified vendor BusyBox init, polylauncher, polyupdater, obid and obiapp start; obiapp prints '[SL] HW Board Dectected VVXEM50' and '[SL]  App Version: 6.4.3.10072', then exits with SIGSEGV (status=139) after 'NAND flash identification failed' and missing /dev/ubi_ctrl, /dev/mtd1..2 and /ffs0/hwdesc.bak, blocking live HTTP/TFTP provisioning. Level 2 (Unicorn ARM32 execution of unmodified obiapp PT_LOAD segments): hdr_check@0x6c574 returns 1 (ACCEPTED) on original header, 0 (REJECTED) on re-typed header (type 3->5) without MD5 update, and 1 (ACCEPTED) on forged header (type 3->5, dst=0x00800000) with recomputed salted MD5; sec_check@0x6c6cc returns 1 on both untouched sections and 0 on truncated size.",
+    "screenshots": [
+      "image/6_emulation.png"
+    ],
+    "reason": "Manifest forgery acceptance by obiapp's own ARM digest routines (0x6c574/0x6c6cc) and userspace boot up to obiapp 6.4.3.10072 are dynamically confirmed. End-to-end provisioning download, hwSigVerify against on-device /ffs0/hwdesc keys, NAND/UBI flash erasure/overwrite (0x6ac00/0x69dc8), and bootloader A/B fallback could not be executed in QEMU because BCMRING NAND/MTD/UBI hardware and factory hwdesc partitions are absent."
+  }
+}
