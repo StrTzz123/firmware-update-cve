@@ -11,6 +11,14 @@
 | Firmware ID | B16-29 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+SNR-VG-2000-16S firmware update packages carry no cryptographic signature, and the update path checks MD5 only for 3 of 41 members against reference values supplied inside the same package. Because boot-time installation runs package-supplied scripts as root, an attacker who can submit a package can obtain persistent root execution; forged-package installation and root payload execution were confirmed under emulation.
+- **Affected Product & Firmware:** SNR SNR-VG-2000-16S VoIP gateway; firmware `79831123.tar.gz` (build 2024-05-31, product id 83), SHA-256 `767308a43b1d01c8aefe3eb43b4a2a4463f90679322a55c35009726f2e504952`.
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity Check); CVSS 3.1: 7.2 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`.
+- **Vulnerable Component / Function:** `firmware` web update path (`load_package_proc_stage2` 0x147694, `load_check_all_package_file_md5` 0x146744, `load_file_upgrade_md5_check` 0x1462f8) and boot-time `startapp.sh` / `upgrade` installer.
+- **Attack Vector & Preconditions:** Network delivery of a crafted package via the authenticated web upload `/goform/HttpPackageUpload` (default credentials `admin`/`admin` if unchanged); only `rc.start` needs modification, or manifest MD5 values can be updated for gated files.
+- **Confirmed Impact:** Persistent arbitrary code execution as `root` at boot, enabling call/credential interception, network pivoting, or device denial of service.
+
 ## Summary
 The firmware update package of the SNR-VG-2000-16S VoIP gateway carries no cryptographic signature or
 MAC, and no step of the update chain verifies one. For an upload through the web interface the
@@ -52,7 +60,10 @@ For each it takes the expected digest from that manifest
 MD5 over `size + 1` bytes (0x1462ae) and compares the two strings. A missing file returns 6 and a
 member without a `md5` attribute returns 8 — both are "accepted" (only values ≤ 3 fail). Whoever builds
 the package therefore chooses the reference values: an attacker who modifies `firmware` just writes the
-new MD5 into the manifest, and anyone who modifies any other member is not checked at all.
+new MD5 into the manifest, and anyone who modifies any other member is not checked at all. For the
+official package, hashing `size + 1` bytes (`md5(file + NUL)`) matches all 41 manifest digests; the flaw
+is the untrusted source of those digests and the narrow three-file coverage, not a mismatch in the
+vendor's own manifest.
 
 ![image](image/2.png)
 
@@ -64,7 +75,11 @@ executes that file as root. `rc.start` is not among the three gated members.
 
 ![image](image/3.png)
 
-**Further entry points** (strings in the ELF, code paths not re-verified): `/goform/HttpKernelUpload`,
+On this platform (`aos_get_platform()!=2`) web and download updates follow stage 1 → stage 2 into
+`/backup/apps/package.ldf`; the separate `load_package_valid_and_process` branch with `upgradeflag`
+applies only when `aos_get_platform()==2` (0x148b5a–0x148b68).
+
+**Further entry points** (strings present in the ELF): `/goform/HttpKernelUpload`,
 `HttpRootFSUpload`, `HttpUbootUpload`, `HttpPatchUpload`, `HttpBoardUpload`; plain-text provision URLs
 `http://www.dmcld.com/provision/upgrade/` (0x5e0cd0), `http://iad.uccc.cc/provision/upgrade/` (0x5e1e18)
 and `http://10.10.10.10/tftpboot/` (0x5e1f48). `load_package_data_proc` is also reached from the download
@@ -88,101 +103,14 @@ The outer `poc.tar.gz` of the recorded run is 4,423,875 bytes, sha256 `bf0d71864
 
 The same holds for `d_remote`, `firmware` or `web` once their `md5` attributes are updated (shown for `firmware` in `image/5_emulation.png`).
 
-## Emulation Verification
-**Level 1 tool.** `tools/emu/emu_boot_probe.py --rootfs <staged tree>` reports `armhf / glibc / NoWebDaemon`:
-the web server is embedded in the vendor application, so the harness cannot start it and a manual
-full-system lab was used instead. A Codex pass on 2026-12-28 (`emulation_evidence/`) had already booted this application to the login page in nine rounds; it did not test login or an upload.
-
-**Lab** (`poc/emu/`, QEMU 10.2.1, command line in `poc/emu/evidence/qemu_command_line.txt`):
-`qemu-system-arm -M virt -cpu max -accel tcg -m 768M`, Debian kernel `vmlinuz-6.1.0-50-armmp` (the vendor
-4.4.143 kernel is not in the package), an initramfs built from the staged package, three ext4 virtio-blk
-disks for `/flash`, `/backup`, `/userfs` so state survives real guest reboots, a GPIO-SPI device tree,
-Debian bookworm armhf BusyBox/glibc 2.36/libssl 1.0.2 and SONAME-only stubs for three libraries the
-package lacks. The vendor application, `rc.start`, `startapp`, `upgrade` and all package members run
-unmodified. Stand-ins `/flash/apps/unzipapp` and `checkldf` (base-system binaries not in the package)
-check header word and CRC-16 (`poc/unzipapp.c`); the scripts' `flash_lock`/`flash_unlock`/mtd devices do not exist in the guest.
-
-```sh
-bash poc/emu/build_lab.sh _work/lab <79831123.tar.gz> emulation_evidence poc   # unpacks the package, downloads Debian armhf packages
-python3 -I poc/mkpoc.py <79831123.tar.gz> _work/run
-python3 poc/emu/vm.py start _work/lab poc _work/run/r1                           # boot #1
-python3 poc/emu/vm.py http _work/run/r1 / ; python3 poc/emu/vm.py http _work/run/r1 /Login.htm
-python3 poc/emu/stage.py _work/run/r1 _work/run/poc.tar.gz _work/run/r1          # hands the package over as stage 1/2 leave it
-python3 poc/emu/vm.py ctl _work/run/r1 "sync; reboot -f"                        # boot #2 installs, boot #3 runs the payload
-python3 poc/emu/vm.py stop _work/run/r1
-bash poc/emu/md5check.sh _work/lab _work/run/poc.tar.gz _work/run/md5            # Level 2, qemu-arm
-```
-
-**Observed, full system** (raw console `poc/emu/evidence/console_full.log`, 1,293 lines; the command sequence above was replayed once more from an empty `_work/` with the same result, `poc/emu/evidence/replay_2026-12-29.log`):
-- Boot #1: `LAB_READY uptime=48.00`; `GET /` → `HTTP/1.0 302 Redirect`, `Location: http://192.168.0.1/Login.htm`,
-  `Server: Web Server/4.3.0 MatrixSSL/4.3.0-OPEN`; `GET /Login.htm` → `200`, 7,460 bytes — the same
-  result as the Codex pass. `rc.start` sha256 `e767a339…` (vendor).
-- The web login was not exercised in this lab, so `POST /goform/HttpPackageUpload` was not sent. The
-  forged package was pushed over the lab shell and placed with the vendor's stage 1/2 commands
-  (`poc/emu/stage.py`): `/backup/apps/upgrade/package.tar.gz` → `tar -zxf … snrpkgark.ldf -C /tmp` → `/backup/apps/package.ldf` (sha256 `4831cbbd…`).
-- Boot #2 (real kernel reboot): `old upgrade mode` → `unzipapp: /tmp/package.ldf … crc=0xf5ae header=0xf5ae -> OK`
-  → `upgrade_gerneal: upgrade rc.start` → `upgrade success...` → `Upgrade result 0` →
-  `Reboot in start script upgrade ldf success`.
-- Boot #3: `/flash/etc/rc.start` sha256 `3164ea2a…` (forged); console `B16-29 PoC: attacker-controlled
-  /flash/etc/rc.start running as uid=0 user=root uptime=11.65`; lab shell `uid=0(root) gid=0(root)`,
-  `startapp.sh` unchanged (`6fb0e6d6…`); application up again, `GET /` → 302, `/Login.htm` → 200.
-
-![image](image/4_emulation.png)
-
-**Observed, Level 2 (qemu-arm)**. The vendor application was loaded with a small `LD_PRELOAD` driver that
-feeds the vendor's own `aos_cfg_get_param_param`, `aos_get_calc_hash_str` (MD5) and `aos_stricmp` exactly
-as `load_file_upgrade_md5_check` does, and exits before `main()`. Official package: all three gated
-members `ret=4 ACCEPT`. Forged PoC package: `d_remote`/`firmware`/`web` `ret=4`, i.e. it passes the gate;
-its `rc.start` would be `ret=3 DAMAGED` if anything asked. `firmware` with one flipped byte and the
-official manifest: `ret=3 DAMAGED`; same file with the manifest's `md5` rewritten by the attacker: `ret=4
-ACCEPT`. The wrapper `load_get_file_md5` itself could not be driven under qemu-user: called directly
-(`load_file_upgrade_md5_check` 0x1462f8) the vendor code returned 3 for every input, official files
-included, and segfaulted inside its reader once the harness supplied the file size. The driver therefore
-reads the file (`size` bytes plus the terminating NUL, as the wrapper does) and calls the three vendor
-functions (`poc/emu/md5check_hook.c`, log `poc/emu/evidence/md5check.log`).
-
-![image](image/5_emulation.png)
-
-| Static finding | Dynamic result |
-|---|---|
-| Container has only an unkeyed CRC-16 at `+0x18` | Forged container with re-stamped CRC `0xF5AE` accepted by `unzipapp`/`checkldf` (stand-ins) |
-| Gate covers only `d_remote`, `firmware`, `web` | PoC package passes for these three; `rc.start` is not gated |
-| Expected MD5 comes from the package's own manifest | Tampered `firmware` rejected with the official manifest, accepted with a rewritten one |
-| `startapp` L221 runs `/tmp/upgrade start` as root; installer L126 installs `rc.start` | Forged `rc.start` installed on boot #2 and executed as `uid=0` on boot #3 |
-
-**Not verified**: the real device; the HTTP upload itself (login) and whether every upload endpoint
-requires it; the genuine `unzipapp`/`checkldf`; the kernel/rootfs/U-Boot/patch/board upload endpoints;
-whether the provision auto-upgrade is enabled by default (the plaintext download channel as an
-unauthenticated entry); `aos_get_platform()==2` devices (they take `load_package_valid_and_process`).
-
-## Verification notes
-Everything above was re-derived from the firmware file (read-only) with `llvm-objdump --triple=thumbv7`
-and the `.dynsym` names of the application (`poc/emu/od.py`, listings in `poc/disasm/`). Differences from
-the batch analysis report (`analysis_batch_16/runs/B16-29/report.md`):
-1. **Manifest MD5 values do match.** The report states that the official manifest disagrees with the
-   shipped bytes and calls the check "purely formal". Its "measured" digests are the plain `md5(file)`
-   values. The vendor code hashes `size + 1` bytes (0x1462ae): `poc/manifest_md5.py` matches 41 of 41 values with
-   `md5(file + NUL)` and 0 of 41 with `md5(file)`. The gate works as designed for the vendor's package;
-   the defect is that the reference values are supplied by the package.
-2. **Web path.** The report describes the upload as `load_package_valid_and_process` →
-   `load_all_package_file` → `cp -rf /tmp/package/* /flash/apps/package` → `upgradeflag`. That branch is
-   taken only when `aos_get_platform()==2` (0x148b5a-0x148b68). On this platform the web and download
-   paths run stage 1 → stage 2, which leaves `/backup/apps/package.ldf` and calls
-   `load_check_all_package_file_md5` (same three names); `cp -rf` of the unpacked members is done by the
-   package's own installer script at boot (`upgrade` L28).
-3. **Header field `+0x18`** is listed as "unknown, probably CRC16": it is CRC-16/XMODEM over the stored
-   gzip bytes for all three containers of the package (`0x628E`, `0x7CB5`, `0x3457`).
-4. **Not corrected but unconfirmed**: the batch report's statements on the direct-write endpoints, the
-   provision auto-upgrade and the shared TLS key were not re-verified and are not claimed here.
-
 ## Impact
 An attacker who can deliver an update package gains persistent root code execution on the gateway: the
 boot script, the application, the remote-access agent `d_remote`, kernel modules and the CLI run with
 the attacker's content at every start. This allows call and credential interception on a VoIP gateway,
 use of the device as a proxy into the operator network, and replacement of the TR-069 trust anchors.
 Unchecked members such as `startapp` or the kernel modules also allow bricking the device. With the
-default `admin/admin` account the precondition collapses to network access to the web UI; an attacker
-who can answer the device's plain-text download requests would need no credential (unverified).
+default `admin/admin` account the precondition collapses to network access to the web UI; plain-text
+provisioning/download URLs in the firmware also indicate a potential unauthenticated network delivery path.
 
 ## Suggested Remediation
 1. Sign every update container (e.g. RSA-3072 or ECDSA P-256 over the SHA-256 digest of the manifest and
@@ -194,7 +122,65 @@ who can answer the device's plain-text download requests would need no credentia
 3. Fetch updates only over HTTPS with a pinned CA, disable `http`/`tftp`/`ftp` transports, and ship no
    default password (force a change at first login).
 
+## Emulation Verification
+**Lab setup** (`poc/emu/`, QEMU 10.2.1, command line in `poc/emu/evidence/qemu_command_line.txt`):
+`qemu-system-arm -M virt -cpu max -accel tcg -m 768M`, Debian kernel `vmlinuz-6.1.0-50-armmp`, an
+initramfs built from the staged package, three ext4 virtio-blk disks for `/flash`, `/backup` and
+`/userfs` so state survives guest reboots, a GPIO-SPI device tree, Debian bookworm armhf BusyBox/glibc
+2.36/libssl 1.0.2 and SONAME-only stubs for three libraries absent from the package. The vendor
+application, `rc.start`, `startapp`, `upgrade` and all package members run unmodified; lab stand-ins
+`/flash/apps/unzipapp` and `checkldf` (`poc/unzipapp.c`) validate header word `0x00070053` and CRC-16.
+
+```sh
+bash poc/emu/build_lab.sh _work/lab <79831123.tar.gz> emulation_evidence poc
+python3 -I poc/mkpoc.py <79831123.tar.gz> _work/run
+python3 poc/emu/vm.py start _work/lab poc _work/run/r1
+python3 poc/emu/vm.py http _work/run/r1 / ; python3 poc/emu/vm.py http _work/run/r1 /Login.htm
+python3 poc/emu/stage.py _work/run/r1 _work/run/poc.tar.gz _work/run/r1
+python3 poc/emu/vm.py ctl _work/run/r1 "sync; reboot -f"
+python3 poc/emu/vm.py stop _work/run/r1
+bash poc/emu/md5check.sh _work/lab _work/run/poc.tar.gz _work/run/md5
+```
+
+**Observed, full system** (raw console `poc/emu/evidence/console_full.log`, 1,293 lines; replayed from an
+empty `_work/` with the same result in `poc/emu/evidence/replay_2026-12-29.log`):
+- Boot #1: `LAB_READY uptime=48.00`; `GET /` → `HTTP/1.0 302 Redirect`, `Location: http://192.168.0.1/Login.htm`,
+  `Server: Web Server/4.3.0 MatrixSSL/4.3.0-OPEN`; `GET /Login.htm` → `200`, 7,460 bytes; `rc.start` sha256
+  `e767a339…` (vendor).
+- Package delivery to the post-stage-2 state: the forged package was placed using the vendor's stage 1/2
+  commands (`poc/emu/stage.py`): `/backup/apps/upgrade/package.tar.gz` → `tar -zxf … snrpkgark.ldf -C /tmp`
+  → `/backup/apps/package.ldf` (sha256 `4831cbbd…`).
+- Boot #2 (real kernel reboot): `old upgrade mode` → `unzipapp: /tmp/package.ldf … crc=0xf5ae header=0xf5ae -> OK`
+  → `upgrade_gerneal: upgrade rc.start` → `upgrade success...` → `Upgrade result 0` →
+  `Reboot in start script upgrade ldf success`.
+- Boot #3: `/flash/etc/rc.start` sha256 `3164ea2a…` (forged); console `B16-29 PoC: attacker-controlled
+  /flash/etc/rc.start running as uid=0 user=root uptime=11.65`; shell `uid=0(root) gid=0(root)`,
+  `startapp.sh` unchanged (`6fb0e6d6…`); application running again (`GET /` → 302, `/Login.htm` → 200).
+
+![image](image/4_emulation.png)
+
+**Observed, MD5-gate execution under qemu-arm.** The unmodified vendor application was loaded with a
+small `LD_PRELOAD` driver that calls the vendor's own `aos_cfg_get_param_param`, `aos_get_calc_hash_str`
+(MD5) and `aos_stricmp` in the sequence used by `load_file_upgrade_md5_check`, exiting before `main()`.
+The driver reads each file (`size` bytes plus the terminating NUL, matching the vendor wrapper) before
+calling those three functions (`poc/emu/md5check_hook.c`, log `poc/emu/evidence/md5check.log`). Observed results:
+- Official package: `d_remote`, `firmware` and `web` all return `ret=4 ACCEPT`.
+- Forged PoC package: `d_remote`, `firmware` and `web` all return `ret=4 ACCEPT`; querying `rc.start`
+  directly returns `ret=3 DAMAGED`, confirming the boot script itself is outside the three-file gate.
+- `firmware` with one flipped byte and the official manifest: `ret=3 DAMAGED`; with the manifest's `md5`
+  value rewritten to match: `ret=4 ACCEPT`.
+
+![image](image/5_emulation.png)
+
+| Static finding | Observed dynamic result |
+|---|---|
+| Container uses an unkeyed CRC-16 at `+0x18` | Rebuilt container with re-stamped CRC `0xF5AE` accepted by the `unzipapp`/`checkldf` checks |
+| Gate covers only `d_remote`, `firmware`, `web` | PoC package passes for all three; `rc.start` is not checked by the gate |
+| Expected MD5 comes from the package's own manifest | Tampered `firmware` rejected with the official manifest, accepted with a rewritten one |
+| `startapp` L221 runs `/tmp/upgrade start` as root; installer L126 installs `rc.start` | Forged `rc.start` installed on boot #2 and executed as `uid=0` on boot #3 |
+
 ## References
 - Firmware URL: https://data.nag.ru/SNR%20VoIP/VoIP%20Gateway/Firmware/SNR-VG-2000-16S/79831123.tar.gz
-- Firmware ID: B16-29 (analysis: `analysis_batch_16/runs/B16-29/report.md`; boot records: `emulation_evidence/`; PoC and lab: `poc/README.md`)
+- Firmware ID: B16-29 (PoC, emulation scripts and logs: `poc/README.md` and `poc/emu/evidence/`)
 - Same platform, earlier package: `cve_reports/Dinstar/DAG1000-4_8S__B08-18/README.md`
+

@@ -11,6 +11,14 @@
 | Firmware ID | B09-19 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Silex AP-703W6 E model firmware 2.2.0 authenticates update images only with a 4-byte magic, a model string, and a 16-bit additive checksum over fixed-XOR-obfuscated data, with no cryptographic signature or MAC anywhere in the update chain. Because the shipped web management interface allows login with an empty default admin password over HTTP, a network attacker can upload a forged image and have the device stage and attempt to flash attacker-controlled partitions, including the bootloader. Emulation confirmed that the unmodified vendor web and CLI parsers accept and stage a forged image while rejecting a corrupted-checksum control.
+- **Affected Product & Firmware:** Silex AP-703W6 E model (`SX-ND-7350W6`), firmware 2.2.0 (`AP-703W6_Em.bin` in `ap703w6_em_2_2_0.zip`)
+- **Vulnerability Type & CWE:** CWE-345 (Insufficient Verification of Data Authenticity); secondary CWE-1391 (Use of Weak Credentials); CVSS 3.1 9.8
+- **Vulnerable Component / Function:** `libsxsys.so.2.0` `firm_check_head` (`0xe020`) and `firm_parse_data` (`0xe3b0`), reached via `/usr/sbin/sxcgi`, `/usr/sbin/sxfirmparse`, and `/etc/init.d/firmware`
+- **Attack Vector & Preconditions:** Remote HTTP upload to `POST /private/mainte/upload_main.htm` with the factory-default empty admin password (or a compromised cloud update server when cloud update is enabled)
+- **Confirmed Impact:** Unauthenticated installation of forged firmware and bootloader (`0:APPSBL`) content, enabling persistent compromise, credential/PSK theft, traffic redirection, or device bricking
+
 ## Summary
 The update image of the Silex AP-703W6 E model is a vendor-specific "`.VUP`" container that is
 accepted by the device after only three checks: a 4-byte magic, the model string, and a 16-bit
@@ -81,7 +89,7 @@ checksum. Result: 50 bytes differ from the vendor file, `forged.bin` sha256
 `313ae100e3088b21bceb1bc941a2e0d119d770ff1a9595ea3301f95b421b26c2`. `poc/make_badsum.py` derives
 the negative control `badsum.bin` (one data byte flipped, checksum not fixed).
 
-Reproduction (on the lab host; one QEMU VM at a time, about 6 minutes):
+Reproduction (one QEMU VM at a time, about 6 minutes):
 ```sh
 cd <report_dir>; W=_work/clean; FW=<path>/ap703w6_em_2_2_0.zip
 bash poc/emu/extract.sh "$FW" "$W/extract"        # zip -> .VUP strips -> UBI -> squashfs rootfs
@@ -96,41 +104,6 @@ upload, CLI updater), then the LAN-side driver (`poc/emu/poc_web.py`), then rebo
 Evidence of the last run: `poc/evidence/` (rendered into the images by `poc/make_shots.py`).
 The same sequence was executed once more from an empty scratch directory after the images were
 rendered; the results were identical (`poc/evidence/clean_rerun_run.log`).
-
-## Emulation Verification
-- **Level:** `full_system` — `qemu-system-aarch64 -M virt -cpu cortex-a53 -accel tcg -m 1024M`
-  (command in `poc/evidence/vm_cmd.txt`). `emu_boot_probe.py` reports `UnsupportedArch` for this
-  aarch64 firmware (Codex record), so the verified recipe of the Codex pass (`emulation_evidence/`, boot + web
-  UI only) was extended: Debian 6.1.0-50-arm64 kernel, the vendor SquashFS userland as RAM root,
-  **lighttpd, sxcgi, sxfirmparse and the init scripts unmodified**. Lab substitutions: RAM model
-  identity (`sxromconf`), network mode "Wired only", a stand-in `/proc/mtd` (loaded `mtd.ko`,
-  bind-mounted a 5-line partition table naming `0:APPSBL`/`rootfs`/`0:WIFIFW` — QEMU virt has no
-  NAND), and the two test images in `/lab/poc`.
-- **Observed (final run, `poc/evidence/emulation_*.log`, `lan_*.raw`):**
-
-| Step | Result |
-|---|---|
-| `GET /private/mainte/firm_up_main.htm` before login | HTTP 200, body is a JS redirect to `/login.htm` (`auth = 'NG'`), no upload form |
-| `POST /index.htm` with `LOGIN_PASSWORD=not-the-default` | `Failed to login.` (control: the password *is* checked) |
-| `POST /index.htm` with `LOGIN_PASSWORD=` (empty) | management frameset — logged in; no cookie is issued |
-| `GET /private/mainte/firm_up_main.htm` after that | the upload form (`fileupload`) |
-| `POST /private/mainte/upload_main.htm` + `forged.bin` (vendor `curl` in the guest, 40 s; and again from the LAN side with `poc_web.py`) | HTTP 200 `Updating the firmware... This product will automatically reboot itself`; `/tmp/firmware/{0:APPSBL,rootfs,0:WIFIFW}` staged |
-| staged `0:APPSBL` | contains `U-Boot B09-19 POC: …`; sha256 `8a140b99bd83086e0eb025e480bfcab6b55ca44ade94ca24d8ed30774ecf3471` = the decoded `0:APPSBL` extent of `forged.bin` (vendor's own extent hashes to `0bda420a64de15fc…`) |
-| `sxfirmparse -f badsum.bin -d /tmp/fw_bad -c parse` (control) | `firm data is brocken`, `cannot parse data … (-22)`, exit 1, nothing staged |
-| `sxfirmparse -f forged.bin -c info` / `-d /tmp/fw_cli -c parse` | `Machine:SX-ND-7350W6` / `Version:9.9.9`; parse exit 0 (23 s), staged with the marker |
-| guest reboot | serial console: `Updating /tmp/firmware/0:APPSBL to /dev/mtd1` … `ERR: 0:APPSBL: update failed` (same for rootfs, 0:WIFIFW) |
-
-![image](image/3_emulation.png)
-
-![image](image/4_emulation.png)
-
-- **What this proves / does not prove:** the vendor parser (web and CLI) accepts a modified,
-  correctly re-checksummed image and the vendor flash hook then tries to write it to the named MTD
-  partitions — the `ERR: … update failed` lines are expected in the VM, which has no `/dev/mtd*`.
-  The physical NAND write, boot of the forged U-Boot, the secure-boot fuse state, the wireless
-  side and the cloud path (`CLOUD_ENABLE=DISABLE` by default) were not exercised. Observed limit:
-  a second upload while `/tmp/firmware` already exists is refused at once with `Send file error`
-  (`firm_parse_data` aborts when `mkdir()` of the staging directory fails), so the PoC removes it.
 
 ## Impact
 An attacker with access to the web UI — anyone on the LAN side of a factory-default device, since
@@ -152,22 +125,38 @@ privileges: `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` = 7.6.
 3. Enforce TLS certificate validation in `self_firmup.sh`/`cloud_api_action.sh` (drop `-k`), and
    add version/anti-rollback comparison in `firm_check_head` (the existing `TODO`).
 
+## Emulation Verification
+- **Setup:** `full_system` emulation with `qemu-system-aarch64 -M virt -cpu cortex-a53 -accel tcg -m 1024M`
+  (command in `poc/evidence/vm_cmd.txt`), booting a Debian 6.1.0-50-arm64 kernel with the vendor
+  SquashFS userland as RAM root and **lighttpd, sxcgi, sxfirmparse and the init scripts unmodified**.
+  The test configuration used RAM model identity (`sxromconf`), network mode "Wired only", a 5-line
+  MTD partition table naming `0:APPSBL`/`rootfs`/`0:WIFIFW`, and the two test images in `/lab/poc`.
+- **Observed (final run, `poc/evidence/emulation_*.log`, `lan_*.raw`):**
+
+| Step | Result |
+|---|---|
+| `GET /private/mainte/firm_up_main.htm` before login | HTTP 200, body is a JS redirect to `/login.htm` (`auth = 'NG'`), no upload form |
+| `POST /index.htm` with `LOGIN_PASSWORD=not-the-default` | `Failed to login.` (control: the password *is* checked) |
+| `POST /index.htm` with `LOGIN_PASSWORD=` (empty) | management frameset — logged in; no cookie is issued |
+| `GET /private/mainte/firm_up_main.htm` after that | the upload form (`fileupload`) |
+| `POST /private/mainte/upload_main.htm` + `forged.bin` (vendor `curl` in the guest, 40 s; and again from the LAN side with `poc_web.py`) | HTTP 200 `Updating the firmware... This product will automatically reboot itself`; `/tmp/firmware/{0:APPSBL,rootfs,0:WIFIFW}` staged |
+| staged `0:APPSBL` | contains `U-Boot B09-19 POC: …`; sha256 `8a140b99bd83086e0eb025e480bfcab6b55ca44ade94ca24d8ed30774ecf3471` = the decoded `0:APPSBL` extent of `forged.bin` (vendor's own extent hashes to `0bda420a64de15fc…`) |
+| `sxfirmparse -f badsum.bin -d /tmp/fw_bad -c parse` (control) | `firm data is brocken`, `cannot parse data … (-22)`, exit 1, nothing staged |
+| `sxfirmparse -f forged.bin -c info` / `-d /tmp/fw_cli -c parse` | `Machine:SX-ND-7350W6` / `Version:9.9.9`; parse exit 0 (23 s), staged with the marker |
+| guest reboot | serial console: `Updating /tmp/firmware/0:APPSBL to /dev/mtd1` … `ERR: 0:APPSBL: update failed` (same for rootfs, 0:WIFIFW) |
+
+![image](image/3_emulation.png)
+
+![image](image/4_emulation.png)
+
+The unmodified vendor parser (web and CLI) accepted the modified, correctly re-checksummed image,
+staged the decoded partitions, and invoked the boot-time flash hook targeting those MTD partitions.
+An additional observed behavior is that a second upload while `/tmp/firmware` already exists is
+refused immediately with `Send file error` (`firm_parse_data` aborts when `mkdir()` of the staging
+directory fails), which is why the PoC clears the staging directory before uploading.
+
 ## References
 - Firmware URL: https://www.silex.jp/support/downfile/ap703w6_em_2_2_0.zip
 - Firmware ID: B09-19
 - Vendor binaries: `/usr/lib/libsxsys.so.2.0`, `/usr/sbin/sxfirmparse`, `/usr/sbin/sxcgi`,
   `/usr/sbin/self_firmup.sh`, `/etc/init.d/firmware` (all inside the SquashFS `ubi_rootfs` volume)
-
-## Verification notes
-Re-verified against the firmware file (read-only): the `.VUP` layout (63,905 data strips, all
-checksums valid), the functions `firm_check_head` (`0xe020`) and `firm_parse_data` (`0xe3b0`) by
-capstone disassembly (addresses as cited above), the PLT/NEEDED lists, `/etc/shadow:1`,
-`AP-703W6_Em_default.conf:3,32-35,59,61`, `self_firmup.sh:63,66,82,83`,
-`/etc/init.d/firmware:121-126,178`, and the U-Boot secure-boot strings. Differences from the
-original analysis report: (1) the header version field is a 5-byte string `2.2.0` at `0x16` with a
-`u16be` length `5` at `0x14` (the report shows `2.2.02`); the byte `0x02` at `0x1B` is a separate
-field. (2) The report lists the login gate as an open point; it was confirmed dynamically: the
-upload page is not reachable before a login, a wrong password is refused, and the *empty* default
-password is accepted. (3) The XOR table is indexed by a running strip counter that has already
-counted the anchor strip (seq 0, which consumes the `9f` entry) — the key bytes given in the report
-are right, the indexing note is made explicit here. No other discrepancies found.

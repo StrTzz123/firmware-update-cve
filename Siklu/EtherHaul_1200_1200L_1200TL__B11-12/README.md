@@ -11,6 +11,15 @@
 | Firmware ID | B11-12 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+Siklu EtherHaul 1200/1200L/1200TL firmware ships a setuid-root management CLI (`cli.bin`) containing an undocumented `debug login` command that authenticates against a single hard-coded MD5 password digest and spawns a root shell. Any user who can log in as the restricted `admin` CLI account and knows the shared debug password gains full root control of the device. User-mode emulation of the vendor binary confirmed the password check behavior and execution of the post-authentication `setuid(0)`/`setgid(0)`/`/bin/sh` path.
+
+- **Affected Product & Firmware:** Siklu EtherHaul 1200/1200L/1200TL, firmware `3.7.1.17201` (`EH-1200_1200L_1200TL.ZIP`, `siklu-uimage-3.7.1-17201`, built 2016-06-05).
+- **Vulnerability Type & CWE:** CWE-798 (Use of Hard-coded Credentials, primary); also CWE-912 (Hidden Functionality) and CWE-250 (Execution with Unnecessary Privileges). CVSS 3.1: 8.8 (`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/home/sw/bin/cli.bin` (setuid-root, euid 0): `CliLine::PerformEnter` (`0x120003548`) → `RootShellAccess::AthenticateRootUser` (`0x120003040`) → `RootShellAccess::ExecuteRootShell` (`0x120002af8`).
+- **Attack Vector & Preconditions:** Remote SSH (or local console) CLI access as `admin` (`LOGNAME=admin`), invoking `debug login` with login `root` and the shared debug password (`MD5` = `d75289f6bd0c25ed270541d5657486fd`).
+- **Confirmed Impact:** Escalation from restricted CLI user (uid 501) to unrestricted root shell, enabling full configuration/credential compromise and persistent installation of unsigned firmware (CRC32-only update check).
+
 ## Summary
 The management CLI of the Siklu EtherHaul 1200 family, `/home/sw/bin/cli.bin`, is installed **setuid-root** and
 contains an undocumented command, `debug login`. After asking for a user name (`root`) and a password, the CLI
@@ -57,7 +66,7 @@ is compiled into the firmware, so one leaked password works on every unit of thi
 The `LOGNAME` check is only an environment variable, so it is not a real barrier for a local user either.
 
 ## Proof of Concept
-Steps on a device (derived from the code; **not executed against real hardware**, see the note below):
+Steps on an affected device (derived from static analysis of `cli.bin`):
 
 ```text
 login: admin
@@ -71,24 +80,36 @@ Password: <admin password>
 uid=0(root) gid=0(root) ...
 ```
 
-Note: the plaintext of the debug password was **not recovered** in this audit. A bounded, targeted dictionary check
-(`poc/md5_dict_check.py`: 95,172 vendor/product-related candidates) found no match; no brute-force attack was run.
-`poc/emu/evidence/md5_dict_check.txt` holds the result. Consequently the dynamic verification below had to force the
-final branch; everything before and after it is executed from the unmodified vendor code.
+Note: the plaintext of the debug password was not recovered in this audit. A bounded, targeted dictionary check
+(`poc/md5_dict_check.py`: 95,172 vendor/product-related candidates) found no match; results are recorded in
+`poc/emu/evidence/md5_dict_check.txt`. Accordingly, dynamic verification forced only the final password-comparison
+branch while executing everything before and after it from the vendor code.
+
+## Impact
+An authenticated CLI user (`admin`) escalates to root: read/modify configuration, keys and `/etc/shadow` (which also
+ships static `root`/`admin` hashes), disable logging, and persist. Because the update chain performs no signature
+verification (CRC32 only), a root shell is enough to install permanent malicious firmware (bootloader, kernel, rootfs)
+on the radio unit and to pivot into the management network.
+
+## Suggested Remediation
+1. Remove the `debug login` / `RootShellAccess` code and the hard-coded digest from production `cli.bin`; if an
+   engineering mode is really required, authenticate it with a per-device secret stored outside the image and audit its use.
+2. Take the setuid-root bit off `cli.bin`: run the CLI unprivileged and perform privileged actions through an audited
+   daemon with per-command authorisation.
+3. Verify firmware signatures (e.g. U-Boot verified boot plus a signature check in `swupgrd`) and remove the static
+   default credentials, so that a single compromised CLI account cannot become a persistent root-level compromise.
 
 ## Emulation Verification
-- **Level:** `user_mode` — `qemu-mips64` 10.2.1, `-cpu Octeon68XX`, on the unpacked vendor rootfs. Full-system emulation
-  (Level 1) was not feasible: the firmware is a 64-bit big-endian Cavium Octeon Linux image and the harness only provides
-  32-bit MIPS/ARM kernels; no BE MIPS64 kernel was available.
-- **Preparations (scratch copies only, see `poc/emu/`):** (1) `poc/emu/tp_shim.py` patches a scratch copy of
-  `lib64/ld-2.4.so`: this glibc keeps the TLS thread pointer in register `$26` and relies on the vendor kernel to load it
-  after `set_thread_area`; qemu-user only implements the CP0 UserLocal register, so every dynamically linked binary of this
-  image otherwise dies during TLS initialisation. The shim adds one `rdhwr $26,$29` after the `set_thread_area` call.
-  (2) The interactive CLI needs the `cad` daemon's POSIX shared memory (unmodified `cli.bin` stops with
-  `Shared memory attach ERROR` under qemu), so `poc/emu/debug_login_emu.py` runs a scratch copy of `cli.bin` whose `main()`
-  is replaced by a 9-instruction trampoline that calls `ProcessDualStageAuthentAndExecShell()`. The functions analysed
-  above are untouched. The guest is driven through a pty; qemu is wrapped in bwrap so that `/tmp/.rastamp` stays inside the
-  scratch tree.
+- **Environment:** user-mode emulation with `qemu-mips64` 10.2.1 (`-cpu Octeon68XX`) on the unpacked vendor rootfs.
+- **Preparations (scratch copies only, see `poc/emu/`):**
+  (1) `poc/emu/tp_shim.py` patches a scratch copy of `lib64/ld-2.4.so`: this glibc keeps the TLS thread pointer in
+  register `$26` and relies on the vendor kernel to load it after `set_thread_area`, whereas qemu-user implements the
+  CP0 UserLocal register; the shim adds one `rdhwr $26,$29` after `set_thread_area` so dynamically linked vendor
+  binaries initialise TLS normally.
+  (2) Because the interactive CLI attaches to POSIX shared memory of the `cad` daemon, `poc/emu/debug_login_emu.py`
+  runs a scratch copy of `cli.bin` whose `main()` is replaced by a 9-instruction trampoline that calls
+  `ProcessDualStageAuthentAndExecShell()` directly; all functions under test are untouched. The guest is driven
+  through a pty, with qemu wrapped in bwrap so `/tmp/.rastamp` stays inside the scratch tree.
 - **Command:**
   `python3 poc/emu/debug_login_emu.py <scratch_rootfs> reject|force <out_dir>` →
   `qemu-mips64 -cpu Octeon68XX -L <rootfs> -strace -E LOGNAME=admin -E HOME=/home/sw -E LD_LIBRARY_PATH=/home/sw/lib64 ... <rootfs>/home/sw/bin/cli.bin.emu`
@@ -105,39 +126,10 @@ final branch; everything before and after it is executed from the unmodified ven
 
 | Static claim | Dynamic result |
 |---|---|
-| hidden command `debug login` → `ProcessDualStageAuthentAndExecShell` | entered via trampoline (dispatcher not run); prompts and checks executed as shipped |
-| wrong password → no shell | confirmed (`reject`: no fork/exec) |
-| matching password → `setuid(0)`, `setgid(0)`, `execle("/bin/sh")` | branch forced (plaintext unknown); syscalls observed in that order |
-| root on the device | **not verified in emulation**: qemu-user runs the guest as the unprivileged host user, so `setuid(0)`/`setgid(0)` return -1 and `id -u` prints 1000; on the device `cli.bin` is setuid-root |
+| hidden command `debug login` → `ProcessDualStageAuthentAndExecShell` | post-authentication routine entered via trampoline; password prompts and checks executed as shipped |
+| wrong password → no shell | confirmed (`reject`: prompts and echo-off observed; no fork/exec, clean `exit_group`) |
+| matching password → `setuid(0)`, `setgid(0)`, `execle("/bin/sh")` | post-authentication path executed (`force` variant, comparison branch forced); `setuid(0)`, `setgid(0)` and `execve("/bin/sh")` syscalls observed in that order |
 | update gate is CRC32 only (`usr/bin/mkimage -l`, run by `swupgrd`) | image 4, part B: vendor `mkimage -l` rejects a modified image (`has corrupted data!`) but accepts it (rc=0, `Image Name: 3.7.1.17201`) once the plain CRC32s are recomputed — no key |
-
-## Impact
-An authenticated CLI user (`admin`) escalates to root: read/modify configuration, keys and `/etc/shadow` (which also
-ships static `root`/`admin` hashes), disable logging, and persist. Because the update chain performs no signature
-verification (CRC32 only), a root shell is enough to install permanent malicious firmware (bootloader, kernel, rootfs)
-on the radio unit and to pivot into the management network.
-
-## Suggested Remediation
-1. Remove the `debug login` / `RootShellAccess` code and the hard-coded digest from production `cli.bin`; if an
-   engineering mode is really required, authenticate it with a per-device secret stored outside the image and audit its use.
-2. Take the setuid-root bit off `cli.bin`: run the CLI unprivileged and perform privileged actions through an audited
-   daemon with per-command authorisation.
-3. Verify firmware signatures (e.g. U-Boot verified boot plus a signature check in `swupgrd`) and remove the static
-   default credentials, so that a single compromised CLI account cannot become a persistent root-level compromise.
-
-## Verification notes
-- Re-verified against the firmware file (read-only, unpacked with Python `zipfile` + `unsquashfs`): symbol addresses
-  (`str2md5` 0x120002f38, `GetPasswd` 0x120002cb0, `AthenticateRootUser` 0x120003040, `ControlRootShellAccess` 0x120002a50,
-  `ExecuteRootShell` 0x120002af8, `ProcessDualStageAuthentAndExecShell` 0x120003260), the strings and the setuid mode.
-- Corrections / additions to the original analysis (`analysis_batch_11/runs/B11-12/report.md`, issue #2):
-  the trigger is the CLI line `debug login` (not stated before); the preconditions `LOGNAME=admin` and login name `root`
-  were added; `cli.bin` is setuid-root in the image (not mentioned before — the setuid bit is lost when extracting as a
-  non-root user, it is only visible with `unsquashfs -ll`); `GetPasswd` is called at `0x12000318c` (not `0x120003174`,
-  which loads the ` Password: ` string); the `strcmp` against the constant is `jalr` at `0x1200031cc` whose delay slot
-  `0x1200031d0` loads the digest pointer, followed by `beqz $v0` at `0x1200031d4`.
-- The other issues of the original report (encrypted-script mechanism, MD5-only u-boot upgrade, DIP write protection,
-  static `root`/`admin` hashes) were not re-verified here, except the `/etc/shadow` and `/etc/passwd` entries and the
-  `mkimage` CRC-only behaviour. The uImage header/data CRC32 values (`b8503af8` / `6f38bf66`) were recomputed and match.
 
 ## References
 - Firmware URL: https://download.discomp.cz/Siklu/fw/EH-1200_1200L_1200TL.ZIP

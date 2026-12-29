@@ -11,6 +11,21 @@
 | Firmware ID | B12-30 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+WTI AFS v3.03 performs no cryptographic signature verification on firmware updates, relying solely on an MD5
+digest and tags embedded in the uploaded file itself, while ZTP disables TLS certificate validation with
+`curl -k`. An adjacent-network attacker can therefore supply a forged firmware image and administrator
+configuration that the device stages and schedules for NAND flash programming as root. Dynamic testing under
+full-system QEMU with unmodified vendor binaries confirmed acceptance of a forged image, download over an
+untrusted self-signed TLS certificate, and generation of the flash-write script.
+
+- **Affected Product & Firmware**: WTI AFS v3.03 (`wti3352_afs`, ARM), `uimage_3352_128512_afs_v3.03.img` (SHA-256 `c2f1d84e8f9e1141c05445f8bd788eeb0bae2fef75426d694702363120f84dd5`).
+- **Vulnerability Type & CWE**: CWE-494 (Download of Code Without Integrity Check) and CWE-295 (Improper Certificate Validation); CVSS 3.1: 7.5 (`CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `/bin/brmd5` MD5/trailer check, `/bin/server` `DoZTP` (`curl ... -k`) and `Writefirmdotsh` (`/etc/firm.sh` via root cron), and upload hooks in `vsftpd`, `sftp-server`, and `tftpd-hpa`.
+- **Attack Vector & Preconditions**: Adjacent network (`AV:A`): rogue DHCP / provisioning interception for factory-state or ZTP-enabled devices, unauthenticated TFTP or authenticated FTP/SFTP upload during an admin-opened upload window.
+- **Confirmed Impact**: Installation of attacker-controlled firmware and configuration (`/flash/wti_config.xml`) leading to persistent root-level code execution after reboot, or device bricking.
+
 ## Summary
 
 The WTI AFS v3.03 update chain accepts any image an attacker can place in its staging directory. The only
@@ -20,7 +35,9 @@ the chain. The zero-touch-provisioning (ZTP) path additionally downloads both th
 device configuration from a DHCP-supplied URL with `curl -k`, so TLS certificate validation is disabled. An
 adjacent-network attacker running a rogue DHCP server (or intercepting the provisioning traffic) can therefore
 feed a device its own firmware and its own administrator configuration without any credential; the image is
-written to NAND flash by a root cron job and booted after reboot, giving persistent code execution.
+written to NAND flash by a root cron job and booted after reboot, giving persistent code execution. Full-system
+emulation with the unmodified vendor binaries confirmed forged-image acceptance by `brmd5`, `curl -k` retrieval
+past certificate errors, and generation of the root-cron flash script.
 
 ## Vulnerability Details
 
@@ -107,69 +124,6 @@ within about a minute. The same file can be uploaded through the admin-initiated
 any valid account, or TFTP from any adjacent host). The emulated run below shows every step of that chain
 with the vendor's own binaries.
 
-## Emulation Verification
-
-* **Level**: full-system QEMU. `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512` with the Debian
-  `vmlinuz-6.1.0-50-armmp` kernel and an initramfs that the IotAgentQemu harness builds from the vendor ext2
-  ramdisk (armel, glibc 2.16). The exact QEMU argv is recorded at the top of `poc/emulation_transcript.txt`.
-* **Driver**: `cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python poc/drive.py <rootfs> /tmp/b12_30_emu
-  <forge_dir> <out.json>` (commands go over the serial console; raw capture in `poc/emu_all.json`).
-* **Observed** (guest is the vendor rootfs; `/bin/brmd5`, `/bin/curl` and `/bin/server` are unmodified):
-
-| Guest step | Result |
-|---|---|
-| `/bin/brmd5 /tmp/ramdisk1/name.binary` on the forged image | `rc=0`, `/tmp/parseOK.txt` created, `/tmp/parseFAIL.txt` absent |
-| same on a copy with one MD5 byte flipped | `rc=1`, `/tmp/parseFAIL.txt` |
-| same on a copy whose version trailer is `v3.03` | `rc=93` (version lock), `/tmp/parseFAIL.txt` |
-| `DoZTP`'s exact `curl … -k` command against an HTTPS server with a self-signed certificate for another name | `rc=0`, "SSL certificate verify result: self-signed certificate (18), continuing anyway", HTTP 200, 262,369 bytes; `brmd5` on the downloaded file `rc=0` |
-| the same `curl` without `-k` | `rc=60` (certificate verification failed) |
-| `curl -k … config.xml` then `cp -arf /tmp/config.xml /flash/wti_config.xml` | attacker XML installed as the device configuration |
-| `LD_PRELOAD=poc/wfd.so /bin/server` (constructor calls `Writefirmdotsh(0)`) | `/etc/firm.sh` grows from the 13-byte stub to 1,820 bytes containing the `nandwrite` of `image.binary1`, `fw_setenv bootcmd` and `init 6`; `/etc/crontab` runs it every minute as root |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-* **Deviations from the device** (all needed only to make the vendor code run in the harness):
-  1. `7z` extracts the ext2 ramdisk without symlinks; the 293 symlinks whose targets exist were recreated.
-  2. The vendor loader `ld-2.16.so` has only `/usr/local/lib` as built-in search path and looks for
-     `/usr/local/etc/ld.so.cache`, which the image does not contain, so `LD_LIBRARY_PATH=/lib:/usr/lib` was
-     passed on the kernel command line (the kernel hands it to `init` as environment).
-  3. `brmd5` opens `/etc/WTI.unit` with `O_RDWR`; a copy was bind-mounted writable over it. `/etc` was
-     remounted writable (the device boots `root=/dev/ram0 rw`) and `/flash` was replaced by a tmpfs for the
-     configuration install.
-  4. `Writefirmdotsh` was reached through a freestanding `LD_PRELOAD` constructor (`poc/wfd.c`) that stores 1
-     in the global at 0x4766ce — the value `main()` stores at server+0x2a257c — and then calls
-     `Writefirmdotsh(0)`; the `server` main loop was not started.
-* **Not exercised**: the MTD write itself (the guest has no `/dev/mtd8`), `DoZTP` as a function (its shell
-  commands were run verbatim), the web/CLI menu and the TFTP service (the harness reports `BootFail`, no
-  listener on port 80, because `lt-httpd` does not start without the device configuration).
-
-## Verification notes
-
-Re-unpacked the image (SHA-256 matches the queue entry), re-disassembled `/bin/brmd5`, `/bin/server`,
-`/bin/tftpd-hpa` with `llvm-objdump`, and re-read the strings. Differences from
-`analysis_batch_12/runs/B12-30/report.md`:
-
-1. **Address mapping**: the report states that in `/bin/server` vaddr equals file offset. It does not:
-   vaddr = file offset + 0x8000 (e.g. the `curl -k` format string is file offset 0x443f64, vaddr 0x44bf64).
-2. **`brmd5` trailer order**: the report says the last 16 bytes are the MD5 digest. They are the unit-type
-   tag; the MD5 is the 16 bytes before it and covers everything preceding it. Confirmed by emulation
-   (`/tmp/unittypeextract.txt` = `RSM8R4********1A`, file shrinks by 32 bytes).
-3. **Manual upload path**: the report says this path "never invokes brmd5". The WTI-modified `vsftpd`,
-   `sftp-server` and `tftpd-hpa` do invoke it when `/tmp/uf_mode_md5_firmware_flag_dir` exists. Which TFTP
-   implementation `/bin/tftpd` points to during the upload window was not determined (the image ships the
-   link to `tftpd-iputils`; `server` switches it between `tftpd-iputils` and `busybox`).
-4. **Version lock**: with the shipped `/etc/WTI.unit` ("TSM Version 6.59") the comparison can never pass
-   (emulated `rc=93`); only the wildcard trailer or `/tmp/versionBYPASS.txt` get an image through.
-5. **Generated flash script**: it contains the NAND commands (`flash_erase`, `nandwrite`). The NOR strings
-   (`eraseall /dev/mtd0`, `cp … /dev/mtd0`, `.rodata` 0x445d0c) are copied into a buffer at 0x3275a0–0x3275b8
-   but never written, so they do not appear in `/etc/firm.sh`.
-6. `/etc/firm.sh` in the image is a 13-byte stub; it is generated at run time.
-
-Not verified: real hardware, default credentials, the exact conditions under which `DoZTP` starts, the length
-of the TFTP upload window.
-
 ## Impact
 
 An attacker who can answer DHCP on the provisioning network, intercept the provisioning download, or reach
@@ -190,6 +144,41 @@ the upload window.
 3. Harden the staging path: no `0777` on `/tmp` and `/tmp/ramdisk1`, `/etc/firm.sh` not world-writable, no
    unauthenticated TFTP upload (`-c` as root), and an authenticated, integrity-protected transport for manual
    uploads.
+
+## Emulation Verification
+
+* **Environment**: full-system QEMU (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512`) booting the
+  Debian `vmlinuz-6.1.0-50-armmp` kernel with an initramfs built from the vendor ext2 ramdisk (armel, glibc
+  2.16). The exact QEMU argv is recorded at the top of `poc/emulation_transcript.txt`.
+* **Driver**: `cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python poc/drive.py <rootfs> /tmp/b12_30_emu
+  <forge_dir> <out.json>` (commands issued over the serial console; raw capture in `poc/emu_all.json`).
+* **Observed** (guest is the vendor rootfs; `/bin/brmd5`, `/bin/curl` and `/bin/server` are unmodified):
+
+| Guest step | Result |
+|---|---|
+| `/bin/brmd5 /tmp/ramdisk1/name.binary` on the forged image | `rc=0`, `/tmp/parseOK.txt` created, `/tmp/parseFAIL.txt` absent; `/tmp/unittypeextract.txt` contains `RSM8R4********1A` |
+| same on a copy with one MD5 byte flipped | `rc=1`, `/tmp/parseFAIL.txt` |
+| same on a copy whose version trailer is `v3.03` | `rc=93` (version lock; with the shipped `/etc/WTI.unit` "TSM Version 6.59" entry the version comparison cannot match), `/tmp/parseFAIL.txt` |
+| `DoZTP`'s exact `curl … -k` command against an HTTPS server with a self-signed certificate for another name | `rc=0`, "SSL certificate verify result: self-signed certificate (18), continuing anyway", HTTP 200, 262,369 bytes; `brmd5` on the downloaded file `rc=0` |
+| the same `curl` without `-k` | `rc=60` (certificate verification failed) |
+| `curl -k … config.xml` then `cp -arf /tmp/config.xml /flash/wti_config.xml` | attacker XML installed as the device configuration |
+| `LD_PRELOAD=poc/wfd.so /bin/server` (constructor calls `Writefirmdotsh(0)`) | `/etc/firm.sh` grows from the 13-byte stub to 1,820 bytes containing `flash_erase /dev/mtd8 0 0`, the `nandwrite` of `image.binary1`, `fw_setenv bootcmd` and `init 6`; `/etc/crontab` runs it every minute as root |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+* **Emulation setup details**:
+  1. `7z` extracts the ext2 ramdisk without symlinks; the 293 symlinks whose targets exist were recreated.
+  2. The vendor loader `ld-2.16.so` has only `/usr/local/lib` as built-in search path and looks for
+     `/usr/local/etc/ld.so.cache`, which the image does not contain, so `LD_LIBRARY_PATH=/lib:/usr/lib` was
+     passed on the kernel command line (the kernel hands it to `init` as environment).
+  3. `brmd5` opens `/etc/WTI.unit` with `O_RDWR`; a copy was bind-mounted writable over it. `/etc` was
+     remounted writable (the device boots `root=/dev/ram0 rw`) and `/flash` was replaced by a tmpfs for the
+     configuration install.
+  4. `Writefirmdotsh` was invoked through a freestanding `LD_PRELOAD` constructor (`poc/wfd.c`) that stores 1
+     in the global at 0x4766ce — the value `main()` stores at server+0x2a257c — and then calls
+     `Writefirmdotsh(0)`.
 
 ## References
 

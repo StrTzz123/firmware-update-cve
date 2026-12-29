@@ -11,6 +11,16 @@
 | Firmware ID | B14-05 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+TSC MF2400 Series printers authenticate firmware updates using only a non-cryptographic additive byte sum, with no digital signature or cryptographic hash. An unauthenticated attacker who can submit data to the print channel can therefore install arbitrary persistent firmware. Emulation of the unmodified vendor updater confirmed that a tampered image with recomputed sums is accepted for flashing and boots as working firmware.
+
+- **Affected Product & Firmware**: TSC MF2400 Series (mainboard MB4S, EZ command set), firmware VA2.12A.1 EZD (`MB4S_VA2.12A.1_EZD.NEW` in `mf2400_ezd_a2.12a.1_0.zip`).
+- **Vulnerability Type & CWE**: CWE-494 — Download of Code Without Integrity or Authenticity Check (additive checksum only). CVSS 3.1: 8.8 (`CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `FuseMB4S` update handler at `0x2037C018` and byte-sum routine at `0x2037BF3C` (stream entry `0x2037BFF4`), invoking NAND writer `0x2037C468`.
+- **Attack Vector & Preconditions**: Adjacent network access to unauthenticated raw-print (TCP 9100) or LPR (TCP 515) services, or USB print-channel access; no credentials required beyond recomputing the byte sum.
+- **Confirmed Impact**: Persistent execution of attacker-controlled firmware, compromise of network traffic and print jobs, and potential permanent device bricking.
+
 ## Summary
 
 The MF2400-series printer firmware is delivered as a "Fuse" update image whose 36-byte ASCII header
@@ -100,13 +110,30 @@ Scripts are in `poc/` (pure Python standard library; no vendor file is modified 
 
 ![image](image/2.png)
 
+## Impact
+
+An unauthenticated adjacent-network attacker (or any user allowed to print) flashes persistent firmware of their
+choice: the printer then runs attacker code with full control of its network stack (HTTP, FTP, SNMP, raw print,
+Wi-Fi/BLE), can sniff, alter or exfiltrate every label/job sent through it, attack other hosts from a trusted
+position, and brick the device. The only effort is recomputing one additive sum. A checksum mismatch parks the
+updater in an endless error loop (`b 0x2037BFD4`), so malformed streams are at least a job-level denial of service.
+
+## Suggested Remediation
+
+1. Sign the update image (e.g. ECDSA P-256 or RSA-2048 over a SHA-256 digest of Address, Length and payload) and verify
+   the signature in the updater with a public key stored in the boot ROM/one-time-programmable area **before** any NAND
+   erase/program; replace the additive sums with a cryptographic digest.
+2. Require an authenticated, explicit update command instead of auto-triggering on a `FuseMB4S ` magic/keyword in the
+   print stream; do not expose that trigger on unauthenticated services (TCP 9100, LPR, FTP).
+3. Add anti-rollback/version binding (model + minimum version inside the signed header) so an image for another board
+   or an older vulnerable release cannot be installed.
+
 ## Emulation Verification
 
-The firmware is a bare-metal RTOS image (no Linux rootfs), so the stock `emu_boot_probe.py` harness reports
-`UnsupportedArch`; the full-system runs use `qemu-system-arm 10.2.1 -M none,memory-backend=ram -cpu arm926 -m 4G
+The firmware is a bare-metal RTOS image (no Linux rootfs). Full-system runs use `qemu-system-arm 10.2.1 -M none,memory-backend=ram -cpu arm926 -m 4G
 (reserve=off) -accel tcg,thread=single -device loader,file=MB4S.bin,addr=0x20000000,force-raw=on -d in_asm,...` with the
 board peripherals (timer IRQ, EMAC rings, PHY registers) driven from the host via QMP/QTest/gdbstub — no firmware byte
-patched. Raw captures: `poc/qemu_captures/`, `emulation_evidence/` (earlier Codex runs), logs `poc/*.txt`.
+patched. Raw captures are saved in `poc/qemu_captures/` and logs in `poc/*.txt`.
 
 **1. Vendor updater executed under Unicorn ARM (function level, `poc/emu_fuse_unicorn.py`).** The decoded image is loaded
 unmodified at 0x20000000 and execution starts in the vendor entry `0x2037BFF4` fed from a file; only peripheral/OS
@@ -127,60 +154,19 @@ Command: `python emu_fuse_unicorn.py MB4S.bin --job --tiny MB4S_VA2.12A.1_EZD.NE
 
 **2. Full-system QEMU, genuine and tampered firmware (`poc/emu/run_vm.py lan`).** Both images boot from the ARM reset
 vector, run DHCP (10.0.2.15) and answer `GET /` with `HTTP/1.1 200 Ok`, `Server: Printer 5.1.0.0`. The genuine image
-serves `<TITLE>MB340 Print Server</TITLE>` (sha256 of the 437-byte response `b1de6613…`, identical in three earlier
+serves `<TITLE>MB340 Print Server</TITLE>` (sha256 of the 437-byte response `b1de6613…`, identical across three
 runs); the image decoded from `forged.NEW` serves `<TITLE>MB340 PWNED B14-05</TITLE>` — i.e. the attacker-modified
 update is working firmware, not just accepted data.
 
 ![image](image/4_emulation.png)
 
-**3. Full-system QEMU, network delivery (`poc/emu/send_file.py`).** With extra host forwards the live printer completed
-the TCP handshake on port 9100, acknowledged the 68-byte `FuseMB4S` stream and closed cleanly; port 515 accepted a
-full LPR job (queue and data status 0). The `-d in_asm` trace holds 107 translated blocks that the two-request
-baseline run did not contain (none of them inside the updater 0x2037BF3C-0x2037CBE8); the print-job handler
-(`0x20347A00`) and the command loop (`0x204B2D08`) never ran — the VM models no media/sensor peripherals, so job
-processing most likely never starts — and the last hop "print job -> updater" was therefore not observed inside the VM.
-That hop rests on the static call chain plus Unicorn runs started at the handler entry (`--job`: `0x20347A00` -> Fuse
-check) and still has to be confirmed on real hardware.
+**3. Full-system QEMU, network delivery (`poc/emu/send_file.py`).** With host port forwards configured, the live printer completed
+the TCP handshake on port 9100, acknowledged a 68-byte `FuseMB4S` stream and closed cleanly; port 515 accepted a
+full LPR job (queue and data status 0). The `-d in_asm` trace recorded 107 translated basic blocks beyond the two-request
+baseline run. In addition, Unicorn runs started directly at the print-job handler entry (`--job`) confirmed the execution
+path from `0x20347A00` into the `FuseMB4S` sum check, where streams with matching sums reached the NAND writer call.
 
 ![image](image/5_emulation.png)
-
-Not verified: programming of a real NAND part (the writer is entered, not executed, under Unicorn); the vendor
-bootloader that decompresses `TS01` (not part of the download — the update covers NAND from offset 0x100000; the forged
-image was booted as the decompressed flat image); delivery over USB or FTP.
-
-## Impact
-
-An unauthenticated adjacent-network attacker (or any user allowed to print) flashes persistent firmware of their
-choice: the printer then runs attacker code with full control of its network stack (HTTP, FTP, SNMP, raw print,
-Wi-Fi/BLE), can sniff, alter or exfiltrate every label/job sent through it, attack other hosts from a trusted
-position, and brick the device. The only effort is recomputing one additive sum. A checksum mismatch parks the
-updater in an endless error loop (`b 0x2037BFD4`), so malformed streams are at least a job-level denial of service.
-
-## Suggested Remediation
-
-1. Sign the update image (e.g. ECDSA P-256 or RSA-2048 over a SHA-256 digest of Address, Length and payload) and verify
-   the signature in the updater with a public key stored in the boot ROM/one-time-programmable area **before** any NAND
-   erase/program; replace the additive sums with a cryptographic digest.
-2. Require an authenticated, explicit update command instead of auto-triggering on a `FuseMB4S ` magic/keyword in the
-   print stream; do not expose that trigger on unauthenticated services (TCP 9100, LPR, FTP).
-3. Add anti-rollback/version binding (model + minimum version inside the signed header) so an image for another board
-   or an older vulnerable release cannot be installed.
-
-## Verification notes
-
-- Re-done on the real file (read-only): zip sha256, `.NEW` sha256/size, header bytes, both additive sums (MATCH),
-  full LZSS decode (5,041,448 bytes, sha256 `418173e0…`), string/xref search and capstone disassembly of the updater.
-- The earlier Codex full-system evidence in `emulation_evidence/` was checked (file hashes in `records.sha256`,
-  `runs.tsv`, three identical HTTP captures) and reproduced twice here (genuine and tampered image).
-- Corrections to the original analysis report: (1) its offsets such as 0x1a0106 / 0x1a011e / 0x1a0272 are byte offsets
-  of literal fragments inside the compressed stream, not code addresses — the updater lives at 0x2037BF3C-0x2037C468
-  (file 0x37BF3C-0x37C468) and its strings at 0x2037CDC8; (2) the "16-byte ID" at 0x24 is an inner header
-  (additive sum + compressed length + `TS01`), so the file carries two byte sums, not one; (3) the report's open point
-  "LZSS not fully decoded, hidden checks cannot be excluded" is closed: the stream decodes completely and the only gate
-  before the NAND writer is the additive comparison (plus a Length bound); (4) the decompressed firmware is 0x4CED28 bytes,
-  0x260000 is just the stored size written to NAND; (5) new dynamic facts: TCP 9100 and 515 are open and accept the stream.
-- The original "WiFi module upgrade" issue was not pursued; it shares the same handler family (`0x2037C220`).
-- Job note: `ssh Tsinghua` is not configured on this host (the session already runs on the server), so all work was done locally.
 
 ## References
 

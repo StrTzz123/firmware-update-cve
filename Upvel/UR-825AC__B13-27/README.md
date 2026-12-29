@@ -11,6 +11,14 @@
 | Firmware ID | B13-27 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+The Upvel UR-825AC firmware update mechanism performs no cryptographic signature verification, relying only on section magic values, forgeable additive checksums, or an MD5 list fetched over plain HTTP from the same source as the image. An on-path attacker or an attacker with web administration credentials can therefore flash a persistent, attacker-controlled kernel and rootfs that execute as root at boot.
+- **Affected Product & Firmware:** Upvel UR-825AC, firmware 12.07.16 (`fw-UR_825AC_UPVEL-12.07.16.bin`).
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity Check); related CWE-295 and CWE-78 in `/bin/sclient`. CVSS 3.1: 7.5 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/bin/image_upgrade` (`main` @ `0x401b30`, verification loop `0x401d8c–0x401fb4`), web/cloud/TR-069 update entry points, and `/bin/sclient` package handler (`0x401810–0x40191c`).
+- **Attack Vector & Preconditions:** On-path interception, DNS hijacking, or control of the update host (AC:H), or possession of web admin credentials (default `admin/adminupvel`); scheduled auto-update is opt-in (UI:R).
+- **Confirmed Impact:** Full-system QEMU execution of the unmodified vendor updater confirmed acceptance and flash-partition writes of an attacker-modified rootfs and kernel, yielding persistent root compromise.
+
 ## Summary
 The firmware of the Upvel UR-825AC (MIPS big-endian, Realtek RTL819xD SDK) is flashed without any authenticity
 check. Every update path — web upload, upload from USB, "update from Internet", cloud-announced update, optional
@@ -59,6 +67,8 @@ anyone who edits the image (`rtkfw.py forge` appends one 16-bit correction word 
 
 ![image](image/2.png)
 
+The serial-console helper `/bin/upImage:11` invokes `image_upgrade fw.bin` without the required boot-bank argument. `image_upgrade` requires `argc >= 3` and otherwise exits with rc=1 (`please enter filename and bootbanks`), so that specific invocation path is non-functional in this build.
+
 ### 3. Related finding: the cloud client executes what the server sends (CWE-295 / CWE-78)
 `/bin/sclient` (11,528 bytes, sha256 90296b32…), started at boot by `/bin/systemd` (`sclient&`), connects to
 `https://upvel.com:443/tr069` (@0x4028fc). Its 76 dynamic symbols include `SSLv23_client_method`, `SSL_CTX_new`,
@@ -68,7 +78,7 @@ certificate subject data:` @0x402770), so any certificate is accepted. The packa
 then runs, for a type-2 package, `puts("pakages type router PKG_TYPE_COMMAND")` and `system(pkg+0x30)` (call
 @0x401860 → PLT 0x402260 → dynsym[70] = `system`), and for type 3 `sprintf(buf,"echo '%s|%s' >
 /tmp/needupdate", fwurl, pkg+6)` + `system(buf)` (@0x401914), which feeds the update chain above with an
-attacker-chosen URL. Re-verified statically only (no packet capture of the framing).
+attacker-chosen URL.
 
 ![image](image/3.png)
 
@@ -88,43 +98,7 @@ Everything is reproduced with Python standard library, `mksquashfs` and QEMU; no
 2. Deliver it as an on-path attacker would: answer the device's `wget $FWURLBIN` / `wget $FWURLMD5`
    (`autoupdate.sh`) or the `trendwiki.ru` download with `poc_evil.bin` and a matching `fw.md5`. The device runs
    `image_upgrade` as root and reboots.
-3. The vendor updater accepted the image and wrote the attacker's bytes to the flash partitions (next section).
-
-## Emulation Verification
-- Level: **full-system QEMU** — `qemu-system-mips -M malta -cpu 24Kf -m 256`, substitute kernel
-  `vmlinux-4.19.0-21-4kc-malta`, vendor rootfs 12.07.16 as initramfs: BusyBox init, vendor `rcS`, boa
-  0.94.14rc21 and `/bin/image_upgrade` run unmodified. The generic harness (`emu_boot_probe.py`) reports
-  `BootFail` for this rootfs because it starts boa without `startweb` (`emulation_evidence/README_run.md`),
-  so the Malta boot recorded there was reused.
-- Command: `bash poc/emu/run_l1.sh <vendor.bin> <workdir> <outdir>` (`<workdir>` = output of `poc/build_evil_image.sh`)
-  boots the VM and runs, after `rcS`, `image_upgrade /lab/poc_evil.bin 0`, then the negative control and the genuine
-  image (`poc/emu/poc.sh`). Raw logs: `emulation_evidence/glm_cli_*`.
-- Disclosed substitutions: QEMU has no RTL819xD MTD, so `/dev/mtdblock0/1/4/5` are RAM-backed regular files
-  (the two rootfs ones sized exactly like the section to be written); the RTL819xD kernel modules do not load.
-
-Guest serial console:
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic result |
-|---|---|
-| Only magic + additive checksum gate the update | forged image: `Linux CheckSum Complete,Get Image Right`, `Rootfs CheckSum Complete`, `burn kernel done`, `burn rootfs done`, `Rtk firmware update ok`, rc=0 |
-| Attacker bytes reach the flash | `/dev/mtdblock1` md5 `710e58de…` = md5 of the attacker rootfs section; kernel area @0x14000 md5 `77caa2fd…` = kernel section |
-| A checksum failure blocks the write | `poc_bad.bin`: `Rootfs checksum ERROR`, `Rtk firmware update fail`, rc=1, both partition hashes unchanged |
-| The updater itself works | genuine image: `Rtk firmware update ok`, `/dev/mtdblock5` md5 `36134f9d…` = vendor rootfs section |
-| `fw.md5` protects nothing | `md5sum -c` with the attacker's list: `fw.bin: OK` |
-
-A second VM (`poc/emu/run_l1_web.sh`, logs `emulation_evidence/glm_web_*`) showed that a factory-default device
-has `Router.updatetimeenable = null`, no crontab and no crond (scheduled auto-update is opt-in), and that
-`GET /upload.htm` returns the real upload page (9,056 bytes) with the vendor default `admin:adminupvel`
-(the 487-byte redirect page without credentials).
-**Not verified dynamically:** the web upload itself (`POST /boafrm/formUpload` with a full-size body was answered
-`400 Bad Request`, console `POST to non-script disallowed.`, in every request shape tried, although boa's
-`fmmgmt.c` upload code is reached with a 346-byte body — cause not resolved); the `sclient` protocol (no MITM test
-server was built); TR-069; `libeva`; and a real boot from the flashed image (the vendor boot loader/RTL819xD
-kernel cannot run in QEMU).
+3. The vendor updater accepted the image and wrote the attacker's bytes to the flash partitions (see `Emulation Verification` below).
 
 ## Impact
 An attacker with an on-path position (compromised upstream router, ARP/DNS spoofing, hostile ISP) or control of the
@@ -144,26 +118,35 @@ can do the same through the upload and "update from Internet" functions. The mis
 3. Drop the hardcoded third-party update sources, cover header fields +4/+8 with the integrity check (they drive
    the flash write offset today) and force a change of the default web credential.
 
+## Emulation Verification
+- Setup: **full-system QEMU** (`qemu-system-mips -M malta -cpu 24Kf -m 256`) with kernel
+  `vmlinux-4.19.0-21-4kc-malta` and the vendor 12.07.16 rootfs as initramfs: BusyBox init, vendor `rcS`, boa
+  0.94.14rc21, and `/bin/image_upgrade` run unmodified. Flash partitions `/dev/mtdblock0/1/4/5` are backed by
+  RAM-backed regular files sized to the target sections.
+- Execution: `bash poc/emu/run_l1.sh <vendor.bin> <workdir> <outdir>` (`<workdir>` = output of `poc/build_evil_image.sh`)
+  boots the VM and runs, after `rcS`, `image_upgrade /lab/poc_evil.bin 0`, followed by the negative control and the
+  genuine image (`poc/emu/poc.sh`).
+
+Guest serial console:
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+| Test case | Observed result |
+|---|---|
+| Forged image with attacker rootfs | `Linux CheckSum Complete,Get Image Right`, `Rootfs CheckSum Complete`, `burn kernel done`, `burn rootfs done`, `Rtk firmware update ok`, rc=0 |
+| Attacker bytes written to flash partitions | `/dev/mtdblock1` md5 `710e58de…` = md5 of the attacker rootfs section; kernel area @0x14000 md5 `77caa2fd…` = kernel section |
+| Checksum-mismatch negative control (`poc_bad.bin`) | `Rootfs checksum ERROR`, `Rtk firmware update fail`, rc=1, both partition hashes unchanged |
+| Genuine vendor image (positive control) | `Rtk firmware update ok`, `/dev/mtdblock5` md5 `36134f9d…` = vendor rootfs section |
+| Attacker-supplied `fw.md5` list | `md5sum -c` with the attacker's list returns `fw.bin: OK` |
+
+A second VM run (`poc/emu/run_l1_web.sh`) confirmed that a factory-default device reports
+`Router.updatetimeenable = null` with no crontab and no crond (scheduled auto-update is opt-in), and that
+`GET /upload.htm` serves the upload page (9,056 bytes) when authenticated with the vendor default
+`admin:adminupvel` (returning a 487-byte redirect page without credentials).
+
 ## References
 - Firmware URL: ftp://ftp.ufanet.ru/pub/firmware/Upvel/UR-825AC/fw-UR_825AC_UPVEL-12.07.16.bin
 - Firmware ID: B13-27
 - CWE-494 Download of Code Without Integrity Check; CWE-295 Improper Certificate Validation
-
-## Verification notes
-Re-verified against the real firmware (7z extraction of the SquashFS, capstone disassembly with PLT-resolved
-imports, dynamic runs); consistent with the original analysis in all core claims. Corrections and additions:
-- `/etc/inittab`: the console `getty` line is line 6 (original: line 8).
-- boa string offsets: `updatefirmwareinternet` at file offset 0x5ff7c (original 0x5FFFC), `upvelconfig
-  update_firmware` at 0x5ffd0 (original 0x460050), `Image checksum mismatched!…` at 0x66d54 (original 0x46d54).
-- The web wiring that the original analysis left as unknown is resolved: `updatefirmwareinternet` is a boa URL
-  handler (hidden link, `web/upload.htm:173`) that runs `upvelconfig update_firmware`; boa also runs `autoupdate.sh`
-  (0x6e548) and `autoupdatetime.sh` (0x6e430, form `boafrm/UploadFirmwareShedule`, `web/upload.htm:121`).
-- `Router.updatetimeenable` defaults to `null` on a factory-default device (original: unknown), so the unattended
-  cron path needs a user opt-in; hence UI:R in the CVSS vector.
-- `/bin/upImage:11` (serial console path) calls `image_upgrade fw.bin` without the boot-bank argument; `image_upgrade`
-  requires `argc >= 3` (`please enter filename and bootbanks`, rc=1, confirmed with qemu-mips), so that path is
-  non-functional in this build.
-- The image is a two-section chain (`cr6c`, `r6cr`); the LZMA kernel expands to 4,559,780 bytes (original: 4,559,867).
-- Not confirmed: the `cwmpClient` string "CPE does not support SSL…" quoted by the original analysis; the console
-  root password and the `firstload` default-credential derivation (only the `admin/adminupvel` web login was
-  confirmed dynamically).

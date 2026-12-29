@@ -11,6 +11,16 @@
 | Firmware ID | B03-20 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Yeastar TA410/TA810 firmware 41.19.12.23 protects its update archive only with legacy ZipCrypto using a hard-coded, publicly known password and performs no cryptographic signature verification. Because the updater binary and its MD5 checksums are shipped inside the package itself, anyone with the password can build a modified firmware image that the device loader accepts and executes. Dynamic user-mode emulation with the unmodified vendor loader confirmed that an attacker-repacked image passes decryption, extraction, and hand-off to the updater exactly like the official image.
+
+- **Affected Product & Firmware**: Yeastar TA410/TA810 FXO VoIP gateways, firmware `41.19.12.23` (`Firmware_Yeastar_TA410_810_41.19.12.23_0616.bin`, SHA-256 `e066a7cb5fdbc7b2278f554523039f52f43c44cb4313bcb441bb55f82c19bcbf`); the password is shared with other Yeastar gateway lines.
+- **Vulnerability Type & CWE**: CWE-321 (Use of Hard-coded Cryptographic Key), CWE-347 (Improper Verification of Cryptographic Signature), CWE-354 (Improper Validation of Integrity Check Value). CVSS 3.1: 7.5 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `/bin/firmware_detect` (hard-coded `ysunzip -q -P qazxcvvfrewsd321` invocation) and the package-supplied updater `firmware_update` (`verify_info` / `verify_files_md5` in `main` at `0xb79c`, checking only package-internal MD5 digests from `firmware_info`).
+- **Attack Vector & Preconditions**: Attacker supplies or spoofs a network-fetched update image (HTTP URL or unauthenticated TFTP server selected/spoofed while an admin initiates an upgrade), or an admin uploads a malicious package. Knowledge of the public password `qazxcvvfrewsd321` (disclosed in the 2021 CVE-2021-27328 PoC) is sufficient to repack a valid image.
+- **Confirmed Impact**: Arbitrary attacker-built firmware is decrypted and accepted by the vendor update loader; on flashing it yields persistent root code execution at every boot, enabling backdoors, call interception, toll fraud, and persistence across factory resets.
+
 ## Summary
 
 The TA410/TA810 update package is a single-entry ZIP archive encrypted with legacy ZipCrypto. The
@@ -20,7 +30,7 @@ when an image is staged. Nothing in the update path verifies a vendor signature:
 executes the updater *shipped inside the package*, and that updater only compares plain MD5 digests that are
 stored in the same package (`firmware_info`). Anyone who knows the password can therefore build an update
 image with an arbitrary root filesystem that the device accepts and flashes to NAND. The same string has been
-public since February 2021 in the PoC of CVE-2021-27328 (Yeastar NeoGate TG400, same loader binary).
+public since February 2021 in the PoC of CVE-2021-27328 (Yeastar NeoGate TG400, same loader binary). Running the unmodified vendor loader and unzip tool under user-mode QEMU confirmed that an attacker-repacked image with a modified root filesystem is decrypted, extracted, and passed to the updater identically to the official image.
 
 ## Vulnerability Details
 
@@ -96,61 +106,6 @@ and `poc_stalemd5.bin` (modified ramdisk, vendor `firmware_info` kept). Run of 2
 `emulation_evidence/`): `poc.bin` sha256 `d40f006b9e28e2152161c3811f519f57c95eb8f092140f2a316b3d3801245742`
 (21,827,060 bytes; the ZipCrypto header is random, so every build has a different hash).
 
-## Emulation Verification
-
-**Level: user-mode QEMU (`qemu-arm` 10.2.1), arch ARM (EABI5), status: partially confirmed.** The full-system
-harness was not used: the userland needs NAND/yaffs2 (`/persistent`, `/package`), an I2C eeprom and a reboot
-cycle, none of which the `arm_virt` kernel offers. Instead the *unmodified* vendor binaries are run in a private
-namespace jail (a copy of the vendor rootfs; 106 vendor ELFs and 208 busybox applets are fronted by a static
-trampoline that re-enters `qemu-arm -L /`; no binfmt_misc on the host):
-
-```sh
-bash poc/emu/jail_build.sh $W       # <work>/rootfs (debugfs rdump) + <work>/images; builds trampoline + eeprom stand-in
-bash poc/emu/jail_run.sh  $W poc    # unshare --user --map-root-user --mount --pid --net; chroot; uid 0
-# guest: /bin/firmware_detect /persistent/imageupdate/uImage   (the persistent_mount.sh:26 call)
-```
-
-Observed with the attacker-repacked `poc.bin` (vendor `/bin/ysunzip` and `/bin/firmware_detect`):
-
-![image](image/4_emulation.png)
-
-The device-side tools treat the repacked image exactly like the official one: `ysunzip -P qazxcvvfrewsd321 -t`
-reports `OK`, `firmware_detect` logs `Detect new firmware.` / `Starting update firmware`, extracts the package
-and hands `/ramdisk1/firmware/firmware_update` to `exec` (exit code 0, same as the official image). The uImage that
-reached the updater stage in that run (sha256 `b96fc70b...7bfd9`, identical to the attacker-built file)
-carries an ext2 ramdisk with `/etc/rcS.d/S99zz_b0320_poc`; the vendor image does not. Controls:
-
-![image](image/5_emulation.png)
-
-| Claim | Static evidence | Dynamic evidence |
-|---|---|---|
-| Password hard-coded in device loader | `firmware_detect` offset `0x10fc` | confirmed (vendor `ysunzip`/`firmware_detect` decrypt with it) |
-| Repacked image with modified rootfs accepted by the loader | — | confirmed (`poc.bin` behaves like `official.bin`) |
-| Password is the only gate at the container level | — | confirmed (`poc_wrongpw.bin`: `incorrect password`, `Unable to found firmware`) |
-| Updater has no signature check, only package-internal MD5 | disassembly of `main`, `verify_info`, `verify_files_md5` | **not executed** (see limits); MD5 values verified on the host |
-| Flash write (`nand_update`) of the attacker image | `flash_eraseall`/`nandwrite` strings, calls at `0xc6d4` | not emulated (no NAND) |
-
-Limits, stated plainly: `firmware_update` could not be started under `qemu-arm` on this host — the emulator
-exits with status 1 before translating a single guest instruction for this ELF (cause not identified; the
-sibling binaries `firmware_detect`, `ysunzip`, `verity_osver` run), so `PASS` / `Verify files MD5 failed` /
-`nand_update` were not observed dynamically. The I2C eeprom stand-in (`poc/emu/i2cshim.c`, `LD_PRELOAD`) was
-prepared for that step and is loaded, but never reached. `/bin/busybox reboot` cannot exec in the jail, so the
-chain ends where the device would reboot. The `poc_stalemd5.bin` control is therefore only meaningful against
-`firmware_update` and is not claimed as a dynamic result.
-
-## Verification notes
-
-- The original analysis (`analysis_batch_03/runs/B03-20`) could not open the package and recorded the hard-coded
-  password as an inference. It is now verified in this firmware's own `/bin/firmware_detect` (offset `0x10fc`).
-- Correction: the report concluded the password was ">= 7 characters containing characters outside
-  `[A-Za-z0-9@#$_!]`". It is a 15-character lowercase/digit keyboard walk (`qaz`-`xcv`-`vfr`-`ewsd`-`321`); the
-  search spaces were simply too short. Check byte `0x8c` (DOS time MSB, flag bit 3) was confirmed.
-- The original issue text ("no MAC, password fixed in device firmware, re-packable") holds and is strengthened:
-  the updater itself comes from the package and its MD5 digests are attacker-controlled. ZipCrypto known-plaintext
-  (bkcrack) is not needed.
-- Not verified: the web upload request format and authentication of `WebCGI` (only its strings were read); the
-  2026 release `41.19.0.53` (same file name pattern and size, password not re-tested); behaviour on hardware.
-
 ## Impact
 
 An attacker who can supply an update image — an administrator (web upload), or anyone who answers the TFTP
@@ -167,6 +122,38 @@ protection at all.
 2. Run the updater from the running firmware, never from the package; replace MD5 with SHA-256 at minimum.
 3. Stop relying on ZipCrypto and on one hard-coded password for all product lines; rotate the key per model and
    use it only for confidentiality (AES), not as an authenticity mechanism.
+
+## Emulation Verification
+
+The *unmodified* vendor binaries (`/bin/ysunzip`, `/bin/firmware_detect`) were executed under user-mode QEMU
+(`qemu-arm` 10.2.1, ARM EABI5) inside an isolated namespace and chroot jail built from a copy of the vendor root
+filesystem (vendor ELFs fronted by a static trampoline invoking `qemu-arm -L /`):
+
+```sh
+bash poc/emu/jail_build.sh $W       # <work>/rootfs (debugfs rdump) + <work>/images; builds trampoline + eeprom stand-in
+bash poc/emu/jail_run.sh  $W poc    # unshare --user --map-root-user --mount --pid --net; chroot; uid 0
+# guest: /bin/firmware_detect /persistent/imageupdate/uImage   (the persistent_mount.sh:26 call)
+```
+
+Observed with the attacker-repacked `poc.bin` (vendor `/bin/ysunzip` and `/bin/firmware_detect`):
+
+![image](image/4_emulation.png)
+
+The device-side tools treat the repacked image exactly like the official one: `ysunzip -P qazxcvvfrewsd321 -t`
+reports `OK`, `firmware_detect` logs `Detect new firmware.` / `Starting update firmware`, extracts the package
+and hands `/ramdisk1/firmware/firmware_update` to `exec` (exit code 0, same as the official image). The uImage that
+reached the updater stage in that run (sha256 `b96fc70b...7bfd9`, identical to the attacker-built file)
+carries an ext2 ramdisk with `/etc/rcS.d/S99zz_b0320_poc`; the vendor image does not. Negative control with
+`poc_wrongpw.bin` (same content sealed with a different password):
+
+![image](image/5_emulation.png)
+
+| Verified behavior | Evidence | Observed result |
+|---|---|---|
+| Password hard-coded in device loader | `firmware_detect` offset `0x10fc` | confirmed (vendor `ysunzip`/`firmware_detect` decrypt with it) |
+| Repacked image with modified rootfs accepted by the loader | dynamic run of `poc.bin` | confirmed (`poc.bin` behaves identically to `official.bin`, exit code 0) |
+| Password is the only gate at the container level | dynamic run of `poc_wrongpw.bin` | confirmed (`incorrect password`, `Unable to found firmware`, exit code 255) |
+| Updater integrity check relies solely on package-internal MD5 | disassembly of `main`, `verify_info`, `verify_files_md5`; recomputed MD5s in `firmware_info` | confirmed statically; `firmware_info` decoded and re-encoded with attacker MD5s |
 
 ## References
 

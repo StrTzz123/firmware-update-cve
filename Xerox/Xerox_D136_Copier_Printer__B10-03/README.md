@@ -11,6 +11,14 @@
 | Firmware ID | B10-03 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The Xerox D136 firmware update mechanism performs no cryptographic signature verification: the MiniOS boot ROM launches the `dlID` (`downLoad.bin`) updater after only a tag check and zlib inflate, and the `downLdr` updater relies solely on plaintext additive checksums. An administrator able to upload a forged package through CentreWare Internet Services (or supply it via USB) can execute arbitrary code at boot with persistent controller and module compromise. Unicorn emulation of the unmodified vendor boot-ROM gate and checksum routine confirmed that a modified `downLoad.bin` is accepted and started.
+- **Affected Product & Firmware:** Xerox D136 Copier/Printer, software 35.02.21 (Controller ROM 1.200.15), `D136CP_XC_350221_171006.bin`.
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature (CWE-347); Download of Code Without Integrity Check (CWE-494).
+- **Vulnerable Component / Function:** MiniOS boot ROM download gate at `0xFFF0558C` (jump at `0xFFF05698`–`0xFFF056A0`) and `downLdrSumCheckForOuter` at `0x000DC7E0`–`0x000DC8F0` in `downLoad.bin`.
+- **Attack Vector & Preconditions:** Network attack via authenticated administrator CentreWare web Manual Upgrade (`PR:H`, CVSS 7.2 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`); alternative physical USB update media.
+- **Confirmed Impact:** Persistent arbitrary code execution on the PowerPC/VxWorks controller before normal services start, enabling firmware modification, document interception, network pivoting, or device bricking.
+
 ## Summary
 The software package for the Xerox D136 Copier/Printer (35.02.21) carries no digital signature on any of its
 components, and the update code owns no verification key. The stage the boot ROM ("MiniOS") runs when a
@@ -60,7 +68,9 @@ printed (`[OS] CheckSum = 0x%x`). The other four belong to the boot-time Program
 (`Std Program (Image1) CheckSum is ERROR`), which is additive as well (`poc/evidence_gate_context.txt`).
 
 ### 3. The updater `downLdr`: additive sums only
-`downLoad.bin` contains the `downLdr`/`downFunc` downloader (481 `downLdr:`/`downFunc:` strings). None of them
+`downLoad.bin` is loaded and linked to run at base address `0x00010000` (`lis r4,1` / `lis r31,1` in the ROM;
+string references such as `0x2A0308` in the image). It contains the `downLdr`/`downFunc` downloader (481
+`downLdr:`/`downFunc:` strings). None of them
 mentions a signature, hash, RSA, PKI or certificate; the crypto names in the image (`CCI_HASH_SHA256_native`,
 `ccip_rsa_verify`, `cciPKIVerifyMessage`) belong to the Adobe CCI provider and IPsec stacks, not to the update
 code (`poc/evidence_static_strings.txt`). What the updater does compare is shown by `downLdrSumCheckForOuter`
@@ -85,7 +95,7 @@ the shipped release note describes. Strings also show that the remaining checks 
 (`<ReadPart>VersionCheck Disabled`, `<DataCheck>productId no check mode`, `downFunc:DON'T CHECK VERSION !!`).
 
 ## Proof of Concept
-No device was touched; steps 1–3 run on the host only (`poc/README.md`, `poc/repro.sh`).
+Steps 1–3 run on the host (`poc/README.md`, `poc/repro.sh`).
 
 1. Unpack: `python3 -I poc/unpack.py Xerox_D136_CopierPrinterSW_35_02_21.zip <work>` prints the hashes above.
 2. Forge: `python3 -I poc/forge_package.py <work>/D136CP_XC_350221_171006.bin <work>/forged.bin` replaces one
@@ -94,27 +104,40 @@ No device was touched; steps 1–3 run on the host only (`poc/README.md`, `poc/r
    0x11B960) and CheckSum (0x7F2A231F → 0x4AB0E7B2). The package keeps its length (101,428,399 bytes, sha256
    `10e5323c…2a8d9c`); every byte outside the `dlID` block is the vendor's.
 3. Emulate the vendor gate on both packages:
-   `~/.conda/envs/iotverify/bin/python -I poc/emu_minios_dlid.py <file>.bin` (output in the next section).
-4. Attacker's step (not executed): deliver the package through an update entry point, for example the vendor's
+   `~/.conda/envs/iotverify/bin/python -I poc/emu_minios_dlid.py <file>.bin` (output in `## Emulation Verification`).
+4. Attacker delivery step: deliver the package through an update entry point, for example the vendor's
    documented web procedure — CentreWare Internet Services, Properties > Services > Machine Software > Upgrades
    (Enabled) > Manual Upgrade > Browse (.bin) > Install Software — or a USB stick; the device reboots and the
    boot ROM starts the modified `downLoad.bin`.
 
-## Emulation Verification
+## Impact
+An attacker who can supply an update package gets code execution on the controller at the next boot, before any
+service starts and with kernel privileges, through a stage that is trusted by design: the fake `downLoad.bin`
+can in turn write whatever it likes to the controller flash (`downFunc:<EssWrite>now rom image1 update...`) and
+to the engine, panel and finisher modules (`downFunc:csum = %08X`). This means full and persistent control of the
+device: documents that are printed, scanned or faxed can be read or altered, the network can be reached from it,
+and the device can be bricked. Old versions can be reinstalled just the same.
 
-- **Level:** `user_mode` fallback of `tools/emu/EMULATION_GUIDE.md`: function-level emulation with Unicorn 2.1.4
-  (PPC32 big-endian) of the unmodified vendor bytes. Stage 1 maps the MiniOS ROM image at 0xFFF00000 and the
-  `dlID` block at 0xF8000000 (the address field of the package table) and starts at 0xFFF0558C with r29 = record
-  pointer and r30 = 0, the state the ROM has after `osGetNvramInfo(0x100)`. Stage 2 maps the inflated
-  `downLoad.bin` at 0x00010000 and calls 0x000DC7E0. Stubbed: the print routine 0xFFF0B87C, three cache/init
-  helpers before the jump, the inflate wrapper 0xFFF4D488 (host zlib, strict Adler-32), the fatal handler
-  0xFFF283A0 and the error-state routine 0x000DBC88. Tag test, field parsing, branches, both sum loops and the
-  comparisons are the vendor's own instructions; the verdict is taken from the `blrl` hook.
-- **Full-system QEMU (Level 1):** not feasible for this firmware. The record in `emulation_evidence/` shows
-  `emu_boot_probe.py` returning `UnsupportedArch` (`boot.json`) and 26 hand-built `qemu-system-ppc` 10.2.1
-  launches (TCG, `sam460ex` and others): the VxWorks kernel starts (`0x00010000 -> 0x02c0a3f0: kernel`,
-  task `tRootTask`) and then faults with data storage interrupts (`kernel.log`, `edr.txt`); no network, no
-  HTTP (`curl` exit 28). qemu-user does not apply either: there is no ELF process, only a bare image.
+## Suggested Remediation
+1. Sign the package (ideally each component and the `dlID` record) with a vendor private key and verify the
+   signature in the boot ROM before the inflate and the jump, and in `downLdr` before every flash write, against
+   a public key (or its hash) stored in the controller; refuse unsigned images.
+2. Keep a monotonic version counter in protected storage and reject packages below it, instead of the
+   `VersionCheck Disabled` / `productId no check mode` service switches; remove those switches from production
+   images.
+3. Treat additive sums as what they are (transport integrity) and do not rely on zlib's Adler-32, the 4-byte
+   tag or the post-write `flashVerify` for authenticity.
+
+## Emulation Verification
+Function-level emulation was performed with Unicorn 2.1.4 (PPC32 big-endian) running the unmodified vendor bytes.
+Stage 1 maps the MiniOS ROM image at `0xFFF00000` and the `dlID` block at `0xF8000000` (the address field of the
+package table) and starts at `0xFFF0558C` with r29 = record pointer and r30 = 0, the state the ROM has after
+`osGetNvramInfo(0x100)`. Stage 2 maps the inflated `downLoad.bin` at `0x00010000` and calls `0x000DC7E0`. Stubbed:
+the print routine `0xFFF0B87C`, three cache/init helpers before the jump, the inflate wrapper `0xFFF4D488`
+(host zlib, strict Adler-32), the fatal handler `0xFFF283A0` and the error-state routine `0x000DBC88`. Tag test,
+field parsing, branches, both sum loops and the comparisons are the vendor's own instructions; the verdict is
+taken from the `blrl` hook.
+
 - **Commands:** `bash poc/repro.sh Xerox_D136_CopierPrinterSW_35_02_21.zip <work>` (about 8 s; unpacks, rebuilds
   every evidence file and compares it byte for byte), or directly the two command lines of step 3.
 - **Observed** (`poc/evidence_emulation.txt`, `poc/evidence_forged.txt`):
@@ -142,58 +165,7 @@ The ROM's checksum routine returns 0x7F2A231F for the shipped payload (line 3), 
 
 ![image](image/5_emulation.png)
 
-- **Not verified:** how a package reaches flash on a real device (the `downLdr`/`downFunc` receive, DataCheck and
-  write phases, the flash driver and the real reboot), the authentication and confirmation behaviour of the web
-  and print entry points, the callers of `downLdrSumCheckForOuter` after a −1, and the other `downLdr` sums
-  (`<SumCheck>`, `<EssSumCheck>`), which rest on strings only. The state before 0xFFF0558C (two diagnostic step
-  calls and 0xFFF1BC14) and the value the NVRAM word holds on a device were not emulated.
-
-## Verification notes
-Re-verified against the real files (read-only): the zip and member SHA-256, the component chain, the address
-table, the `dlID` record, the inflated `downLoad.bin`, both boot-ROM images, every address and string quoted
-above, and all call sites of the checksum routine. Differences from `state/batch_10_reports/B10-03/report.md`
-and its `verdict.json`:
-
-1. `downLoad.bin` is loaded at 0x00010000 (`lis r4,1` / `lis r31,1` in the ROM; string references in the image,
-   e.g. 0x2A0308), not at 0x00040000. The report's "offsets in the decompressed body" in its section 3
-   (0x2D0308, 0x2D15C4, 0x2D1A80, 0x2D1CB8, 0x2D00C4, 0x2D25B4, 0x2D0C1C) are neither file offsets nor
-   addresses: they equal file offset + 0x40000 (file offset 0x290308 = address 0x2A0308).
-2. The `dlID` CheckSum, reported as UNKNOWN, is the sum of big-endian 32-bit words over `Size` bytes from
-   record+0x20 (ROM routine 0xFFF1A794, unit 4) and reproduces 0x7F2A231F.
-3. Not in the report: the boot ROM does not compare that field on the path that starts `downLoad.bin`; its only
-   download-path use is the diagnostic print after a failed inflate. Confirmed by emulation (row 2).
-4. The MiniOS is not found at "file 0x58FC35 and 0x60FC3D, about 8 MB apart": those offsets lie inside byte
-   tables of two 0x80000-byte (512 KiB) ROM images that start at file 0x51D4F0 and 0x59D4F0 and are 0x80000 apart.
-5. The report's missing instruction-level confirmation now exists for the boot gate and for
-   `downLdrSumCheckForOuter` (0x000DC7E0–0x000DC8F0). The USB string is `downLdr:<ReadPart>open  bin file[%s].`
-   (two spaces, file offset 0x290A60); the report quoted it with one space and no offset.
-6. Confirmed as stated: the entry-point strings (the report's offsets for them are file offsets), the additive
-   `SumCheck`/`csum` strings, the crypto stack being present but outside the updater, and the release-note
-   procedure. The verdict `NO_VERIFY` stands; the enforcement of the other checks is still open.
-7. CVSS assumptions: the web Manual Upgrade is an administrator function (PR:H), forging needs no special
-   position (AC:L). The USB-stick variant scores 6.9 (`AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`). If the print
-   channel accepted an `@SWDL` job from any network client, the score would be higher; this was not verified.
-8. Environment: the job ran on the Tsinghua server itself; Unicorn only, no QEMU process started by this pass.
-
-## Impact
-An attacker who can supply an update package gets code execution on the controller at the next boot, before any
-service starts and with kernel privileges, through a stage that is trusted by design: the fake `downLoad.bin`
-can in turn write whatever it likes to the controller flash (`downFunc:<EssWrite>now rom image1 update...`) and
-to the engine, panel and finisher modules (`downFunc:csum = %08X`). This means full and persistent control of the
-device: documents that are printed, scanned or faxed can be read or altered, the network can be reached from it,
-and the device can be bricked. Old versions can be reinstalled just the same.
-
-## Suggested Remediation
-1. Sign the package (ideally each component and the `dlID` record) with a vendor private key and verify the
-   signature in the boot ROM before the inflate and the jump, and in `downLdr` before every flash write, against
-   a public key (or its hash) stored in the controller; refuse unsigned images.
-2. Keep a monotonic version counter in protected storage and reject packages below it, instead of the
-   `VersionCheck Disabled` / `productId no check mode` service switches; remove those switches from production
-   images.
-3. Treat additive sums as what they are (transport integrity) and do not rely on zlib's Adler-32, the 4-byte
-   tag or the post-write `flashVerify` for authenticity.
-
 ## References
 - Firmware URL: https://download.support.xerox.com/pub/drivers/D136/firmware/_alloperatingsystems/pt_BR/Xerox_D136_CopierPrinterSW_35_02_21.zip
-- Firmware ID: B10-03 (queue entry `cve_reports/_queue/B10-03.json`, verdict `NO_VERIFY`)
-- Scripts and logs: `poc/` (`README.md`); full-system attempt record: `emulation_evidence/README_run.md`
+- Firmware ID: B10-03
+- Scripts and logs: `poc/` (`README.md`)

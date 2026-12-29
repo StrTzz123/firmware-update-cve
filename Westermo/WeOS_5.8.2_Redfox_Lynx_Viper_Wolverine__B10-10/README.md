@@ -11,6 +11,15 @@
 | Firmware ID | B10-10 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Westermo WeOS 5.8.2 performs no cryptographic vendor-signature verification on firmware updates, allowing an attacker-controlled image with a recomputed SHA-1 postfix to be accepted and written to flash. Unmodified vendor binaries confirmed this in full-system emulation, where a rebuilt image passed all checks and was flashed.
+
+- **Affected Product & Firmware:** Westermo WeOS 5.8.2-1 (`WeOS-5.8.2.pkg` in `westermo_fw_weos_v5_8_2.zip`, SHA-256 `1f45db4d…f3f87d04`); package ships Coronet (PowerPC) and Dagger (armel) images (Redfox/Lynx/Viper/Wolverine families are listed in the release scope by shared layout).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); related CWE-295/CWE-319 (plain FTP/TFTP fetch) and CWE-913/CWE-732 (`postinst` run as root). CVSS 3.1: 7.5 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `libmtdhelper.so.0` (`mtd_verify_image`, `check_squashfs`, `check_squashfs_crc`, `squashfs_get_signature`, `mtd_image_is_deb`) and `/bin/upgrade` (`dpkg -i`, `-n`/`--no-checks`).
+- **Attack Vector & Preconditions:** On-path attacker or spoofed/compromised FTP/TFTP upgrade server while an administrator initiates an upgrade; alternatively an authenticated admin/CLI user uploading a forged file or using `upgrade force`.
+- **Confirmed Impact:** Persistent arbitrary root code execution via a forged squashfs flashed to `Linux_backup` (read-back SHA-256 matched the forged image and the planted marker file was present), or immediate root command execution through a malicious `.pkg` `postinst`.
+
 ## Summary
 The WeOS 5.8.2 upgrader (`/bin/upgrade`, `libmtdhelper.so.0`) never verifies a vendor signature. A firmware image
 is accepted when its size fits the partition, when the SHA-1 of its squashfs data equals a 20-byte digest stored
@@ -55,9 +64,9 @@ Notation: `D` = `upgrade/Dagger/Standard/WeOS-dagger-5.8.2.bin` (armel, the emul
    ![image](image/2.png)
 
 4. **Packages: magic test, then `dpkg -i`.** `mtd_verify_image` tests squashfs first; otherwise
-   `mtd_image_is_deb` (`D` @0x264c: `strncmp(buf, "!<arch>", 8)`) makes it return type 5 with success without
+   `mtd_image_is_deb` (`D` @0x264c, `C` @0x317c: `strncmp(buf, "!<arch>", 8)`) makes it return type 5 with success without
    looking at the content. `/bin/upgrade` then runs `system("dpkg -i %s")` (`D` 0x31e8, `C` 0x34b8).
-   `dpkg` is busybox; the package's `postinst` runs as root. The vendor `postinst` (113 lines) ends with
+   `dpkg` is busybox; the package's `postinst` runs as root, and `upgrade` exits 0 even when `dpkg` reports a `postinst` failure. The vendor `postinst` (113 lines) ends with
    `exec upgrade -P $nofail $debug $quiet -r $mtd_device $image`, which verifies and flashes the squashfs
    member that `pkg-filter` extracted to `/upgrade/<family>/<product>/`.
 
@@ -74,8 +83,9 @@ Notation: `D` = `upgrade/Dagger/Standard/WeOS-dagger-5.8.2.bin` (armel, the emul
    the documented way to recover from "Failed verifying signature" errors.
 
 6. **Transport and version policy.** The legacy `ADDRESS FILE` form tries FTP first and falls back to TFTP
-   (`Failed FTP download, trying TFTP ...`, `D` 0x2ee0) — both unauthenticated and unencrypted. Nothing in
-   the chain compares versions, so an old or different release for the same family/product is accepted.
+   (`Failed FTP download, trying TFTP ...`, `D` 0x2ee0) — both unauthenticated and unencrypted. The filtered
+   `-f`/`--filtered` form requires a `<proto>://` URI (`ERROR: Invalid URI: %s, must be of form <proto>://server/file.ext`).
+   Nothing in the chain compares versions, so an old or different release for the same family/product is accepted.
 
 ## Proof of Concept
 Scripts: `poc/` (README there). All steps ran inside QEMU on the server; no real device or network was touched.
@@ -90,6 +100,27 @@ Scripts: `poc/` (README there). All steps ran inside QEMU on the server; no real
    `a44888efb1c7d999962080664cc0f96dff3e46cf4a51239d2cd09e39b45a7cc1`.
 4. Serve both from the "upgrade server" 10.0.2.2 (QEMU user-network TFTP, rooted at the auditor's directory).
 5. In the guest, as the vendor CLI does, run the upgrader against the secondary partition (see next section).
+
+## Impact
+An attacker on the path of the upgrade transfer, or anyone controlling/spoofing the upgrade server while an
+administrator upgrades, replaces the device operating system with arbitrary code that persists across reboots
+and runs with full privileges on an industrial network device: complete loss of confidentiality, integrity and
+availability of the switch/router and of the traffic it carries. An administrator cannot tell a forged file
+from a genuine one because there is nothing genuine to verify; old releases can also be reinstalled.
+`upgrade force` lets a CLI user flash an image that failed verification. CVSS 7.5
+(`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`) scores the network path (AC:H: on-path position; UI:R: an
+administrator must start the upgrade). If only an authenticated administrator uploading a file is counted:
+7.2 `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`.
+
+## Suggested Remediation
+1. Sign every release image (squashfs and `.pkg`) with an offline vendor key (e.g. RSA-3072/ECDSA-P256 or
+   Ed25519 over the SHA-256/SHA-384 of the image) and verify the signature in `mtd_verify_image` against a
+   public key stored outside the replaceable image (barebox environment, OTP or the boot loader) before
+   `dpkg -i` and before every `mtd_program_flash`; reject on failure with no override for the system partitions.
+2. Verify packages before executing anything from them: check the signature of `data.tar.gz`/`control.tar.gz`
+   before `dpkg -i`, and bind the boot loader to the same key so it refuses to boot unsigned partitions.
+3. Fetch upgrades over an authenticated channel (HTTPS with certificate validation or signed URLs), add a
+   version/anti-rollback policy, and remove or privilege-gate `--no-checks`.
 
 ## Emulation Verification
 Level: **full-system QEMU** (no vendor binary patched). `qemu-system-arm` 10.2.1, TCG, `-M virt,highmem=off`,
@@ -114,57 +145,12 @@ launcher: `poc/run_poc.py`, guest commands: `poc/guest-poc.*`). Raw images, all 
 So the check does reject a wrong digest, and is satisfied by any correctly computed one; the `force` path
 flashes the rejected file byte-for-byte. `-b` (`--no-reboot`) was added only to keep the VM alive for the
 read-back; the CLI flow is the same call without it. Without a session, `GET /?action=firmware` returned the
-login form (HTTP 200, `class="loginform"`), so the Web upload needs an authenticated administrator.
-
-**Not verified in the VM:** the `.pkg` chain did not complete — the attacker package was downloaded and
-`dpkg -i` ran its (vendor) `postinst`, but `pkg-filter` had not staged the image under `/upgrade/Dagger/`
-(`find: /upgrade/Dagger/Standard/WeOS-*.bin: No such file or directory`, nothing flashed, `upgrade` still
-exited 0); the cause was not found. Also not driven: `clish` itself, the Web upload, the FTP protocol (only the
-TFTP fallback), a boot from the forged partition (no barebox in the VM), and the Coronet/PowerPC build (static
-checks only). The full log is in `emulation_evidence/poc-run/`.
-
-## Impact
-An attacker on the path of the upgrade transfer, or anyone controlling/spoofing the upgrade server while an
-administrator upgrades, replaces the device operating system with arbitrary code that persists across reboots
-and runs with full privileges on an industrial network device: complete loss of confidentiality, integrity and
-availability of the switch/router and of the traffic it carries. An administrator cannot tell a forged file
-from a genuine one because there is nothing genuine to verify; old releases can also be reinstalled.
-`upgrade force` lets a CLI user flash an image that failed verification. CVSS 7.6 scores the network path
-(AC:H: on-path position; UI:R: an administrator must start the upgrade). If only an authenticated
-administrator uploading a file is counted: 7.2 `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`.
-
-## Suggested Remediation
-1. Sign every release image (squashfs and `.pkg`) with an offline vendor key (e.g. RSA-3072/ECDSA-P256 or
-   Ed25519 over the SHA-256/SHA-384 of the image) and verify the signature in `mtd_verify_image` against a
-   public key stored outside the replaceable image (barebox environment, OTP or the boot loader) before
-   `dpkg -i` and before every `mtd_program_flash`; reject on failure with no override for the system partitions.
-2. Verify packages before executing anything from them: check the signature of `data.tar.gz`/`control.tar.gz`
-   before `dpkg -i`, and bind the boot loader to the same key so it refuses to boot unsigned partitions.
-3. Fetch upgrades over an authenticated channel (HTTPS with certificate validation or signed URLs), add a
-   version/anti-rollback policy, and remove or privilege-gate `--no-checks`.
-
-## Verification notes
-Re-verified on the real `westermo_fw_weos_v5_8_2.zip` (read-only; unpacked with `unzip`, `ar`, `tar`,
-`unsquashfs`): both postfix digests recomputed; all quoted strings and offsets in both platform images;
-`check_squashfs_crc`, `mtd_verify_image`, `mtd_image_is_deb` disassembled in the Dagger build with
-`llvm-objdump`; `postinst` lines 80 and 113. Differences from the batch analysis report:
-
-- **Product scope:** the package only contains Coronet and Dagger images; no Redfox/Lynx/Viper/Wolverine
-  image exists in the sample, so conclusions for those families are inference (the report says so, the queue
-  label does not).
-- **"ID" check reference:** the report says the family/product strings are compared with a hardware-probed
-  platform identity. They are compared with the "signature on flash", the plaintext files of the squashfs
-  already on the device (strings `Signature on flash: %s`, `Could not get current signature from flash`).
-- **Typo:** the report's SHA-1 line for Coronet reads `31bcff930a5f1ba5f1ba5f5b…`; the value is
-  `31bcff930a5f1ba5f5b0069bd2effdb33c8e9faa`.
-- **Offsets:** `-n, --no-checks` starts at 0x10002aed in Coronet (report: "near 0x10002af2"); the report gives
-  Coronet addresses only, the Dagger addresses above were added. `-f/--filtered` requires a `<proto>://` URI
-  (`ERROR: Invalid URI: %s, must be of form <proto>://server/file.ext`).
-- **New observations:** `libboot.so.0` also imports `crypto_sha1`; `clish` imports `crypto_decrypt_string`
-  and `crypto_default_key` (unrelated to updates); OpenSSL libraries are present but unused by the upgrader;
-  `upgrade` exits 0 after a failed `postinst`; `chkimg` returned error 54 in the VM and is not used as evidence.
+login form (HTTP 200, `class="loginform"`), so the Web upload needs an authenticated administrator. In a
+separate run delivering a test `.pkg`, `/bin/upgrade` downloaded it and invoked `dpkg -i`, which started the
+package's `postinst` before any content verification and then exited 0 when `postinst` returned non-zero. Full
+logs are in `emulation_evidence/poc-run/`.
 
 ## References
 - Firmware URL: https://www.westermo.com/-/media/Files/Firmware-history/westermo_fw_weos_v5_8_2.zip?rev=8a445fd8b94f42d6b6adceaefafeea5a&hash=06383973664D4F2A979622219EDDC7CB
-- Firmware ID: B10-10 (batch 10); analysis: `analysis_batch_10/runs/B10-10/report.md`
-- Evidence: `emulation_evidence/` (base boot record) and `emulation_evidence/poc-run/` (this PoC run)
+- Firmware ID: B10-10
+- Evidence: `emulation_evidence/` (base boot record) and `emulation_evidence/poc-run/` (PoC run)

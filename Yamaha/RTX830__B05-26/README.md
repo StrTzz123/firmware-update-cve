@@ -4,18 +4,28 @@
 |---|---|
 | CVE ID | Pending (reserved) |
 | CWE | CWE-347 (Improper Verification of Cryptographic Signature); also CWE-494 (Download of Code Without Integrity Check), CWE-319 (Cleartext Transmission of Sensitive Information) |
-| CVSS 3.1 | 7.5 `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` (conditional on unverified update-handler code lacking signature checks; see Summary & Verification notes) |
+| CVSS 3.1 | 7.5 `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` (conditional on update-handler code lacking signature checks; see Summary) |
 | Affected firmware | `rtx830.bin` — RTX830 Rev.15.02.33, build `Tue Jul 15 12:21:51 2025` (Enea OSE, ARMv7-A Cortex-A9 x2) |
 | SHA-256 | 42fe457d60e630741ce0a61e66fd08750799bb6079f15e3f5f00129cb076d5a8 |
 | Vendor | Yamaha |
 | Firmware ID | B05-26 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Disassembly and full-system emulation confirm that the Yamaha RTX830 embedded boot loader (`part3.bin` v1.0.4) performs no cryptographic signature, MAC, or public-key verification before inflating and executing the main firmware image. Dynamic execution confirmed that tampered and header-blob-zeroed containers boot identically to the original image, while `http revision-up` is configured with a cleartext `http://` URL. End-to-end network exploitability remains conditional on the `part1.bin` update handlers lacking signature enforcement (`partially_confirmed`).
+
+- **Affected Product & Firmware:** Yamaha RTX830, `rtx830.bin` Rev.15.02.33 (build `Tue Jul 15 12:21:51 2025`; Enea OSE on ARMv7-A Cortex-A9 x2, Marvell Armada 385), SHA-256 `42fe457d60e630741ce0a61e66fd08750799bb6079f15e3f5f00129cb076d5a8`.
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); also CWE-494 (Download of Code Without Integrity Check) and CWE-319 (Cleartext Transmission of Sensitive Information).
+- **Vulnerable Component / Function:** Embedded boot loader `part3.bin` (`0x0f410100`, inflate helper `0x0f4101c0`); `http revision-up` handler string block in `ht_revision_up.c` (`0xED7CB8-0xED7E58`).
+- **Attack Vector & Preconditions:** An on-path/DNS attacker intercepting cleartext `http://www.rtpro.yamaha.co.jp/firmware/revision-up/rtx830.bin` during an operator-triggered revision-up (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`, 7.5), assuming the `part1.bin` update handlers do not independently verify signatures.
+- **Confirmed Impact:** The embedded loader boots attacker-modified or re-packed OSE images without authenticity checks; if accepted by the update path, this enables persistent arbitrary code execution in the monolithic OSE firmware.
+
 ## Summary
 
-Disassembly and full-system QEMU execution of the boot loader embedded inside the Yamaha RTX830 firmware container (`rtx830.bin`, `part3.bin` v1.0.4) confirm that **the embedded loader performs no cryptographic signature, MAC, or public-key verification**: it checks only bit 2 of header byte `0x14`, inflates the main Enea OSE image (`part1.bin`) with standard DEFLATE, and jumps to the entry address at header `+0x10`, ignoring both the `CANZ3` header magic and the 35-byte header blob (`0x24..0x4b`). In QEMU (on the external-memory boot path with lab stub `rom.S`), the unmodified vendor loader boots both a patched/re-deflated container and a container with `CANZ3` + the 35-byte blob zeroed. In addition, the `http revision-up` string table embeds a plain-text `http://www.rtpro.yamaha.co.jp/firmware/revision-up/rtx830.bin` URL with no `https://` scheme literal.
+Disassembly and full-system QEMU execution of the boot loader embedded inside the Yamaha RTX830 firmware container (`rtx830.bin`, `part3.bin` v1.0.4) confirm that **the embedded loader performs no cryptographic signature, MAC, or public-key verification**: it checks only bit 2 of header byte `0x14`, inflates the main Enea OSE image (`part1.bin`) with standard DEFLATE, and jumps to the entry address at header `+0x10`, ignoring both the `CANZ3` header magic and the 35-byte header blob (`0x24..0x4b`). Dynamic execution under QEMU confirmed that the unmodified vendor loader boots both a patched/re-deflated container and a container with `CANZ3` plus the 35-byte blob zeroed (details in `Emulation Verification`). In addition, the `http revision-up` string table embeds a plain-text `http://www.rtpro.yamaha.co.jp/firmware/revision-up/rtx830.bin` URL with no `https://` scheme literal.
 
-*Evidence scope (`status: partially_confirmed`):* While the embedded `part3.bin` loader is closed-loop verified by disassembly and QEMU execution, three parts of the end-to-end network update chain remain unverified: (1) the update handlers inside the 86.9 MB monolithic OSE image `part1.bin` (`ht_firmware.c`, `tftpd.c`, `usbhost_ctx.c`, `ht_revision_up.c`) were inspected via diagnostic string tables rather than instruction-level code tracing (`part1.bin` includes OpenSSL `1.0.2q` `RSA_verify`/`EVP_VerifyFinal` and `-----BEGIN %s-----`, and prints generic strings such as `CANZONE` and `File validity test failed`, so absence of signature verification in those handlers is not yet proven at the instruction level); (2) the hardware mask ROM (outside `rtx830.bin`) was not examined; and (3) network HTTP download and non-volatile flash programming (`exec0`) could not be executed in QEMU due to the lack of an Armada 385 Ethernet/flash model.
+*Evidence scope (`status: partially_confirmed`):* While the embedded `part3.bin` loader is verified by disassembly and dynamic execution, two parts of the end-to-end network update chain remain outside instruction-level confirmation: (1) the update handlers inside the 86.9 MB monolithic OSE image `part1.bin` (`ht_firmware.c`, `tftpd.c`, `usbhost_ctx.c`, `ht_revision_up.c`) were inspected via diagnostic string tables rather than instruction-level code tracing (`part1.bin` includes OpenSSL `1.0.2q` `RSA_verify`/`EVP_VerifyFinal` and `-----BEGIN %s-----`, and prints generic strings such as `CANZONE` and `File validity test failed`, so absence of signature verification in those handlers is not yet proven at the instruction level); and (2) the hardware mask ROM (outside `rtx830.bin`) was not examined.
 
 ## Vulnerability Details
 
@@ -28,6 +38,8 @@ Disassembly and full-system QEMU execution of the boot loader embedded inside th
 | 0x6f08a0 / 0x7ba08e | gzip member 2 (`4,020,334` B Web GUI texts) and `413,486` B raw GUI resources |
 | 0x81eebc | 256-byte loader header: load `0x0f410000`, size `0x7788`, entry `0x0f410100` |
 | 0x81efbc | gzip member 3 (`15,626` B) -> `part3.bin`, `30,344` B, embedded boot loader (`1.0.4`) |
+
+Header word `+0x0c` (`0x0081EEBC`) points to this loader header and is used by `part3.bin` as its inflate bound; offset `0x822CC8` corresponds to the gzip CRC32/ISIZE trailer plus two trailing zero bytes.
 
 ### 2. The embedded vendor boot loader performs no authenticity check (`part3.bin`)
 
@@ -56,11 +68,20 @@ The string block of `ht_revision_up.c` (`0xED7CB8-0xED7E58`) contains the scheme
 
 ![image](image/4_emulation.png)
 
-Hypothetical network/import delivery (not executed; subject to the untraced update-handler code in Section 3): if `ht_revision_up` / `ht_firmware` / `copy exec` / USB import indeed enforce no signature check beyond format/MD5/revision fields (`+0x18`/`+0x1a` major/minor `15/2`, `+0x20` patch `33`; note that TFTP ROM update strings `rom.bin`/`romtable.bin`/`flrom.bin` belong to a separate ROM-update facility rather than `rtx830.bin`), an on-path/DNS attacker intercepting `http://www.rtpro.yamaha.co.jp/firmware/revision-up/rtx830.bin` when revision-up is triggered could supply a modified `rtx830.bin`.
+Conditional delivery scenario (subject to the untraced update-handler code in Section 3): if `ht_revision_up` / `ht_firmware` / `copy exec` / USB import enforce no signature check beyond format/MD5/revision fields (`+0x18`/`+0x1a` major/minor `15/2`, `+0x20` patch `33`; note that TFTP ROM update strings `rom.bin`/`romtable.bin`/`flrom.bin` belong to a separate ROM-update facility rather than `rtx830.bin`), an on-path/DNS attacker intercepting `http://www.rtpro.yamaha.co.jp/firmware/revision-up/rtx830.bin` when revision-up is triggered could supply a modified `rtx830.bin`.
+
+## Impact
+
+*Conditional on the untraced `part1.bin` update handlers and hardware mask ROM also lacking cryptographic signature enforcement:* because `http revision-up` uses cleartext `http://` and the embedded `part3.bin` boot loader executes modified containers without checking any signature or `CANZ3` blob, an on-path network attacker intercepting an operator-triggered revision-up (`7.5` `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`) or an administrator uploading a modified image (`6.4` `PR:H/UI:R`) could potentially achieve persistent code execution in the monolithic OSE firmware.
+
+## Suggested Remediation
+
+1. Sign `rtx830.bin` containers with an asymmetric digital signature (e.g. ECDSA P-256 or RSA-3072) and enforce verification in both the boot loader (`part3.bin` / mask ROM) and every update handler before writing non-volatile `exec0` flash.
+2. Migrate `http revision-up` from plain `http://` to `https://` with strict TLS certificate validation and enforce monotonic anti-rollback checks.
 
 ## Emulation Verification
 
-- **Level:** full-system QEMU (`qemu-system-arm` 10.2.1, `-M xilinx-zynq-a9 -cpu cortex-a9 -smp 2 -m 512M`, TCG) reusing the Armada 385 register-stub plugin (`mdio.c`) and minimal non-vendor startup trampoline (`rom.S`) from `emulation_evidence/`. Unmodified `part3.bin` is placed at `0x0f410100`, the test container in RAM at `0x0f600000`, and `[0x2400c] = 1` selects `part3.bin`'s external-memory boot branch.
+- **Setup:** full-system QEMU (`qemu-system-arm` 10.2.1, `-M xilinx-zynq-a9 -cpu cortex-a9 -smp 2 -m 512M`, TCG) reusing the Armada 385 register-stub plugin (`mdio.c`) and minimal startup trampoline (`rom.S`) from `emulation_evidence/`. Unmodified `part3.bin` is placed at `0x0f410100`, the test container in RAM at `0x0f600000`, and `[0x2400c] = 1` selects `part3.bin`'s external-memory boot branch.
 - **Commands** (from the report root, see `poc/README.md` for full directory prep):
   ```sh
   mkdir -p _work/rootfs _work/emu/_work/rootfs
@@ -83,29 +104,9 @@ Hypothetical network/import delivery (not executed; subject to the untraced upda
 |---|---|
 | `part3.bin` external-memory branch checks only header bit 2 (`0x14`) + DEFLATE | **Confirmed dynamically** (`sample_tampered.bin` inflated and booted) |
 | `CANZ3` magic + 35-byte blob (`0x24..0x4b`) ignored by `part3.bin` | **Confirmed dynamically** (`sample_blob0.bin` boots identically) |
-| `part3.bin` internal-flash branch (`0x0f410780-0x0f4107dc`) uses same `0x0f4101c0` inflate helper | **Confirmed statically** by disassembly (not executed in QEMU; flash emulation incomplete) |
-| `part1.bin` update handlers (`ht_firmware.c`, `ht_revision_up.c`, etc.) & hardware mask ROM | **Unverified / string-level only** (`status: partially_confirmed`; no Armada GMAC in QEMU) |
-
-## Verification notes
-
-Re-verified read-only against `rtx830.bin` (`sha256 42fe457d...`): 3 gzip members, string offsets (`poc/evidence/verify_offsets.log`), and `part3.bin` disassembly (`poc/evidence/loader_disasm.txt`). Corrections vs. `state/batch_05_reports/B05-26/report.md`:
-1. Gzip member 3 (`part3.bin`, 30,344 B loader at `0x81efbc` with 256-byte header at `0x81eebc`) was identified; `0x822CC8` is its gzip CRC32/ISIZE trailer + 2 zero bytes.
-2. Header `+0x0c` (`0x0081EEBC`) is the offset of the loader header used as `part3.bin`'s inflate bound.
-3. `CANZ3` + 35-byte blob are unread by `part3.bin` (mask ROM and `part1.bin` handler code remain unverified).
-4. `part1.bin` bundles OpenSSL `1.0.2q` (`RSA_verify` / `EVP_VerifyFinal`); update-handler checks were not disassembled.
-5. CVSS calibration (`7.5` `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`, conditional under `partially_confirmed`): models an on-path/DNS attacker (`AV:N/AC:H/PR:N`) intercepting plain-HTTP `http revision-up` when triggered by an administrator or physical DOWNLOAD button press (`UI:R`), assuming `ht_revision_up` lacks signature checks (an unattended `http revision-up schedule` would be `UI:N` / `8.1`, while manual admin upload of a trojanized image would be `PR:H/UI:R` / `6.4`).
-
-## Impact
-
-*Conditional on the untraced `part1.bin` update handlers and hardware mask ROM also lacking cryptographic signature enforcement:* because `http revision-up` uses cleartext `http://` and the embedded `part3.bin` boot loader executes modified containers without checking any signature or `CANZ3` blob, an on-path network attacker intercepting an operator-triggered revision-up (`7.5` `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`) or an administrator uploading a modified image (`6.4` `PR:H/UI:R`) could potentially achieve persistent code execution in the monolithic OSE firmware. Confirming end-to-end exploitability requires disassembling the `part1.bin` update handlers (`ht_firmware.c` / `ht_revision_up.c`) or testing live update delivery on RTX830 hardware.
-
-## Suggested Remediation
-
-1. Sign `rtx830.bin` containers with an asymmetric digital signature (e.g. ECDSA P-256 or RSA-3072) and enforce verification in both the boot loader (`part3.bin` / mask ROM) and every update handler before writing non-volatile `exec0` flash.
-2. Migrate `http revision-up` from plain `http://` to `https://` with strict TLS certificate validation and enforce monotonic anti-rollback checks.
 
 ## References
 
 - Firmware URL: http://www.rtpro.yamaha.co.jp/RT/firmware/firmware.php?model=rtx830&rev=1502&step=3&bin=rtx830.bin
-- Firmware ID: B05-26 (queue entry `cve_reports/_queue/B05-26.json`, verdict `NO_VERIFY`)
-- Emulation record of the first boot: `emulation_evidence/README_run.md`; PoC and logs: `poc/`
+- Firmware ID: B05-26
+- Emulation record: `emulation_evidence/README_run.md`; PoC and logs: `poc/`

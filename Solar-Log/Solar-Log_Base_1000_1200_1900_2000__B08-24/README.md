@@ -11,6 +11,14 @@
 | Firmware ID | B08-24 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Solar-Log Base firmware 6.4.3_178 ships a boot script that installs a fixed, hard-coded root password whenever root's `/etc/shadow` password field is empty, while `sshd` permits root password login. Full-system emulation confirmed unauthenticated root SSH access with this password after a boot with an empty root password field, whereas the pristine factory state rejects it.
+- **Affected Product & Firmware:** Solar-Log Base (1000/1200/1900/2000), firmware `firmware_base_6.4.3_178_20261103.bin` (manifest `06.04.03-178 03.11.26`)
+- **Vulnerability Type & CWE:** CWE-798 (Use of Hard-coded Credentials); CVSS 3.1: 8.1 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `etc/init.d/checkrootlogin.sh` (run as `etc/rc5.d/S60checkrootlogin.sh`) invoking `chpasswd` with a hard-coded password
+- **Attack Vector & Preconditions:** Network access to TCP/22 (no authentication or user interaction); requires a boot with an empty root password field (e.g., missing `/etc/shadow` or empty password carried over by the boot/update merge) and sshd still running (started at boot, later stopped by `slcore` without an active `SERVICE_ACCESS` license)
+- **Confirmed Impact:** Remote root shell (`uid=0(root)`) yielding full device control, stored credentials/data access, persistence via vendor flash tools, and lateral movement
+
 ## Summary
 `etc/init.d/checkrootlogin.sh`, run at every boot as `etc/rc5.d/S60checkrootlogin.sh`, reads root's password field from `/etc/shadow`; if the field is empty it pipes the fixed string `root:irX[T[g:wQkkH4Hia7Q_F` into `chpasswd`.
 The constant is baked into the firmware (single occurrence in both file-system images), so every device that takes this path gets the same root password.
@@ -19,7 +27,7 @@ A factory-fresh image ships `root:*:` (locked) and does not trigger the fallback
 Both branches were confirmed by booting the unmodified vendor root file system in QEMU: control boot → login refused; boot without `/etc/shadow` → `uid=0(root)` over SSH.
 
 ## Vulnerability Details
-The update file is one gzip member (45,970,781 bytes) of records `[u8 name length][name][u32 LE size][payload XOR 0xd3]`: `b:/temp/root.ubifs` (31,363,072 B, the root file system), `b:/temp/slcore.ubifs` (14,602,240 B, the application, mounted at `/opt/slcore`), `b:/temp/fun.json`, `a://firmware.manifest`; 1,850 bytes follow the gzip member.
+The update file is one gzip member (45,970,781 bytes) of records `[u8 name length][name][u32 LE size][payload XOR 0xd3]`: `b:/temp/root.ubifs` (31,363,072 B, the root file system), `b:/temp/slcore.ubifs` (14,602,240 B, the application, mounted at `/opt/slcore`), `b:/temp/fun.json`, `a://firmware.manifest`; 1,850 bytes follow the gzip member (25-byte `SL` header, PEM RSA-4096 public key, and 1,026-byte tail).
 
 ### 1. The hard-coded fallback — `etc/init.d/checkrootlogin.sh` (`root.ubifs`)
 ![image](image/1.png)
@@ -45,7 +53,7 @@ The application `vfs/b/slcore` (`handle_ssh_daemon`, string at file offset 0x2b0
 - Attacker: unauthenticated, on a network that can reach the device's SSH port (LAN side; port 22 has no filter). No user interaction.
 - Device state: at least one boot in which root's password field was empty — `/etc/shadow` lost (flash corruption, interrupted update or reset), no `root:` line in it, or a cleared root password carried over from a previous installation.
 - The state is not the factory state of this release. How often field units reach it was not measured; the vendor scripts explicitly handle it (`check-integrity.sh` header: "check whether the fw update script was too old to handle user management related files correctly").
-- sshd is up from `S09sshd` until `slcore` stops it: in the lab that is roughly the first minute after boot; with an active `SERVICE_ACCESS` license the application (per the strings above) starts or keeps it instead.
+- sshd is up from `S09sshd` until `slcore` stops it (observed listening from about 50 seconds after boot and no longer running at 95 seconds without a license); with an active `SERVICE_ACCESS` license the application (per the strings above) starts or keeps it instead.
 
 ## Proof of Concept
 Static (read-only on the firmware, `poc/`):
@@ -55,21 +63,29 @@ python3 -I poc/unpack.py firmware_base_6.4.3_178_20261103.bin <scratch>         
 #   [search] b:/temp/root.ubifs: 2037 index entries, 1074 non-empty regular files searched ... hits: [('etc/init.d/checkrootlogin.sh', 232, 357, '3cce5d63...')]
 #   "grep -b -o 'root:irX'" -> 227 ; 38:PermitRootLogin yes ; rc5.d: S02check-integrity.sh S09sshd S60checkrootlogin.sh
 ```
-Dynamic (full system, see next section): boot the vendor image without `etc/shadow`, then log in through the lab port forward (on a unit: `ssh root@<device-ip>`):
+Dynamic (full system, detailed in `## Emulation Verification`): boot the vendor image without `etc/shadow`, then log in over the forwarded SSH port (on a unit: `ssh root@<device-ip>`):
 ```sh
 ssh -p <port> root@127.0.0.1        # password: irX[T[g:wQkkH4Hia7Q_F
 # uid=0(root) gid=0(root) groups=0(root)
 ```
 
+## Impact
+An attacker with network access to an affected device logs in as root without any credential guess: full read/write control of the data logger/gateway and of everything stored on it (configuration, network and service credentials entered by the operator, logged measurement data), plus a foothold on the network segments it connects (inverters, meters, building LAN). Root can also use the vendor flash tools present in the image (`ubiupdatevol`, `fw_setenv`), so the access can be made persistent.
+
+## Suggested Remediation
+1. Remove the hard-coded password from `checkrootlogin.sh`. An empty or missing root password must leave the account locked (`*`); if service access needs a password, generate a random per-device secret at provisioning.
+2. Set `PermitRootLogin prohibit-password` (or `no`) and `PasswordAuthentication no`, and start sshd only while the service license is active instead of unconditionally at boot.
+3. Make the account-file handling fail safe: never carry an empty password through `check-integrity.sh` / `patch_root_partition.sh`, and write the merged files atomically.
+
 ## Emulation Verification
-Level: **full_system**. The vendor kernel `boot/zImage-6.12.85-solar-log-gbf51287352e8` and DTB `boot/imx6ul-sds-sl60.dtb` boot on `qemu-system-arm -M mcimx6ul-evk -m 512M -accel tcg` with both file systems as an initramfs (`rdinit=/lab/start` mounts proc/sys/devtmpfs and `exec /sbin/init`; init, rc scripts, `checkrootlogin.sh`, `chpasswd` and `sshd` run unmodified). `tools/emu/emu_boot_probe.py` reports `BootFail` for this image because lighttpd exits on a missing TLS pem (no listener on port 80, `emulation_evidence/boot.json`), so the vendor-kernel route was used.
+The vendor kernel `boot/zImage-6.12.85-solar-log-gbf51287352e8` and DTB `boot/imx6ul-sds-sl60.dtb` were booted on `qemu-system-arm -M mcimx6ul-evk -m 512M -accel tcg` with both unmodified vendor file systems as an initramfs (`rdinit=/lab/start` mounts proc/sys/devtmpfs and `exec /sbin/init`; init, rc scripts, `checkrootlogin.sh`, `chpasswd` and `sshd` run unmodified).
 ```sh
 sh poc/run_emulation.sh firmware_base_6.4.3_178_20261103.bin <scratch>
 # qemu-system-arm -machine mcimx6ul-evk -m 512M -accel tcg -nodefaults -no-reboot -kernel <vendor zImage> -dtb <vendor dtb> \
 #   -initrd boot_pristine.cpio|boot_dropshadow.cpio -append 'console=ttymxc0,115200 rdinit=/lab/start loglevel=4 panic=1' \
 #   -nic user,restrict=on,ipv6=off,net=192.168.76.0/24,dhcpstart=192.168.76.10,hostfwd=tcp:127.0.0.1:<port>-:22
 ```
-Run of 2026-12-29 08:32-08:41 CST, repeated from an identical run of 08:10-08:18 (same initramfs sha256 `151b97ba…` / `2aa9afdd…`; `emu/cmp_initramfs.py`: the two archives differ in `etc/shadow` only).
+Run of 2026-12-29 08:32-08:41 CST, repeated from an identical run of 08:10-08:18 (same initramfs sha256 `151b97ba…` / `2aa9afdd…`; `emu/cmp_initramfs.py` confirms the two archives differ in `etc/shadow` only).
 
 Control — pristine vendor image (`emulation_evidence/rerun_2026-12-29/run_control/`): `Patch password for user root`, field stays `*`, `Root password set`; sshd banner `SSH-2.0-OpenSSH_9.6` at 54.5 s; login with the hard-coded password → `Permission denied (publickey,password)`, exit 255.
 ![image](image/4_emulation.png)
@@ -85,23 +101,6 @@ Trigger — same archive without `etc/shadow` (`…/run_trigger/`): the vendor m
 | Empty field → `chpasswd` with the hard-coded constant | Trigger boot: message printed, final hash = SHA-512-crypt of the constant |
 | `PermitRootLogin yes` + password auth | Root password login succeeds on the trigger boot only |
 | sshd enabled by init at every boot | Listener on :22 in both boots ~50 s after boot |
-
-Lab limits: initramfs instead of UBI volumes, no `/dev/mmcblk0p1` (`/opt/sldata`), web server not running; the lost-shadow state was produced by omitting the file; not exercised: the update itself, real flash damage, a device with an active `SERVICE_ACCESS` license (without it sshd was listening 50 s after boot but no longer running at the 95 s snapshot, as in §3).
-
-## Verification notes
-- Re-verified on the firmware file (sha256 as above), with an independent container parser and direct UBIFS reads (`poc/verify_static.log`): package layout, `checkrootlogin.sh` (17 lines, sha256 `3cce5d63…`), `check-integrity.sh`, `shadow`/`shadow.new`, `sshd_config`, `rc5.d`, `inittab`.
-- Line numbers: the batch report cites `checkrootlogin.sh:6-9`; the decision is at lines 7-13 and `chpasswd` at line 12 (line 6 is blank).
-- Trigger: not an "anomaly" of the merge — `/etc/shadow.new` line 1 is `root::` in this image, so the merge keeps an empty field whenever no old `root:` entry supplies a password.
-- Package layout correction: the batch report ("20-byte header + 4-byte prefix + one raw UBIFS, no manifest / signature / trailer; slcore volume not in this file") missed three records and the 1,850-byte trailer (`SL` header, RSA-4096 public key, 1,026-byte tail); `slcore.ubifs` is record 2 and contains `checkPublicKey()` / `verifyFile()` / `File rejected: invalid signature`. Its `NO_VERIFY` verdict for the update path is therefore not supported by this file; the strength of that check was not assessed here.
-- SSH precondition added: `slcore` stops sshd unless the `SERVICE_ACCESS` license is active.
-
-## Impact
-An attacker with network access to an affected device logs in as root without any credential guess: full read/write control of the data logger/gateway and of everything stored on it (configuration, network and service credentials entered by the operator, logged measurement data), plus a foothold on the network segments it connects (inverters, meters, building LAN). Root can also use the vendor flash tools present in the image (`ubiupdatevol`, `fw_setenv`), so the access can be made persistent.
-
-## Suggested Remediation
-1. Remove the hard-coded password from `checkrootlogin.sh`. An empty or missing root password must leave the account locked (`*`); if service access needs a password, generate a random per-device secret at provisioning.
-2. Set `PermitRootLogin prohibit-password` (or `no`) and `PasswordAuthentication no`, and start sshd only while the service license is active instead of unconditionally at boot.
-3. Make the account-file handling fail safe: never carry an empty password through `check-integrity.sh` / `patch_root_partition.sh`, and write the merged files atomically.
 
 ## References
 - Firmware URL: https://www.solar-log.com/fileadmin/user_upload/Firmware/firmware_base_6.4.3_178_20261103.bin

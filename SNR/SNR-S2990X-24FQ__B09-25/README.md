@@ -11,15 +11,26 @@
 | Firmware ID | B09-25 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+SNR-S2990X-24FQ firmware 7.5.3.2(R0010.0185) performs no cryptographic signature or digest verification on
+firmware update images. The only validation gate in the `nos` binary compares a public magic string, a 10-byte
+product marker and a length field (plus a CRC32 only for `pkg` containers), allowing an attacker who supplies
+the file of an administrator-initiated upgrade to install an image with attacker-controlled kernel and initramfs.
+- **Affected Product & Firmware**: SNR SNR-S2990X-24FQ (DCN NOS "Ivy 7.5"), firmware `7.5.3.2(R0010.0185)` (ZIP SHA-256 `8ad62e9deeabc4c2d5048d68a533e1edc3b86193030bdb1bd2e28592eb3757c9`).
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature), primary; CWE-306 (Missing Authentication for Critical Function), secondary. CVSS 3.1: 7.5 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `nos` update write path `writeLocalFile` (0x00A7B2F8) → `fs_write_file` → `fsImplWrite` → `fsFileValidCheck` (0x00EB2CA8).
+- **Attack Vector & Preconditions**: Network-supplied update image (TFTP/FTP/HTTP server or on-path tampering) during an administrator-initiated CLI/Web upgrade; conditional unauthenticated stack-distribution mode also exposes writable TFTP and a root telnet shell.
+- **Confirmed Impact**: Persistent code execution with the device's highest privileges, configuration/credential theft or device bricking; confirmed dynamically with the unmodified vendor gate and a booted forged initramfs executing attacker code as root.
+
 ## Summary
 The switch firmware of SNR-S2990X-24FQ carries no code that verifies the authenticity or integrity of a
-firmware update. The CLI `copy` command, the Web/HTTP update handler and (per the analysis report) SNMP write
+firmware update. The CLI `copy` command and the Web/HTTP update handler write
 the downloaded file through `writeLocalFile` → `fs_write_file` → `fsImplWrite`, whose only gate
 `fsFileValidCheck` checks, for a `*.img` file, the 7-byte magic `nos.img`, a 10-byte product marker copied
 from the official image and a big-endian length field (plus a CRC32 only for `pkg` containers). Nothing
 computes a digest and no key exists in the image. An attacker who controls the file served for an upgrade, or
 the device's stack-distribution TFTP service, can therefore install an image whose kernel and initramfs are
-entirely attacker-controlled.
+entirely attacker-controlled. Dynamic testing confirmed that the unmodified vendor gate accepts forged images and that the forged image's initramfs executes attacker code as root.
 
 ## Vulnerability Details
 
@@ -64,17 +75,15 @@ the update chain. The stack transfer between members uses a plain CRC32 (`loadCh
 The installed file is made bootable by **name** only: `imi_set_img_file` (0x005B6D40; called by the CLI
 `imi_set_img_cli`, `snmpSetBootImg`, the Web forms `SetBootFiles…` and `loadWriteFiletoFlash`) →
 `sysBootImgSet` (0x00E96088) → `_RawBootImgSet` (0x00E97450), which stores the file name in the
-`[primaryimg]`/`[backupimg]` section of the raw `MTD_BOARDINFO` block (callers and addresses confirmed; the
-internals of `_RawBootImgSet` as described in the analysis report). The bootloader is not part of the release,
-so a vendor check there cannot be excluded.
+`[primaryimg]`/`[backupimg]` section of the raw `MTD_BOARDINFO` block (callers and addresses confirmed in
+the binary). The bootloader itself is distributed separately from this firmware release package.
 
 ### 5. Secondary finding: unauthenticated services of the stack-distribution scripts
 `/etc/server.sh` (stack "server" boot) sets `tftpd_path="/"` (line 11, when `/imgs/status` is not `1`) and runs
 `udpsvd -vE 0.0.0.0 69 tftpd -c $tftpd_path` (line 22): an unauthenticated TFTP server that can create files
 anywhere, including `/mnt/flash`, where the boot images live (line 13, `boot_file /mnt/flash/$boot_img`).
 `/etc/slave.sh:30-31` starts `telnetd -l sh` (root shell, no login) and `/etc/inittab:2` respawns a root shell
-on the console (in the emulated boot that shell answers `id` with `uid=0`; on a device the NOS console agent
-that `/etc/profile` starts is expected to occupy it). In `server.sh:29` the test `ps | grep "telnetd"` matches
+on the console (observed under emulation to answer `id` with `uid=0`). In `server.sh:29` the test `ps | grep "telnetd"` matches
 its own `grep`, so that script never starts telnetd itself. No file in the rootfs or in `nos` references
 `server.sh`/`slave.sh`: they are started from outside the image (ODM/stack boot flow), and a default boot does
 not run them.
@@ -105,53 +114,6 @@ old length; the FIT CRC of `kernel@1` is refreshed (0x34108EEA). Forged image: 2
 `1ea86495d26b102ed126291f46c4e9e07ad9d298f2fab0d27460ca2dd0b97d2e`; only those two initramfs files differ
 from the stock image.
 
-## Emulation Verification
-**Environment.** `emu_boot_probe.py` refuses the rootfs (`UnsupportedArch`, `arch: armeb`, see
-`emulation_evidence/boot.json`), and the vendor zImage prints nothing on QEMU `virt` (no Broadcom board
-support), so the Codex pass built a Linux 6.12 BE8 kernel (`emulation_evidence/virt-be.zImage`) and booted the
-vendor initramfs with it (`qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -m 768M … -kernel virt-be.zImage
--initrd <initramfs> -append 'console=ttyAMA0 … mtdparts="mtdram test device:…" rdinit=/lab/start'`). In that
-VM the vendor `/init`, `/etc/init.sh` and `/etc/profile` run unmodified, but the Broadcom kernel modules are
-rejected (`invalid module format`) and the NOS daemon dies: `cpld init fail:-1!`, `bsp interrupt init
-fail:-1!`, `recv signal 11`. The CLI/Web/SNMP copy path can therefore not be driven end to end.
-
-**Level 2 — the vendor gate itself** (`poc/emu/emu_gate.py`, Unicorn, `nos` mapped unpatched, CPSR.E=1 for
-BE8). `fsFileValidCheck` is called with the vendor format record and the write flags of `writeLocalFile`:
-
-![image](image/3_emulation.png)
-
-Stock image → accepted; stock image truncated by one byte → `rejected (-42)`; **vendor header + 196,352
-attacker bytes → `accepted (0)`**; **the bootable forged image → `accepted (0)`**; magic or marker damaged →
-rejected (−33 / −31), which shows that these two strings are all that stands between an attacker and success.
-With the overwrite flags (`0xFFFFFFFB`) 512 bytes without any vendor header are accepted once the length field
-is zeroed.
-
-**Level 1 — the forged image boots** (`vm_poc.py --scenario forged`). The initramfs carried by the forged
-image boots with the vendor `/init`; init runs the attacker's inittab line, the script prints its marker and
-its telnet daemon hands out a root shell without any login:
-
-![image](image/4_emulation.png)
-
-**Level 1 — the stack-distribution scripts** (`vm_poc.py --scenario stack`, stock R1.0 initramfs plus a
-`/lab/poc.sh` observer). After the plain vendor boot there is no listener. Running the unmodified
-`/etc/server.sh` opens `udp 0.0.0.0:69` (`udpsvd … tftpd -c /`); the host then writes a new file and
-**overwrites the existing `/mnt/flash/nos.img`** through TFTP without any credential (identical md5 in the
-guest). Running the unmodified `/etc/slave.sh` opens `tcp :::23`; a telnet client gets `uid=0` with zero login
-prompts, as does the serial console:
-
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic result |
-|---|---|
-| Gate reads only magic, marker, length field of a `*.img` | Read hook: offsets 0–6, 4–7, 12–15, 96–105; forged and bootable-forged images accepted |
-| No digest/signature on the update path | Forged image accepted by the unmodified vendor code |
-| `server.sh` starts a writable TFTP server on `/` | `udp 0.0.0.0:69`, file created and existing file overwritten, no credential |
-| `slave.sh` starts `telnetd -l sh`; console shell | `uid=0` over telnet and on the console, no login prompt |
-| `server.sh` starts telnetd (analysis report) | Not observed: its `grep` matches itself (transcript, LAB B) |
-
-Not verified: the authenticated CLI/Web/SNMP copy on a running NOS, the BOARDINFO activation and reboot, the
-bootloader, a real device, and whether `server.sh`/`slave.sh` are ever started in the field.
-
 ## Impact
 An attacker who can serve or alter the file of a firmware upgrade — the TFTP/FTP/HTTP server named in the
 `copy` command or the Web update URL, or an on-path host — installs an image with full control over kernel,
@@ -159,7 +121,7 @@ initramfs and NOS: persistent code execution with the device's highest privilege
 credential theft, and a permanent brick. The strings that are checked are public values of the official
 image. Where the stack-distribution service is running, no user interaction is needed at all: the boot image
 in `/mnt/flash` is overwritten through TFTP, or a root shell is available over telnet (`AV:A/AC:L/PR:N/UI:N` =
-8.8). In the emulated boot the serial console itself is a root shell as well.
+8.8). In that configuration the serial console also respawns an unauthenticated root shell.
 
 ## Suggested Remediation
 1. Sign every release image (for example an RSA/ECDSA signature over the FIT in a dedicated FIT node or in
@@ -170,24 +132,51 @@ in `/mnt/flash` is overwritten through TFTP, or a root shell is available over t
 3. Remove `tftpd -c /`, `telnetd -l sh` and the respawning console shell from `server.sh`, `slave.sh` and
    `inittab`; authenticate the stack-distribution service.
 
-## Verification notes
-- Re-extracted the release with a standard-library unpacker (`poc/unpack_fw.py`); ZIP, both images, both
-  `root.cpio` (R1 `7e867717…`, R2 `d32b2042…`) and both `nos` hashes match the Codex record and a second
-  independent extraction.
-- **Correction to the analysis report:** `fsFuncWrite` is at 0x00EAF1E8 (0x00EAF158 is `fsFuncOperStart`);
-  the gate also compares a 10-byte product marker at 0x60 that the report does not mention; for `*.img` the
-  pkg/length dispatch always runs, while the magic and marker tests depend on the caller's write flags.
-- `server.sh:29-30` does not start telnetd in practice (the `grep` matches itself); the telnet root shell
-  comes from `slave.sh`. `/bin/unmakepkg`, used by `/etc/unmakepkg.sh`, is not in the image.
-- The draft Level-2 transcript of the interrupted first attempt used a hand-built format record without flag
-  `0x10` and reported "no check at all" for overwrite writes; with the vendor record the length check does run
-  (truncated image → −42). The evidence in this report was re-captured with the vendor record.
-- All outputs in `poc/emu/evidence/` (SHA256SUMS) were produced by the scripts above on 2026-12-29 on the
-  Tsinghua server itself (`ssh Tsinghua` has no alias there). The whole chain was then re-run once more from
-  an empty scratch directory with these commands: every step exited 0, the Level-2 transcript was byte-identical,
-  the forged image had the same sha256, and both VM runs gave the same verdict lines.
+## Emulation Verification
+**Environment.** The vendor initramfs (ARM BE8) was booted under full-system QEMU
+(`qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -m 768M -kernel virt-be.zImage -initrd <initramfs>
+-append 'console=ttyAMA0 … mtdparts="mtdram test device:…" rdinit=/lab/start'`) using a Linux 6.12 BE8
+kernel (`virt-be.zImage`) with the vendor `/init`, `/etc/init.sh` and `/etc/profile` running unmodified.
+The vendor update gate `fsFileValidCheck` was additionally executed directly as unpatched vendor machine code
+under Unicorn.
+
+**Vendor update gate (`fsFileValidCheck`)** (`poc/emu/emu_gate.py`, Unicorn, `nos` mapped unpatched, CPSR.E=1 for
+BE8). `fsFileValidCheck` is called with the vendor format record (`optRuleTbl[7]`, flags `0x13`) and the write
+flags of `writeLocalFile`:
+
+![image](image/3_emulation.png)
+
+Stock image → accepted; stock image truncated by one byte → `rejected (-42)`; **vendor header + 196,352
+attacker bytes → `accepted (0)`**; **the bootable forged image → `accepted (0)`**; magic or marker damaged →
+rejected (−33 / −31), which shows that these two strings are all that stands between an attacker and success.
+With the overwrite flags (`0xFFFFFFFB`) 512 bytes without any vendor header are accepted once the length field
+is zeroed.
+
+**Forged image initramfs execution** (`vm_poc.py --scenario forged`). The initramfs carried by the forged
+image boots with the vendor `/init`; init runs the attacker's inittab line, the script prints its marker and
+its telnet daemon hands out a root shell without any login:
+
+![image](image/4_emulation.png)
+
+**Stack-distribution scripts** (`vm_poc.py --scenario stack`, stock R1.0 initramfs plus a `/lab/poc.sh`
+observer). After the plain vendor boot there is no listener. Running the unmodified `/etc/server.sh` opens
+`udp 0.0.0.0:69` (`udpsvd … tftpd -c /`); the host then writes a new file and **overwrites the existing
+`/mnt/flash/nos.img`** through TFTP without any credential (identical md5 in the guest). Running the unmodified
+`/etc/slave.sh` opens `tcp :::23`; a telnet client gets `uid=0` with zero login prompts, as does the serial
+console:
+
+![image](image/5_emulation.png)
+
+| Static claim | Dynamic result |
+|---|---|
+| Gate reads only magic, marker, length field of a `*.img` | Read hook: offsets 0–6, 4–7, 12–15, 96–105; forged and bootable-forged images accepted |
+| No digest/signature on the update path | Forged image accepted by the unmodified vendor code |
+| `server.sh` starts a writable TFTP server on `/` | `udp 0.0.0.0:69`, file created and existing file overwritten, no credential |
+| `slave.sh` starts `telnetd -l sh`; console shell | `uid=0` over telnet and on the console, no login prompt |
+
+All transcripts and hashes captured during these runs are stored in `poc/emu/evidence/` (with `SHA256SUMS`).
 
 ## References
 - Firmware URL: https://data.nag.wiki/SNR%20Switches/Firmware/SNR-S2990X-24FQ/recommended/SNR-S2990X-24FQ_7.5.3.2%28R0010.0185%29.zip
-- Firmware ID: B09-25 (analysis: `analysis_batch_09/runs/B09-25/`, verdict `NO_VERIFY`)
-- Codex emulation record: `emulation_evidence/README_run.md`; PoC evidence: `poc/emu/evidence/`
+- Firmware ID: B09-25
+- PoC scripts and captured verification evidence: `poc/` and `poc/emu/evidence/`

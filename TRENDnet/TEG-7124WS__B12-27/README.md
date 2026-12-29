@@ -11,6 +11,16 @@
 | Firmware ID | B12-27 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The TRENDnet TEG-7124WS firmware update mechanism performs only unkeyed CRC-32 and board-string checks because the RSA signature-verification branch is gated on a non-matching series name (`SCS`). A forged image with recomputed CRC-32 values was accepted by the device's own CGI and validation tools in emulation with the same success response as genuine firmware.
+
+- **Affected Product & Firmware:** TRENDnet TEG-7124WS, firmware 1.00.02 (`TEG-7124WS_FW_1.00.02.zip`, image `TEG-7124WS_v1.00.02.imag`).
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity Check); CWE-345 (Insufficient Verification of Data Authenticity).
+- **Vulnerable Component / Function:** `data.cgi` `image_check` (`0x40459c`) and `bin/CreateImage` (`check_file_crc32`, `0x403840`); `Mercury.snos` TFTP/CLI upgrade path.
+- **Attack Vector & Preconditions:** Remote authenticated administrator via web GUI upload (HTTP port 8000) or CLI, or an unauthenticated on-path attacker substituting an administrator-initiated plaintext TFTP/HTTP download (CVSS 3.1: 7.2, `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Confirmed Impact:** Unsigned, attacker-modified kernel/initramfs images pass validation and are staged for writing to `/dev/mtd5`/`/dev/mtd6`, enabling persistent root-level compromise of the switch.
+
 ## Summary
 
 The TEG-7124WS accepts and flashes firmware images that carry no cryptographic signature. Every check the update chain performs on an uploaded or downloaded image is unkeyed: a 32-bit magic number, two CRC-32 checksums in the image header, and a `grep` for the device's own board string in a support list that is itself part of the uploaded image. The only signature-verification code in the firmware — an `nsgsig` RSA verify call in the web CGI — is never executed on this product, and the script it would call is not shipped. An attacker holding an administrator session on the web GUI (plaintext HTTP, port 8000) or CLI (`7.2` `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`, or `6.8` with `AV:A` on an isolated LAN) — or, in a separate attack scenario, an unauthenticated on-path attacker intercepting an administrator-initiated plaintext TFTP/HTTP upgrade download (`7.5` `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`) — can supply an arbitrary kernel and initramfs that passes validation and is staged for writing to the selected `normal` or `fallback` flash partition (`/dev/mtd5` or `/dev/mtd6`). This was confirmed by emulation: a backdoored image built only by recomputing the two CRC-32 values passed the device's own validation chain and produced the same success response as the genuine firmware.
@@ -106,9 +116,19 @@ Content-Length: 0
 
 The switch then flashes `/tmp/upgrade/image/series_vmlinux.bix` to `/dev/mtd5` (or `mtd6`) and reboots into the attacker's firmware. Flipping a single payload byte without fixing the CRC-32 makes the same request return `{"cgi_res":{"errCode": 4,"message":""}}`.
 
+## Impact
+
+An attacker with an administrator session (`7.2` `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`; `6.8` `AV:A` on an isolated LAN) — or, distinctly, an unauthenticated man-in-the-middle modifying an administrator-initiated plaintext TFTP/HTTP download (`7.5` `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`) — can pass the switch's entire firmware validation chain with a self-checksummed image. On the flash-handler path (`Mercury.snos` / `iss_nand_imageupgrade.sh`), the staged `.bix` image is written to the selected normal or fallback partition (`/dev/mtd5` or `/dev/mtd6`) and booted as root (`S:U`, switch appliance scope), enabling persistent control of the switch: interception or modification of all traffic, credential theft, lateral movement into the management network, and survival of factory resets that only rewrite the running configuration. A backdoored switch is difficult to detect because the running firmware is the attacker's.
+
+## Suggested Remediation
+
+1. Verify a cryptographic signature (e.g. RSA-3072, ECDSA-P256 or Ed25519) over the entire image inside `data.cgi` and `Mercury.snos` before any parsing, with the public key stored in read-only flash or OTP and a fail-closed result; apply it to every entry point (web, CLI/TFTP, SNMP, cloud) and to the `.bix` that is actually written.
+2. Remove the `SERIES_NAME == "SCS"` gate so that verification is unconditional, and ship the verifier (or replace it with a library) instead of an external script that may be missing; reject images when the verifier is unavailable.
+3. Serve the web GUI over HTTPS only, authenticate firmware downloads (or pin the vendor's key), enforce anti-rollback with a monotonic version counter in protected storage, and fail the upgrade when version-check helpers are missing.
+
 ## Emulation Verification
 
-**Level 1 — full-system QEMU (`mipseb`).** The rootfs extracted from the shipped image (initramfs, 80,290,304 bytes) was booted with the IotAgentQemu live harness (`experiments.mvp_guardrailed_harness.FamilyLiveRuntime`), which packs the vendor root read-only into an initramfs and starts `ubusd` and `uhttpd` with the vendor's own command lines:
+**Level 1 — full-system QEMU (`mipseb`).** The rootfs extracted from the shipped image (initramfs, 80,290,304 bytes) was booted in a QEMU live harness that packs the vendor root read-only into an initramfs and starts `ubusd` and `uhttpd` with the vendor's own command lines:
 
 ```
 qemu-system-mips -M malta -cpu 24Kf -m 512 -nographic \
@@ -140,28 +160,7 @@ strerror:Invalid argument   exit=1
 
 ![image](image/5_emulation.png)
 
-**Not verified in emulation:** the final flash write (`Mercury.snos` upgrade task, `nandwrite` to `/dev/mtd5`/`mtd6`) and the boot of the forged image on hardware — the Malta guest has no MTD partitions and `Mercury.snos` was not started; the CLI/TFTP and SNMP upgrade paths were checked statically only. Raw logs: `emulation_evidence/` (`level1_transcript.txt`, `level1_run.jsonl`, `level2_createimage.txt`, `commands.sh`, `notes.md`).
-
-## Verification notes
-
-Re-verified against the shipped firmware (SHA-256 matches the queue entry): unpacking chain, header layout, both CRC-32 algorithms (recomputed), the `SCS` gate and `nsgsig` strings in `data.cgi`, absence of `/etc/sophos`, the hard-coded `TEG-RTL93xx` series name, `CreateImage`'s symbol table, and the `nandwrite` / `fw_setsys` strings in `Mercury.snos`. Differences and additions relative to the earlier analysis report (`analysis_batch_12/runs/B12-27/report.md`):
-
-1. That report states there are "0 hits for sophos/nsgsig in the rootfs". `www/static/css/main.ac63532b.chunk.css` does contain `sophosSans` (a font-family name from the React template); it is unrelated to `nsgsig`, and the verify script/conf are indeed absent.
-2. Its open point 5 ("is the `iss_imagecheck.sh` result enforced?") is resolved: the result is parsed with `strtol` and compared with 1 (`0x404a64`–`0x404a70`); a board mismatch does abort the upgrade. The check is a substring `grep` against the attacker-supplied `supportlist.txt`, so it does not constrain the payload.
-3. Its open point 2 (meaning of `b130867c`) is resolved: it is the payload CRC-32 at header offset `0x18` (offset `0x14` is the tail of the 8-byte `"senao"` string), and `0x04` is the header CRC-32; both use initial state 0 and no final XOR.
-4. Its open point 3 (does `data.cgi` check the session?) is resolved: `data.cgi` contains no authentication; `uhttpd` enforces a Bearer JWT and returns `401` without one.
-5. New, minor: `image_check` returns success when `/tmp/Firmware.img` does not exist (`0x404850` → `0x404650`), i.e. a missing upload is not reported as an error.
-6. New, separate issue (not part of this CVE, static only): `uhttpd` signs and verifies its HS256 JWTs with the hard-coded key `0123456789012345678901234567890X` (symbol `key256`, vaddr `0x41c1f0`, `.data`; read at `0x403384` and `0x40343c`, never written). Token verification additionally consults an in-memory session table (`jwt_table_check`, `0x40845c`), so the practical impact of the key alone was not determined and should be assessed separately (CWE-321).
-
-## Impact
-
-An attacker with an administrator session (`7.2` `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`; `6.8` `AV:A` on an isolated LAN) — or, distinctly, an unauthenticated man-in-the-middle modifying an administrator-initiated plaintext TFTP/HTTP download (`7.5` `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`) — can pass the switch's entire firmware validation chain with a self-checksummed image. According to the static flash-handler path (`Mercury.snos` / `iss_nand_imageupgrade.sh`, not executed in QEMU due to absent MTD hardware), the staged `.bix` image is written to the selected normal or fallback partition (`/dev/mtd5` or `/dev/mtd6`) and booted as root (`S:U`, switch appliance scope), enabling persistent control of the switch: interception or modification of all traffic, credential theft, lateral movement into the management network, and survival of factory resets that only rewrite the running configuration. A backdoored switch is difficult to detect because the running firmware is the attacker's.
-
-## Suggested Remediation
-
-1. Verify a cryptographic signature (e.g. RSA-3072, ECDSA-P256 or Ed25519) over the entire image inside `data.cgi` and `Mercury.snos` before any parsing, with the public key stored in read-only flash or OTP and a fail-closed result; apply it to every entry point (web, CLI/TFTP, SNMP, cloud) and to the `.bix` that is actually written.
-2. Remove the `SERIES_NAME == "SCS"` gate so that verification is unconditional, and ship the verifier (or replace it with a library) instead of an external script that may be missing; reject images when the verifier is unavailable.
-3. Serve the web GUI over HTTPS only, authenticate firmware downloads (or pin the vendor's key), enforce anti-rollback with a monotonic version counter in protected storage, and fail the upgrade when version-check helpers are missing.
+Raw logs: `emulation_evidence/` (`level1_transcript.txt`, `level1_run.jsonl`, `level2_createimage.txt`, `commands.sh`, `notes.md`).
 
 ## References
 

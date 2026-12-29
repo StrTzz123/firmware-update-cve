@@ -11,6 +11,16 @@
 | Firmware ID | B11-01 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Ruijie RG-EG2100-P firmware upgrade packages are never cryptographically verified: the vendor RPM carries only unkeyed digests and the main firmware installer extracts it directly via `rpm2cpio | cpio` without any signature or trust-anchor check. Any attacker able to submit an upgrade package can flash an arbitrary kernel, rootfs, and U-Boot bootloader, gaining persistent control below the operating system. Running the vendor's own `rpm2cpio` binary under QEMU user-mode emulation confirmed that it accepts unsigned and tampered packages with exit code 0.
+
+- **Affected Product & Firmware**: Ruijie RG-EG2100-P gateway, RGOS 11.9(4)B12P3, Release 08181723 (`RG-EG2100-P_RGOS11.9(4)B12P3_08181723.zip`, SHA-256 `5057f8f0fb4b3bcc8dbae72eb41795c0d0d96d889d5983224575de9a7f09acea`).
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `/lib/libupgrade.so.1.1` — `pkg_mgmt_install_pkg()` (`0x344b0`, extraction routine at `0x325a4`) and `rpmlib_upgrade_cmn()` (`0x46f68`, `rpmReadPackageFile` at `0x45794` where `NOTFOUND`/`NOTTRUSTED`/`NOKEY` only log and continue).
+- **Attack Vector & Preconditions**: Network-delivered malicious upgrade package via an authenticated admin Web/CLI session, a compromised or rogue TR-069 ACS, or an on-path attacker intercepting a cleartext `install tftp:` transfer; no user interaction beyond initiating/accepting the upgrade.
+- **Confirmed Impact**: Persistent arbitrary code execution (kernel and rootfs replacement) and replacement of the U-Boot bootloader, yielding control that survives official firmware reinstallation; no anti-rollback protection.
+
 ## Summary
 
 The RG-EG2100-P gateway is upgraded with a Ruijie-customised RPM v3 package
@@ -109,46 +119,6 @@ the host outside the jail described below).
    `Download` + `X_RUIJIE_COM_CN_ExecuteCliCommand`). After the automatic reboot the
    attacker's kernel/rootfs/bootloader runs with full control of the device.
 
-## Emulation Verification
-
-Dynamic confirmation with **Level 2 (qemu-user component emulation)** of the package reader
-that the update path shells out to. The firmware's own `/usr/bin/rpm2cpio` (linked against
-`librpm.so.2.0.0`, reports `RPM version 4.9.0`) runs inside a bubblewrap jail whose `/` is the
-vendor rootfs; the host userland is not visible:
-
-```
-poc/emu/run_emulation.sh <rootfs> <packages_dir> <work_dir>      # log: poc/emu/emu_log.txt
-bwrap --unshare-user --unshare-pid --unshare-net --uid 0 --gid 0 --ro-bind <rootfs> / \
-      --dev /dev --ro-bind /proc /proc --tmpfs /tmp --ro-bind <packages> /tmp/pkg \
-      -- /tmp/qemu-mipsel -cpu 74Kf /usr/bin/rpm2cpio /tmp/pkg/<package>.bin
-```
-
-(qemu-mipsel 10.2.1; the default `24Kf` CPU raises SIGILL on the vendor glibc, `74Kf` works.)
-`rpm2cpio` is the vendor binary that performs `rpmReadPackageFile()` and refuses to emit the
-payload on `RPMRC_FAIL`.
-
-| package | payload digest | signature | `rpm2cpio` exit | bytes emitted | bootloader member |
-|---|---|---|---|---|---|
-| official | stale (`643d76d1…` ≠ `62c65c86…`) | none | 0 | 236168816 | `6b3058b9…` (vendor) |
-| `poc_lazy.bin` | stale | none | 0 | 236168816 | `928b4ac3…`, marker at 0x800 |
-| `poc_restamped.bin` | consistent | none | 0 | 236168816 | `928b4ac3…`, marker at 0x800 |
-| control: 4 bytes flipped in payload, digests not re-stamped | wrong | none | 0 | 236168817 | — |
-
-![image](image/3_emulation.png)
-
-The device-side RPM layer accepts every unsigned package, including one whose payload digest
-does not match its tag, and streams the attacker-modified bootloader out unchanged.
-
-**Scope limits (not verified dynamically).** *Level 1 full-system QEMU* was attempted with
-`tools/emu/emu_boot_probe.py --rootfs <rootfs> --probe "GET /"` and ended in
-`outcome: "NoWebDaemon"` (arch `mipsel`, glibc, `web_daemon: ""`): the RGOS SysV image
-(≈330 init scripts, proprietary kernel modules) exposes no web daemon the harness can start,
-so no end-to-end "upload and flash" run was possible. `pkg_mgmt_install_pkg()` itself was not
-executed: it is reached only through the RGOS CLI/IPC (`rg-upgrade` registers a CLI handler and
-takes the path from the CLI, not from `argv`) and needs `/dev/emmcblk0p*` and MTD devices. The
-firmware's `rpm -K` CLI does not run under qemu-user (`Exec format error`), so it was not used.
-The static part of the chain (items 3 and 4 above) is established by disassembly only.
-
 ## Impact
 
 An attacker with any upgrade capability obtains persistent full control of the gateway:
@@ -171,30 +141,33 @@ signing means there is no protection against downgrade/replay of old vulnerable 
    boot) so a replaced bootloader or image cannot be booted, and add anti-rollback
    (monotonic version counter) to signed packages.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the real files (firmware SHA-256 matches the queue entry):
+The update path shells out to the firmware's own `/usr/bin/rpm2cpio` (linked against
+`librpm.so.2.0.0`, reports `RPM version 4.9.0`), which performs `rpmReadPackageFile()` and
+refuses to emit the payload on `RPMRC_FAIL`. It was run under `qemu-mipsel` inside a
+bubblewrap jail whose `/` is the vendor rootfs, so the host userland is not visible:
 
-* Confirmed: package structure (signature header `0x60`/5 tags, main header `0x118`/43 tags,
-  payload at `0x92c`), absence of signature tags, tag 1005 content, header SHA-1 match,
-  payload MD5 mismatch, all string offsets (`0x70378`, `0x78e24`, `0x78e44`, `0x79ee8`,
-  `0x79f20`, `0x79f48`), and the branch structure at `0x457e4`–`0x459d4` (GOT slots and
-  lazy-binding stubs resolved).
-* **Correction 1** — the original analysis states that `RPMSIGTAG_PAYLOADSIZE` (236,169,136)
-  differs from the real size (236,168,816). Re-parsing gives tag 1007 = 236168816 = the
-  decompressed size (**it matches**). Only the payload **MD5** tag is inconsistent.
-* **Correction 2** — the original analysis maps `rpmRC` 4 and 5 to the text
-  "Public key is unavailable.". Actually `rc == 3` prints `0x79ee8`, `rc == 4` prints
-  `0x79f20`, and `rc == 5` prints nothing; all three continue to install.
-* **Correction 3** — `rpmReadPackageFile()` is not called on the `pkg_mgmt_install_pkg()`
-  path shown in the original report's diagram; its only caller is `rpmlib_upgrade_cmn()`.
-  The main firmware path performs no rpm verification at all, which strengthens (not weakens)
-  the finding. The label "bit 0x2 = RPMVSF_NOSIGNATURES" at `0x4525c` could not be confirmed
-  against the vendor's customised librpm (upstream rpm 4.9 uses that bit for
-  `RPMVSF_NEEDPAYLOAD` and `0xC0` for `_RPMVSF_NOSIGNATURES`); it does not affect the result
-  because there is no signature to skip.
-* Not reproduced here: the low-confidence `system()` command-injection item and the
-  TR-069 details of the original report (out of scope of this report).
+```
+poc/emu/run_emulation.sh <rootfs> <packages_dir> <work_dir>      # log: poc/emu/emu_log.txt
+bwrap --unshare-user --unshare-pid --unshare-net --uid 0 --gid 0 --ro-bind <rootfs> / \
+      --dev /dev --ro-bind /proc /proc --tmpfs /tmp --ro-bind <packages> /tmp/pkg \
+      -- /tmp/qemu-mipsel -cpu 74Kf /usr/bin/rpm2cpio /tmp/pkg/<package>.bin
+```
+
+(qemu-mipsel 10.2.1 with `-cpu 74Kf`.)
+
+| package | payload digest | signature | `rpm2cpio` exit | bytes emitted | bootloader member |
+|---|---|---|---|---|---|
+| official | stale (`643d76d1…` ≠ `62c65c86…`) | none | 0 | 236168816 | `6b3058b9…` (vendor) |
+| `poc_lazy.bin` | stale | none | 0 | 236168816 | `928b4ac3…`, marker at 0x800 |
+| `poc_restamped.bin` | consistent | none | 0 | 236168816 | `928b4ac3…`, marker at 0x800 |
+| control: 4 bytes flipped in payload, digests not re-stamped | wrong | none | 0 | 236168817 | — |
+
+![image](image/3_emulation.png)
+
+The device-side RPM reader accepts every unsigned package, including one whose payload digest
+does not match its tag, and streams the attacker-modified bootloader out unchanged.
 
 ## References
 

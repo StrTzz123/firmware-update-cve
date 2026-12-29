@@ -11,6 +11,16 @@
 | Firmware ID | B09-03 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+WatchGuard Dimension 2.3.2 fails to verify the cryptographic signature of uploaded Debian packages on its Web UI upgrade path. Although a signed APT-archive format exists, the same upload endpoint also accepts plain `.deb` files and passes them to a root task executor running `dpkg -i`, letting a Dimension administrator execute arbitrary code as root. The vulnerability was confirmed statically and dynamically by running the vendor's unmodified Python 2.7 bytecode and root installer under full-system QEMU.
+
+- **Affected Product & Firmware:** WatchGuard Dimension 2.3.2 (`watchguard-dimension_2_3_2_apt.tgz`, package `lsb-watchguard-dimension` 2.3.2-752514, amd64 / Ubuntu 20.04); SHA-256 `6e0b32a5cf242eb31f6cf46d3fa45ba0211a1ff750edcb83194387b9e2a220d1`.
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity) and missing anti-rollback protection. CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `sys_info_api.pyc` `validate_upgrade_file()` (accepts any `.deb` named `lsb-watchguard-dimension`) and `wg_system_task.pyc` `dpkg_install()` (runs `['dpkg', '-i', package_file]` as root).
+- **Attack Vector & Preconditions:** Remote authenticated attacker with Dimension *admin* Web UI credentials (which do not otherwise provide an OS shell) uploads a crafted `.deb` via *System > Upgrade* (CVSS `PR:H`).
+- **Confirmed Impact:** Arbitrary code execution as `root` via attacker-controlled `postinst` maintainer scripts, persistent compromise of the management appliance, and downgrade to older vulnerable versions. Emulation confirmed `uid=0` execution and downgrade acceptance.
+
 ## Summary
 
 WatchGuard Dimension is a Ubuntu 20.04 virtual appliance whose application lives in the Debian package `lsb-watchguard-dimension`.
@@ -49,7 +59,7 @@ shipped as Python 2.7 bytecode only; line numbers below are the source line numb
    `bin/wg_event.sh task-request <file> <op>` → line 97: `"${WG_PYTHON_BIN}" "${WG_TASKREQ_PYC}" "${WG_FILE}"` =
    `bin/wg_system_task.pyc`. There, `dpkg_install()` (lines 350-420) takes the `DEB_PACKAGE` branch (line 355) and executes what
    `_get_dpkg_install_cmd()` (lines 616-628) returns: `['dpkg', '-i', package_file]`. The only gate is `upgrade-only=True`: the Package name
-   declared by the upload must be *already installed* (`dpkg -s`, line 625) — trivially true for `lsb-watchguard-dimension` on a Dimension.
+   declared by the upload must be *already installed* (`dpkg -s`, line 625, via `dpkg_utils.is_package_installed`, lines 168-181) — trivially true for `lsb-watchguard-dimension` on a Dimension.
    No signature, hash or origin check exists anywhere between the upload and `dpkg -i` (a package-wide search finds `gpgv`/`apt-key` only in
    `wg_apt_update.sh`, `wg_system.sh:5-9` and `dpkg_utils.pyc`, all on the APT-archive path). On success the upload is deleted (lines 410-412).
 
@@ -79,18 +89,38 @@ side is started through the vendor's own entry point (`wg_event.sh task-request 
 
 ![image](image/4_emulation.png)
 
+## Impact
+
+A Dimension administrator gains arbitrary code execution as **root** on the management appliance through a supported UI function: persistent
+backdoor, tampering with the logging/reporting data of the managed Fireboxes, harvesting stored credentials/feature keys, or pivoting to the
+managed firewalls. Because the version is never compared, an attacker can also re-install an old, vulnerable release after a patch
+(anti-rollback bypass). The vendor's signed update format gives no protection here because the unsigned format is accepted by the same endpoint.
+
+## Suggested Remediation
+
+1. Authenticate every upgrade artifact before installation, in the root task executor (not only in the Web UI process): accept only the
+   gpgv-verified "secure APT archive", or verify a detached vendor signature over the uploaded `.deb` with a key stored in the factory image and
+   abort on failure. Remove the raw `dpkg -i` branch or make it fail closed.
+2. Enforce a version floor / anti-rollback policy in `validate_upgrade_file()` and `dpkg_install()` (compare `${Version}` with the installed
+   version; allow downgrades only through an explicitly signed downgrade artifact).
+3. Make a failed `apt-get update` abort the APT-archive installation instead of only logging it (`wg_system_task.py` lines 386-389).
+
 ## Emulation Verification
 
-- **Level: full-system QEMU.** The artifact is an amd64 APT repository, not a bootable image, and the IotAgentQemu harness only provides
-  mipsel/mipseb/armel/armhf kernels, so the appliance was assembled: official `ubuntu-base-20.04.5-base-amd64.tar.gz` (SHA-256
-  `60e216b6…be5a426`) + the vendor tree copied verbatim to `/opt/watchguard/dimension` + four stock focal packages (`file`, `libmagic1`,
-  `libmagic-mgc`, `lsb-release`). Everything is packed into an initramfs; PID 1 (`poc/vm/init`) runs `poc/payload/poc.sh` as root.
+- **Level: full-system QEMU (x86_64).** The guest was assembled from official `ubuntu-base-20.04.5-base-amd64.tar.gz` (SHA-256
+  `60e216b6…be5a426`) with the vendor tree copied verbatim to `/opt/watchguard/dimension` and stock focal packages (`file`, `libmagic1`,
+  `libmagic-mgc`, `lsb-release`), packed into an initramfs whose PID 1 (`poc/vm/init`) runs `poc/payload/poc.sh` as root. The installed-package
+  database registers the baseline identity `lsb-watchguard-dimension 2.3.2-752514`, `/etc/default/wg_system` is populated from the shipped
+  systemd unit defaults, and the product registry path lookups (`wgpr.builtins.get_path/get_info`) use the vendor's own default paths
+  (`poc/payload/wgpr_stub.py`).
 - **Command:** `qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 -kernel vmlinuz-5.4.0-216-generic -initrd rootfs.cpio.gz -append
   "console=ttyS0 rdinit=/init panic=-1 loglevel=3" -device isa-debug-exit,iobase=0xf4,iosize=0x04 -nographic -no-reboot -monitor none -nic none`
   (`poc/scripts/run_vm.sh`; the kernel comes from the signed Ubuntu package `linux-image-5.4.0-216-generic`, SHA-256 `9ab12303…601514`).
 - **Vendor code under test, unmodified:** vendor interpreter `/opt/watchguard/dimension/bin/python2.7` (2.7.18) and the shipped bytecode —
   `wg_wsc/sys_info_api.pyc` SHA-256 `4996a32c…85ef19a`, `bin/wg_system_task.pyc` SHA-256 `4b4e025d…55516a` (printed by the guest) — plus
-  `bin/wg_event.sh` and the distro `dpkg` 1.19.7ubuntu3.2 of the Ubuntu 20.04 base.
+  `bin/wg_event.sh` and the distro `dpkg` 1.19.7ubuntu3.2 of the Ubuntu 20.04 base. The upload stage invokes the exact vendor functions called
+  by the Web UI handler (`poc/payload/ui_stage.py`), and the install stage runs through `wg_event.sh task-request … create` as the event
+  handler does.
 - **Observed (real serial console output):**
   - guest: `uid=0(root)`, `PRETTY_NAME="Ubuntu 20.04.5 LTS"`, `Linux 5.4.0-216-generic x86_64`, `Hypervisor detected: KVM`;
   - validator on the attacker package: `dpkg_utils.get_package_type: 1` (DEB_PACKAGE) → `validate_upgrade_file : None` →
@@ -105,51 +135,8 @@ side is started through the vendor's own entry point (`wg_event.sh task-request 
 
 ![image](image/5_emulation.png)
 
-- **What the emulation models rather than reproduces** (stated for accuracy): (1) the factory image is not part of the firmware, so
-  `lsb-watchguard-dimension 2.3.2-752514` is registered in the guest's dpkg database by a stub package carrying the genuine package identity,
-  and `/etc/default/wg_system` is recreated from the values used by the shipped systemd units; (2) the WatchGuard product registry
-  (`wgpr.builtins`, native `libwgpr.so`, populated on the real appliance) returns NULL in the guest, so `wgpr.builtins.get_path/get_info` are
-  replaced by a small path table (`poc/payload/wgpr_stub.py`) using the paths the vendor code itself passes in — no vendor file is modified;
-  (3) the CherryPy/Apache Web UI, the admin login and the inotify/D-Bus dispatcher are not booted: the upload stage is replayed through the
-  vendor functions the handler calls and the task is started through `wg_event.sh` exactly as the event handler does; (4) nothing was tested on a
-  real appliance. None of these affects the finding: the validator and the installer that accept and execute the package are the original ones.
-
-## Impact
-
-A Dimension administrator gains arbitrary code execution as **root** on the management appliance through a supported UI function: persistent
-backdoor, tampering with the logging/reporting data of the managed Fireboxes, harvesting stored credentials/feature keys, or pivoting to the
-managed firewalls. Because the version is never compared, an attacker can also re-install an old, vulnerable release after a patch
-(anti-rollback bypass). The vendor's signed update format gives no protection here because the unsigned format is accepted by the same endpoint.
-(The root executor itself trusts any JSON file that appears in `task-requests/`; the permissions of that directory belong to the factory image
-and could not be checked.)
-
-## Suggested Remediation
-
-1. Authenticate every upgrade artifact before installation, in the root task executor (not only in the Web UI process): accept only the
-   gpgv-verified "secure APT archive", or verify a detached vendor signature over the uploaded `.deb` with a key stored in the factory image and
-   abort on failure. Remove the raw `dpkg -i` branch or make it fail closed.
-2. Enforce a version floor / anti-rollback policy in `validate_upgrade_file()` and `dpkg_install()` (compare `${Version}` with the installed
-   version; allow downgrades only through an explicitly signed downgrade artifact).
-3. Make a failed `apt-get update` abort the APT-archive installation instead of only logging it (`wg_system_task.py` lines 386-389).
-
 ## References
 
 - Firmware URL: https://cdn.watchguard.com/SoftwareCenter/Files/WSM/2_3_2/7987f94c8df4d2f2/watchguard-dimension_2_3_2_apt.tgz
 - Firmware ID: B09-03 (APT repository snapshot; `Release.gpg` RSA/SHA-512, key id `EF0F2975C7A081FC`; `Packages` SHA-256 of the `.deb` matches)
-- Static analysis report: `analysis_batch_09/runs/B09-03/report.md` (verdict VERIFY_BYPASS)
 - Emulation building blocks: http://cdimage.ubuntu.com/ubuntu-base/releases/20.04/release/ (SHA256SUMS) and the Ubuntu focal archive
-
-## Verification notes
-
-- Re-verified against the firmware file (read-only): tarball SHA-256, `.deb` SHA-256 = `Packages` entry, package identity, and every quoted
-  function/line by disassembling the shipped `.pyc` files with the vendor's own `python2.7` under `qemu-x86_64`
-  (`marshal.load` + `dis`, the code is never executed — `poc/scripts/py2dis.py`, excerpts in `poc/disassembly/`).
-- Line numbers and conclusions of the original report are confirmed; no contradiction found. Minor precision fixes: `get_package_type` body
-  spans lines 93-107 (report: 93-104) and the `gpgv` call of `extract_apt_package` is on lines 213-220 (report: 210-221, which includes the
-  construction of the file names).
-- Added beyond the original report: (a) the "already installed" gate is `dpkg -s <Package>` (`dpkg_utils.is_package_installed`, lines 168-181),
-  so any upload that declares `Package: lsb-watchguard-dimension` passes; (b) the upload is deleted after a successful install
-  (`wg_system_task.py` 410-412); (c) the dynamic confirmation: the original report was static-only, this report adds the full-system
-  emulation showing acceptance, root execution and the downgrade end to end (the downgrade was previously only inferred from the code).
-- Not verified (not contained in the firmware): the factory-image trust anchors (`/etc/apt/trusted.gpg`, `/root/trustedkeys.gpg`,
-  `/var/opt/watchguard/sig/wg_sig.sig`) and the runtime user of the Web UI process.

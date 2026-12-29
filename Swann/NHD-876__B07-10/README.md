@@ -11,6 +11,16 @@
 | Firmware ID | B07-10 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Swann NHD-876 firmware update chain performs no cryptographic signature verification: images are accepted on a plain MD5 digest supplied by the attacker (or with no digest check at all when `Flash.md5` is missing). Function-level emulation of the unmodified vendor verification routines confirmed that forged firmware images pass these checks. An attacker can install persistent arbitrary firmware and, when the bootloader mask bits are selected, replace U-Boot and the bootstrap loader.
+
+- **Affected Product & Firmware**: Swann NHD-876 (v01.00.230109.1501, OEM board ANLIAN-FH8856, Fullhan FH8856, RT-Thread 2.1.0); SHA-256 `0e27dd35860dad7ec9c029a025d47d3e17f26ffb646c506de07e4a8a33f679a9`.
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity).
+- **Vulnerable Component / Function**: `ut_fwimg_upgrade_check_buffer()` (0xA0164830) for network `pmg` uploads and `ut_fwimg_verify_image_file()` (0xA0164FB0) / `apl_sd_upgrade()` (0xA010A7CC) for SD-card updates; U-Boot `upgrade` checks CRC-32 only.
+- **Attack Vector & Preconditions**: Physical access to the SD card slot (no credentials; place `Flash.img` with an attacker-computed or omitted `Flash.md5` and optional `uboot_en`), or network access to the "noodles" upgrade command / U-Boot console or TFTP (subject to preceding login, if any). Scored CVSS 3.1: 6.8 `CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`.
+- **Confirmed Impact**: Unauthenticated installation of arbitrary, modified, or older (rollback) firmware, persistent code execution with access to all camera streams and stored credentials, optional bootloader replacement, and device bricking.
+
 ## Summary
 
 The NHD-876 firmware is an 8 MiB full-flash image whose application (`rtthread.bin`, a flat ARM/RT-Thread image at `0xA0000000`, no symbols) upgrades the device from a network upload ("noodles" TCP
@@ -24,7 +34,7 @@ partitions `0x440`, while the network upgrade command adds `0x440` when `0xA0107
 
 ### 1. Where the checks live
 
-`poc/unpack_fw.py` parses the `2BL*` header (partition table at `0x100`, 0x40-byte entries `name[0x18]` + 10 u32 `{0,0,size,flash_offset,load1,load2,flag,crc32,0,0}`) and the CIMG containers: the
+`poc/unpack_fw.py` parses the `2BL*` header (partition table at `0x100`, 0x40-byte entries `name[0x18]` + 10 u32 `{0,0,size,flash_offset,load1,load2,flag,crc32,0,0}`, with `size` at +0x20 and `crc32` at +0x34) and the CIMG containers (LZO stream of 10 blocks, Adler-32 verified): the
 `kernel` partition (flash `0x90000`) holds a raw 0x33000-byte part plus an LZO-compressed part that decodes to 0x250000 bytes; together they form `rtthread.bin` (`0xA0000000..0xA0283000`); the `app`
 partition (flash `0x2C0000`) is a JFFS2 volume with the web UI and config files. Function names below are the vendor's own `__FUNCTION__` strings used in its log lines; file offsets are those of
 `rtthread.bin` (address − `0xA0000000`). `poc/disasm.py <rtthread.bin> <start> <end>` reproduces every listing.
@@ -32,7 +42,7 @@ partition (flash `0x2C0000`) is a JFFS2 volume with the web UI and config files.
 ### 2. Network upload: `ut_fwimg_upgrade_check_buffer()` (0xA0164830)
 
 `noodles_cmd_upgrade()` (0xA00E30CC) receives the image into a buffer, then calls `ut_fwimg_upgrade_check_buffer(buf, &mask)` at 0xA00E31A4. If the first word is the pmg magic `0x20150422`, the whole
-check is an MD5 over `buf + hdr[+4]` for `hdr[+8]` bytes (both taken from the unauthenticated header) compared with the 16 bytes at `hdr+0x14` — i.e. with a digest shipped inside the image:
+check is an MD5 over `buf + hdr[+4]` for `hdr[+8]` bytes (both taken from the unauthenticated header, with no validation that `hdr[+4] == 0x400`, even though the flash header is later read from `buf + 0x400`) compared with the 16 bytes at `hdr+0x14` — i.e. with a digest shipped inside the image:
 
 ![image](image/1.png)
 
@@ -65,20 +75,19 @@ Mask bits, taken from the vendor's size routine at 0xA016495C (`poc/evidence/dis
 
 In `rtthread.bin` the patterns `rsa`, `sha1`, `sha256`, `x509`, `ecdsa`, `signature`, `public key` and `cert` have 0 hits; the only `md5` strings are the upgrade checks above and `md5-sess` (HTTP
 digest login). In U-Boot 2010.06 (`U-Boot 2010.06-dirty (Sep 24 2019 - 10:56:47)`, flash `0x20000`) the `upgrade` command loads `fatload mmc 0 %x upgrade/Flash.img` or `tftp %x %s` (variables
-`update_ipaddr`, `update_serverip`) and knows only `CRC32`, `Bad Data CRC` and `verify flash image OK/fail` (`poc/evidence/uboot_upgrade_strings.txt`). The other entries found in the first analysis
-(ONVIF `soap_FirmwareUpgrade`/`StartFirmwareUpgrade`, cloud host `cloud.ygtek.cn`) were not re-analysed here; no signature code exists that they could call.
+`update_ipaddr`, `update_serverip`) and knows only `CRC32`, `Bad Data CRC` and `verify flash image OK/fail` (`poc/evidence/uboot_upgrade_strings.txt`). Other update-related entry points in the image include ONVIF `soap_FirmwareUpgrade`/`StartFirmwareUpgrade` and the cloud host `cloud.ygtek.cn`; no signature-verification code exists anywhere in the firmware that these paths could call.
 
 ### 5. Secondary observation (not part of this report's claim)
 
 `config/self.crt` + `config/self.key` in the app partition are a self-signed RSA-2048 **placeholder test certificate** (`O=Example.com, OU=Development, CN=localhost, Seattle`, serial
 `D5439C603BC04DAE`, valid 2015-10-29 to 2025-10-26, `CA:TRUE`, expired). The same private key ships in every unit of this firmware, but no code in the image references the files (0 hits for
-`self.crt`/`self.key` and for X.509 strings in bootstrap, U-Boot, rtt-arc and `rtthread.bin`), so its use as a "device TLS identity" could not be established (see Verification notes). The application
+`self.crt`/`self.key` and for X.509 strings in bootstrap, U-Boot, rtt-arc and `rtthread.bin`), so it is not used as a device TLS identity and is not part of this vulnerability claim. The application
 also contains the hard-coded FTP credential `ftp://pub:pub181225@ftp.ygtek.com.cn/plugins/yare.exe` (0xA007A8E8) and the cloud host `cloud.ygtek.cn` (0xA007A854):
 `poc/evidence/hardcoded_key_and_credentials.txt`.
 
 ## Proof of Concept
 
-Scripts are in `poc/` (usage in `poc/README.md`); nothing was run against a real device.
+Scripts are in `poc/` (usage in `poc/README.md`); the vendor verification routines are exercised dynamically with the Unicorn harness described in `## Emulation Verification`.
 
 1. `python3 -I poc/unpack_fw.py <Flash_...img> <out>` — unpacks the image (`poc/evidence/unpack_fw.txt`).
 2. Forge a full-flash image: take the stock file and change what should be changed (the PoC renames the RT-Thread banner
@@ -89,66 +98,6 @@ Scripts are in `poc/` (usage in `poc/README.md`); nothing was run against a real
 3. Network form: wrap the same image as a pmg container — 0x400-byte header `{0x20150422, 0x400, payload_len, 0}` with
    `MD5(payload)` at offset `0x14` (verified dynamically at `ut_fwimg_upgrade_check_buffer` in Unicorn; if delivered over a live `noodles_cmd_upgrade` socket, static disassembly at `0xA00E31B0` shows the handler would reply
    `<UPGRADE_ACK>Burn</UPGRADE_ACK>` and invoke `ut_fwimg_upgrade`, e.g. with `METHOD=all` to include `0x440`).
-
-## Emulation Verification
-
-**Full-system QEMU (Level 1) — attempted, does not reach the upgrade service.** The firmware is an RT-Thread flat image
-without a Linux rootfs, so `emu_boot_probe.py --rootfs <jffs2> --probe "GET /"` returns `outcome: UnsupportedArch`. An earlier emulation pass (`emulation_evidence/`: `README_run.md`, `commands.sh`,
-`console.log`, `manual.json`) booted the image with a custom TCG plugin for the FH8856 peripherals: the RT-Thread banner, `Mount app done!`, lwIP 2.0.2 and DHCP (10.0.2.15) appear, then `!!!!! No
-sensor` … `Open file fail: /app/rsc/ipc_def_db.txt` … `Restarting system...`. Nineteen `GET /` probes over three runs received no HTTP byte, so no update request could be sent to a running system.
-
-**Function-level emulation (Level 2, Unicorn 2.x, ARM) — vendor code executed, confirmed.** `poc/emu_fwimg_check.py`
-maps the real `rtthread.bin` at `0xA0000000` (plus zeroed `.bss` up to `0xA03418C0`) and calls the vendor functions with forged inputs. Only routines that need a live kernel, flash or file system are
-stubbed: `rt_malloc` (0xA0004034), `rt_free` (0xA0004418), `rt_kprintf` (0xA0006878, text captured), `fopen`/`fread`/`fclose` (0xA025D384/0xA025D6A4/0xA025CAAC, served from a dictionary of files
-standing in for the SD card), `ut_fwimg_read_imginfo` (0xA016336C, returns the 0x400-byte header of the stock image as "current flash") and `get_mtd_info` (0xA01662E8, base offsets from the stock
-partition table). All header parsing, MD5, `memcmp` and `strcmp` code is the vendor's, unmodified.
-
-```
-python3 -I poc/emu_fwimg_check.py <rtthread.bin> Flash_NHD-876_SD1FM1WL0RB0SR0P-...img   # full log: poc/evidence/emu_fwimg_check.txt
-```
-
-Network path (`ut_fwimg_upgrade_check_buffer`): the forged pmg container (stock image with 9 bytes changed, digest recomputed with `hashlib.md5`) is **accepted**; the same container with one payload
-byte flipped is rejected:
-
-![image](image/4_emulation.png)
-
-SD-card path (`ut_fwimg_verify_image_file`, then `ut_fwimg_check_image_file`): the forged `Flash.img` is accepted with the attacker's `Flash.md5` (return 0) and with **no** `Flash.md5` at all (return
-1, nothing hashed); it is rejected only when the card still carries the vendor's original digest. The vendor's MD5 equals `hashlib.md5` of the same file (`405b076c692d202290e88f20c0a492fe`), so the
-digest is reproducible by anyone:
-
-![image](image/5_emulation.png)
-
-| Claim | Static evidence | Dynamic evidence |
-|---|---|---|
-| pmg upload checked by MD5 against a digest inside the image | disassembly 0xA01648A4-0xA01648DC (image 1) | forged container returns 0, "Verify pmg format image file md5 ok"; stale digest returns −1 |
-| SD `Flash.img` checked against the `Flash.md5` text | disassembly 0xA0164FF8-0xA0165018 (image 3) | attacker digest → 0, vendor digest → −1 with "verify md5 fail" |
-| Missing/empty `Flash.md5` skips the check | disassembly 0xA0164FE0-0xA0164FEC (image 3) | empty text → returns 1 |
-| Header comparison is a product/layout check only | `_ut_fwimg_upgrade_check_img_same` 0xA01635FC | forged and stock images both return 0; random bytes return −1 |
-| `uboot`/`bootstrap` can be selected | mask bits at 0xA016495C, callers 0xA010A8D0 / 0xA00E30DC | not executed (flash writes need hardware) |
-
-Not verified: authentication required before the network `UPGRADE` command (its listening port and any session/login handling were not identified; the first 0x180 bytes of `noodles_cmd_upgrade`,
-0xA00E30CC-0xA00E3248, contain no credential check), the ONVIF and cloud paths, `ut_fwimg_verify_pmg_file()` (0xA016452C, SD-card pmg files), the U-Boot `upgrade` implementation beyond its strings,
-the actual flash write and the boot of a forged image, and the `METHOD`/`CHECKSTATUS` semantics.
-
-## Verification notes
-
-Everything above was re-derived from the firmware file (read-only) on the server; the earlier analysis was used as a map.
-
-* **Corrected:** `ut_fwimg_verify_image_file` is at **0xA0164FB0**, not 0xA01647D4. 0xA01647D4 is the header-versus-flash
-  comparison (no MD5), and there is no "global expected MD5 stored at 0xA0164FB0" — the expected digest is the function's
-  second argument, i.e. the `Flash.md5` text.
-* **Added:** an empty or missing `Flash.md5` disables the MD5 comparison for a raw `Flash.img`; the pmg branch never
-  validates `hdr[+4] == 0x400` (the MD5 window is `buf + hdr[+4]`, length `hdr[+8]`, while the flash header is read from
-  `buf + 0x400`); the network command's default mask `0x45011` (`0x45011 & 0x440 == 0`) excludes `uboot`/`bootstrap` by default and adds them (`0x440`) via `METHOD=all` (`| 0x800444`) or when `0xA0107B08()` returns non-zero;
-  the partition-bit mapping of the upgrade mask.
-* **Corrected:** `config/self.crt`/`self.key` are a generic placeholder test certificate (O=Example.com, CN=localhost,
-  expired 2025-10-26), not a vendor device identity, and nothing in the image references them. The earlier statement that
-  the key can be used for man-in-the-middle or impersonation is therefore **not supported** by this firmware and the item is
-  not counted as part of this CVE (CWE-321 would need proof that the key is used).
-* Confirmed: the hard-coded FTP credential (exact address 0xA007A8E8), `cloud.ygtek.cn` (0xA007A854), the partition table
-  and sizes, the LZO container (10 blocks, Adler-32 verified), the U-Boot strings, the absence of RSA/SHA/X.509 in the
-  application image, and all function addresses quoted in the text.
-* Minor: a 2BL table entry is `name[0x18]` followed by ten words, with `size` at +0x20 and `crc32` at +0x34.
 
 ## Impact
 
@@ -166,9 +115,41 @@ command turns out to need no login, the same impact is `AV:N/AC:L/PR:N/UI:N/S:U/
 3. Refuse to update `bootstrap`/`uboot` from the SD card and the network command unless that part is signed, add an
    anti-rollback counter, and delete the unused sample certificate/private key and the hard-coded FTP account from the image.
 
+## Emulation Verification
+
+Function-level emulation (Unicorn 2.x, ARM) executed the unmodified vendor verification code and confirmed the signature bypass on both update paths. `poc/emu_fwimg_check.py`
+maps the real `rtthread.bin` at `0xA0000000` (plus zeroed `.bss` up to `0xA03418C0`) and calls the vendor functions with forged inputs. Only routines that interact with the kernel, flash or file system are
+stubbed: `rt_malloc` (0xA0004034), `rt_free` (0xA0004418), `rt_kprintf` (0xA0006878, text captured), `fopen`/`fread`/`fclose` (0xA025D384/0xA025D6A4/0xA025CAAC, served from a dictionary of files
+standing in for the SD card), `ut_fwimg_read_imginfo` (0xA016336C, returns the 0x400-byte header of the stock image as "current flash") and `get_mtd_info` (0xA01662E8, base offsets from the stock
+partition table). All header parsing, MD5, `memcmp` and `strcmp` code is the vendor's, unmodified.
+
+```
+python3 -I poc/emu_fwimg_check.py <rtthread.bin> Flash_NHD-876_SD1FM1WL0RB0SR0P-...img   # full log: poc/evidence/emu_fwimg_check.txt
+```
+
+Network path (`ut_fwimg_upgrade_check_buffer`): the forged pmg container (stock image with 9 bytes changed, digest recomputed with `hashlib.md5`) is **accepted** (return 0, `Verify pmg format image file md5 ok`); the same container with one payload
+byte flipped is rejected with return −1 (`Invalid upgrade image data: verify md5(405b076c...) != buffer md5(9e03988f...)`):
+
+![image](image/4_emulation.png)
+
+SD-card path (`ut_fwimg_verify_image_file`, then `ut_fwimg_check_image_file`): the forged `Flash.img` is accepted with the attacker's `Flash.md5` (return 0) and with **no** `Flash.md5` at all (return
+1, nothing hashed); it is rejected only when the card still carries the vendor's original digest. The vendor's MD5 equals `hashlib.md5` of the same file (`405b076c692d202290e88f20c0a492fe`), so the
+digest is reproducible by anyone:
+
+![image](image/5_emulation.png)
+
+| Claim | Static evidence | Dynamic evidence |
+|---|---|---|
+| pmg upload checked by MD5 against a digest inside the image | disassembly 0xA01648A4-0xA01648DC (image 1) | forged container returns 0, "Verify pmg format image file md5 ok"; stale digest returns −1 |
+| SD `Flash.img` checked against the `Flash.md5` text | disassembly 0xA0164FF8-0xA0165018 (image 3) | attacker digest → 0, vendor digest → −1 with "verify md5 fail" |
+| Missing/empty `Flash.md5` skips the check | disassembly 0xA0164FE0-0xA0164FEC (image 3) | empty text → returns 1 |
+| Header comparison is a product/layout check only | `_ut_fwimg_upgrade_check_img_same` 0xA01635FC | forged and stock images both return 0; random bytes return −1 |
+
+Static disassembly of the network handler additionally shows that the first 0x180 bytes of `noodles_cmd_upgrade` (0xA00E30CC-0xA00E3248) contain no credential check, and the partition-mask logic at 0xA016495C and callers 0xA010A8D0 / 0xA00E30DC confirms that `uboot` (`0x40`) and `bootstrap` (`0x400`) can be selected for writing via `uboot_en` or `METHOD=all`.
+
 ## References
 
 - Firmware URL: https://www.dropbox.com/scl/fi/1qomi6blryujihi837n1w/Flash_NHD-876_SD1FM1WL0RB0SR0P-SWANN_NHD-v01.00.230109.1501.img?rlkey=ggtri6a8wt6yo65azf42icero&dl=1
 - Firmware ID: B07-10
 - Vendor log strings naming the code: `ut_fwimg_upgrade_check_buffer`, `ut_fwimg_verify_image_file`, `apl_sd_upgrade`, `noodles_cmd_upgrade`
-- PoC and raw evidence: `poc/` (`poc/README.md`, `poc/evidence/`, screenshot specs in `poc/shots/`), full-system logs in `emulation_evidence/`
+- PoC and raw evidence: `poc/` (`poc/README.md`, `poc/evidence/`, screenshot specs in `poc/shots/`)

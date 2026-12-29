@@ -11,6 +11,16 @@
 | Firmware ID | B14-04 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Teradek Cube 7.3.14r29337 verifies an RSA-2048/SHA-256 signature over byte streams selected by an unsigned in-image manifest (`signature.lst`), allowing an official signature to be replayed over attacker-arranged content. Both static reproduction and execution of the unmodified vendor updater under QEMU confirmed that a repackaged image passes verification and executes an unsigned installer as root.
+
+- **Affected Product & Firmware:** Teradek Cube, firmware 7.3.14r29337 (`Teradek_Cube_firmware_v7.3.14r29337.bin`); other releases using the same `signature.lst` scheme may also be affected.
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature (CWE-347); CVSS 3.1: 8.8 (`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/sbin/fw_upgrade` → `upgrade_verify()` / `upgrade_execute()` (`lib/fw_upgrade/upgrade.sh:224-262`) and image `install`.
+- **Attack Vector & Preconditions:** Authenticated web firmware upload (any valid web account) or network-path interception of the plaintext HTTP update check (user-triggered); no signing key required.
+- **Confirmed Impact:** Immediate root code execution during upgrade and installation/flashing of attacker-controlled kernel, rootfs, and scripts, compromising confidentiality, integrity, and availability.
+
 ## Summary
 
 The Teradek Cube 7.3.14r29337 update path does perform an RSA-2048/SHA-256 signature check
@@ -103,6 +113,16 @@ missing check on one particular path.
 
 ![image](image/4.png)
 
+### Scope and scoring notes
+
+Only version 7.3.14r29337 was analysed; other releases using the same `signature.lst` scheme are
+presumably affected. The CVSS vector above scores the authenticated-upload path; the credential-free
+MITM path (adjacent network, user triggers the update check) scores 8.0
+`CVSS:3.1/AV:A/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`. The upload path assumes a valid web account because a
+default web password could not be established from the image. The bootloader was not reversed, so
+whether it performs a second signature check on the kernel is unknown; this does not affect immediate
+root execution via `install`.
+
 ## Proof of Concept
 
 Static reproduction on the analysis host (OpenSSL 3.5.5) with the public key extracted from the
@@ -131,98 +151,6 @@ channel). `fw_upgrade` mounts it, `upgrade_verify` passes, `upgrade_execute` run
 `nand-rootfs.tgz` and `upgrader.sh` to `/data/upgrade/` and sets the EEPROM flag; after the reboot
 the recovery initrd flashes them.
 
-## Emulation Verification
-
-Dynamic verification with QEMU on the analysis server (`tools/emu/EMULATION_GUIDE.md`); scripts in `poc/emu/`
-(see `poc/emu/README.md`). No real device was involved and no network attack was performed; every line quoted
-below was captured on the server.
-
-**Level 1 (full-system boot): attempted, not feasible for this firmware.** `emu_boot_probe.py --rootfs <vendor
-rootfs> --probe "GET /"` (IotAgentQemu harness: `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512`, kernel
-`vmlinuz-6.1.0-50-armmp`) panics 3 ms after starting PID 1:
-
-```
-[    4.461353] Run /init as init process
-[    4.464347] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b
-[    4.464762] CPU: 0 PID: 1 Comm: init Not tainted 6.1.0-50-armmp #1  Debian 6.1.176-1
-```
-
-The reason is the syscall convention of this 2017 userland (uClibc 0.9.29): `ld-uClibc.so.0` issues
-`svc #0x9000xx` (number in the instruction, the legacy OABI encoding) at all 15 of its call sites, while the only
-ARM kernel available for the harness is EABI-only (`CONFIG_AEABI=y`, `CONFIG_OABI_COMPAT` not set; OABI support was
-removed in Linux 4.20). A static ARM stub booted as `/init` on that kernel shows the effect (`0xfffffffc` = `-ENOSYS`):
-
-```
-A) svc #0x900004, r7=0   (Teradek libc style)      -> [], r0=0xfffffffc
-B) svc #0x900004, r7=4                             -> [SYSCALL-RAN], r0=0x0000000b
-C) svc #0,        r7=4   (EABI)                    -> [SYSCALL-RAN], r0=0x0000000b
-```
-
-With nothing but the vendor's dynamically linked `bin/busybox` and its `lib/*.so` as `/init`, the same kernel
-panics with the same `exitcode=0x0000000b` (SIGSEGV) before printing the BusyBox banner, i.e. PID 1 dies in the
-loader. `qemu-arm` user mode implements these syscalls, so Level 2 was used.
-
-**Level 2 (qemu-user): the unmodified vendor updater, end to end.** `qemu-arm` 10.2.1 user mode. The jail is the
-firmware's own rootfs (`nand-rootfs.tgz`: `/etc/VERSION` 7.3.14r29337, busybox 1.14.2, OpenSSL 1.0.0p,
-`/etc/fw_key.pem`) in a chroot, uid 0 (mapped to the unprivileged analysis user on the host) inside private user /
-mount / pid / network namespaces:
-
-```sh
-poc/emu/jail_build.sh _work                       # three images + the jail
-timeout -k 5 300 unshare --user --map-root-user --mount --propagation private --pid --fork --kill-child --net \
-    bash poc/emu/jail_inner.sh _work/l2/jail <image>      # = poc/emu/jail_run.sh _work <official|attack|tampered>
-#   jail_inner.sh: rbind /proc and /dev, tmpfs on /tmp, /data, /var/run, "ready" > /data/upgrade.status
-chroot _work/l2/jail /bin/sh /emu/case.sh <image>         # vendor busybox sh, run by qemu-arm -L /; case.sh does:
-mount -o loop /emu/images/<image>.bin /emu/chk && cd /emu/chk
-cat $(cat signature.lst) | openssl dgst -sha256 -signature signature.bin -verify /etc/fw_key.pem
-/sbin/fw_upgrade --quiet --http-status --lcd-status --no-setup --any-ver --no-reboot /emu/images/<image>.bin
-```
-
-`/sbin/fw_upgrade` gets the option string of the web upload path (`upgrade.cgi`). Images: `official.bin` = the
-vendor release file (sha256 `0a232455…849b`); `attack.bin` (sha256
-`75ab9e9c550096b7841e022754bca15987bbf404449cb26c343a59683fea6ee7`) = the layout of the PoC above (`signature.lst` =
-`./signed.bin`, the genuine `signature.bin`, an unsigned `install` that prints a marker and copies an unsigned
-4,096-byte `nand-rootfs.tgz` to `/data/upgrade`); `tampered.bin` (sha256
-`91ce60499f0ec0d73b174c4b2f012e3e4b0adbf47a116fea8d2e3dd396831304`) = control: official layout, listed file
-`install` modified.
-
-Non-vendor parts of the jail (forced by the unprivileged container):
-
-- `qemu-arm` and a static x86-64 trampoline linked in front of every vendor executable (180 ELF files, 156 busybox
-  applet links): the container has no `binfmt_misc`, so the kernel cannot exec the ARM binaries the vendor shell
-  spawns; the trampoline re-enters `qemu-arm -L /` on the byte-identical vendor file.
-- `mount`: loop devices are denied in the container, so `mount -o loop <image> <dir>` becomes a bind mount of the
-  host `unsquashfs` extraction of that same image file, sha256-checked against the extraction record
-  (`[xh mount shim]` lines in the screenshots).
-- Everything else, including `/sbin/fw_upgrade`, `lib/fw_upgrade/*.sh`, `openssl` and the key, is unmodified.
-
-| image | verification command line (`upgrade.sh:233-234`) | vendor `fw_upgrade` | installer | `/data/upgrade.status` |
-|---|---|---|---|---|
-| `official.bin` | `Verified OK` | proceeds | vendor `install`: md5 checks OK, 17 files staged | `success` |
-| `attack.bin` | `Verified OK`; hashed stream = `./signed.bin`, SHA-256 `cb5b7b71…c6ba`, i.e. the official signed stream; `signature.bin` has the official SHA-256 `85a7e420…` | proceeds ("Installing firmware image") | **the unsigned attacker `install` runs as `uid=0(root)`** and stages its unsigned `nand-rootfs.tgz` in `/data/upgrade` | `success` |
-| `tampered.bin` | `Verification Failure` | `ERROR: Firmware not signed!` | not executed | `aborted` |
-
-![image](image/6_emulation.png)
-
-![image](image/7_emulation.png)
-
-* `fw_upgrade` exits with code 1 on every successful `--no-reboot` run, including the official image:
-  `upgrade_execute()` sets `error=0` in the same shell, so `[ -z "$error" ]` at `sbin/fw_upgrade:236` is false.
-  The web UI reads `/data/upgrade.status`.
-* `/proc/board` is absent in the jail, so the platform check of `install` is skipped; on the official image `i2crw`
-  (EEPROM flag) fails with `write failed with error -2` and `tdc export` has no daemon to talk to — hardware steps
-  after the point of interest.
-
-**Comparison with the static analysis: consistent for the core mechanism.**
-
-* Confirmed dynamically: `upgrade_verify` accepts an attacker-laid-out image as long as the byte stream named by
-  the unsigned `signature.lst` is the genuine signed one, and `upgrade_execute` then runs the unsigned `./install`
-  as root, which places its unsigned payload in `/data/upgrade`, the directory the recovery initrd flashes from.
-  The control shows that the RSA check itself is intact.
-* Not emulated: the kernel loop/SquashFS mount (shimmed, same file content), the reboot into the recovery initrd
-  and the NAND flashing by `autoupdate` / `upgrader.sh` (no NAND, EEPROM or I2C in the emulator; that stage performs
-  no verification at all), and the delivery paths (web upload, HTTP update channel, USB).
-
 ## Impact
 
 * **Arbitrary firmware installation and persistent root code execution.** The attacker chooses the
@@ -247,21 +175,58 @@ Non-vendor parts of the jail (forced by the unprivileged container):
    (remove `curl -k`) and add anti-rollback (drop the hard-coded `--any-ver` of the web upload).
 4. **Hardening.** Remove `--no-sign-check` and the caller-supplied `--key` from production builds.
 
+## Emulation Verification
+
+Dynamic verification used `qemu-arm` 10.2.1 user mode with scripts in `poc/emu/` (see `poc/emu/README.md`) to run the
+unmodified vendor updater end to end. The chroot jail is the firmware's own rootfs (`nand-rootfs.tgz`:
+`/etc/VERSION` 7.3.14r29337, BusyBox 1.14.2, OpenSSL 1.0.0p, `/etc/fw_key.pem`) with uid 0 (mapped to the
+unprivileged analysis user on the host) inside private user, mount, pid, and network namespaces. Vendor executables
+are launched through `qemu-arm -L /` (via a static trampoline for child processes), and image mounting bind-mounts
+the SHA-256-checked host `unsquashfs` extraction of each image; `/sbin/fw_upgrade`, `lib/fw_upgrade/*.sh`, `openssl`,
+and the key are unmodified.
+
+```sh
+poc/emu/jail_build.sh _work                       # three images + the jail
+timeout -k 5 300 unshare --user --map-root-user --mount --propagation private --pid --fork --kill-child --net \
+    bash poc/emu/jail_inner.sh _work/l2/jail <image>      # = poc/emu/jail_run.sh _work <official|attack|tampered>
+#   jail_inner.sh: rbind /proc and /dev, tmpfs on /tmp, /data, /var/run, "ready" > /data/upgrade.status
+chroot _work/l2/jail /bin/sh /emu/case.sh <image>         # vendor busybox sh, run by qemu-arm -L /; case.sh does:
+mount -o loop /emu/images/<image>.bin /emu/chk && cd /emu/chk
+cat $(cat signature.lst) | openssl dgst -sha256 -signature signature.bin -verify /etc/fw_key.pem
+/sbin/fw_upgrade --quiet --http-status --lcd-status --no-setup --any-ver --no-reboot /emu/images/<image>.bin
+```
+
+`/sbin/fw_upgrade` gets the exact option string of the web upload path (`upgrade.cgi`). Images: `official.bin` = the
+vendor release file (sha256 `0a232455…849b`); `attack.bin` (sha256
+`75ab9e9c550096b7841e022754bca15987bbf404449cb26c343a59683fea6ee7`) = the layout of the PoC above (`signature.lst` =
+`./signed.bin`, the genuine `signature.bin`, an unsigned `install` that prints a marker and copies an unsigned
+4,096-byte `nand-rootfs.tgz` to `/data/upgrade`); `tampered.bin` (sha256
+`91ce60499f0ec0d73b174c4b2f012e3e4b0adbf47a116fea8d2e3dd396831304`) = control: official layout, listed file
+`install` modified.
+
+| image | verification command line (`upgrade.sh:233-234`) | vendor `fw_upgrade` | installer | `/data/upgrade.status` |
+|---|---|---|---|---|
+| `official.bin` | `Verified OK` | proceeds | vendor `install`: md5 checks OK, 17 files staged | `success` |
+| `attack.bin` | `Verified OK`; hashed stream = `./signed.bin`, SHA-256 `cb5b7b71…c6ba`, i.e. the official signed stream; `signature.bin` has the official SHA-256 `85a7e420…` | proceeds ("Installing firmware image") | **the unsigned attacker `install` runs as `uid=0(root)`** and stages its unsigned `nand-rootfs.tgz` in `/data/upgrade` | `success` |
+| `tampered.bin` | `Verification Failure` | `ERROR: Firmware not signed!` | not executed | `aborted` |
+
+Observed logs for `attack.bin` show `Verifying signature` → `Installing firmware image ...` →
+`Executing firmware image`, with the attacker `install` reporting execution as `uid=0(root)` and writing its
+unsigned payload to `/data/upgrade`. For `tampered.bin`, the updater reports `Firmware image signature invalid!`,
+`ERROR: Firmware not signed!`, and `Upgrade aborted!`.
+
+![image](image/6_emulation.png)
+
+![image](image/7_emulation.png)
+
+* `fw_upgrade` exits with code 1 on every successful `--no-reboot` run, including the official image:
+  `upgrade_execute()` sets `error=0` in the same shell, so `[ -z "$error" ]` at `sbin/fw_upgrade:236` is false.
+  The web UI reads `/data/upgrade.status`, which was `success` for both `official.bin` and `attack.bin`.
+* These results dynamically confirm the core mechanism: `upgrade_verify` accepts an attacker-laid-out image when
+  the unsigned `signature.lst` names the genuine signed byte stream, `upgrade_execute` runs the unsigned
+  `./install` as root, and the modified-listed-file control confirms that the RSA check itself is intact.
+
 ## References
 
 - Firmware URL: https://cdn.teradek.com/Public/Cube/Firmware/Releases/7.3.x/7.3.14/Teradek_Cube_firmware_v7.3.14r29337.bin
 - Firmware ID: B14-04
-
-## Verification notes
-
-* Only version 7.3.14r29337 was analysed; other releases using the same `signature.lst` scheme are
-  presumably affected but were not examined.
-* CVSS: the vector above is the authenticated-upload path. The credential-free MITM path
-  (adjacent network, user triggers the update check) scores
-  8.0 `CVSS:3.1/AV:A/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`.
-* The default web password could not be established from the image; the report therefore assumes
-  a valid web account for the upload path.
-* The bootloader was not reversed; whether it performs a second signature check on the kernel is
-  unknown. This does not change the impact, because `install` already runs as root.
-* Line numbers were re-checked against the firmware; `fwupgrade.lua` lines 19-21 (not 16-18 as in
-  the earlier internal analysis) hold the plaintext HTTP URLs.

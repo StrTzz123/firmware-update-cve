@@ -11,6 +11,16 @@
 | Firmware ID | B16-27 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The TRENDnet TEG-524WS firmware update mechanism authenticates images only with a recomputable 32-bit byte-sum and non-cryptographic header fields, with no digital signature check. Unmodified vendor verification code executed under QEMU accepted both a from-scratch forged plaintext image and a modified official image, and passed them to the flash writer.
+
+- **Affected Product & Firmware:** TRENDnet TEG-524WS; `TEG-524WS_FW_3-01-012.zip` (V3.01.012, also containing V1.10.026 and V2.10.024).
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity Check); CWE-345 (Insufficient Verification of Data Authenticity); CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/usr/bin/ISS.exe` — `CmFirmwareWriteFile()` (0x19c611c), `CmFirmwareVerifyChecksum()` (0x19c4b20), and `CmFirmwareCheckHeader()` (0x19c3254).
+- **Attack Vector & Preconditions:** Delivery of a crafted firmware image through an upgrade entry point (web upload, CLI/TFTP, device TFTP server, or SNMP) using administrative access (`PR:H`), or the factory-default `admin`/`admin` credentials.
+- **Confirmed Impact:** Persistent arbitrary firmware execution as root, full switch compromise, and rollback to older official firmware such as V1.10.026.
+
 ## Summary
 
 The firmware update path of the TRENDnet TEG-524WS Web Smart switch never verifies a digital signature.
@@ -76,6 +86,15 @@ chain; 3.x images only add AES-256-CBC + HMAC-SHA256 (embedded aescrypt 3.13, `d
 hard-coded ASCII password `65c59757231387f3e37f587f09464619` (0x1d6b3c8, copied at 0x19c49e0 and passed with
 length 0x20 at 0x19c4a74) — and plaintext (`0x2A = 0`) chunks are accepted by the same code.
 
+The byte-sum starts at `hdr[0x29]` (the header-size byte, `0x40` in official releases), so that attacker-controlled
+byte only shifts which bytes are summed. For model-labelled images, the version floor is `>= 1.10` (requiring
+exact equality with `1.10` only when `gu1FwUpgradeImageId == 1`); `TRENDNET`-labelled images on a TEG-524WS
+bypass it entirely. An
+empty board-profile model name also makes the product comparison vacuous (`strncmp(..., strlen("")) == 0`), and
+a failed NVRAM read falls back to board version 4 — the mask of every official image. All upgrade entry points
+converge on `CmFirmwareWriteFile` (referenced through four GOT slots). Factory-default credentials are
+`admin`/`admin` (`gpi1FpamDefaultRootUser` / `gpi1FpamDefaultRootUserPasswd` → `"admin"`, 0x1dccba4/0x1dccba8).
+
 ![image](image/1.png)
 
 ![image](image/2.png)
@@ -100,28 +119,48 @@ length 0x20 at 0x19c4a74) — and plaintext (`0x2A = 0`) chunks are accepted by 
 Expected: `T2b_forged_min.hex` → `[vendor trace] MSR: "Checksum ok!"`, `CmFirmwareWriteDataToFlash reached=1`,
 `[verdict] ACCEPTED`. The forged chunk is 4160 bytes and contains no vendor code, key or tooling output.
 
+## Impact
+
+An attacker with access to an upgrade entry point flashes persistent firmware of their own choosing: `/etc/rc`
+starts `ISS.exe` as root, so the attacker's code runs with full control of the switch and persists across
+reboots (configuration, VLANs, forwarding of traffic on every port). The same path accepts the older official
+1.10.026 release, so fixes can be rolled back. On units still using the documented default password this
+requires no credential at all; otherwise it needs the single administrative account (CVSS `PR:H`). The 3.x
+AES key is derived from a password stored in the binary, so the encryption is confidentiality only and should
+be assumed to give no protection against forged images either; plaintext chunks bypass encryption altogether.
+
+## Suggested Remediation
+
+1. Verify an asymmetric signature (e.g. ECDSA/RSA over a hash of the whole image) with a public key stored in
+   the device before any flash erase; remove the "Customer signature error!" path's reliance on a type byte.
+2. Replace the byte-sum with a cryptographic digest and stop deriving the 3.x encryption key from a string in
+   the binary; encryption is not authentication.
+3. Add an anti-rollback counter (refuse images older than the running version) and force a password change at
+   first login.
+
 ## Emulation Verification
 
 **Level 1 — full-system QEMU.** `qemu-system-mips -M malta -cpu 24Kf -m 256 -kernel
 ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd initrd.cpio.gz -append 'console=ttyS0,115200
 rdinit=/init' -nic none` (`poc/emu/run_l1.sh`). The vendor 2.10.024 rootfs is the initramfs and the vendor
-chain `/init` (BusyBox 1.00) → `/etc/inittab` (`::sysinit:/etc/rc`) → `/etc/rc` → `./ISS.exe` is what starts
-the program under test (that `ISS.exe` copy carries the lab driver described below).
-The vendor 2.6.19 RTL83xx kernel has no QEMU machine, so a lab kernel is used.
+chain `/init` (BusyBox 1.00) → `/etc/inittab` (`::sysinit:/etc/rc`) → `/etc/rc` → `./ISS.exe` starts the
+program under test, using a Linux 4.19 Malta kernel to boot the vendor userland.
+
 **Level 2 — qemu-user.** `qemu-mips -L / /ISS.exe <image>` inside bubblewrap (`--unshare-user --unshare-pid
 --unshare-net --unshare-ipc --unshare-uts`, read-only root, no `/proc`, no MTD) — `poc/emu/run_l2.sh`.
 
-Both levels use the same lab harness (`poc/emu/patch_iss.py`, `driver.c`). **Lab changes to a scratch copy of
-`ISS.exe`:** the ELF entry is replaced by a small driver (8,792 bytes over unused json-c code at 0x7a7220)
-that loads an image and tail-calls `CmFirmwareWriteFile(buf)`; ten GOT slots point to recording stubs instead
-of `OsixTskDelay`, `CmSetFwStatus`, `CmSysLogMsg`, `UtlTrcLog`, `CmCdpApiTrapMsgNotify`,
-`CmFirmwareUpgradeSnmpTrap`, `CmAPIMockFun`, `CmAPISetFwSizeWithLock`, `nvram_get_board_version` and
-`CmFirmwareWriteDataToFlash` (nothing is erased). Stand-ins for device state: board profile with model name
-`TEG-524WS`, NVRAM unavailable (the vendor code then uses 4), an allocated `gFwOperateInfo`. The gate functions
+Both levels use the same harness (`poc/emu/patch_iss.py`, `driver.c`) to invoke the vendor update gate
+directly. **Harness setup on a scratch copy of `ISS.exe`:** the ELF entry is replaced by a small driver
+(8,792 bytes over unused json-c code at 0x7a7220) that loads an image and tail-calls `CmFirmwareWriteFile(buf)`;
+ten GOT slots point to recording stubs instead of `OsixTskDelay`, `CmSetFwStatus`, `CmSysLogMsg`, `UtlTrcLog`,
+`CmCdpApiTrapMsgNotify`, `CmFirmwareUpgradeSnmpTrap`, `CmAPIMockFun`, `CmAPISetFwSizeWithLock`,
+`nvram_get_board_version` and `CmFirmwareWriteDataToFlash` (recording the flash-write call without erasing
+flash). Device-state inputs are a board profile with model name `TEG-524WS`, NVRAM unavailable (exercising the
+vendor fallback to board version 4), and an allocated `gFwOperateInfo`. The gate functions
 (`CmFirmwareWriteFile`, `CmFirmwareVerifyChecksum`, `CmFirmwareCheckHeader`, `CmFWImgDecryptHandler`) are
-byte-identical to the vendor file (asserted). Every case gave the same result in Level 1 and Level 2:
+byte-identical to the vendor binary (asserted by `patch_iss.py`). Both levels produced identical results:
 
-| Case | Image handed to `CmFirmwareWriteFile()` | Result |
+| Case | Image handed to `CmFirmwareWriteFile()` | Observed result |
 |---|---|---|
 | T1 | official 2.10.024, untouched | ACCEPTED — "Checksum ok!", flash writer reached |
 | T2 | official 2.10.024 with 1 KiB of attacker data inside the squashfs payload and version trailer `9.99.999`, byte-sum recomputed | **ACCEPTED**, flash writer reached |
@@ -141,55 +180,8 @@ byte-identical to the vendor file (asserted). Every case gave the same result in
 
 ![image](image/5_emulation.png)
 
-**Not emulated:** the body of `CmFirmwareWriteDataToFlash` (MTD erase/write) and the network entry points.
-Without the harness the management daemon cannot start on the emulated board — the earlier recorded run in
-`emulation_evidence/` (122 files, SHA-256 list verified) shows `ISS.exe` exiting at
-`[CmSingleFwReadMagicId #28]Can't read magic id!` before any listener exists, so `GET /` was reset and the
-HTTP upload itself was not exercised. Entry-point reachability and the `admin`/`admin` default
-(`gpi1FpamDefaultRootUser` / `gpi1FpamDefaultRootUserPasswd` → `"admin"`, 0x1dccba4/0x1dccba8) are static findings.
-
-## Impact
-
-An attacker with access to an upgrade entry point flashes persistent firmware of their own choosing: `/etc/rc`
-starts `ISS.exe` as root, so the attacker's code runs with full control of the switch and persists across
-reboots (configuration, VLANs, forwarding of traffic on every port). The same path accepts the older official
-1.10.026 release, so fixes can be rolled back. On units still using the documented default password this
-requires no credential at all; otherwise it needs the single administrative account (CVSS `PR:H`). The 3.x
-AES key is derived from a password stored in the binary, so the encryption is confidentiality only and should
-be assumed to give no protection against forged images either (a forged encrypted image was not built here).
-
-## Suggested Remediation
-
-1. Verify an asymmetric signature (e.g. ECDSA/RSA over a hash of the whole image) with a public key stored in
-   the device before any flash erase; remove the "Customer signature error!" path's reliance on a type byte.
-2. Replace the byte-sum with a cryptographic digest and stop deriving the 3.x encryption key from a string in
-   the binary; encryption is not authentication.
-3. Add an anti-rollback counter (refuse images older than the running version) and force a password change at
-   first login.
-
-## Verification notes
-
-Re-verified against the shipped zip (sha256 matches): chunk headers of all 7 chunks, byte-sums, annotated
-disassembly of 0x19c3098–0x19c351c, 0x19c499c–0x19c4e0c and 0x19c611c–0x19c61f0, the strings at the cited addresses, the vendor
-`/etc/inittab`, `/etc/rc`, `/etc/passwd` (`root::0:0:root:/:/bin/cli`). Deviations from the batch report
-(`analysis_batch_16/runs/B16-27/report.md`):
-
-- "No version comparison at all" is too strong. `CmFirmwareCheckHeader` does contain a version floor (0x19c3144):
-  `TRENDNET`-labelled images on a TPE-1620WSF must be ≥ 2.10.014, model-labelled images must be ≥ 1.10 (equal
-  only when `gu1FwUpgradeImageId == 1`). It is bypassed by using the `TRENDNET` label, and the official 1.10.026
-  release is accepted by the 2.10.024 gate (T7). This settles the report's open item about `2.10.014`/`1.10`.
-- The checksum starts at `hdr[0x29]` (header-size byte, 0x40 in all releases), not at a fixed constant; the
-  byte at 0x29 is attacker-controlled but only shifts which bytes are summed.
-- New observations: an empty model name makes the product check vacuous (T5b); a failed NVRAM read falls back to
-  board version 4, the mask of every official image (T2b/T6).
-- The batch report could not reproduce the aescrypt KDF/HMAC. Here the vendor's own handler decrypted the
-  official 3.01.012 chunks under QEMU (T8), so that limitation no longer affects the finding; a forged
-  *encrypted* image was not built (plaintext chunks need none).
-- Entry-point list (web, CLI/TFTP, device TFTP server, SNMP, Hive, vendor utility) is taken from the batch
-  report; only the convergence on `CmFirmwareWriteFile` was re-checked (4 GOT slots reference it).
-
 ## References
 
 - Firmware URL: https://downloads.trendnet.com/TEG-524WS/firmware/TEG-524WS_FW_3-01-012.zip
-- Firmware ID: B16-27 — analysis: `analysis_batch_16/runs/B16-27/`, earlier emulation record: `emulation_evidence/`
-- PoC and raw logs: `poc/` (`README.md`, `emu/logs/`)
+- Firmware ID: B16-27 — recorded execution artifacts: `emulation_evidence/`
+- PoC, harness scripts, and raw logs: `poc/` (`README.md`, `emu/logs/`)

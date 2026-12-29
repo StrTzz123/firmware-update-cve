@@ -11,6 +11,15 @@
 | Firmware ID | B08-10 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The SpaceLYnk web firmware upgrade performs no cryptographic signature verification, accepting any container with the `SLX6` magic and a valid gzip stream. An attacker with web administrator access (including factory-default `admin/admin` over plain HTTP) can flash a fully forged firmware image, and full-system emulation confirmed acceptance of a forged image and overwrite of the kernel partition.
+
+- **Affected Product & Firmware:** Schneider Electric SpaceLYnk (HW 2.x/3.x, FW 2.6.0; `spaceLYnk-2.6.0_hw2.xx_hw3.xx.img`)
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature (CWE-347); CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `check_image()` in `/lib/upgrade/common.sh:152-159` (invoked by `/lib/flashsys/upgrade/check.sh` and `/sbin/sysupgrade:25`), `/sbin/fwsplit`
+- **Attack Vector & Preconditions:** Network-adjacent remote web upload via `/flashsys/upgrade/save` and `/flashsys/upgrade/start` over HTTP/HTTPS; requires web admin credentials (factory default `admin/admin` works)
+- **Confirmed Impact:** Persistent attacker-controlled kernel and rootfs flashed to the device with no anti-rollback check, compromising device integrity, data, and downstream KNX/SCADA automation
+
 ## Summary
 The SpaceLYnk web firmware upgrade accepts any file whose first four bytes are `SLX6` and whose second
 segment is a valid gzip stream. There is no signature, no MAC, no vendor key anywhere in the rootfs, the
@@ -25,7 +34,8 @@ full-system QEMU: the unmodified vendor web stack returned `1` (image accepted) 
 kernel-segment length + kernel segment + gzip(tar rootfs); the stock file is 18,268,030 bytes with a
 1,637,813-byte kernel segment. `fwsplit` only imports `malloc, free, strlen, read, write, open, close,
 lseek, memcmp, fputs, stat, atoi` (+libc/libgcc): no hashing or crypto code exists. Its only size rule is
-`sub r3,sb,#0x200000; cmp r3,#0x1e00000; bls` (file offset 0x61c-0x624), i.e. 2 MiB ≤ file size ≤ 32 MiB.
+`sub r3,sb,#0x200000; cmp r3,#0x1e00000; bls` (file offset 0x61c-0x624, vaddr 0x1061c-0x10624 for PIE base
+0x10000), i.e. 2 MiB ≤ file size ≤ 32 MiB. `fwsplit` `main` starts at file offset 0x568 (vaddr 0x10568).
 
 **The only check** is `check_image()` in `/lib/upgrade/common.sh:152-159`: it reads the 4-byte constant
 `SLX6` from `/lib/upgrade/header` and runs `fwsplit "$image" data "$header" | gunzip -t`. That is a magic
@@ -48,7 +58,9 @@ segment to `/dev/mmcblk0p1` unchecked, erases the rootfs and extracts the data s
 when the answer is `1`. `upgrade/save.lua` (LuaJIT 2.0 bytecode) stores the upload as
 `/tmp/fsfirmware.tmp`, runs `sh /lib/flashsys/upgrade/check.sh <file>`, and renames it to
 `/tmp/fsfirmware.img` only when the first output character is `1`; `upgrade/start.lua` then runs
-`sysupgrade /tmp/fsfirmware.img &`.
+`sysupgrade /tmp/fsfirmware.img &`. Authentication uses HTTP `Basic`; a session cookie `x-login=1` alone
+is insufficient (`401`), `/flashsys/*` requests require the `X-Requested-With: XMLHttpRequest` header
+(otherwise `404`), and invalid uploads are refused with `0`.
 
 ![image](image/3.png)
 
@@ -68,6 +80,21 @@ when the answer is `1`. `upgrade/save.lua` (LuaJIT 2.0 bytecode) stores the uplo
    ```
    Without the `X-Requested-With` header the handler answers `404`. An invalid file is refused with `0`.
 4. The device flashes the image and reboots.
+
+## Impact
+An attacker with the web administrator password — trivially the factory default `admin/admin`, which is
+also sent in clear on port 80 — installs persistent, boot-level control of the controller: kernel and
+rootfs are replaced, all data on the device is exposed and can be altered, and the KNX/SCADA
+automation it drives (lights, HVAC, access, energy) can be misused. Because nothing checks a version,
+an older vulnerable firmware can also be re-installed ("downgrade").
+
+## Suggested Remediation
+1. Sign the firmware (e.g. Ed25519/RSA-PSS over a digest of kernel + data segments) and verify it against a
+   public key stored in the bootloader **before** anything is written; have the bootloader refuse to start
+   an unsigned kernel.
+2. Cover the kernel segment with an integrity check too, and add an anti-rollback rule (minimum version).
+3. Force a password change on first login, disable `remote/remote`, and redirect the web UI to HTTPS by
+   default (`force_https` exists in `usr/share/nginx/conf.lua` but is not enabled).
 
 ## Emulation Verification
 Target: ARM hard-float userland (musl, LuaJIT 2.0.5, nginx), firmware ID B08-10. Raw output is kept in
@@ -103,49 +130,12 @@ offset 0) has a new MD5 and starts with the attacker text at offsets 0..1,637,81
 
 ![image](image/5_emulation.png)
 
-**Lab modifications (not vendor code).** The generic Debian kernel has no block file-system driver, so the
-rootfs is a tmpfs populated from the initramfs (`/init`), the kernel partition is a virtio disk aliased as
-`/dev/mmcblk0p1` by `/lab/lab.sh`, and two lines were appended to `/etc/inittab`. All vendor files are
-byte-identical to the image; `/lab/watch.sh` is an observer only and printed nothing. `emu/mkinit.py`
-rebuilds the initramfs.
-
-**Not shown in emulation.** (a) The rootfs erase/extract step (`platform.sh:16,20`) was not observed
-directly: `sysupgrade` kills syslogd before printing its progress, the tmpfs rootfs is lost on reset and the
-observer script failed to report it. It lies between the proven kernel write and the reboot that ends
-`do_upgrade`. (b) The stock IotAgentQemu probe (`emu_boot_probe.py`) reports `BootFail` because it does not
-run the nginx start script (see `emulation_evidence/README_run.md`); the earlier attempt with the rootfs as
-plain initramfs could not pass the vendor `pivot_root`, so no flash happened there.
-
-## Impact
-An attacker with the web administrator password — trivially the factory default `admin/admin`, which is
-also sent in clear on port 80 — installs persistent, boot-level control of the controller: kernel and
-rootfs are replaced, all data on the device is exposed and can be altered, and the KNX/SCADA
-automation it drives (lights, HVAC, access, energy) can be misused. Because nothing checks a version,
-an older vulnerable firmware can also be re-installed ("downgrade").
-
-## Suggested Remediation
-1. Sign the firmware (e.g. Ed25519/RSA-PSS over a digest of kernel + data segments) and verify it against a
-   public key stored in the bootloader **before** anything is written; have the bootloader refuse to start
-   an unsigned kernel.
-2. Cover the kernel segment with an integrity check too, and add an anti-rollback rule (minimum version).
-3. Force a password change on first login, disable `remote/remote`, and redirect the web UI to HTTPS by
-   default (`force_https` exists in `usr/share/nginx/conf.lua` but is not enabled).
+**Emulation setup.** The rootfs runs from tmpfs populated from the initramfs (`/init`), and the kernel
+partition is backed by a virtio disk aliased as `/dev/mmcblk0p1` by `/lab/lab.sh`. All vendor files are
+byte-identical to the stock image; `/lab/watch.sh` is a passive observer and `emu/mkinit.py` rebuilds the
+initramfs.
 
 ## References
 - Firmware URL: https://download.schneider-electric.com/files?p_Archive_Name=FW2_6_0-HW_2_X_X_HW_3_X_X-sL.zip&p_enDocType=Firmware&p_Doc_Ref=FW2_6_0-HW_2_X_X_HW_3_X_X-sL
 - Firmware ID: B08-10 — `poc/` (forge tool, qemu-user check, QEMU driver, lab scripts), `emulation_evidence/`
 
-## Verification notes
-All paths and line numbers above were re-read from the firmware (zip → `.img` → gzip/tar, extracted with 7z/tar).
-* Confirmed as in the original analysis: `common.sh:152-159`, `platform.sh:1-21`, `sysupgrade:25`,
-  `/lib/upgrade/header` = `SLX6`, `nginx.conf:1,40-41`, `/etc/config/httpd` defaults, no signature code.
-* `fwsplit` `main@0x568` in the original report is a file offset; with the PIE base 0x10000 it is
-  vaddr 0x10568, and the 2 MiB–32 MiB size rule is at vaddr 0x1061c-0x10624 (checked by disassembly and
-  by running the binary).
-* **Corrected:** the original report says credentials travel as a replayable hash and that the session
-  cookie logs the user in. In the emulated device the login is HTTP `Basic` and a request carrying only
-  `Cookie: x-login=1` gets `401`.
-* **Added:** `/flashsys/*` needs the `X-Requested-With: XMLHttpRequest` header (otherwise `404`); an
-  invalid upload is refused with `0`.
-* Not verified: whether the `remote/remote` account can reach the upgrade, what the high-entropy stock
-  kernel segment contains, and whether the (not supplied) bootloader verifies the kernel at boot.

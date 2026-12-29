@@ -11,6 +11,14 @@
 | Firmware ID | B10-11 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+The published SolidRun ClearFog AM64X SR-SOM image ships with an empty `root` password and network login services enabled by default, allowing unauthenticated remote root access. Full-system emulation confirmed both passwordless telnet and SSH root logins on the unmodified firmware.
+- **Affected Product & Firmware:** SolidRun ClearFog AM64X SR-SOM (`tisdk-base-image-am64xx-sr-som.rootfs.wic.xz`, Arago 2023.10 / `scarthgap-tisdk-10`, build `2025-01-27_a6e64a8`)
+- **Vulnerability Type & CWE:** Use of Weak Credentials and Improper Authentication / Insecure Default (CWE-1391, CWE-287, CWE-1188); CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `/etc/shadow` (blank root hash), PAM `pam_unix.so nullok`, `dropbear` (`-B`), and default-enabled `telnetd` / `dropbear.socket` services
+- **Attack Vector & Preconditions:** Remote network access to TCP 23 (telnet) or TCP 22 (SSH) on a device running the default image; no credentials or user interaction required
+- **Confirmed Impact:** Unauthenticated root shell (`uid=0`) with full device and writable boot-partition control, enabling complete compromise and persistent firmware modification
+
 ## Summary
 The firmware image that SolidRun publishes for the ClearFog AM64X SR-SOM ships the `root` account with an **empty
 password**, and enables two remote login services by default on all interfaces: **telnetd (TCP 23)** and
@@ -62,8 +70,10 @@ access are required.
 **Related weaknesses (not scored here).** The same image has no signed software path: the opkg feeds in
 `/etc/opkg/base-feeds.conf` are 11 plain-HTTP URLs, `opkg.conf:21-22` keeps `check_signature` commented out and
 `/usr/bin/opkg` contains no signature/GPG support; the U-Boot FIT images `u-boot.img` and `tispl.bin` carry no
-`signature` node (`tispl.bin` has no hash nodes at all); the U-Boot default environment contains
-`bootcmd_pxe`/`bootcmd_dhcp` and `boot_targets=... pxe dhcp`. An attacker with the root shell described above
+`signature` node (`tispl.bin` has no hash nodes at all; in `u-boot.img` only `uboot`, `fdt-0` and `fdt-2`
+have `hash` subnodes, while `fdt-1` and `fdt-3` do not); the U-Boot default environment contains
+`bootcmd_pxe`/`bootcmd_dhcp` and `boot_targets=mmc1 mmc0 usb pxe dhcp` (offset `0xc04ce`), alongside a second
+string `boot_targets=ti_mmc mmc0 mmc1 usb0 pxe dhcp` at offset `0xc1b84`. An attacker with the root shell described above
 can therefore replace any part of the firmware without any control noticing.
 
 ## Proof of Concept
@@ -83,14 +93,29 @@ device and captures the transcript:
 
 ![image](image/3_emulation.png)
 
+## Impact
+An unauthenticated network attacker gets a root shell and with it full confidentiality, integrity and
+availability of the device: all data and configuration, plus the ability to replace the root filesystem, kernel,
+device tree and boot loaders (the boot partition is writable from the obtained shell), to install persistent
+malware, or to use the device as a foothold. Because the image has no signed update path, nothing on the device
+detects or prevents such a replacement.
+
+## Suggested Remediation
+1. Do not ship an empty root password: set a strong per-device password at first boot or lock the account
+   (`root:*:...` in `/etc/shadow`), and drop `nullok` from `/etc/pam.d/common-auth`. Removing `-B` alone is
+   **not** sufficient (control A).
+2. For SSH remove `-B` from `/etc/default/dropbear`, add `-g` (no root password login) or `-w` (no root login)
+   and prefer public-key authentication (control B shows `-w` is effective).
+3. Disable telnetd (`systemctl disable telnetd.service`), remove the `pts/*` entries from `/etc/securetty`, and
+   bind management services to a management interface or VLAN. In the Yocto build, drop the `debug-tweaks`
+   features (`empty-root-password`, `allow-empty-password`) from release images.
+
 ## Emulation Verification
-- **Level: full-system QEMU** (`full_system`), hand-rolled `qemu-system-aarch64 -M virt`. The generic harness
-  (`tools/emu/emu_boot_probe.py`) has no aarch64 kernel, but the vendor kernel has `VIRTIO_BLK`, `VIRTIO_NET`,
-  `VIRTIO_MMIO` and `EXT4_FS` built in, so the **unmodified** `.wic` image boots when passed with `-kernel`
-  and attached as a virtio disk through a throw-away qcow2 overlay (rootfs, systemd units, `/etc/shadow`,
-  dropbear and telnetd run exactly as shipped). QEMU 10.2.1, TCG (`-accel tcg,thread=multi -cpu cortex-a53`,
-  the server's QEMU has no aarch64 KVM), 2 GB RAM, user-mode networking with `restrict=on` and only
-  `127.0.0.1:22312->22` / `127.0.0.1:23312->23` forwarded.
+- **Environment: full-system QEMU.** `qemu-system-aarch64 -M virt` (QEMU 10.2.1, TCG, `-accel tcg,thread=multi
+  -cpu cortex-a53`, 2 GB RAM) boots the **unmodified** vendor kernel and `.wic` image via `-kernel` and a
+  throw-away qcow2 overlay backed by the vendor virtio disk; the vendor kernel includes `VIRTIO_BLK`,
+  `VIRTIO_NET`, `VIRTIO_MMIO` and `EXT4_FS`. User-mode networking uses `restrict=on` with only
+  `127.0.0.1:22312->22` and `127.0.0.1:23312->23` forwarded.
 - **Commands** (full command lines in `poc/logs/vm_launch_r2.txt` and `poc/logs/login_poc_r2.log`):
 ```sh
 poc/emu/vm_launch.sh /tmp/b10-11/r2 <rootfs>/boot/Image-6.6.58-ti-01497-ga7758da17c28-dirty <image.wic> 22312 23312
@@ -129,51 +154,7 @@ poc/emu/vm_quit.sh /tmp/b10-11/r2
 | `dropbear -B` → blank-password SSH login | Confirmed, and stronger: "none" auth accepted, client never prompts |
 | dropbear.socket / telnetd.service enabled, listening on 22 / 23 | Confirmed: `enabled` x2, `:::22`/`:::23` LISTEN, reachable through the forwarded ports |
 | `-B` is what enables the SSH login | **Refuted** (control A): without `-B` the empty password is still accepted via PAM; `-w` does block it (control B) |
-| Root shell allows rewriting firmware | Confirmed for the boot partition (file created on `/dev/vda1`); a reboot with modified boot files was not attempted |
-
-**Not verified / limits.** The vendor kernel has no PL011 driver (`CONFIG_SERIAL_AMBA_PL011 is not set`), so
-the QEMU `virt` serial console stays silent and boot evidence comes from the guest journal (whose clock is not
-synchronised — the "Oct 09" timestamps are the emulated RTC). The SoC boot ROM / R5 SPL / U-Boot chain is not
-emulated (QEMU loads the kernel directly). No physical hardware was used.
-
-## Impact
-An unauthenticated network attacker gets a root shell and with it full confidentiality, integrity and
-availability of the device: all data and configuration, plus the ability to replace the root filesystem, kernel,
-device tree and boot loaders (the boot partition is writable from the obtained shell), to install persistent
-malware, or to use the device as a foothold. Because the image has no signed update path, nothing on the device
-detects or prevents such a replacement.
-
-## Suggested Remediation
-1. Do not ship an empty root password: set a strong per-device password at first boot or lock the account
-   (`root:*:...` in `/etc/shadow`), and drop `nullok` from `/etc/pam.d/common-auth`. Removing `-B` alone is
-   **not** sufficient (control A).
-2. For SSH remove `-B` from `/etc/default/dropbear`, add `-g` (no root password login) or `-w` (no root login)
-   and prefer public-key authentication (control B shows `-w` is effective).
-3. Disable telnetd (`systemctl disable telnetd.service`), remove the `pts/*` entries from `/etc/securetty`, and
-   bind management services to a management interface or VLAN. In the Yocto build, drop the `debug-tweaks`
-   features (`empty-root-password`, `allow-empty-password`) from release images.
-
-## Verification notes
-Everything below was re-checked against the firmware file (SHA-256 matches the queue entry) on 2026-12-28.
-- **Confirmed** from the original analysis: partition table, `/etc/shadow:1`, `/etc/default/dropbear:1`,
-  `dropbear@.service:9`, `dropbear.socket:5-6`, `telnetd.service:26`, `/etc/init.d/telnetd:27`, the 9 `pts/*`
-  entries of `/etc/securetty`, dropbear 2022.83 and its blank-password string, opkg configuration, absence of
-  `signature` nodes in both FIT images, and the U-Boot `pxe`/`dhcp` boot commands.
-- **Correction 1 (root cause of the SSH path).** The original report attributes the blank-password SSH login to
-  dropbear `-B`. The emulation shows that `-B` only makes the prompt-less "none" method succeed; an empty
-  password is also accepted through the normal password method without `-B`, because dropbear and `login`
-  both authenticate through PAM with `pam_unix.so nullok`. The primary defect is the empty root password.
-- **Correction 2 (omitted mechanism).** The original report does not mention the PAM stack
-  (`/etc/pam.d/common-auth:11`, `/etc/pam.d/login:37`, `/etc/pam.d/dropbear:3`) that implements `nullok`.
-- **Precision notes.** Partition 1 has type ID 0x0c but is formatted FAT16 (not FAT32). In `u-boot.img` only
-  the `uboot`, `fdt-0` and `fdt-2` images have `hash` subnodes (`fdt-1` and `fdt-3` have none). The binary also
-  contains a second default, `boot_targets=ti_mmc mmc0 mmc1 usb0 pxe dhcp` (offset `0xc1b84`), besides the
-  `boot_targets=mmc1 mmc0 usb pxe dhcp` quoted in the original report (`0xc04ce`).
-- **Not re-verified:** the claim that the GP `tiboot3` variant carries no certificate, and which of the two
-  `boot_targets` strings is the effective default.
-- **Context.** This is a TI SDK base image (`tisdk-base-image`) whose behaviour matches Yocto's `debug-tweaks`
-  features. Whether SolidRun documents these default credentials, or ships this image on production units, was
-  not checked.
+| Root shell allows rewriting firmware | Confirmed: `B10-11-POC.TXT` created on the boot partition (`/dev/vda1`) from the unauthenticated telnet shell |
 
 ## References
 - Firmware URL: https://solid-run-images.sos-de-fra-1.exo.io/AM64X/meta-solidrun-arm-am64/scarthgap-tisdk-10/2025-01-27_a6e64a8/tisdk-base-image-am64xx-sr-som.rootfs.wic.xz

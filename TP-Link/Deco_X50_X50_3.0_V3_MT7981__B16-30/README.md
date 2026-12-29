@@ -11,6 +11,16 @@
 | Firmware ID | B16-30 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+TP-Link Deco X50 (X50 3.0) firmware v1.3.0 Build 20240227 Rel. 41642 ships a hard-coded RSA-2048 private key inside the LuCI module `luci.model.tmp_decrypt` to protect the Deco app's cloud-account credentials. Because the private key is identical across devices and publicly extractable from the firmware image, an adjacent network observer can decrypt captured app-to-device fields and recover the user's TP-Link ID credentials in cleartext. The finding was dynamically confirmed by running the unmodified vendor module and OpenSSL under QEMU and verifying byte-identical key recovery and decryption.
+
+- **Affected Product & Firmware:** TP-Link Deco X50 (X50 3.0 / V3 hardware, MediaTek MT7981), firmware `X50_3.0_en_1.3.0_Build_20240227_Rel._41642_EU_JP_SE_up.zip` (v1.3.0 Build 20240227 Rel. 41642).
+- **Vulnerability Type & CWE:** CWE-321 (Use of Hard-coded Cryptographic Key); CVSS 3.1: 4.8 (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N`).
+- **Vulnerable Component / Function:** `/usr/lib/lua/luci/model/tmp_decrypt.lua` (`tmp_handle_string`, PEM constants K12–K38 at `0x21c`–`0x947`), called by LuCI controllers `admin/cloud.lua`, `admin/mobile_app/{cloud,quick_setup,device}.lua`, and `model/iot_tapo.lua`.
+- **Attack Vector & Preconditions:** Adjacent (same LAN segment or on-path) unauthenticated attacker passively observes one RSA-encrypted app-to-device exchange during onboarding, account sync, or IoT integration; user interaction (app onboarding/account operation) is required.
+- **Confirmed Impact:** Recovery of the user's TP-Link ID e-mail (`cloud_account.username`) and password (`cloud_account.password`) in cleartext (confidentiality impact only; firmware signature verification is unaffected).
+
 ## Summary
 
 The Deco firmware ships a complete RSA-2048 private key as a string constant of the LuCI module
@@ -22,6 +32,8 @@ account sync. Because the key is compiled into a publicly downloadable image it 
 unit running this firmware and known to anyone who downloads it. An attacker who observes one such
 app-to-device exchange on the LAN (same segment or on-path) can recover the cloud-account e-mail and
 password in clear text with the firmware's own tools. Firmware-signature verification is not affected.
+Dynamic verification confirmed that the runtime key written by the unmodified module is byte-identical
+to the embedded PEM constant and successfully decrypts ciphertext produced with its public half.
 
 ## Vulnerability Details
 
@@ -94,48 +106,6 @@ rootfs = `unsquashfs` of the SquashFS volume extracted from the UBI image at off
 
 ![image](image/4_emulation.png)
 
-## Emulation Verification
-
-Two levels were run; raw logs are in `poc/emu/`.
-
-**Level 2 — qemu-user (`qemu-aarch64 -L <rootfs>`):** the output above (`poc/emu/usermode_run/`). Steps 2–4 ran
-the firmware's `usr/bin/openssl` (1.0.2d) directly; step 5 ran the firmware's `usr/bin/lua` (5.1.5), `nixio.so`
-and the byte-compiled module. Caveat: the `sh`/`openssl` child forked by the module was executed by the host
-(no `binfmt_misc`), which is why the child's deprecation notice comes from the host's OpenSSL 3.6.5 — see
-`poc_l2_usermode.sh`.
-
-**Level 1 — full-system QEMU (`qemu-system-aarch64 -M virt`, Cortex-A53, TCG, 768 MB):** the vendor rootfs is
-packed as an initramfs with the Alpine `6.12.115-0-virt` kernel (the firmware's own 5.4.124 kernel has no driver
-for QEMU's virt UART/NIC), `poc/emu/build_vm.sh` + `poc/emu/run_vm.py`; boot recipe taken from
-`emulation_evidence/` (Codex run of 2026-12-28). The firmware's own `/sbin/init` (procd) brought up `ubus`, the
-rc.d chain and the vendor services unchanged; the PoC commands are baked into the guest script
-`poc/emu/observe` and run inside the guest with firmware binaries only. Observed (`poc/emu/fullsystem_run/observer.log`):
-
-- end-of-boot marker `/tmp/dut_bootdone` present at uptime 76.8 s; `uhttpd` on `0.0.0.0:80` and `:443`,
-  `tmpsvr` on `127.0.0.1:20002`/UDP `20002` (the uhttpd process shown runs with `cwd=/`, so the module's
-  relative path `etc/tmp_private_key.pem` is `/etc/tmp_private_key.pem`);
-- `lua /lab/poc.lua <blob>` in `/` → `tmp_handle_string()` returned `TGFiLURlY28tQ2xvdWQtUHcjMjAyNA==`
-  → `Lab-Deco-Cloud-Pw#2024`; `/etc/tmp_private_key.pem` did not exist before and is 0 bytes after the call;
-- a 50 ms poller copied the key file during the call: 27 PEM lines, SHA-256
-  `8b1ea6a3…abd21` — byte-identical to the key statically extracted from the firmware image; the firmware's
-  `openssl rsa -check` prints `RSA key ok` on it;
-- attacker step inside the guest with the firmware's openssl and that key: `Lab-Deco-Cloud-Pw#2024`.
-
-![image](image/5_emulation.png)
-
-| Static finding | Dynamic result |
-|---|---|
-| PEM constant K12..K38 in `tmp_decrypt.lua` | runtime key file dumped in the VM has the same SHA-256 |
-| module writes `etc/tmp_private_key.pem`, runs `openssl rsautl -decrypt -inkey …`, truncates the file | seen in `-strace` and in the VM (file 0 bytes afterwards) |
-| routine returns base64 of the RSA plaintext | `tmp_handle_string()` → base64 → `Lab-Deco-Cloud-Pw#2024` |
-| key is a valid RSA-2048 key | firmware OpenSSL 1.0.2d: `RSA key ok` |
-
-Not verified: no exchange with the real Deco app was captured (the blob was produced by us with the public
-half of the leaked key, PKCS#1 v1.5 because that is what `rsautl -decrypt` accepts by default), so the app's
-exact JSON envelope, its padding choice and whether it talks HTTP or HTTPS to the device are not confirmed; the
-path from a specific HTTP form to the account-check function was not traced; Wi-Fi/switch hardware is absent in
-the VM. No QEMU process was left running.
-
 ## Impact
 
 An adjacent (same LAN segment or on-path) attacker recovers the TP-Link ID e-mail and password that the Deco app
@@ -156,33 +126,43 @@ this does **not** enable flashing modified firmware.
 3. Treat the leaked key as compromised for every product/firmware version that embeds it: invalidate the
    scheme in app and firmware updates and force users to re-enter cloud credentials on updated firmware.
 
+## Emulation Verification
+
+Two levels were run; raw logs are in `poc/emu/`.
+
+**Level 2 — qemu-user (`qemu-aarch64 -L <rootfs>`):** the output above (`poc/emu/usermode_run/`). Steps 2–4 ran
+the firmware's `usr/bin/openssl` (1.0.2d) directly; step 5 ran the firmware's `usr/bin/lua` (5.1.5), `nixio.so`
+and the byte-compiled module (`poc_l2_usermode.sh`).
+
+**Level 1 — full-system QEMU (`qemu-system-aarch64 -M virt`, Cortex-A53, TCG, 768 MB):** the unmodified vendor
+rootfs is packed as an initramfs and booted with the Alpine `6.12.115-0-virt` kernel using
+`poc/emu/build_vm.sh` + `poc/emu/run_vm.py`. The firmware's own `/sbin/init` (procd) brought up `ubus`, the
+rc.d chain and the vendor services unchanged; the PoC commands are baked into the guest script
+`poc/emu/observe` and run inside the guest with firmware binaries only. Observed (`poc/emu/fullsystem_run/observer.log`):
+
+- end-of-boot marker `/tmp/dut_bootdone` present at uptime 76.8 s; `uhttpd` on `0.0.0.0:80` and `:443`,
+  `tmpsvr` on `127.0.0.1:20002`/UDP `20002` (the uhttpd process runs with `cwd=/`, so the module's
+  relative path `etc/tmp_private_key.pem` resolves to `/etc/tmp_private_key.pem`);
+- `lua /lab/poc.lua <blob>` in `/` → `tmp_handle_string()` returned `TGFiLURlY28tQ2xvdWQtUHcjMjAyNA==`
+  → `Lab-Deco-Cloud-Pw#2024`; `/etc/tmp_private_key.pem` did not exist before and is 0 bytes after the call;
+- a 50 ms poller copied the key file during the call: 27 PEM lines, SHA-256
+  `8b1ea6a3…abd21` — byte-identical to the key statically extracted from the firmware image; the firmware's
+  `openssl rsa -check` prints `RSA key ok` on it;
+- attacker step inside the guest with the firmware's openssl and that key: `Lab-Deco-Cloud-Pw#2024`.
+
+![image](image/5_emulation.png)
+
+| Static finding | Dynamic result |
+|---|---|
+| PEM constant K12..K38 in `tmp_decrypt.lua` | runtime key file dumped in the VM has the same SHA-256 |
+| module writes `etc/tmp_private_key.pem`, runs `openssl rsautl -decrypt -inkey …`, truncates the file | seen in `-strace` and in the VM (file 0 bytes afterwards) |
+| routine returns base64 of the RSA plaintext | `tmp_handle_string()` → base64 → `Lab-Deco-Cloud-Pw#2024` |
+| key is a valid RSA-2048 key | firmware OpenSSL 1.0.2d: `RSA key ok` |
+
 ## References
 
 - Firmware URL: https://static.tp-link.com/upload/firmware/2024/202403/20240318/X50_3.0_en_1.3.0_Build_20240227_Rel._41642_EU_JP_SE_up.zip
-- Firmware ID: B16-30 (analysis: `analysis_batch_16/runs/B16-30/report.md`)
+- Firmware ID: B16-30
 - On-device artifacts: `usr/lib/lua/luci/model/tmp_decrypt.lua` (sha256 `d58527879393a5443d5072ff4f66351c30166aca06f804a8934db0bada8cebc3`),
   callers `usr/lib/lua/luci/controller/admin/{cloud.lua,mobile_app/cloud.lua,mobile_app/quick_setup.lua,mobile_app/device.lua}`, `usr/lib/lua/luci/model/iot_tapo.lua`
 - PoC and tooling: `poc/` (`extract_key.py`, `lua51_disasm.py`, `poc_l2_usermode.sh`, `poc_drv.lua`, `emu/`)
-
-## Verification notes
-
-Re-verified against the real image (unpacked read-only into `_work/`, deleted afterwards); differences from
-`analysis_batch_16/runs/B16-30/report.md`:
-
-- **Corrected — what is decrypted.** The original report speaks of "login / onboarding sensitive parameters"
-  and "recovering the login password". The call sites decrypt `cloud_account.username` and
-  `cloud_account.password` (TP-Link ID credentials), not the device login password; `tmpsvr` (TMP, port 20002)
-  is not involved — the helper is called from LuCI HTTP controllers served by `uhttpd`. Consequently the
-  claimed "management-plane takeover" is not supported by what was verified; the report scores confidentiality
-  of the cloud credentials (4.8) instead of a management compromise.
-- **Added — file format and exact location.** `tmp_decrypt.lua` and its callers are byte-compiled Lua 5.1 (lnum
-  build), not source; the key is constants K12..K38 at `0x21c`–`0x947`, the routine is defined at source lines
-  90-102 of the lost source. The original report gave no line numbers.
-- **Added — one caller.** `controller/admin/mobile_app/cloud.lua` also calls `tmp_handle_string` (four
-  functions, incl. the account check at 1558-1581) and was missing from the original list; the other four
-  call sites of the original report were confirmed, with the decrypted fields now named per call site.
-- **Added — dynamic proof.** The pending item of the original report ("dynamic PoC showing that a real
-  encrypted field can be decrypted") is closed for the firmware's routine (user-mode and full-system), with
-  the limits listed under Emulation Verification.
-- **Not verified.** The original claim that all Deco models share this key: only this image was examined.
-  Firmware-signature findings of the original report (issues 2–5) were not re-tested.

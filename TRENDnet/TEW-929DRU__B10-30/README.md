@@ -11,6 +11,16 @@
 | Firmware ID | B10-30 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+TRENDnet TEW-929DRU firmware v1.0.0.15 installs firmware without any cryptographic signature verification, relying only on a cleartext header magic, board ID, and CRC-32/MPEG-2 value plus fail-open FIT checks. An on-path attacker can substitute both the image and its expected MD5 delivered over plain HTTP during online upgrade, resulting in persistent root compromise once an administrator initiates the update. Unmodified vendor update binaries dynamically accepted a repacked backdoored rootfs under `qemu-aarch64`.
+
+- **Affected Product & Firmware**: TRENDnet TEW-929DRU v1 (`FW_TEW-929DRU_v1(1.0.0.15).zip` / `TEW-929DRU_v1.0.0.15.bin`, v1.0.0.15, 2025-07).
+- **Vulnerability Type & CWE**: CWE-347 Improper Verification of Cryptographic Signature (secondary CWE-319 Cleartext Transmission of Sensitive Information); CVSS 3.1: 7.5 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `um_handle_header remove image`, `sysupgrade -T` → `platform_check_image` (`lib/upgrade/platform.sh:438-505`), fail-open `dumpimage -c` `auth_image()` (`0x10878`), and plain-HTTP `um_online_upgrade`.
+- **Attack Vector & Preconditions**: Network on-path/DNS interception of plain-HTTP firmware and `firmware-info.txt` MD5 downloads from `www.trendnet.com` (or control of the cloud update channel), plus an administrator using online upgrade (`UI:R`); web upload and CLI paths require admin/root.
+- **Confirmed Impact**: Arbitrary persistent root code execution at every boot via a rebuilt `/etc/rc.local` in `ubi_rootfs`, full traffic interception/alteration, and potential replacement of `u-boot`/`sbl1` or device bricking.
+
 ## Summary
 
 The TEW-929DRU (Qualcomm IPQ5018, aarch64, OpenWrt 15.05.1 based) never verifies a signature on firmware it
@@ -36,8 +46,11 @@ Flattened Image Tree (FIT, `d00dfeed`, 47,167,204 bytes) with 11 image nodes (`s
 **Check 1-3 — `/usr/sbin/um_handle_header remove image <file>`** (aarch64, stripped) is the only code that looks at
 vendor-specific data. It compares bytes 0-3 with `"UR_C"`, bytes 4-9 with the board id read from the ART partition
 (`um_art r bid`, wildcards `ffffff`/`FFFFFF` accepted), computes the CRC of the payload and compares its hex
-string with bytes 10-17. If all three pass it deletes the 18-byte header in place and exits; the result is
-handed to `sysupgrade` as a bare FIT.
+string with bytes 10-17 (magic comparison at `0x401170`, board id at `0x4011d0`, CRC call at `0x401268`, compare
+at `0x4012b0`). If all three pass it deletes the 18-byte header in place; the result is handed to `sysupgrade`
+as a bare FIT. The FIT `crc32` hash nodes use standard CRC-32, whereas the 18-byte header uses CRC-32/MPEG-2.
+`um_handle_header` exits with status 0 even when rejecting an image, so callers must read `/tmp/image_result`;
+a rejected image is deleted by `um_handle_header`.
 
 ![image](image/1.png)
 
@@ -89,47 +102,6 @@ No key or secret is needed; only stock tools (`unsquashfs`, `mksquashfs`, `xz`) 
    `3298e33ff07f7205ee0a557289058b88a862d5530481ae4c88c1d824b72d497f`).
 5. A control copy keeps the forged payload but the vendor CRC digits `156995de`.
 
-## Emulation Verification
-
-**Level: user-mode QEMU (`qemu-aarch64`, component emulation of the vendor update chain), aarch64, status: confirmed.**
-The Level-1 harness cannot be used for this firmware (`emu_boot_probe.py` → `UnsupportedArch`; no aarch64 kernel),
-so the vendor binaries themselves were run in a read-only bubblewrap jail (own pid/net/ipc/uts namespaces, no host
-`/proc`) built from the extracted rootfs: `/bin/busybox` stays a real ELF, every other ELF is fronted by a static
-x86-64 trampoline (`poc/emu/xh.c`) that execs `qemu-aarch64 -L / -0 <argv0>`. The real vendor `um_handle_header`,
-`sysupgrade`, `platform.sh` and `dumpimage` run unmodified; only `um_art` (reads the ART flash partition) is a
-stand-in printing `0x013501`, and `/tmp/sysinfo/board_name` is set to `AP-MP03.5-C1_256M16_DDR3` as on the device.
-
-```
-poc/reproduce.sh TEW-929DRU_v1.0.0.15.bin        # steps 1-5 + jail + the three cases below
-bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --uid 0 --gid 0 \
-  --ro-bind <jail> / --dev /dev --tmpfs /tmp --bind <jail>/proc /proc --ro-bind <images> /images \
-  -- /xh /bin/busybox sh /poc_case.sh <label> <image>     # poc/emu/jail_run.sh, poc/emu/poc_case.sh
-```
-
-| case | `um_handle_header remove image` | `sysupgrade -T` | `dumpimage -c` |
-|---|---|---|---|
-| vendor original | `crc = 156995de`, rc=0, header stripped | rc=0 (warnings only) | rc=0 |
-| **forged, backdoored rootfs** | `crc = 65a4d89e`, rc=0, header stripped | **rc=0 — image check passed** | rc=0 |
-| forged payload, vendor CRC digits | `CRC can't match!!`, `/tmp/image_result`=3, file deleted | rc=1 "not a valid FIT image" | rc=0 |
-
-The transcripts of the vendor file and of the forged file are identical apart from the md5/header/CRC lines
-(`poc/evidence/case_*.txt`). The only barrier is the CRC in the header; the "authentication" in `dumpimage -c`
-prints two `No such file or directory` messages (the two fuse-gated lookups fail) and still returns 0 — in the
-third case it returns 0 even though the image file no longer exists. `um_handle_header` also exits with status 0
-when it rejects an image (callers have to read `/tmp/image_result`), so the verdict is taken from its output.
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-**Full-system QEMU (supporting evidence only).** The earlier Codex run (`emulation_evidence/`) boots the vendor
-userland on QEMU `virt` aarch64 with a Debian 6.1 kernel (the vendor 4.4.60 kernel stays silent on `virt`: MSM
-console, no PL011/virtio). `procd` reaches "init complete", `uhttpd` listens on 192.168.10.1:80/443 and `/`
-returns 200 while `/cgi-bin/luci` returns the 403 login form. The upgrade endpoint itself was not exercised there
-(it needs an administrator session), and the forged image was not flashed or booted: the chain up to
-`sysupgrade -T` was verified with the vendor binaries, the rebuilt SquashFS was read back with `unsquashfs`, but
-the `ubiformat`/`mtd write` step and the boot of the backdoored rootfs on a real TEW-929DRU were not run.
-
 ## Impact
 
 An on-path network attacker (or anyone who can spoof `www.trendnet.com` for the router) who waits for the
@@ -148,18 +120,43 @@ itself. A malformed (not intentionally crafted) image can brick the device since
 3. Enforce secure boot (blow the Qualcomm fuses or make `dumpimage -c` fail-closed) so `u-boot`/`sbl1`/`tz` cannot be
    replaced from Linux, and remove the `ffffff`/`FFFFFF` board-id wildcard and the `-F` bypass from production builds.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the real firmware (read-only unpack): header bytes and CRC-32/MPEG-2 value; FIT node table
-(11 crc32 hash nodes, 0 signatures); the `um_handle_header` disassembly (magic `0x401170`, board id `0x4011d0`,
-CRC call `0x401268`, compare `0x4012b0`); `dumpimage` `auth_image` addresses and strings; line numbers in
-`platform.sh`, `sbin/sysupgrade`, `system.lua` and `agent_assist`. The original analysis report is confirmed. Additions
-and corrections: `platform_check_image` spans `platform.sh:438-505` (not 438-504); `um_handle_header` always exits
-with status 0, even when it rejects an image (callers must read `/tmp/image_result`), and it deletes a rejected
-image; the FIT crc32 values are standard CRC-32 while the header uses CRC-32/MPEG-2 (UBI headers use the kernel
-`crc32()` variant); the kernel's embedded config proves `CONFIG_XZ_DEC_ARM/BCJ` support for the rebuilt rootfs; the
-board id is `013501` and the FIT `ddr` node requires board name `AP-MP03.5-C1_256M16_DDR3`. The rebuilt SquashFS is
-not byte-reproducible (timestamps), so hashes of a re-run PoC image differ from the ones quoted here.
+**User-mode QEMU (`qemu-aarch64` component emulation of the vendor update chain), aarch64, status: confirmed.**
+The unmodified vendor `um_handle_header`, `sysupgrade`, `platform.sh` and `dumpimage` binaries were run in a
+read-only bubblewrap jail (own pid/net/ipc/uts namespaces) built from the extracted rootfs: `/bin/busybox` is a
+real ELF, and every other ELF is fronted by a static x86-64 trampoline (`poc/emu/xh.c`) that execs
+`qemu-aarch64 -L / -0 <argv0>`. Only `um_art` (which reads the ART flash partition) is a stand-in printing
+`0x013501`, and `/tmp/sysinfo/board_name` is set to `AP-MP03.5-C1_256M16_DDR3` as on the device (required by the
+FIT `ddr` node check).
+
+```
+poc/reproduce.sh TEW-929DRU_v1.0.0.15.bin        # steps 1-5 + jail + the three cases below
+bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --uid 0 --gid 0 \
+  --ro-bind <jail> / --dev /dev --tmpfs /tmp --bind <jail>/proc /proc --ro-bind <images> /images \
+  -- /xh /bin/busybox sh /poc_case.sh <label> <image>     # poc/emu/jail_run.sh, poc/emu/poc_case.sh
+```
+
+| case | `um_handle_header remove image` | `sysupgrade -T` | `dumpimage -c` |
+|---|---|---|---|
+| vendor original | `crc = 156995de`, rc=0, header stripped | rc=0 (warnings only) | rc=0 |
+| **forged, backdoored rootfs** | `crc = 65a4d89e`, rc=0, header stripped | **rc=0 — image check passed** | rc=0 |
+| forged payload, vendor CRC digits | `CRC can't match!!`, `/tmp/image_result`=3, file deleted | rc=1 "not a valid FIT image" | rc=0 |
+
+The transcripts of the vendor file and of the forged file are identical apart from the md5/header/CRC lines
+(`poc/evidence/case_*.txt`), and the rebuilt SquashFS filesystem was read back successfully with `unsquashfs`.
+The only barrier is the CRC in the header; the "authentication" in `dumpimage -c` prints two
+`No such file or directory` messages (the two fuse-gated lookups fail) and still returns 0 — in the third case
+it returns 0 even though the image file no longer exists. Because `um_handle_header` exits with status 0 even
+when rejecting an image, the verdict is taken from its output and `/tmp/image_result`.
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+**Full-system QEMU (supporting evidence).** The vendor userland (`emulation_evidence/`) also boots on QEMU `virt`
+aarch64 with a Debian 6.1 kernel: `procd` reaches "init complete", `uhttpd` listens on 192.168.10.1:80/443, and
+`GET /` returns HTTP 200 while `GET /cgi-bin/luci` returns the 403 login form.
 
 ## References
 

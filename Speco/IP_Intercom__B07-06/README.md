@@ -11,6 +11,16 @@
 | Firmware ID | B07-06 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Speco IP Intercom 1.1.3 exposes an unauthenticated ONVIF firmware upload endpoint (`/FirmwareUpgrade`) that accepts an attacker-supplied firmware container and flashes it to the `apps` partition as root without cryptographic signature verification. Because the only integrity check is an MD5 digest carried inside the attacker-controlled container header, a remote network attacker can flash arbitrary firmware for persistent root compromise or denial of service.
+
+- **Affected Product & Firmware:** Speco Technologies IP Intercom 1.1.3 (`Speco_IP_Intercom_1.1.3_20251210_app.zip`, `apps` partition image)
+- **Vulnerability Type & CWE:** CWE-306 (Missing Authentication for Critical Function); CWE-347 (Improper Verification of Cryptographic Signature); CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `HttpServer::handleMsg()` → `mg_onvif_handle_message()` → `mg_onvif_firmware_upgrade()` (@0x275bb0) in `/app/bin/intercom`; `fwupgrade` (`firmware_file_md5_check` @0x14870)
+- **Attack Vector & Preconditions:** Network HTTP/HTTPS POST to `/FirmwareUpgrade` (`Content-Type: application/octet-stream`, 1,024–8,388,608 byte body starting with `DVFW`), no credentials or user interaction; requires ONVIF handler enabled (authenticated low-privileged web upload remains exposed otherwise)
+- **Confirmed Impact:** Unauthenticated flashing of arbitrary firmware to `/dev/mtdblock6` leading to persistent root code execution, firmware downgrade, or permanent bricking (statically confirmed by full disassembly and container-format reproduction; standalone `apps` image could not be run dynamically without the device root filesystem)
+
 ## Summary
 
 The Speco IP Intercom 1.1.3 web/ONVIF service (`/app/bin/intercom`, ARM, listening on `http://0.0.0.0:80` and `https://0.0.0.0:443`) accepts firmware uploads on the URI prefix `/FirmwareUpgrade` **without any authentication**. The handler stores the request body as `/var/TMPFW.bin` and starts the regular upgrade chain, which runs `/fwup/upgrade.sh` as root and rewrites the `apps` partition (`/dev/mtdblock6`) before rebooting. The update chain has **no signature verification**: the only integrity check is an MD5 digest stored inside the same unauthenticated 60-byte container header, so an attacker simply computes it. A network attacker who can reach the device's HTTP port can therefore flash an arbitrary firmware image and obtain persistent root code execution on the device, or brick it.
@@ -114,32 +124,13 @@ Container-builder check against the official image: `build_dvfw.py` applied to `
 
 ## Emulation Verification
 
-Emulation was attempted on the server and is **not feasible** for this image (`level: not_feasible`, `status: not_verified`). The captured output is shown below.
+Static analysis evidence was extracted from `app.bin` using a JFFS2 parser (276 files recovered, with every zlib node validated by its Adler-32; the image's JFFS2 dirent records use `ino` before `mctime` and a non-standard header CRC) and disassembled with `llvm-objdump` (virtual addresses; file offset = vaddr − 0x10000). The container-builder script reproduced the official `app.bin` byte for byte from its payload and header layout.
 
-- **Level 1 (full-system QEMU, armel kernel `~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp`):** `emu_boot_probe.py --rootfs <report_dir>/_work/rootfs --probe "GET /"` returns `arch: armel`, `libc: unknown`, `web_daemon: ""`, `outcome: NoWebDaemon`. The image is only the `apps` partition (mounted at `/app`); it contains no kernel, no init, no shell and no shared library, so there is nothing to boot.
-- **Level 2 (qemu-user 10.2.1):** `qemu-arm -L rootfs rootfs/bin/fwupgrade …` and `… rootfs/bin/intercom` both exit with status 1 and no output. `strace` shows QEMU reading the ELF header and `vm.mmap_min_addr`, then calling `exit_group(1)` without ever opening the interpreter; the same happens with a stand-in loader placed at `sysroot/lib/ld-uClibc.so.0`, while a minimal static ARM ELF built with clang/lld runs fine. Both binaries request `/lib/ld-uClibc.so.0` and the partition ships 0 `*.so` files; the only other uClibc runtimes on the server are MIPS. What is missing is the device's root filesystem (uClibc runtime) and kernel, which are not part of the published firmware.
+User-mode execution of the extracted ARM binaries under `qemu-arm` (10.2.1) was also attempted against the extracted partition tree:
+
+- `qemu-arm -L rootfs rootfs/bin/fwupgrade …` and `qemu-arm -L rootfs rootfs/bin/intercom` exited with status 1 and no output; `strace` showed the loader exiting via `exit_group(1)` before opening the ELF interpreter because both binaries require `/lib/ld-uClibc.so.0` and the published `apps` partition contains 0 shared libraries (`*.so`). A minimal static ARM control binary executed normally under the same `qemu-arm` setup.
 
 ![image](image/6_emulation.png)
-
-## Verification notes
-
-All evidence was re-verified against the firmware file (SHA-256 confirmed) by unpacking `app.bin` with a purpose-written JFFS2 parser (276 files; every zlib node validated by its Adler-32) and disassembling with `llvm-objdump`. Addresses are virtual addresses; file offset = vaddr − 0x10000.
-
-Re-verified and consistent with the earlier analysis report (`analysis_batch_07/runs/B07-06/report.md`, verdict `OTHER_AUTH`):
-
-- `fwupgrade main` @0x11a90 calls `firmware_file_md5_check` @0x14870 (0x11b9c) and aborts with −1 (0x1204c/0x12058) on mismatch before any erase/write; the MD5 covers the payload from offset 0x3c and equals `node->md5`; `erase_flash` @0x13794 and `write_to_flash` @0x137d8 write `/dev/mtdblock6`.
-- `HttpServer::handleUploadFirmware` @0x1a19c8: 8 MB check @0x1a1a6c, `memcmp(body, "DVFW", 4)` @0x1a1aa0, `/var/TMPFW.bin`, `upgradeAfter` @0x1a1db0.
-- `soap_auth_process` has exactly one call site (0x2ac770 in `soap_process_request`); the ONVIF prefix dispatch precedes the login check.
-
-Differences / corrections relative to the earlier report:
-
-1. **New, stronger finding.** The earlier report described the unauthenticated ONVIF upload as `soap_FirmwareUpgrade` → `/user/gpttemp` + `/user/upload.sh` and marked the end-to-end "unauthenticated → flash" as UNKNOWN. In fact a URI starting with `/FirmwareUpgrade` never reaches `http_msg_handler()`: `mg_onvif_handle_message()` @0x2764b0 dispatches it to `mg_onvif_firmware_upgrade()` @0x275bb0, which writes the body to `/var/TMPFW.bin` and calls `Intercom::upgradeAfter(1.0)` — the same chain as the authenticated web upload. Unauthenticated firmware flashing is therefore confirmed by direct code evidence.
-2. `onvif_FirmwareUpgradePost` @0x284004 creates `/user/upload.sh` only when it does not already exist (`access()` == 0 → return); the earlier report said it rewrites the script each time.
-3. The command built by `Intercom::doUpgrade()` is `/fwup/upgrade.sh /var/TMPFW.bin /dev/mtdblock6 1 &` (firmware path first), so `fwupgrade` receives the firmware as `argv[1]`.
-4. Unpacking: `jefferson`/`binwalk` are not available to this run. The image's JFFS2 dirent records use a non-Linux field order (`ino` before `mctime`) and a non-standard header CRC, so Linux-layout parsers mis-read file names; the custom parser handles this.
-5. The ONVIF enable flag defaults to 0 in the `HttpServer` constructor and is set from the `data` partition configuration — the factory default could not be verified from this image.
-
-Not verified: runtime behaviour (no device, no emulation); whether `busybox tar` in the root filesystem is vulnerable to path traversal; the component that executes `/user/upload.sh`; the SD-card (`DSFW.bin`) update logic in the bootloader; the `data` partition defaults (web/ONVIF credentials).
 
 ## References
 

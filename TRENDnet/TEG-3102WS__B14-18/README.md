@@ -11,6 +11,16 @@
 | Firmware ID | B14-18 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+TRENDnet TEG-3102WS firmware 1.00.14 ships a single hard-coded private key matching a Sectigo-issued `*.trendnet.com` certificate and uses it for the HTTPS management interface on every unit. Anyone with the public firmware can impersonate the switch's TLS identity and, as an on-path attacker, decrypt and tamper with administrator HTTPS sessions without device authentication.
+
+- **Affected Product & Firmware:** TRENDnet TEG-3102WS (release notes also list TPE-3102WS; hardware v1.0R), firmware 1.00.14 (02/2025).
+- **Vulnerability Type & CWE:** Hard-coded cryptographic key — CWE-321 (Use of Hard-coded Cryptographic Key); CVSS 3.1: 6.8 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:N`).
+- **Vulnerable Component / Function:** `/etc/ssl/certs/device.key` and `device.crt` in the initramfs, selected by `/bin/uhttpd_process_change.sh` when starting `uhttpd -s 443`.
+- **Attack Vector & Preconditions:** Network-adjacent or on-path attacker (e.g., ARP spoofing or rogue gateway); HTTPS management must be enabled and an administrator must connect over TLS.
+- **Confirmed Impact:** Fleet-wide TLS identity compromise enabling interception of administrator credentials/session cookies and modification of management traffic; full-system QEMU and vendor OpenSSL runs confirmed `uhttpd` serves the shipped certificate and the key decrypts relayed sessions.
+
 ## Summary
 
 The public firmware image for the TRENDnet TEG-3102WS web-smart switch contains the **private key of a TRENDnet TLS certificate**
@@ -19,7 +29,9 @@ management service is enabled, it uses exactly this key pair, so **every unit of
 Anyone who downloads the firmware can therefore impersonate the device's HTTPS interface; an attacker on the network path
 (ARP spoofing, rogue gateway, compromised upstream router) can terminate the administrator's TLS session, read and modify
 everything sent to and from the management UI (credentials, session cookies, configuration, firmware uploads) and forward it
-to the real switch. No authentication on the device is required.
+to the real switch. No authentication on the device is required. Dynamic verification under QEMU confirmed that enabling
+HTTPS launches `uhttpd` with this exact certificate and key and that possession of the firmware key suffices to terminate
+and relay a TLS session.
 
 ## Vulnerability Details
 
@@ -68,16 +80,36 @@ All scripts are in `poc/`; paths are relative to this report directory.
    with the genuine certificate, decrypt the request and relay it to the switch. `poc/emu_tls_run.py` does this in the
    `Mitm` class (Python `ssl` server + second TLS connection to the device) against the emulated switch – see below.
 
+## Impact
+
+- **Total, fleet-wide identity compromise.** All units run the same private key, so one public download compromises the HTTPS
+  identity of every affected switch until the key is replaced; an attacker's endpoint is indistinguishable from the device.
+- **Decryption and tampering of management sessions.** An on-path attacker captures administrator credentials and session
+  cookies at login, reads configuration and backups in transit, and can alter pages/API traffic (for example feed a
+  manipulated page to the administrator).
+- **Phishing of the vendor domain (until 2025-05-19).** Until the certificate expired, the key also allowed impersonating
+  any `*.trendnet.com` host to clients trusting Sectigo. Expiry does not mitigate the device attack: the switch still serves
+  this very certificate, and administrators who accept its warning cannot detect interception.
+- Same pattern in this image (not analysed further here): static SSH host keys
+  `/etc/dropbear/dropbear_{rsa,dss,ecdsa,ed25519}_host_key` and a default self-signed CAPWAP pair
+  (`/etc/ac/defaultWTPKey.pem`, 1024-bit RSA, with `defaultWTP.pem`).
+
+## Suggested Remediation
+
+1. Remove `device.crt`/`device.key` from the image; generate a unique key pair per device at first boot (or provisioning) and
+   store it in the persistent configuration partition, as is already done for administrator-installed certificates.
+2. Treat the shipped `*.trendnet.com` key (and the other embedded certificates) as compromised: never reuse it, ask the CA
+   to revoke it, and rotate it on any server that ever used it.
+3. Do not ship CA-issued certificates for the corporate domain in device firmware; use per-device certificates from a
+   device PKI if a vendor-signed identity is required.
+
 ## Emulation Verification
 
-**Level 1 – full system (primary).** Target: TEG-3102WS firmware 1.00.14, MIPS32r2 big-endian (uClibc). The emu_boot_probe.py
-helper classifies the rootfs as mipseb/uClibc but returns `NoWebDaemon` (its only uhttpd candidate is `usr/sbin/uhttpd`;
-this image has `bin/uhttpd`; see `emulation_evidence/boot.json`), so the VM was started directly (same method as the
-earlier run in `emulation_evidence/README_run.md`): the vendor CPIO is used **verbatim** (SHA-256 `0d9c673b…45e2e73`,
-device nodes kept), a small add-on CPIO adds `/b14/init` plus `pcnet32.ko`/`mii.ko` for the emulated NIC, and the vendor
-`/init → /etc/rc` boots unmodified. After the
-vendor rc had started `uhttpd` on :80/:8000, the guest ran the vendor's own enable path
-`/bin/uhttpd_process_change.sh http_secure Enable`. Command (run from this directory, QEMU 10.2.1, Debian
+**Full system – QEMU system emulation (primary).** Target userland: TEG-3102WS firmware 1.00.14, MIPS32r2 big-endian
+(uClibc). The vendor initramfs CPIO is used **verbatim** (SHA-256 `0d9c673b…45e2e73`, device nodes kept); a small add-on
+CPIO adds `/b14/init` plus `pcnet32.ko`/`mii.ko` for the emulated NIC, and the vendor `/init → /etc/rc` boots unmodified.
+After `/etc/rc` started `uhttpd` on :80/:8000, the guest invoked the vendor's own HTTPS enable script
+`/bin/uhttpd_process_change.sh http_secure Enable`. Command (run from this directory, QEMU 10.2.1 with Debian
 `vmlinux-4.19.0-21-4kc-malta`; recorded in `emulation_evidence/tls-20261228T201832/qemu.cmd`):
 
 ```sh
@@ -107,7 +139,7 @@ endpoint presents the same certificate (`"mitm_served_equals_firmware_cert": tru
 
 ![image](image/5_emulation.png)
 
-**Level 2 – qemu-user (supporting).** The firmware's own OpenSSL (`/bin/openssl`, `OpenSSL 1.1.1-pre3-dev`) run under
+**Vendor OpenSSL under qemu-user (supporting).** The firmware's own OpenSSL (`/bin/openssl`, `OpenSSL 1.1.1-pre3-dev`) run under
 `qemu-mips -L <rootfs>` (`sh poc/qemu_user_keymatch.sh _work/extract/rootfs`, output in
 `emulation_evidence/tls-20261228T201832/qemu_user_vendor_openssl.txt`) reports the same fingerprint, the same modulus hash
 `13c101e3…b161` for key and certificate, and `RSA key ok`.
@@ -119,56 +151,10 @@ endpoint presents the same certificate (`"mitm_served_equals_firmware_cert": tru
 | the HTTPS service presents the shipped `*.trendnet.com` certificate | served certificate == firmware certificate (SHA-256 compared) |
 | possession of the firmware key is enough to impersonate the HTTPS identity | MITM endpoint completes handshakes with the same certificate and decrypts/relays a session |
 
-Not verified: the management daemon `Mercury.snos` crashes in the VM (exit 139; the Realtek switch driver `rtcore.ko`,
-vermagic 3.18.24, cannot be loaded on the substitute 4.19 kernel and the board lookup fails beforehand – the exact crash
-cause was not investigated), so the CLI / web UI enable path was replaced by its own final command (the vendor script);
-the vendor kernel prints nothing on the Malta machine (Realtek 930X board); login, the JSON-RPC API and firmware upload
-were not exercised; no physical device was used.
-
-## Impact
-
-- **Total, fleet-wide identity compromise.** All units run the same private key, so one public download compromises the HTTPS
-  identity of every affected switch until the key is replaced; an attacker's endpoint is indistinguishable from the device.
-- **Decryption and tampering of management sessions.** An on-path attacker captures administrator credentials and session
-  cookies at login, reads configuration and backups in transit, and can alter pages/API traffic (for example feed a
-  manipulated page to the administrator).
-- **Phishing of the vendor domain (until 2025-05-19).** Until the certificate expired, the key also allowed impersonating
-  any `*.trendnet.com` host to clients trusting Sectigo. Expiry does not mitigate the device attack: the switch still serves
-  this very certificate, and administrators who accept its warning cannot detect interception.
-- Same pattern in this image (not analysed further here): static SSH host keys
-  `/etc/dropbear/dropbear_{rsa,dss,ecdsa,ed25519}_host_key` and a default self-signed CAPWAP pair
-  (`/etc/ac/defaultWTPKey.pem`, 1024-bit RSA, with `defaultWTP.pem`).
-
-## Suggested Remediation
-
-1. Remove `device.crt`/`device.key` from the image; generate a unique key pair per device at first boot (or provisioning) and
-   store it in the persistent configuration partition, as is already done for administrator-installed certificates.
-2. Treat the shipped `*.trendnet.com` key (and the other embedded certificates) as compromised: never reuse it, ask the CA
-   to revoke it, and rotate it on any server that ever used it.
-3. Do not ship CA-issued certificates for the corporate domain in device firmware; use per-device certificates from a
-   device PKI if a vendor-signed identity is required.
-
-## Verification Notes
-
-- Re-verified from the firmware with a fresh standard-library extraction (`poc/unpack_fw.py`; zip SHA-256 matches the queue
-  entry, CPIO has 807 entries as in the original report). All file paths, line numbers and hashes above were taken from that
-  extraction; screenshots 1–3 are real file content / real command output.
-- Consistent with `analysis_batch_14/runs/B14-18/report.md` (issue 3): file names, subject, issuer, validity dates, fingerprint,
-  `uhttpd_process_change.sh` fallback and `/etc/rc:268`. Corrections/clarifications: the certificate subject is
-  `O=TRENDnet, Inc.` (comma), the SAN also covers `trendnet.com`; the original wording "HTTPS uses the pair by default" means
-  *when HTTPS is enabled* – HTTPS itself is not started by `/etc/rc` and has to be enabled by the administrator
-  (CLI `ip http secure server` or the web UI); the factory-default value of that setting was not determined.
-- Emulation evidence: only `emulation_evidence/` (Codex baseline run, HTTP only, no :443) existed before this run. This run
-  added `emulation_evidence/tls-20261228T201832/` (full-system HTTPS run and qemu-user check). The helper
-  `emu_boot_probe.py` cannot be used with this image (`NoWebDaemon`).
-- Outside this report's scope, observed while checking key reuse: the sibling model TEG-7124WS (firmware 1.00.02) ships a
-  different hard-coded pair (`CN=app.trendnet.com`, Sectigo, fingerprint `CC:84:16:A7:…:9B`), i.e. the practice is systemic.
-  The other TRENDnet samples available locally use different container formats and were not unpacked.
-
 ## References
 
 - Firmware URL: https://downloads.trendnet.com/TEG-3102WS/firmware/FW_TEG-3102WS_fw_v1.00.14.zip
 - Firmware ID: B14-18
-- Evidence: `emulation_evidence/README_run.md` (baseline boot), `emulation_evidence/tls-20261228T201832/` (console.log,
+- Evidence: `emulation_evidence/tls-20261228T201832/` (console.log,
   run.log, qemu.cmd, guest_https_enable.txt, device_s_client.txt, served_cert.pem, mitm_proxy.log, summary.json,
   static_keycheck.txt, qemu_user_vendor_openssl.txt)

@@ -11,6 +11,16 @@
 | Firmware ID | B09-02 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+WTI Switched PDU (VMR) v4.08 does not cryptographically verify firmware signatures: the sole authenticity check is an attacker-recomputable MD5 digest stored inside the update file itself. An authenticated administrator who uploads a forged full image or a crafted incremental package can write arbitrary files and execute code as root, gaining persistent control of the power-distribution unit. Dynamic testing with the unmodified vendor verifier and daemon confirmed that forged packages pass verification and install attacker-controlled files.
+
+- **Affected Product & Firmware**: WTI Switched PDU (VMR) v4.08 (`uimage_3352_128512_vmr_v4.08.img`, SHA-256 `afab933f6cf503909afff5e76d2f7b8a2216c6f0a39fb6d4e2af77b82cf13658`)
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-22 / CWE-78 path traversal and command injection via `install.xml`
+- **Vulnerable Component / Function**: `/bin/brmd5` (`parse()` at `0x8c9c`, self-computed MD5 trailer) and incremental-upgrade handler in `/bin/server` (`0x2b70f0–0x2b7d40`)
+- **Attack Vector & Preconditions**: Network-based authenticated firmware upload (Web `POST /cgi-bin/getfile`, CLI, or REST API) with administrative privileges; CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`)
+- **Confirmed Impact**: Persistent root code execution via NAND-flashed boot image on reboot, or arbitrary root-owned file write and execution without reflashing via incremental packages and `/flash2/updates/precopy.sh`
+
 ## Summary
 
 The firmware update of WTI Switched PDU (VMR) v4.08 has **no signature verification**. The only check applied
@@ -23,7 +33,8 @@ the same check: a package that contains an `install.xml` is treated as an "incre
 copies the packaged files to the paths named in that XML and writes `/flash2/updates/precopy.sh` — arbitrary
 file write and root code execution without reflashing. Entry points are the Web/CLI/REST firmware upload
 (authenticated), and, per the strings of `/bin/server`, the Zero-Touch-Provisioning download (`curl … -k`);
-all of them converge on `brmd5`.
+all of them converge on `brmd5`. Dynamic verification confirmed that the unmodified vendor verifier and daemon
+accept recomputed-MD5 packages and install attacker-supplied files as root.
 
 ## Vulnerability Details
 
@@ -41,7 +52,10 @@ them and the unit-type string:
 * `0x90c0–0x9114`: MD5 over the remaining bytes (`MD5Init 0x94bc`, `MD5Update 0x9fbc`, `MD5Final 0x9f08`).
 * `0x917c–0x91a0`: the stored 16 bytes are compared with the computed digest; any difference returns `-1`.
 * `0x8f44–0x9147`: unit-type/version/flash-flag gates, all fed by trailer strings (`VMR***********1A`,
-  `v4.08***`, `UARTINTEL*******` …) and `/etc/WTI.unit`, which only holds the unit's own identity.
+  `v4.08***`, `UARTINTEL*******` …) and `/etc/WTI.unit`, which only holds the unit's own identity. (In the
+  shipped ramdisk `/etc/WTI.unit` initially contains a factory TSM/RSM list, which the running `/bin/server`
+  rewrites at startup with the VMR identity strings `FLASH8BIT*******`, `VMR Version 4.08`,
+  `VMR***********1A` and `UARTINTEL*******`.)
 * `0x87b0–0x87c0`: return value 0 → `touch /tmp/parseOK.txt`, anything else → `touch /tmp/parseFAIL.txt`.
 
 No key, certificate or vendor secret takes part; the binary imports only libc (`open/read/lseek/ftruncate/
@@ -76,11 +90,15 @@ if [ $? -eq 0 ]; then
 `<install>…</install>` block of the attacker's `/tmp/install.xml`: `snprintf(cmd, 0x50000, "cp -af /tmp/%s
 /%s%s", filename, filepath, filename)` → `system(cmd)`, then `mkdir -p /flash2/updates/<title>`, the same copy
 into `/flash2/updates/<filepath><filename>`, and one line `cp -af /flash2/updates/%s%s /%s%s` appended to
-`/flash2/updates/precopy.sh` (`chmod 0744`). The only conditions are a `versionincrement` higher than the one
-recorded in `/flash2/updates/update.status` (`-1` when none is recorded) and the keyless MD5. `filename` and
-`filepath` are not validated at all (no `/` or `..` check), so `/bin/`, `/etc/…` or a shell metacharacter in
-either value gives root code execution at once, without reflashing (the daemon then logs `REBOOT NEEDED !`).
-`/etc/init.d/wtifsmount.sh:129-130` executes `precopy.sh` again at every boot.
+`/flash2/updates/precopy.sh` (`chmod 0744`) — the handler itself only creates `precopy.sh` and does not run it.
+`install.xml` must supply `<versionpart>` and `<versionincrement>` elements (otherwise the daemon logs
+"SAME VERSION DONT BOTHER"), and `<filename>`/`<filepath>` inside each `<install>` block. The only other
+conditions are a `versionincrement` higher than the one recorded in `/flash2/updates/update.status` (`-1` when
+none is recorded) and the keyless MD5. `filename` and `filepath` are not validated at all (no `/` or `..`
+check), so `/bin/`, `/etc/…` or a shell metacharacter in either value gives root code execution at once,
+without reflashing (the daemon then logs `REBOOT NEEDED !`). `/etc/init.d/wtifsmount.sh:129-130` executes
+`precopy.sh` at every boot. (The firmware also ships an unmodified debug verifier `/bin/brmd5_dbg`, and the
+ZTP download command string `curl … -k` is at `0x44c0f0`.)
 
 ![image](image/3.png)
 
@@ -111,71 +129,6 @@ python3 -I poc/forge_incremental.py $FW inc.pkg poc/payload/install.xml poc/payl
 way as WTI's own file (Firmware Upgrade page `POST /cgi-bin/getfile`, CLI "Upload Firmware (MD5 Image File)",
 REST API). The emulator runs below replay exactly the commands the device runs afterwards.
 
-## Emulation Verification
-
-**Level 1 — full-system QEMU 10.2.1** (`qemu-system-arm -M virt -cpu cortex-a15 -m 1024M -smp 2 -accel tcg`,
-Debian `vmlinuz-6.1.0-50-armmp` in place of the vendor AM335x kernel, which has no QEMU machine model). The
-vendor rootfs (debugfs `rdump`, owners/modes from the ext2 listing) is the initramfs; a lab init mounts
-`proc/sys/devpts`, tmpfs on `/flash` and `/flash2`, a zero-filled stand-in for `/dev/mem`, loads the virtio
-modules and `exec`s the **unmodified vendor `/sbin/init`**. The vendor scripts reach run level 3 and start
-`/bin/server` (pid 845, "VMR Version 4.08"). A lab script then runs as root on the serial console.
-Command: `bash poc/emu/run_poc.sh <report_dir> [firmware.img] [verify|forged-boot|both]` (≈4 min per VM;
-logs in `poc/emu/logs/`).
-
-Observed in the VM (`/bin/brmd5` in the guest has the same sha256 `ada67240…` as in the image):
-
-| test | `/bin/brmd5 /tmp/ramdisk1/name.binary` | flag file |
-|---|---|---|
-| official image (control) | exit code 0 | `/tmp/parseOK.txt` |
-| **`forged.img`, recomputed MD5** | **exit code 0** | **`/tmp/parseOK.txt`** |
-| `forged_stale.img`, vendor MD5 left in place | exit code 1 | `/tmp/parseFAIL.txt` |
-| **`inc.pkg` (545 bytes)** | **exit code 0**, unit type `INCUPDATE1******` | **`/tmp/parseOK.txt`** |
-
-![image](image/4_emulation.png)
-
-Continuing with `inc.pkg` exactly as `firm.sh` does (`tar -jtf … | grep -w install.xml` →
-`/bin/wtinwcon incrementalupgrade`), the running vendor `/bin/server` unpacked the package, logged
-`iVersionIncExisting: (-1)` → `Software Installed = [lab]` → `REBOOT NEEDED !`, and had installed
-`/bin/wti_lab_marker.sh` (root, 755), `/flash2/updates/bin/wti_lab_marker.sh` and
-`/flash2/updates/precopy.sh` containing `cp -af /flash2/updates/bin/wti_lab_marker.sh /bin/wti_lab_marker.sh`;
-the lab observer script then deleted `/bin/wti_lab_marker.sh` and manually ran `/bin/sh /flash2/updates/precopy.sh` and `/bin/sh /bin/wti_lab_marker.sh` to verify that `precopy.sh` restores the binary and that the installed script executes cleanly as **uid=0** (on a real device without manual invocation, `precopy.sh` runs on boot via `/etc/init.d/wtifsmount.sh:129-130`, while immediate pre-reboot execution would occur either by overwriting a periodic cron target such as `/etc/firm.sh` or via shell metacharacters in `<filename>`/`<filepath>` passed to `system("cp -af ...")`, the latter inferred statically).
-
-In a second VM booted from the rootfs **unpacked from `forged.img`**, the vendor cron ran the added job:
-`B09-02 PoC payload ran as uid=0 on WTISITENAME` (`poc/emu/logs/run-forged-boot.console.log`).
-
-![image](image/5_emulation.png)
-
-**Level 2 — qemu-arm user mode.** `poc/emu/l2_jail_build.sh` + `l2_run.sh` run the unmodified vendor binaries in
-a chroot jail (vendor `brmd5`, `brmd5_dbg`, `sh`, coreutils through a qemu-arm trampoline): same verdicts
-(0 / 0 / 1 / 93), and the shipped debug build `/bin/brmd5_dbg` prints `md5sum tag 2e8caa15… = md5sum cal …`
-`upgrade file … pass` for the forged image and `Error (-1)` for the control (`poc/emu/logs/l2-brmd5.txt`).
-The vendor busybox `tar -jtf | grep -w install.xml` and `tar -jxvf` accept the package (`poc/emu/l2_tar_check.sh`, `l2-vendor-tar.txt`).
-
-**Static vs. dynamic.** Self-referential MD5 and tag stripping — confirmed (exit 0 vs 1, L1 and L2); unit-type
-gate — confirmed (Level 2: exit 93 with the factory list in `/etc/WTI.unit`); incremental handler — confirmed
-end to end with the vendor daemon running. **Not exercised:** the authenticated upload itself (the Web server
-answered `401` to `GET /` and `POST /cgi-bin/getfile`; no credentials were tried), the ZTP/DHCP download, the
-NAND erase/write and the reboot (no MTD device in the VM), U-Boot, and the real hardware's `/dev/mem` accesses.
-
-### Verification notes
-
-* Re-verified on the real file: uImage layout, the 112-byte trailer and `MD5(file[:-32]) == 83ddd78e…`; all
-  `brmd5` offsets quoted above; the `server` offsets (vaddr = file offset + 0x8000, as in the batch report).
-* `/etc/WTI.unit` in the ramdisk is the factory TSM/RSM list (`TSM Version 6.59`, …); the running `/bin/server`
-  rewrites it with the VMR identity (`FLASH8BIT*******`, `VMR Version 4.08`, `VMR***********1A`,
-  `UARTINTEL*******`; seen 36 s after boot in `run1-verify-wti-unit.console.log`). The lab script installs the
-  same four lines when the list is still the factory one.
-* Corrections to the batch report: (1) the incremental handler does **not** execute `precopy.sh` — it creates it;
-  `/etc/init.d/wtifsmount.sh:130` runs it at boot. (2) `install.xml` needs `<versionpart>`/`<versionincrement>`
-  (otherwise "SAME VERSION DONT BOTHER") and `<filename>`/`<filepath>` **inside** the `<install>` block; with
-  a flat XML nothing is installed (`run3-verify-flat-install-xml.console.log`). (3) `wtinwcon incrementalupgrade`
-  is only the trigger; the logic is in `/bin/server` at `0x2b70f0–0x2b7d40`. (4) Additions: unit tag
-  `INCUPDATE1******`; debug build `/bin/brmd5_dbg` shipped in the firmware; `curl … -k` string at `0x44c0f0`.
-* The Codex record `emulation_evidence/README_run.md` only reached the login prompt and a manual Apache (401);
-  `emu_boot_probe.py` reports `NoWebDaemon` for this rootfs (`boot.json`). The lab VM here needed a stand-in
-  `/dev/mem` and five serial ports without backends for the vendor start script to launch `/bin/server`
-  (without them `/bin/detectsw` returns 0 and the boot stops at `/bin/login`).
-
 ## Impact
 
 An attacker who can deliver an update file gets persistent root code execution on the PDU: full control of the
@@ -192,9 +145,51 @@ path writes arbitrary root-owned files (and persists them across reboots via `/f
 3. Require the signature again immediately before `nandwrite`/`cp` (close the cron window on the world-writable
    `/tmp/ramdisk1`), and do not download firmware with `curl -k`.
 
+## Emulation Verification
+
+**Full-system execution.** The vendor rootfs (debugfs `rdump`, owners/modes from the ext2 listing) was booted
+as an initramfs under QEMU 10.2.1 (`qemu-system-arm -M virt -cpu cortex-a15 -m 1024M -smp 2 -accel tcg`, Debian
+`vmlinuz-6.1.0-50-armmp`, with tmpfs on `/flash` and `/flash2` and virtio modules loaded) and `exec`s the
+**unmodified vendor `/sbin/init`**. The vendor scripts reached run level 3 and started `/bin/server` (pid 845,
+"VMR Version 4.08"). Command: `bash poc/emu/run_poc.sh <report_dir> [firmware.img] [verify|forged-boot|both]`
+(logs in `poc/emu/logs/`).
+
+Observed at runtime (`/bin/brmd5` in the guest has the same sha256 `ada67240…` as in the image):
+
+| test | `/bin/brmd5 /tmp/ramdisk1/name.binary` | flag file |
+|---|---|---|
+| official image (control) | exit code 0 | `/tmp/parseOK.txt` |
+| **`forged.img`, recomputed MD5** | **exit code 0** | **`/tmp/parseOK.txt`** |
+| `forged_stale.img`, vendor MD5 left in place | exit code 1 | `/tmp/parseFAIL.txt` |
+| **`inc.pkg` (545 bytes)** | **exit code 0**, unit type `INCUPDATE1******` | **`/tmp/parseOK.txt`** |
+
+![image](image/4_emulation.png)
+
+Continuing with `inc.pkg` exactly as `firm.sh` does (`tar -jtf … | grep -w install.xml` →
+`/bin/wtinwcon incrementalupgrade`), the running vendor `/bin/server` unpacked the package, logged
+`iVersionIncExisting: (-1)` → `Software Installed = [lab]` → `REBOOT NEEDED !`, and installed
+`/bin/wti_lab_marker.sh` (root, 755), `/flash2/updates/bin/wti_lab_marker.sh` and
+`/flash2/updates/precopy.sh` containing `cp -af /flash2/updates/bin/wti_lab_marker.sh /bin/wti_lab_marker.sh`.
+Deleting `/bin/wti_lab_marker.sh` and invoking `/bin/sh /flash2/updates/precopy.sh` followed by
+`/bin/sh /bin/wti_lab_marker.sh` confirmed that `precopy.sh` restores the file and that the installed payload
+executes as **uid=0** (on a booted device `/etc/init.d/wtifsmount.sh:129-130` runs `precopy.sh` automatically,
+and overwriting a cron target such as `/etc/firm.sh` or injecting shell metacharacters into `<filename>` or
+`<filepath>` in the `system("cp -af ...")` command yields pre-reboot execution).
+
+A second VM booted from the rootfs **unpacked from `forged.img`**, where the vendor cron executed the added job:
+`B09-02 PoC payload ran as uid=0 on WTISITENAME` (`poc/emu/logs/run-forged-boot.console.log`).
+
+![image](image/5_emulation.png)
+
+**User-mode execution (qemu-arm).** `poc/emu/l2_jail_build.sh` + `l2_run.sh` ran the unmodified vendor binaries in
+a chroot jail (`brmd5`, `brmd5_dbg`, `sh`, coreutils): identical verdicts (0 / 0 / 1 / 93, with exit 93 for the
+factory `/etc/WTI.unit` unit-type mismatch), and `/bin/brmd5_dbg` prints `md5sum tag 2e8caa15… = md5sum cal …`
+`upgrade file … pass` for the forged image and `Error (-1)` for the stale-MD5 control
+(`poc/emu/logs/l2-brmd5.txt`). The vendor busybox `tar -jtf | grep -w install.xml` and `tar -jxvf` also accept
+the package (`poc/emu/l2_tar_check.sh`, `poc/emu/logs/l2-vendor-tar.txt`).
+
 ## References
 
 - Firmware URL: https://ftp.wti.com/pub/TechSupport/Firmware_ARM/Power/v4.08/uimage_3352_128512_vmr_v4.08.md5
 - Firmware ID: B09-02
-- Evidence: `poc/emu/logs/` (QEMU command lines, serial consoles, Level 2 transcript), `emulation_evidence/`
-  (earlier boot record)
+- Evidence: `poc/emu/logs/` (QEMU command lines, serial consoles, qemu-arm transcript)

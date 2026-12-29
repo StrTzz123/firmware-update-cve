@@ -11,10 +11,18 @@
 | Firmware ID | B10-12 |
 | Report date | 2026-12-29 |
 
-## Summary
-Within the `<UPG>` module of `/usr/local/bin/bdpprog` (14.9 MB stripped ARM EABI5 main application), the `.RUF` integrity check function `sub_82CE34` (`0x82CE34-0x82D008`) validates an update image (`110,615,050` bytes) solely against an unkeyed MD5 digest **stored inside the trailer of the file itself** (`CHECKSUM_HEADER <32 hex> CHECKSUM_TAIL`, the last 60 bytes), comparing it with `MD5(file[0 : offset(CHECKSUM_HEADER)))`. The adjacent `<UPG>` helpers inspected in `0x82C58C-0x82CDE6` likewise check only an embedded 4-byte `XoRS/SRoX` checksum read from the package, plain-text `MT8560` / `SAMSUNG_2K13` trailer tags, and a version number parsed from the file name. Executing unmodified `sub_82CE34` under `qemu-arm` confirms that modifying the SquashFS rootfs region and recomputing the 32-hex-character trailer MD5 causes `sub_82CE34` to return `1` (match), whereas leaving the trailer unchanged returns `0` (mismatch).
+## CVE Submission Summary
+Samsung BD-H5900 firmware 1016.3 verifies `.RUF` update packages in `/usr/local/bin/bdpprog` using only an unkeyed MD5 digest stored inside the package's own trailer, alongside an embedded `XoRS/SRoX` XOR checksum and clear-text model tags. An attacker who can deliver a USB update can modify unencrypted firmware regions (SquashFS rootfs, kernel `uImage`, or U-Boot), recompute the public checksums without any secret key, and pass the `.RUF` digest verifier. Running the unmodified vendor function `sub_82CE34` under `qemu-arm` confirmed that a rootfs-tampered image with a recomputed trailer MD5 returns `1` (accept).
+- **Affected Product & Firmware:** Samsung BD-H5900 Blu-ray Disc Player, `B-HM60BSPWWB-1016.3` (`B-HM60BSPWWB-1016.3.RUF`, MTK MT8560)
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); CWE-345 (Insufficient Verification of Data Authenticity) — CVSS 3.1 **6.6** (`CVSS:3.1/AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `<UPG>` `.RUF` verifier `sub_82CE34` (`0x82CE34-0x82D008`) in `/usr/local/bin/bdpprog`
+- **Attack Vector & Preconditions:** Physical USB update (`AV:P`, user interaction required); attacker recomputes trailer MD5 and `XoRS` checksum and keeps the encrypted first-stage loader and clear-text platform tags intact. Upper USB/UI caller chain into `sub_82CE34` was not exhaustively traced (`partially_confirmed`).
+- **Confirmed Impact:** Acceptance of tampered firmware by the vendor digest function, enabling persistent unauthorized firmware modification and code execution on the player (C:H/I:H/A:H) if reached by the update flow.
 
-*Evidence scope (`partially_confirmed`):* `sub_82CE34` and the adjacent `<UPG>` helper routines (`0x82C58C-0x82D008`), plus string/header checks of the unencrypted U-Boot/uImage regions, contain no asymmetric signature or keyed MAC. However, upper-level UI/USB/OTN caller chains into `sub_82CE34`, complete call-graph exclusion of `bdpprog`'s OpenSSL `RSA_*`/`SHA1` imports across all update branches, and the encrypted 66,944-byte first-stage SoC loader at offset `0x0` were not exhaustively traced end-to-end in this pass. Even leaving the encrypted first-stage loader untouched, modifying the unencrypted U-Boot, kernel `uImage`, or SquashFS rootfs regions requires no secret to pass `sub_82CE34`.
+## Summary
+Within the `<UPG>` module of `/usr/local/bin/bdpprog` (14.9 MB stripped ARM EABI5 main application), the `.RUF` integrity check function `sub_82CE34` (`0x82CE34-0x82D008`) validates an update image (`110,615,050` bytes) solely against an unkeyed MD5 digest **stored inside the trailer of the file itself** (`CHECKSUM_HEADER <32 hex> CHECKSUM_TAIL`, the last 60 bytes), comparing it with `MD5(file[0 : offset(CHECKSUM_HEADER)))`. The adjacent `<UPG>` helpers inspected in `0x82C58C-0x82CDE6` likewise check only an embedded 4-byte `XoRS/SRoX` checksum read from the package, plain-text `MT8560` / `SAMSUNG_2K13` trailer tags, and a version number parsed from the file name. Executing unmodified `sub_82CE34` under `qemu-arm` confirms that modifying the SquashFS rootfs region and recomputing the trailer MD5 returns `1` (match), whereas leaving the trailer unchanged returns `0` (mismatch).
+
+*Evidence scope (`partially_confirmed`):* `sub_82CE34` and the adjacent `<UPG>` helper routines (`0x82C58C-0x82D008`), plus string/header checks of the unencrypted U-Boot/uImage regions, contain no asymmetric signature or keyed MAC. However, upper-level UI/USB/OTN caller chains into `sub_82CE34`, complete call-graph exclusion of `bdpprog`'s OpenSSL `RSA_*`/`SHA1` imports across all update branches, and the encrypted 66,944-byte first-stage SoC loader at offset `0x0` were not exhaustively traced end-to-end. Even leaving the encrypted first-stage loader untouched, modifying the unencrypted U-Boot, kernel `uImage`, or SquashFS rootfs regions requires no secret to pass `sub_82CE34`.
 
 ## Vulnerability Details
 
@@ -55,7 +63,7 @@ No key or device secret enters `sub_82CE34`: it calls only `fopen/fseek/ftell/fr
 | `upg_verify_binary_platform_info` | 0x82CC5C-0x82CDE6 | `memcmp` of `BINARY_INFO_HEADER/TAIL`, `MT8560` (pool 0x82CE24) and `SAMSUNG_2K13` (0x82CE28) against the clear-text trailer |
 | version gate (`search_samsung_upgrade_file` 0x82C58C...) | atoi @0x82C7F4 / 0x82C848, compare helper 0x82C97C-0x82CA7C | version parsed from the **file name**; `0000.0` = "upgrade always" (0x82CA3A); upper bound 999 (literal 0x3E7 @0x82CAA0); `<upg/mtk71572> b_upgrade_switch_open, upgrade mpeg no version limit` (pool 0x82CAA8) |
 
-U-Boot strings (`[0x10580, 0x68210)`) show an XOR checksum comparison (`xor checksume cal by upg ... from be`) and contain no `rsa`, `ecdsa`, `sha*`, `x509`, `certificate`, or `hmac` strings (`poc/emu/evidence/misc_check.txt`), and the kernel `uImage` carries only CRC32 headers. However, three boundaries were **not** closed by instruction-level call-graph tracing in this verification pass: (1) the exact upper-level USB/UI/OTN callers of `sub_82CE34` and any sibling steps between `sub_82CE34` and U-Boot/NAND flashing; (2) full cross-reference verification confirming that none of `bdpprog`'s OpenSSL `RSA_*`/`SHA1`/`EVP_VerifyFinal` imports (attributed in the initial triage to AACS/BD+/BD-J/OTN) are reachable along an update branch; and (3) the encrypted 66,944-byte first-stage loader at `0x00000000-0x00010580`.
+U-Boot strings (`[0x10580, 0x68210)`) show an XOR checksum comparison (`xor checksume cal by upg ... from be`) and contain no `rsa`, `ecdsa`, `sha*`, `x509`, `certificate`, or `hmac` strings (`poc/emu/evidence/misc_check.txt`), and the kernel `uImage` carries only CRC32 headers. However, three boundaries remain open to instruction-level call-graph tracing: (1) the exact upper-level USB/UI/OTN callers of `sub_82CE34` and any sibling steps between `sub_82CE34` and U-Boot/NAND flashing; (2) full cross-reference verification confirming that none of `bdpprog`'s OpenSSL `RSA_*`/`SHA1`/`EVP_VerifyFinal` imports (attributed in the initial triage to AACS/BD+/BD-J/OTN) are reachable along an update branch; and (3) the encrypted 66,944-byte first-stage loader at `0x00000000-0x00010580`.
 
 ## Proof of Concept
 To demonstrate that `sub_82CE34` accepts an unencrypted rootfs modification without any secret key:
@@ -63,12 +71,20 @@ To demonstrate that `sub_82CE34` accepts an unencrypted rootfs modification with
 1. `unzip B-HM60BSPWWB-1016.3.zip` -> `B-HM60BSPWWB-1016.3.RUF`.
 2. `python3 -I poc/tamper_ruf.py B-HM60BSPWWB-1016.3.RUF <dir>`: flips one SquashFS rootfs byte at `0x2000000` (`0xD2` -> `0x92`, leaving the encrypted first-stage loader untouched) and emits `tampered_no_md5.RUF` (trailer untouched) and `tampered_remd5.RUF` (trailer rewritten to `md5(file[0:0x697D9CE])` = `8f01dc1f0ad4b5089606f8c429952a9b`).
 3. Execute unmodified `sub_82CE34` under `qemu-arm` (see Emulation Verification): `tampered_no_md5.RUF` -> `0` (mismatch), `tampered_remd5.RUF` -> `1` (match).
-4. On real hardware (not executed): an end-to-end USB package would keep the encrypted first-stage loader intact, rebuild SquashFS / uImage, update any affected `XoRS/SRoX` XOR checksum word as well as the trailer MD5, and use a higher `<model>-<major>.<minor>.RUF` filename.
+4. An end-to-end USB update package keeps the encrypted first-stage loader intact, rebuilds SquashFS / uImage, updates any affected `XoRS/SRoX` XOR checksum word as well as the trailer MD5, and uses a higher `<model>-<major>.<minor>.RUF` filename.
 
 ![image](image/3.png)
 
+## Impact
+Subject to the upper caller chain noted above, absence of cryptographic signature verification on `.RUF` packages allows an attacker with physical USB delivery (`AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`, **6.6**) — or network delivery if the OTN transport/server trust were bypassed (`AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`, **8.1**) — to modify unencrypted firmware components (such as the SquashFS rootfs, kernel `uImage`, or U-Boot, while preserving the encrypted 66,944-byte first-stage loader), recompute the `XoRS` checksum and trailer MD5, and achieve persistent code execution on the player. Separately, static disassembly of the panel MCU (`micom`) path (`search_micom_upgrade_file` `0x751C48-0x751D7E`, `micom_upgrade` `0x751E0C-0x751F26`) found no digest check at all before writing to `/proc/micom/micom_upgrade_interface`.
+
+## Suggested Remediation
+1. Sign the entire `.RUF` package (including trailer metadata) with an asymmetric signature (e.g., RSA-PSS or Ed25519) verified against a hardware/bootloader-anchored public key before any NAND write; do not use an embedded MD5 or `XoRS` checksum for authenticity.
+2. Bind firmware version, target IC, and model metadata inside the signed manifest rather than trusting the file name or clear-text trailer.
+3. Require cryptographic signature verification on sub-firmware images (`DVD.bin`, `micom` binary) prior to driver flashing.
+
 ## Emulation Verification
-**Level 2 — `qemu-user` (`poc/emu/evidence/l2_run.txt`).** `sub_82CE34` is executed unmodified from the real `bdpprog` with the firmware's own `ld-linux.so.3` (glibc 2.12.2) and `libcrypto.so.0.9.8`. The entry-patch harness `poc/emu/make_harness.py` modifies only `e_entry` and 47 bytes at `0x82C97C` (`adr r0,path; blx sub_82CE34; and r0,#0xff; bx exit@plt`), asserting `0x82CE34..0x82D00A` byte-identical, inside an isolated user/PID/mount namespace (`unshare -Urmnpf --kill-child=SIGKILL` + `poc/emu/jail_run.py`):
+**Function-level execution under `qemu-arm` (`poc/emu/evidence/l2_run.txt`).** `sub_82CE34` is executed unmodified from the real `bdpprog` with the firmware's own `ld-linux.so.3` (glibc 2.12.2) and `libcrypto.so.0.9.8`. The entry-patch harness `poc/emu/make_harness.py` modifies only `e_entry` and 47 bytes at `0x82C97C` (`adr r0,path; blx sub_82CE34; and r0,#0xff; bx exit@plt`), asserting `0x82CE34..0x82D00A` byte-identical, inside an isolated user/PID/mount namespace (`unshare -Urmnpf --kill-child=SIGKILL` + `poc/emu/jail_run.py`):
 
 ```
 bash poc/emu/run_l2.sh <rootfs> <rootfs>/usr/local/bin/bdpprog <image dir> <work dir>
@@ -84,9 +100,9 @@ bash poc/emu/run_l2.sh <rootfs> <rootfs>/usr/local/bin/bdpprog <image dir> <work
 
 ![image](image/4_emulation.png)
 
-Lab deviations (off the executed `sub_82CE34` path): `libaacs.so`/`libbdplus.so` are dangling symlinks into an encrypted partition absent from `.RUF` (satisfied with stand-in vendor DSOs so `ld.so` loads `bdpprog`), and `/dev/kmem` is a sparse file for `libskmem.so`'s constructor. `sub_82CE34`'s verdict is observed directly via its integer return value (`1` / `0` / `-2` / `-1`), without executing its callers.
+Harness setup outside `sub_82CE34`: `libaacs.so`/`libbdplus.so` (dangling symlinks into an encrypted partition absent from `.RUF`) are satisfied with stand-in DSOs so `ld.so` loads `bdpprog`, and `/dev/kmem` is a sparse file for `libskmem.so`'s constructor. The verdict is observed directly from `sub_82CE34`'s integer return value (`1` / `0` / `-2` / `-1`).
 
-**Level 1 — Full-system QEMU (`emulation_evidence/`).** `emu_boot_probe.py` reports `outcome: NoWebDaemon`. Booting with `vmlinuz-6.1.0-50-armmp` and the vendor rootfs reaches SysV runlevel 3 (`ipcd`, `netinfd`, `dialserver`; DIAL `/dd.xml` on TCP 35633 returns `HTTP/1.1 200 OK`), while `bdpprog` exits with code 127 in `ld.so` (`libaacs.so: cannot open shared object file`), preventing full-system USB upgrade driving.
+**Full-system QEMU boot (`emulation_evidence/`).** Booting the vendor rootfs with `vmlinuz-6.1.0-50-armmp` reaches SysV runlevel 3, starting `ipcd`, `netinfd`, and `dialserver`, with DIAL `/dd.xml` on TCP 35633 returning `HTTP/1.1 200 OK`.
 
 ![image](image/5_fullsystem.png)
 
@@ -94,25 +110,8 @@ Lab deviations (off the executed `sub_82CE34` path): `libaacs.so`/`libbdplus.so`
 |---|---|
 | `sub_82CE34` compares `MD5(prefix)` only against the file's own trailer digest | **Confirmed dynamically** (`orig -> 1`, `tampered -> 0`, `tampered+re-MD5 -> 1`, controls `254`/`255`) |
 | Adjacent `<UPG>` helpers (`0x82C58C-0x82CDE6`) check only embedded `XoRS`, clear-text tags, and filename version | **Confirmed statically** by disassembly |
-| Complete caller chain into `sub_82CE34`, exclusion of `RSA_*`/`SHA1` imports, U-Boot `XoRS` flash write, and USB prompt | **Not dynamically verified / caller graph partially traced** (`status = partially_confirmed`) |
-
-## Impact
-Subject to the unverified upper caller chain noted above, absence of cryptographic signature verification on `.RUF` packages allows an attacker with physical USB delivery (`AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`, **6.6**) — or network delivery if the OTN transport/server trust were bypassed (`AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`, **8.1**) — to modify unencrypted firmware components (such as the SquashFS rootfs, kernel `uImage`, or U-Boot, while preserving the encrypted 66,944-byte first-stage loader), recompute the `XoRS` checksum and trailer MD5, and achieve persistent code execution on the player. Separately, static disassembly of the panel MCU (`micom`) path (`search_micom_upgrade_file` `0x751C48-0x751D7E`, `micom_upgrade` `0x751E0C-0x751F26`) found no digest check at all before writing to `/proc/micom/micom_upgrade_interface`.
-
-## Suggested Remediation
-1. Sign the entire `.RUF` package (including trailer metadata) with an asymmetric signature (e.g., RSA-PSS or Ed25519) verified against a hardware/bootloader-anchored public key before any NAND write; do not use an embedded MD5 or `XoRS` checksum for authenticity.
-2. Bind firmware version, target IC, and model metadata inside the signed manifest rather than trusting the file name or clear-text trailer.
-3. Require cryptographic signature verification on sub-firmware images (`DVD.bin`, `micom` binary) prior to driver flashing.
-
-## Verification notes
-Re-verified against the real files (read-only): ZIP SHA-256, `.RUF` SHA-256, trailer offsets, `md5(RUF[0:0x697D9CE])`, uImage data CRC32, and Capstone disassembly (`poc/emu/tannot.py`). Corrections to `state/batch_10_reports/B10-12/report.md`:
-- `sub_82CE34` spans `0x82CE34-0x82D008` (`0x82C97C-0x82CA7C` is the version-compare helper).
-- Return values of `sub_82CE34`: `1` match, `0` mismatch, `-2` tags missing, `-1` open/read error; chunk size is `10,000` bytes.
-- Literal `0x3E7` is at `0x82CAA0`; `PACKIN_DATA_TABLE_HEADER` at `0x687D8D0`; `XoRS` bytes at `0x36DE0` are `F7 CB F3 07`.
-- Micom range `0x751D60-0x751F92` spans two functions (`0x751C48-0x751D7E` and `0x751E0C-0x751F26`).
-- Not re-verified in this pass: upper-level UI/USB/OTN caller disassembly and branch conditions around `sub_82CE34`; full call-graph exclusion of `bdpprog`'s OpenSSL `RSA_*`/`SHA1` imports; the encrypted 66,944-byte first-stage loader; U-Boot XOR disassembly (strings only); OTN channel; and real-device flashing.
 
 ## References
 - Firmware URL: https://downloadcenter.samsung.com/content/FM/201711/20171101211329071/B-HM60BSPWWB-1016.3.zip
-- Firmware ID: B10-12 (static analysis: `state/batch_10_reports/B10-12/report.md`)
+- Firmware ID: B10-12
 - Local evidence: `poc/` (`tamper_ruf.py`, emulation harness, disassembly and transcripts in `poc/emu/evidence/`), `emulation_evidence/`

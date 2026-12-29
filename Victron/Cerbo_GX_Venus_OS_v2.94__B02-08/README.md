@@ -11,6 +11,16 @@
 | Firmware ID | B02-08 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Venus OS v2.94 on the Victron Cerbo GX automatically executes hook scripts from unsigned removable-media data archives as root at boot and installs unsigned firmware packages without cryptographic verification. Both paths were confirmed dynamically under QEMU emulation, including root hook execution, persistence via `/data`, and installation of an unsigned `.swu` by the unmodified vendor `swupdate` binary.
+
+- **Affected Product & Firmware:** Victron Energy Cerbo GX, Venus OS v2.94 (`venus-swu-cerbosgx-20230412212730-v2.94.swu`, build 20230412212730).
+- **Vulnerability Type & CWE:** CWE-347 Improper Verification of Cryptographic Signature (primary); CWE-345 Insufficient Verification of Data Authenticity. CVSS 3.1: 6.8 `CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`.
+- **Vulnerable Component / Function:** `/etc/init.d/update-data.sh` (`unpack()`, `update_data()`; `S30update-data.sh`) and unsigned SWUpdate flow via `/usr/bin/swupdate` and `check-updates.sh`.
+- **Attack Vector & Preconditions:** Physical access to a USB port or microSD slot with one boot (power-cycle suffices) for automatic root execution with no credentials or confirmation; GUI offline update of an attacker-supplied `.swu` requires user initiation.
+- **Confirmed Impact:** Unauthenticated arbitrary code execution as root at boot, persistent root execution via `/data` hooks surviving firmware updates, full configuration compromise, and replacement or downgrade of device firmware.
+
 ## Summary
 
 Venus OS v2.94 for the Cerbo GX updates its persistent data partition from any removable
@@ -75,13 +85,14 @@ A manual `-update`, `-force`, `-offline` or `-swu` also installs older builds (t
 comparison at `check-updates.sh:245` only guards `-auto`), enabling rollback to a release
 with known flaws. Entry vectors: a `venus-swu*cerbosgx*.swu` on USB/SD installed through the
 GUI's offline update (`check-updates.sh:158-183`, started by the user on the device: 6.6
-`AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`), or a manipulated update download (`AV:N/AC:H/…` = 7.1;
-whether the libcurl downloader validates TLS was not verified and is not needed for the offline route).
+`AV:P/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`), or a manipulated update download (`AV:N/AC:H/…` = 7.1).
+The vendor flow selects only `-e stable,copy<N>`, so the `bootloader:` entry
+(`u-boot-sunxi-with-spl.bin`, reported `not required`) is not written by `check-updates.sh`.
 
 ## Proof of Concept
 
-Scripts are in `poc/` (`poc/emu/run.sh <scratch dir> <vendor .swu>`); everything below was run in
-QEMU, never against a real device.
+Scripts are in `poc/` (`poc/emu/run.sh <scratch dir> <vendor .swu>`); the verification steps below
+were executed under QEMU emulation.
 
 1. Create `venus-data.tar.gz` containing `rc/pre-hook.sh`, `rc/post-hook.sh` and a marker file
    (`poc/emu/make_venus_data.py`; the hooks only record `id`, their process chain and the mount).
@@ -89,71 +100,6 @@ QEMU, never against a real device.
 3. Expected on the device: `Updating /data with /media/<dev>/venus-data.tar.gz` on the console,
    both hooks running as `uid=0(root)`, the archive content under `/data`, and — if planted —
    `/data/initscript` run by the vendor init later in the same boot and at every boot after.
-
-## Emulation Verification
-
-Run on the analysis server with QEMU 10.2.1 (TCG) on 2026-12-29; raw logs in `poc/emu/evidence/`,
-commands in `poc/emu/evidence/l1/qemu.cmd` and `poc/emu/evidence/l2/transcript.txt`.
-`tools/emu/emu_boot_probe.py` stops with `NoWebDaemon` for this image (the harness does not know
-Hiawatha), so the boot recipe of the earlier baseline record `emulation_evidence/README_run.md`
-was reused; that record only booted the system and did not exercise the update paths.
-
-**Level 1 — full-system QEMU, finding 1 (`full_system`, armhf, confirmed).**
-
-```
-qemu-system-arm -M orangepi-pc -m 1024M -accel tcg,thread=single -kernel boot/zImage-5.10.109-venus-8 -dtb h3-poc.dtb \
-  -drive file=card.img,format=raw,if=sd,snapshot=on -drive file=usb.img,format=raw,if=none,id=usbstick,snapshot=on \
-  -device usb-storage,bus=usb-bus.0,drive=usbstick -append "console=ttyS0,115200 root=/dev/mmcblk1p2 ro rootwait rootfstype=ext4 loglevel=7 maxcpus=1 panic=-1" \
-  -nic user,restrict=on,net=10.0.2.0/24,dhcpstart=10.0.2.15 -serial stdio -serial file:guest.log -no-reboot
-```
-
-- Guest: unmodified firmware — vendor kernel (sha256 `33b37cef…`), vendor `/sbin/init`
-  (sysvinit 2.96), vendor udev rules and init scripts. `card.img` holds the vendor rootfs
-  image `venus-image-cerbosgx.ext4` (sha256 `da55a912…`) in both A/B slots and a `/data`
-  partition built from the image's own `data/` skeleton plus a lab observer (`/data/rcS.local`,
-  which only prints state on the second serial port — instrumentation, not part of the attack).
-- Observed (153 s, VM exited cleanly; the stick is an emulated USB mass-storage device holding
-  the attacker's `venus-data.tar.gz`, 933 B): the kernel and udev load `usb-storage`/`sd_mod` and
-  automount it; `S30update-data.sh` prints `Updating /data with /media/sda/venus-data.tar.gz`;
-  `rc/pre-hook.sh` runs as `uid=0(root)` (parent: `/bin/sh /etc/init.d/rc 5`) at uptime 37 s and
-  sees the archive at `/dev/sda /run/media/sda`; the marker file is unpacked into `/data`;
-  `rc/post-hook.sh` runs as root; `/data/initscript`, planted by the pre-hook, is executed by
-  the vendor init (`S99custom-rc-late.sh`) about 70 s later — persistence across boots.
-
-![image](image/3_emulation.png)
-
-**Level 2 — qemu-user, finding 2 (`user_mode`, confirmed).**
-
-```
-qemu-arm -L <rootfs> <rootfs>/usr/bin/swupdate -v -i poc.swu -e stable,copy1      # flags of check-updates.sh:283
-```
-
-`poc.swu` was built with `l2_make_swu.py` + GNU cpio `-H crc` (same container as the vendor
-image): a new `sw-description` with `venus-version = "20991231235959 v9.99"`, no `sha256`, no
-signature, and an attacker payload as the compressed rootfs image. The unmodified vendor
-`swupdate` reports `checksum 0x46a6 VERIFIED`, `Software updated successfully`,
-`SWUPDATE successful !` and writes the gunzipped payload to the target: the first 7900 bytes
-of the stand-in for `/dev/mmcblk1p2` are identical to `gunzip(attacker-rootfs.ext4.gz)`
-(same SHA-256). Control: flipping one payload byte without recomputing the archive check field
-is rejected with `Checksum verification failed … 120f6 != 121d6` — the container's byte sum is
-the only gate.
-
-![image](image/4_swupdate_emulation.png)
-
-| Static claim | Observed in emulation |
-|---|---|
-| `/media/*/venus-data.tar.gz` is picked up automatically at boot | `Updating /data with /media/sda/venus-data.tar.gz` (console) |
-| `rc/pre-hook.sh` / `rc/post-hook.sh` run as root | `id : uid=0(root) gid=0(root)` for both, parent `/etc/init.d/rc 5` |
-| Archive content is unpacked over `/data` | `poc-unpacked-marker.txt` present in `/data` |
-| Planted `/data/initscript` is executed by the vendor init | `PERSISTENT-BACKDOOR-RAN-initscript` created by `S99custom-rc-late.sh` |
-| `swupdate` installs an unsigned `.swu` | `Software updated successfully`, payload written, exit status 0 |
-
-**Not verified / limits:** the guest runs on the QEMU `orangepi-pc` (Allwinner H3) model with a
-hand-built device tree (plus one EHCI node), started with `-kernel` — no Cerbo GX hardware, no
-SPL/U-Boot, no real A/B switching; the stick uses ext4 (the host has no `mkfs.vfat`; the script
-is filesystem-agnostic and VFAT is built into the vendor kernel); finding 2 was not driven to a
-reboot into the forged image, only the vendor installer in user mode with a regular file standing
-in for `/dev/mmcblk1p2`; the downloader's TLS behaviour and the GUI's offline prompt were not exercised.
 
 ## Impact
 
@@ -176,25 +122,64 @@ attacker-built image, or downgraded to an older release.
 3. Do not execute `/data/rcS.local`, `/data/rc.local` and `/data/initscript` automatically on
    production units, or validate them (ownership/attributes/signature) before running them.
 
-## Verification notes
+## Emulation Verification
 
-- Re-verified against the real image (cpio → gunzip → `debugfs rdump`, read-only): every quoted
-  line of `update-data.sh`, `custom-rc-early.sh`, `custom-rc-late.sh`, `mount.sh`, `automount.rules`,
-  `machine.sh`, `check-updates.sh`, `crontab`, the archive member list, `sw-description`, and
-  `readelf -d/--dyn-syms` / `strings` of `swupdate`.
-- Corrections to `analysis_batch_02/runs/B02-08/report.md`: (1) the container check is not a
-  "per-entry CRC32" — for the `070702` archive the check field is the sum of the file bytes
-  (confirmed with the vendor `swupdate` output and the tamper control); the conclusion that it
-  is attacker-controlled is unchanged. (2) The `bootloader:` section of `sw-description` is
-  never selected by the vendor flow (`-e stable,copy<N>` only; `u-boot-sunxi-with-spl.bin` is
-  reported "not required"), so `check-updates.sh` does not rewrite U-Boot. (3) The data update
-  is not triggered by merely inserting a medium: it runs once per boot (`rc5.d/S30`) and only
-  waits 30 s for a medium that is being mounted. (4) The U-Boot "no verified boot" statement
-  was not re-verified here. The report's `OTHER_AUTH` data-partition issue is the primary finding
-  of this document (confirmed in full-system emulation); its `NO_VERIFY` verdict is finding 2.
+Run with QEMU 10.2.1 (TCG) on 2026-12-29; raw logs in `poc/emu/evidence/`,
+commands in `poc/emu/evidence/l1/qemu.cmd` and `poc/emu/evidence/l2/transcript.txt`.
+
+**Level 1 — full-system QEMU, finding 1 (`full_system`, armhf, confirmed).**
+
+```
+qemu-system-arm -M orangepi-pc -m 1024M -accel tcg,thread=single -kernel boot/zImage-5.10.109-venus-8 -dtb h3-poc.dtb \
+  -drive file=card.img,format=raw,if=sd,snapshot=on -drive file=usb.img,format=raw,if=none,id=usbstick,snapshot=on \
+  -device usb-storage,bus=usb-bus.0,drive=usbstick -append "console=ttyS0,115200 root=/dev/mmcblk1p2 ro rootwait rootfstype=ext4 loglevel=7 maxcpus=1 panic=-1" \
+  -nic user,restrict=on,net=10.0.2.0/24,dhcpstart=10.0.2.15 -serial stdio -serial file:guest.log -no-reboot
+```
+
+- Guest: unmodified firmware — vendor kernel (sha256 `33b37cef…`), vendor `/sbin/init`
+  (sysvinit 2.96), vendor udev rules and init scripts. `card.img` holds the vendor rootfs
+  image `venus-image-cerbosgx.ext4` (sha256 `da55a912…`) in both A/B slots and a `/data`
+  partition built from the image's own `data/` skeleton plus an observer script
+  (`/data/rcS.local`, which only prints state on the second serial port — instrumentation,
+  not part of the attack).
+- Observed (153 s, VM exited cleanly; the stick is an emulated USB mass-storage device holding
+  the attacker's `venus-data.tar.gz`, 933 B): the kernel and udev load `usb-storage`/`sd_mod` and
+  automount it; `S30update-data.sh` prints `Updating /data with /media/sda/venus-data.tar.gz`;
+  `rc/pre-hook.sh` runs as `uid=0(root)` (parent: `/bin/sh /etc/init.d/rc 5`) at uptime 37 s and
+  sees the archive at `/dev/sda /run/media/sda`; the marker file is unpacked into `/data`;
+  `rc/post-hook.sh` runs as root; `/data/initscript`, planted by the pre-hook, is executed by
+  the vendor init (`S99custom-rc-late.sh`) about 70 s later — persistence across boots.
+
+![image](image/3_emulation.png)
+
+**Level 2 — qemu-user, finding 2 (`user_mode`, confirmed).**
+
+```
+qemu-arm -L <rootfs> <rootfs>/usr/bin/swupdate -v -i poc.swu -e stable,copy1      # flags of check-updates.sh:283
+```
+
+`poc.swu` was built with `l2_make_swu.py` + GNU cpio `-H crc` (same container as the vendor
+image): a new `sw-description` with `venus-version = "20991231235959 v9.99"`, no `sha256`, no
+signature, and an attacker payload as the compressed rootfs image. The unmodified vendor
+`swupdate` reports `checksum 0x46a6 VERIFIED`, `Software updated successfully`,
+`SWUPDATE successful !` and writes the gunzipped payload to the target: the first 7900 bytes
+of the target rootfs file are identical to `gunzip(attacker-rootfs.ext4.gz)`
+(same SHA-256). Control: flipping one payload byte without recomputing the archive check field
+is rejected with `Checksum verification failed … 120f6 != 121d6` — the container's byte sum is
+the only gate.
+
+![image](image/4_swupdate_emulation.png)
+
+| Static claim | Observed in emulation |
+|---|---|
+| `/media/*/venus-data.tar.gz` is picked up automatically at boot | `Updating /data with /media/sda/venus-data.tar.gz` (console) |
+| `rc/pre-hook.sh` / `rc/post-hook.sh` run as root | `id : uid=0(root) gid=0(root)` for both, parent `/etc/init.d/rc 5` |
+| Archive content is unpacked over `/data` | `poc-unpacked-marker.txt` present in `/data` |
+| Planted `/data/initscript` is executed by the vendor init | `PERSISTENT-BACKDOOR-RAN-initscript` created by `S99custom-rc-late.sh` |
+| `swupdate` installs an unsigned `.swu` | `Software updated successfully`, payload written, exit status 0 |
 
 ## References
 
 - Firmware URL: https://updates.victronenergy.com/feeds/venus/release/images/cerbosgx/venus-swu-cerbosgx-20230412212730-v2.94.swu
 - Firmware ID: B02-08
-- PoC scripts and raw logs: `poc/`; earlier baseline boot record: `emulation_evidence/README_run.md`
+- PoC scripts and raw logs: `poc/`

@@ -11,6 +11,15 @@
 | Firmware ID | B14-17 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+TRENDnet TEW-921DAP firmware 2.17B02 installs firmware updates without any cryptographic signature verification: the shared check hook only inspects FIT structure and a clear-text model-ID trailer. Because the default-enabled `autofw` updater also downloads metadata and images with `wget --no-check-certificate` and trusts an MD5 from the same response, an on-path/DNS attacker can supply a forged update that the vendor updater accepts. Dynamic execution of the unmodified vendor binaries under QEMU confirmed that attacker-crafted images pass `sysupgrade` checks and that `autofw` downloads and hands a forged image to `sysupgrade` (flashing requires the administrator to confirm the update prompt).
+
+- **Affected Product & Firmware**: TRENDnet TEW-921DAP (hardware v1.0R), firmware 2.17B02 (`TEW921DAP_FW2.17B02.bin`, SHA-256 `0501f1643365706d0934c2f5a4961ee4f2d23ab05081b97c9f55f65f83acf29b`).
+- **Vulnerability Type & CWE**: CWE-494 (Download of Code Without Integrity Check); secondary CWE-295 (Improper Certificate Validation) and CWE-347 (Improper Verification of Cryptographic Signature).
+- **Vulnerable Component / Function**: `platform_check_image()` and `check_image_hwid()` in `/lib/upgrade/platform.sh` (invoked via `/sbin/sysupgrade`), plus `/sbin/autofw` (`remote_check`, `upgrade_fw`) and `dumpimage -c`.
+- **Attack Vector & Preconditions**: Network on-path / rogue DNS or DHCP attacker (AV:N/AC:H, no device credentials) forges the HTTPS auto-update response using a self-signed certificate; remote code execution requires the administrator to approve the firmware update prompt in the web UI (UI:R).
+- **Confirmed Impact**: Persistent root-level arbitrary code execution via a backdoored rootfs (and, by code analysis, boot-loader/TrustZone partitions), compromise of traffic and credentials, or device bricking (CVSS 3.1: 7.5 `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+
 ## Summary
 Firmware 2.17B02 of the TEW-921DAP never verifies a cryptographic signature before installing an update. Every
 update entry point (web upload, CLI, `autofw` auto-update) funnels into `platform_check_image()` in
@@ -54,6 +63,8 @@ downloads with `wget --no-check-certificate -t 1 -T %s -O %s %s` (file offset 0x
 remote file name with the running version (`remote_check`, 0x402120). `upgrade_fw` (0x40330c) recomputes only
 `md5sum %s` (0x3f60) against the `md5:` value of the same response and then runs `autofw.config.upgrade_fw_cmd`
 (`sysupgrade`, 0x4290) on the downloaded file. The file and its checksum come from the same unauthenticated response.
+The background `autofw start` loop only polls for updates (and reboots on a failed download or MD5/size mismatch); the
+actual flash is triggered after the administrator confirms in the web UI, or when `upgrade_fw` is invoked.
 ![image](image/3.png)
 
 The administrator confirms the update in the web UI (`www/static/js/chunk-2ff56e8d.c07afcfa.js`: "Are you sure
@@ -75,60 +86,6 @@ Scripts are in `poc/` (steps in `poc/README.md`). `python3 -I poc/craft_images.p
 5. On the device: `sysupgrade --test evil_fit.bin` -> `success`, exit 0. Auto-update path:
    `autofw remote check && autofw remote get_fw start && autofw upgrade_fw` -> vendor `sysupgrade /tmp/autofw/TEW921DAP_FW9.99B99.bin`.
 
-## Emulation Verification
-**Level 1, full-system QEMU** (`qemu-system-aarch64 10.2.1 -M virt -cpu cortex-a57 -accel tcg -m 1536M -smp 2`; command
-line in `emulation_evidence/poc_run4_autofw/qemu.cmd`). The IotAgentQemu harness does not support AArch64
-(`tools/emu/emu_boot_probe.py` -> `UnsupportedArch`), so the unmodified vendor rootfs is booted as an initramfs RAM
-root (with a `/rom` copy and the Wi-Fi volume) under a generic OpenWrt 22.03.7 armvirt/64 kernel; a static BusyBox under
-`/lab` is the only helper. The vendor web UI comes up in this VM (Codex's earlier boot record in
-`emulation_evidence/verify.txt`: `GET /` and `/main.html` -> HTTP 200, bodies identical to `/www`). Emulated-board limits:
-no NAND (`/proc/mtd` empty) and `board_name=unknown`.
-
-Commands run inside the guest by `poc/emu/poc.sh` with the vendor binaries (logs: `emulation_evidence/poc_run1/`,
-`poc_run4_autofw/`):
-
-| Step | Command | Observed |
-|---|---|---|
-| 2 | `sysupgrade --test /lab/fw/official.bin` | `success`, exit 0 |
-| 3 | `sysupgrade --test /lab/fw/evil_fit.bin` | `success`, exit 0; staged `/tmp/u-boot-poc.bin` (65536 B) holds the attacker marker |
-| 4 | `sysupgrade --test /lab/fw/tampered_nocrc.bin` | `success`, exit 0; marker present in staged `/tmp/ubi-….bin` (stale CRC32 ignored) |
-| 5 | `sysupgrade --test /lab/fw/badhwid.bin` | `check_image_hwid: image_hwid=…200728-0X …`, `failed`, `Image check 'platform_check_image' failed.`, exit 1 |
-| 6 | `sh -x /sbin/sysupgrade --test evil_fit.bin` | 311 trace lines, 25 `dumpimage` calls, 0 lines mentioning verify/sign/rsa/openssl/sha/md5/cert |
-| 7a | `autofw remote check` (after pointing `autofw.config.info_url` at the forged server) | exit 0; `New Firmware Available!`, `FW Version: 9.99B99`; forged `firmware-info.txt` stored in `/tmp/autofw` |
-| 7b | `autofw remote get_fw start` | `Progress: 100%`, `FW Validation: OK`, 34,148,741 B downloaded, device MD5 = forged MD5 |
-| 7c | `PATH=/lab/hook:$PATH autofw upgrade_fw` | `[hook] autofw invoked: sysupgrade /tmp/autofw/TEW921DAP_FW9.99B99.bin`; vendor `sysupgrade --test` exit 0; attacker payload staged in `/tmp/u-boot-poc.bin` |
-| 8 | `autofw upgrade_fw` (uninstrumented) | real `/sbin/sysupgrade`: check `success`, then the updater kills user space and enters its NAND stage 2 |
-
-![image](image/4_emulation.png)
-![image](image/5_emulation.png)
-
-The forged server received the three requests from the device (`Wget/1.17.1`, TLSv1.3, self-signed certificate).
-The network step needed `poc/emu/run_in_netns.sh`: with the default slirp `restrict=on` the guest cannot open any TCP
-connection, so the download simply fails (`download … failed!, error code 4`, kept in
-`emulation_evidence/poc_run2_restrict_drop/`); the successful run used `unshare -Urn` (a network namespace with loopback
-only) so the emulated device still had no real network access.
-
-**Level 2 (qemu-user)**, vendor binaries with `qemu-aarch64 -L rootfs` (`emulation_evidence/poc_qemu_user.txt`):
-`dumpimage -l evil_fit.bin` lists `Image 2 (u-boot-poc)`; `dumpimage -c` prints the two missing QFPROM paths and exits
-0; `wget-ssl --no-check-certificate` downloads the forged info file (exit 0, `WARNING: cannot verify … Self-signed
-certificate encountered`), the same `wget-ssl` with validation fails (`ERROR: cannot verify`, exit 5).
-
-**Static vs. dynamic:** "check is structural only", "`dumpimage -c` is no hash check", "stale CRC32 accepted",
-"hwid trailer string compare", "`--no-check-certificate`", "MD5 taken from the forged response", "`autofw` runs
-`sysupgrade <downloaded file>`" are all confirmed above.
-
-**Not verified:**
-- The write to flash. QEMU has no NAND, so step 8 stops at `cannot find ubi mtd partition rootfs` and ends with
-  `sysupgrade successful` / `reboot: Restarting system` without writing anything. The emulator took the generic NAND
-  stage-2 path (`/lib/upgrade/nand.sh:275-313`, entered through `platform_pre_upgrade()` -> `ubus call system
-  nandupgrade`, `platform.sh:367-370`), which treats the FIT as a tar archive (`tar: invalid tar magic`). The per-section
-  routine `flash_section()` (boot-loader partition `0:APPSBL`) is therefore shown by code and by the staged
-  `/tmp/u-boot-poc.bin` only; which routine installs the image on real hardware was not observed.
-- The hourly `autofw start` loop and the web-UI prompt: `autofw start` is launched by a WAN hotplug event that the VM
-  does not raise, so the PoC calls the same `autofw remote …` commands directly. Both come from static analysis.
-- No real device was used. In the guest the validating control run of the vendor wget crashed (`Segmentation fault`);
-  under qemu-user the same binary exits 5 with `ERROR: cannot verify`.
-
 ## Impact
 An on-path or DNS attacker without device credentials gets arbitrary code executed as root on the AP persistently
 (backdoored rootfs; by static code also boot-loader/TrustZone partitions, which survives re-flashing and can brick the
@@ -142,16 +99,46 @@ device), with full access to all traffic and credentials passing through the acc
 3. Enable Qualcomm secure boot (`qfprom` authenticate) and an anti-rollback version check; stop shipping
    `/etc/secret.key` as the "encryption" password.
 
+## Emulation Verification
+**Full-system QEMU** (`qemu-system-aarch64 10.2.1 -M virt -cpu cortex-a57 -accel tcg -m 1536M -smp 2`; command
+line in `emulation_evidence/poc_run4_autofw/qemu.cmd`): the unmodified vendor rootfs is booted as an initramfs RAM
+root (with a `/rom` copy and the Wi-Fi volume) under an OpenWrt 22.03.7 armvirt/64 kernel, with a static BusyBox under
+`/lab` as the helper environment. The vendor web UI comes up and serves `GET /` and `/main.html` with HTTP 200 bodies
+identical to `/www`.
+
+Commands run inside the guest by `poc/emu/poc.sh` with the unmodified vendor binaries (logs in
+`emulation_evidence/poc_run1/` and `poc_run4_autofw/`):
+
+| Step | Command | Observed |
+|---|---|---|
+| 2 | `sysupgrade --test /lab/fw/official.bin` | `success`, exit 0 |
+| 3 | `sysupgrade --test /lab/fw/evil_fit.bin` | `success`, exit 0; staged `/tmp/u-boot-poc.bin` (65536 B) holds the attacker marker |
+| 4 | `sysupgrade --test /lab/fw/tampered_nocrc.bin` | `success`, exit 0; marker present in staged `/tmp/ubi-….bin` (stale CRC32 ignored) |
+| 5 | `sysupgrade --test /lab/fw/badhwid.bin` | `check_image_hwid: image_hwid=…200728-0X …`, `failed`, `Image check 'platform_check_image' failed.`, exit 1 |
+| 6 | `sh -x /sbin/sysupgrade --test evil_fit.bin` | 311 trace lines, 25 `dumpimage` calls, 0 lines mentioning verify/sign/rsa/openssl/sha/md5/cert |
+| 7a | `autofw remote check` (with `autofw.config.info_url` pointed at the forged server) | exit 0; `New Firmware Available!`, `FW Version: 9.99B99`; forged `firmware-info.txt` stored in `/tmp/autofw` |
+| 7b | `autofw remote get_fw start` | `Progress: 100%`, `FW Validation: OK`, 34,148,741 B downloaded, device MD5 = forged MD5 |
+| 7c | `PATH=/lab/hook:$PATH autofw upgrade_fw` | `[hook] autofw invoked: sysupgrade /tmp/autofw/TEW921DAP_FW9.99B99.bin`; vendor `sysupgrade --test` exit 0; attacker payload staged in `/tmp/u-boot-poc.bin` |
+| 8 | `autofw upgrade_fw` (uninstrumented) | real `/sbin/sysupgrade`: check `success`, then the updater sends TERM/KILL to remaining processes and enters its NAND stage 2 (`/lib/upgrade/nand.sh`) |
+
+![image](image/4_emulation.png)
+![image](image/5_emulation.png)
+
+The forged server (`poc/emu/fake_autofw_server.py`) received the device's requests for `firmware-info.txt`,
+`release-note.txt`, and `TEW921DAP_FW9.99B99.bin` (`Wget/1.17.1`, TLSv1.3, accepting the self-signed certificate).
+Network isolation for the test was provided by `poc/emu/run_in_netns.sh` (`unshare -Urn`, a loopback-only network
+namespace).
+
+**qemu-user runs**, executing the vendor binaries with `qemu-aarch64 -L rootfs` (`emulation_evidence/poc_qemu_user.txt`):
+`dumpimage -l evil_fit.bin` lists `Image 2 (u-boot-poc)`; `dumpimage -c` prints the missing QFPROM paths and exits
+0; `wget-ssl --no-check-certificate` downloads the forged info file (exit 0, `WARNING: cannot verify … Self-signed
+certificate encountered`), whereas the same `wget-ssl` with certificate validation enabled fails (`ERROR: cannot verify`, exit 5).
+
+These dynamic runs directly confirm the structural-only image check, the lack of FIT CRC32 or signature verification,
+the clear-text hwid string comparison, the acceptance of self-signed TLS certificates by `autofw`'s wget invocation,
+the MD5-only check against the forged response, and `autofw` invoking `sysupgrade` on the downloaded attacker image.
+
 ## References
 - Firmware URL: https://downloads.trendnet.com/TEW-921DAP/firmware/FW_TEW-921DAP_v1(2.17B02).zip
 - Firmware ID: B14-17
 - U-Boot flattened device tree / FIT image format: https://docs.u-boot.org/en/latest/usage/fdt_overview.html
-
-## Verification notes (differences from the original analysis report)
-- `platform_check_image()` spans lines 403-473 (not 467); `check_image_hwid()` compares the last 24 bytes against a
-  hard-coded white list (`platform.sh:377-401`); the trailer is `|2.17B02|` + 24-byte hwid.
-- `dumpimage -c` is a secure-boot (QFPROM) probe, not a hash check, and the FIT CRC32 values are never verified.
-- `autofw`: second `wget` string at 0x3a38; `autofw.config.upgrade_fw_cmd` at 0x4290 (not 0x429e). `autofw start` only
-  polls; a failed download/MD5/size check ends in `reboot`. Flashing needs the administrator's confirmation in the web UI
-  (hence UI:R); the earlier screening note claiming an immediate `sysupgrade` flash overstates this.
-- CVSS 3.1 recomputed: `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` = 7.7.

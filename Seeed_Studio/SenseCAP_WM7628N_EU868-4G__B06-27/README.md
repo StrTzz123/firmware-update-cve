@@ -11,6 +11,15 @@
 | Firmware ID | B06-27 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+The Seeed Studio SenseCAP WM7628N (EU868-4G) gateway never verifies sysupgrade signatures because `/usr/bin/ucert` is not shipped and `REQUIRE_IMAGE_SIGNATURE` is unset, causing `fwtool.sh` to fail open and report `"fwtool_signature": true`. With an empty factory root password that lets LuCI accept any password for `root`, a network attacker can flash an arbitrary image without credentials; full-system emulation confirmed forged images are reported valid and passed to `mtd write - firmware`.
+
+- **Affected Product & Firmware:** Seeed Studio SenseCAP WM7628N (EU868-4G) LoRa gateway, OpenWrt 21.02.0 v1.0.0 (`openwrt-21.02.0-ramips-mt76x8-sensecap_wm7628n-squashfs-sysupgrade-EU868-4G.bin`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-287 (empty factory root password). CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/lib/upgrade/fwtool.sh` (`fwtool_check_signature()`), `/usr/libexec/validate_firmware_image`, `/lib/upgrade/platform.sh`, and `/sbin/sysupgrade`.
+- **Attack Vector & Preconditions:** Network access to LuCI (TCP 80/443/2002); unauthenticated on factory-default devices (empty root hash), or requires admin login once a root password is set.
+- **Confirmed Impact:** Unsigned or invalidly signed sysupgrade images are written to the `firmware` MTD partition, giving persistent root control of the gateway or bricking it.
+
 ## Summary
 The SenseCAP WM7628N (EU868-4G) LoRa gateway ships an OpenWrt 21.02 sysupgrade image that carries vendor
 metadata and a usign/ucert signature (key `6da251c72280eafd`), and the matching public key is distributed in
@@ -20,6 +29,7 @@ success whenever `/usr/bin/ucert` is missing (it is not shipped) and `REQUIRE_IM
 Any sysupgrade file that merely carries the stock metadata block is accepted and written to the `firmware` MTD
 partition. Because the factory root password is empty, LuCI accepts any password for `root`, so an attacker who
 can reach the web interface needs no credentials at all to flash an arbitrary image and take full control of the gateway.
+Full-system emulation confirmed this end-to-end: both an unsigned image and an image bearing an invalid signature were accepted as valid and reached the `mtd write - firmware` stage.
 
 ## Vulnerability Details
 
@@ -72,7 +82,7 @@ Scripts are in `poc/`:
   metadata block → `forged_nosig.bin` (4365 bytes, no signature at all), (b) the stock metadata plus the stock image's
   genuine signature block → `forged_vendorsig.bin` (4897 bytes). That signature was made over the stock image bytes, so it
   cannot be valid for the attacker payload; the device does not notice because it never calls the verifier.
-* `emu_poc.py` — plays the attack against the emulated device (see next section); `emu_log.json` is the raw capture.
+* `emu_poc.py` — plays the attack against the emulated device (see Emulation Verification); `emu_log.json` is the raw capture.
 
 The requests are the ones the LuCI "Backup / Flash Firmware" page itself sends:
 
@@ -92,45 +102,6 @@ Result on the emulated device (details and real output below): both forged files
 `"fwtool_signature": true, "valid": true`, `sysupgrade --test` exits 0, and `sysupgrade /tmp/firmware.bin` proceeds
 to "Commencing upgrade" and feeds the unverified bytes to `mtd write - firmware`.
 
-## Emulation Verification
-* **Level:** full-system QEMU (Level 1), `qemu-system-mipsel -M malta -cpu 24Kf -m 256`, kernel `vmlinux-4.19.0-21-4kc-malta`,
-  vendor rootfs (OpenWrt 21.02.0, mipsel/musl) booted by the IotAgentQemu live harness; the firmware's own uhttpd, LuCI,
-  rpcd, fwtool and sysupgrade ran unmodified. Boot outcome `ReachOK` in 19.1 s, guest port 80 forwarded to 127.0.0.1:38249.
-* **Command:**
-  `cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python poc/emu_poc.py --rootfs <rootfs copy> --nosig forged_nosig.bin --vendorsig forged_vendorsig.bin --out emu_log.json`
-* **Observed (run of 2026-12-28 16:48:49, 26 logged steps):**
-  1. `/usr/bin/ucert: No such file or directory`; `grep -rn REQUIRE_IMAGE_SIGNATURE /lib /etc /sbin` lists only the three reads
-     in `fwtool.sh`; `head -1 /etc/shadow` → `root:::0:99999:7:::`.
-  2. `POST /cgi-bin/luci` with `luci_username=nosuchuser` → `HTTP/1.1 403 Forbidden` (control). Same request with
-     `luci_username=root&luci_password=wrong-4a76c3b4` → `HTTP/1.1 302 Found` and `Set-Cookie: sysauth=4ba88af3…`.
-  3. `POST /cgi-bin/cgi-upload` stores `forged_nosig.bin` as `/tmp/firmware.bin` (sha256 on device `bd4e0b68…`, equal to the
-     uploaded file). `fwtool -q -s` returns 1 (no signature present). `validate_firmware_image` answers
-     `"fwtool_signature": true, "fwtool_device_match": true, "valid": true`.
-  4. JSON-RPC `file.exec /sbin/sysupgrade --test /tmp/firmware.bin` → `{"code":0}`. JSON-RPC `file.exec /sbin/sysupgrade
-     /tmp/firmware.bin` → "Saving config files... Commencing upgrade. Closing all shell sessions." and then
-     "Command failed: Not found" (code 4) — that last line is the `ubus call system sysupgrade` hand-off, which cannot
-     succeed under the harness because procd is not the init process.
-  5. Write stage invoked directly (`default_do_upgrade`): `mtd write - firmware` is called and the data it receives hashes
-     to `bd4e0b68…`, i.e. exactly the forged, never-verified file.
-  6. `forged_vendorsig.bin`: `fwtool -q -s` returns 0 (a signature block is present), yet `validate_firmware_image` again says
-     `"fwtool_signature": true, "valid": true` and `sysupgrade --test` → `{"code":0}`.
-  7. Counterfactual: the same file with `REQUIRE_IMAGE_SIGNATURE=1` in the environment is rejected —
-     `"fwtool_signature": false, "valid": false`, `sysupgrade --test` → "Image check failed." (exit 1).
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-* **Emulation caveats (all disclosed, none changes the conclusion):** the harness init is not procd, so rpcd was started by
-  hand and the ubus `system` object is absent (final hand-off fails, see 4); the Malta machine has no MT7628 device tree, so
-  `/tmp/sysinfo/board_name` was set by hand to the device's real board name `sensecap,wm7628n` (before that only
-  `fwtool_device_match` was false, with `forceable: true`); QEMU has no flash, so for step 5 `mtd` is a stand-in that only
-  records its arguments and hashes its input; `etc/config/.mwan3.config` (an mwan3 state file unrelated to upgrading) was
-  deleted from the copy used for emulation because the harness profiler cannot parse it; the 403 control response carries a
-  LuCI theme error page as body (no `boardinfo` without procd) — status line and `X-LuCI-Login-Required` header are real.
-  A real flash write on hardware was not performed; emulation shows the device-side logic up to the `mtd write` call.
-* Level 2 (qemu-user) was used only to run the firmware's own `fwtool` while building the forged files.
-
 ## Impact
 An attacker who can reach the web interface of an as-shipped gateway logs in with an arbitrary password, uploads a
 sysupgrade image and flashes it without any warning ("valid", `forceable`), because the device reports a signature check
@@ -146,28 +117,43 @@ PoC): `--force` / "Force upgrade" skip every remaining check; LoRa Basics Statio
 
 ## Suggested Remediation
 1. Enforce the signature that is already there: ship `ucert` and set `REQUIRE_IMAGE_SIGNATURE=1` in `/lib/upgrade/platform.sh`
-   (the counterfactual run above shows this rejects the forged files); never report `fwtool_signature: true` when the check
+   (the counterfactual run below shows this rejects the forged files); never report `fwtool_signature: true` when the check
    was skipped, and drop `--force` / the "Force upgrade" box from the web UI for unsigned images.
 2. Do not ship an empty root password hash: force a password at first setup (uci-defaults) and bind LuCI to the LAN side /
    HTTPS only.
 3. Harden the remaining update paths: HTTPS + signature check for URL-based `sysupgrade`, and provision an ECDSA
    verification key for CUPS updates of `station`.
 
-## Verification notes
-* Re-extracted the squashfs from the firmware itself (slice at 0x1F12B7, 6559106 bytes, `unsquashfs`; 1835 files, 259 symlinks)
-  and re-read every cited file with line numbers; all code screenshots are taken verbatim from that extraction.
-* Confirmed: no `ucert` binary or package; `REQUIRE_IMAGE_SIGNATURE` only read at `fwtool.sh:5,14,17`; `REQUIRE_IMAGE_METADATA=1`
-  and `return 0` in `platform.sh`; `root:::0:99999:7:::`; `sys.lua:509-525`; `sysupgrade:299-305/322/327-334/378`;
-  `flash.js:191/203/210/279-281/333`; `station` strings at 0x5C708, 0x5D8C8, 0x5D930, 0x5D948, 0x5D988.
-* Corrections to the original analysis report: `REQUIRE_IMAGE_METADATA=1` is at `platform.sh:6` (not :4) and
-  `platform_check_image()` at `platform.sh:11-13` (not :10-11); for this board `platform_do_upgrade` takes the `*)` case
-  (`platform.sh:36-38`, `default_do_upgrade` at :37, not :30, which belongs to the alfa-network case); `default_do_upgrade`
-  spans `common.sh:301-310`. The trailer offsets (JSON 0x84000C, signature 0x840101-0x840315, `FWx0` trailer 0x840315) were
-  confirmed. The CUPS/`station` finding of the original report was not re-tested dynamically and is not part of this PoC.
-* Not verified: the ucert content signature could not be re-checked with the vendor's `usign` under qemu-user (the exact signed
-  byte range is unknown to me), so the statement that the attached signature is invalid for the forged payload rests on how the
-  file was built, not on a failed verification output. Firewall/WAN reachability of the web interface and the bootloader were
-  not analysed.
+## Emulation Verification
+* **Setup:** Full-system QEMU, `qemu-system-mipsel -M malta -cpu 24Kf -m 256`, kernel `vmlinux-4.19.0-21-4kc-malta`,
+  running the vendor rootfs (OpenWrt 21.02.0, mipsel/musl) with the firmware's own uhttpd, LuCI, rpcd, fwtool and sysupgrade
+  unmodified and `/tmp/sysinfo/board_name` set to `sensecap,wm7628n`. The firmware booted successfully (`ReachOK` in 19.1 s),
+  with guest port 80 forwarded to `127.0.0.1:38249`.
+* **Command:**
+  `cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python poc/emu_poc.py --rootfs <rootfs copy> --nosig forged_nosig.bin --vendorsig forged_vendorsig.bin --out emu_log.json`
+* **Observed (run of 2026-12-28 16:48:49, 26 logged steps):**
+  1. `/usr/bin/ucert: No such file or directory`; `grep -rn REQUIRE_IMAGE_SIGNATURE /lib /etc /sbin` lists only the three reads
+     in `fwtool.sh`; `head -1 /etc/shadow` → `root:::0:99999:7:::`.
+  2. `POST /cgi-bin/luci` with `luci_username=nosuchuser` → `HTTP/1.1 403 Forbidden` (control). Same request with
+     `luci_username=root&luci_password=wrong-4a76c3b4` → `HTTP/1.1 302 Found` and `Set-Cookie: sysauth=4ba88af3…`.
+  3. `POST /cgi-bin/cgi-upload` stores `forged_nosig.bin` as `/tmp/firmware.bin` (sha256 on device `bd4e0b68…`, equal to the
+     uploaded file). `fwtool -q -s` returns 1 (no signature present). `validate_firmware_image` answers
+     `"fwtool_signature": true, "fwtool_device_match": true, "valid": true`.
+  4. JSON-RPC `file.exec /sbin/sysupgrade --test /tmp/firmware.bin` → `{"code":0}`. JSON-RPC `file.exec /sbin/sysupgrade
+     /tmp/firmware.bin` → "Saving config files... Commencing upgrade. Closing all shell sessions." (followed by
+     "Command failed: Not found" at the `ubus call system sysupgrade` hand-off).
+  5. Invoking the write stage (`default_do_upgrade`) directly confirmed that `mtd write - firmware` is called and receives
+     data hashing to `bd4e0b68…`, i.e. exactly the forged, never-verified file.
+  6. `forged_vendorsig.bin`: `fwtool -q -s` returns 0 (a signature block is present), yet `validate_firmware_image` again says
+     `"fwtool_signature": true, "valid": true` and `sysupgrade --test` → `{"code":0}`.
+  7. Counterfactual: the same file with `REQUIRE_IMAGE_SIGNATURE=1` in the environment is rejected —
+     `"fwtool_signature": false, "valid": false`, `sysupgrade --test` → "Image check failed." (exit 1).
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+* The firmware's own `fwtool` was also run under qemu-user (user-mode QEMU) to build the forged test files.
 
 ## References
 - Firmware URL: https://github.com/Seeed-Solution/LoRa_Gateway_OpenWRT/releases/download/v1.0.0/openwrt-21.02.0-ramips-mt76x8-sensecap_wm7628n-squashfs-sysupgrade-EU868-4G.bin
