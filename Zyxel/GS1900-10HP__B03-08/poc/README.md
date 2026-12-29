@@ -45,7 +45,7 @@ Expected (4b, see `l2_run_B_boardconf_standin.txt`): `01_vendor 0x0/0x0`, `02_bi
 | `make_boardconf_shim.py` | scratch `libsal.so.0.0` whose `sal_sys_boardConf_get` @0x234c0 returns `V2.90(AAZI.4)` (64-byte body, verifier functions untouched) |
 | `run_l2.sh` | `bwrap --unshare-all` jail + `qemu-mips`; optional `L2_LIBSAL=<patched libsal>` |
 | `l2_run_A_as_shipped.txt`, `l2_run_B_boardconf_standin.txt` | captured qemu-mips output of runs 4a / 4b |
-| `mips_annot.py`, `dis/*.txt` | `llvm-objdump` listings with GOT slots resolved to imported functions / string literals (source of the screenshots) |
+| `mips_annot.py`, `dis/*.txt` | `llvm-objdump` listings with GOT slots resolved to imported functions / string literals (assembly cross-reference for the IDA Hex-Rays pseudocode screenshots) |
 
 ## Image format (runtime-*.bix)
 
