@@ -1,10 +1,10 @@
 # Firmware Update Verification Audit — CVE Reports Index
 
-- **Total Audited Reports**: **168**
-- **Verification Status**: `confirmed`: **146** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
+- **Total Audited Reports**: **166**
+- **Verification Status**: `confirmed`: **144** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
 - **Peer-Review Quality Grades (original audit, `kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
 
-## `confirmed` (146)
+## `confirmed` (144)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -82,7 +82,6 @@
 | `B08-07` | Lorex | LNR300 Series 4/8-Channel NVR (LNR340/LNR380, firmware V2.2.7 build 131218, digicap.dav 2.2.7.9; Linux 2.6.37 TI DaVinci, ARMv7 EABI5, uClibc) | `CWE-347, CWE-354` | `7.5` | `full_system/partially_confirmed` | [Lorex/LNR300_Series_4_8-Channel_NVR__B08-07](Lorex/LNR300_Series_4_8-Channel_NVR__B08-07/README.md) |
 | `B04-25` | Magewell | Ultra Stream HDMI | `CWE-494, CWE-347` | `7.1` | `full_system/partially_confirmed` | [Magewell/Ultra_Stream_HDMI__B04-25](Magewell/Ultra_Stream_HDMI__B04-25/README.md) |
 | `B05-15` | Marshall | CV620-IP/CV620-NDI (Master firmware VHB124; Lumens design, TI DM8127 IPNC platform, ARMv7, Angstrom/eglibc 2.12) | `CWE-347, CWE-353` | `7.2` | `full_system/partially_confirmed` | [Marshall/CV620-IP_CV620-NDI__B05-15](Marshall/CV620-IP_CV620-NDI__B05-15/README.md) |
-| `B06-13` | MENNEKES | AMTRON Xtra charging controller, HCC3 V1.13 (bare-metal Cortex-M4 image with Keil TcpNet web server / MHCP JSON API, TCP 25000) | `CWE-347, CWE-345` | `8.8` | `full_system/confirmed` | [MENNEKES/AMTRON_Xtra_HCC3__B06-13](MENNEKES/AMTRON_Xtra_HCC3__B06-13/README.md) |
 | `B03-25` | Milesight | 4K/H.265 Series NVR (MS-Nxxxx-NxE) | `CWE-347, CWE-345` | `7.2` | `user_mode/confirmed` | [Milesight/4K_H.265_Series_NVR_MS-Nxxxx-NxE__B03-25](Milesight/4K_H.265_Series_NVR_MS-Nxxxx-NxE__B03-25/README.md) |
 | `B10-20` | NETGEAR | Nighthawk RAX120 | `CWE-345` | `6.8` | `user_mode/confirmed` | [NETGEAR/Nighthawk_RAX120__B10-20](NETGEAR/Nighthawk_RAX120__B10-20/README.md) |
 | `B13-08` | NETGEAR | ProSAFE FVS336Gv3 Gigabit Dual WAN SSL VPN Firewall, firmware 4.3.3-6 (fvs336gv3_v4.3.3-6.img: 64-byte NS01LTPA header + big-endian CramFS app partition; Cavium Octeon MIPS64r2 N32 big-endian, Linux 2.6.21.7-Cavium-Octeon, BusyBox 1.17.4, TeamF1/Kepler Lua-CGI web UI) | `CWE-494, CWE-347` | `7.2` | `full_system/partially_confirmed` | [NETGEAR/ProSAFE_FVS336Gv3__B13-08](NETGEAR/ProSAFE_FVS336Gv3__B13-08/README.md) |
@@ -138,7 +137,6 @@
 | `B12-27` | TRENDnet | TEG-7124WS | `CWE-494, CWE-345` | `7.2` | `full_system/confirmed` | [TRENDnet/TEG-7124WS__B12-27](TRENDnet/TEG-7124WS__B12-27/README.md) |
 | `B14-17` | TRENDnet | TEW-921DAP (hardware v1.0R; firmware 2.17B02; CAMEO-built OpenWrt Chaos Calmer 15.05.1, Qualcomm IPQ60xx, AArch64/musl) | `CWE-494, CWE-295` | `7.5` | `full_system/confirmed` | [TRENDnet/TEW-921DAP__B14-17](TRENDnet/TEW-921DAP__B14-17/README.md) |
 | `B10-30` | TRENDnet | TEW-929DRU | `CWE-347, CWE-319` | `7.5` | `user_mode/confirmed` | [TRENDnet/TEW-929DRU__B10-30](TRENDnet/TEW-929DRU__B10-30/README.md) |
-| `B09-12` | Tripp Lite | B093 Series KVM Console (Firmware 4.12.3) | `CWE-345, CWE-347` | `8.8` | `user_mode/confirmed` | [Tripp_Lite/B093_Series_KVM_Console_Firmware_4.12.3__B09-12](Tripp_Lite/B093_Series_KVM_Console_Firmware_4.12.3__B09-12/README.md) |
 | `B14-05` | TSC | MF2400 Series (mainboard MB4S, EZ command set) | `CWE-494` | `8.8` | `full_system/partially_confirmed` | [TSC/MF2400_Series_mainboard_MB4S_EZ_command_set__B14-05](TSC/MF2400_Series_mainboard_MB4S_EZ_command_set__B14-05/README.md) |
 | `B16-10` | Uniview | IPC2325LBR3-SPZ28-D (IPC_D1202-B0007P72D1904C82, DIPCV100R002B02D007SP72C82) | `CWE-494, CWE-319` | `8.1` | `full_system/confirmed` | [Uniview/IPC2325LBR3-SPZ28-D__B16-10](Uniview/IPC2325LBR3-SPZ28-D__B16-10/README.md) |
 | `B11-21` | Uniview | NVR302-08S-P8 (NVR301_302P_W_General-B3211.31.46.211227, NVR-B3211.31.46) | `CWE-494` | `7.1` | `full_system/partially_confirmed` | [Uniview/NVR302-08S-P8__B11-21](Uniview/NVR302-08S-P8__B11-21/README.md) |
