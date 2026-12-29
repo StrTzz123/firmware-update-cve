@@ -1,0 +1,32 @@
+# sha256 and hard-coded strings of the device-side loader /bin/firmware_detect (ext2 ramdisk inside the update package)
+387e43ebc26d8b803da39bdd06b9f06fedcd67a4fa6fea38f6b6eeb9bb8c7748
+$ strings -a -t x firmware_detect | sed -n '24,52p'   (offsets are file offsets in the 7000-byte ELF)
+    451 GLIBC_2.4
+    fb4 Detect new firmware.
+    fcc No firmware found.
+    fe0 Test suite error @ file '%s' line %d: The lof file can't be opened!
+   1028 firmware_detect.c
+   103c mkdir -p /persistent/syslogs/
+   105c /persistent/syslogs/firmware_update.log
+   1088 [%04d%02d%02d %02d:%02d:%02d] 
+   10a8 Starting update firmware
+   10c4 Starting update firmware
+   10e0 ln -sf /dev/shm /ramdisk1
+   10fc ysunzip -q -P qazxcvvfrewsd321 %s -d /ramdisk1 >>/tmp/update.log
+   1140 /ramdisk1/firmware.tar
+   1158 Unable to found firmware, extract firmware failed
+   118c tar -xf /ramdisk1/firmware.tar -C /ramdisk1 >>/tmp/update.log
+   11cc /ramdisk1/firmware/firmware.ext2
+   11f0 Unable to found file firmware_update, extract firmware failed
+   1230 Unable to found file firmware_update, extract firmware failed
+   1270 /persistent/imageupdate/.clear_persistent
+   129c /bin/verity_osver
+   12b0 chmod +x /ramdisk1/firmware/firmware_update
+   12dc /ramdisk1/firmware/firmware_update
+   1300 rm /persistent/imageupdate/.clear_persistent
+   1330 Reset Configuration to Factory Defaults
+   1358 Reset Configuration to Factory Defaults
+   1384 rm /persistent/.unpacked
+   13a0 /persistent/etc/update_debug
+   13c0 rm -f %s
+   13cc /bin/busybox reboot

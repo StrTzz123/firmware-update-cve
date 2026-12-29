@@ -1,0 +1,45 @@
+## vendor package: Firmware_Yeastar_TA410_810_41.19.12.23_0616.bin
+## sha256:         e066a7cb5fdbc7b2278f554523039f52f43c44cb4313bcb441bb55f82c19bcbf
+## 1. decrypt the vendor package (ZipCrypto, hard-coded password) and split the uImage
+unzip ok: firmware.tar 21944320 bytes, crc32 39649b7b, md5 5d7752689b0b979ade55a7d2dacc9966
+    1844720  firmware/defaults.tgz
+   14293513  firmware/firmware.ext2
+        263  firmware/firmware_info
+      36897  firmware/firmware_update
+    5763339  firmware/updata.tgz
+## 2. add two files to the ext2 ramdisk inside the uImage (debugfs, in place, same size)
+   uImage parts: kernel gz 1888549 bytes, ramdisk gz 12404885 bytes
+Allocated inode: 314
+Allocated inode: 16702
+##    vendor ramdisk sha256: 381107ac7d9cf330e869c9dbbe929b331a89b08d532ff01797b86d29a5e651a1
+##    PoC    ramdisk sha256: 9cdcd81a5f32d6ff2ee7332e5636619874a2120767f5ead06a8afd52314225cd
+##    files only in the PoC ramdisk:
+145:S99zz_b0320_poc
+## 3. rebuild the uImage (kernel part untouched, new ramdisk, CRCs recomputed by the attacker)
+ramdisk: vendor md5 b75c7e4640a69a3ec3ba748c81733f2e -> modified md5 06879caa67b5474993c31bfb51374a18 (41943040 bytes)
+uImage rebuilt: 14282119 bytes, kernel part unchanged (c77db63bc7f8ef98...), data crc32 in header fe786d04, sha256 d323527ae5faf0e99ef5ce46ad48bac08529adce54e2ed8499cd05580c2661f4
+## 4. assemble the package: vendor firmware_update + vendor tgz files + attacker firmware_info
+##    firmware_info change (the MD5 is the only integrity value, and it travels inside the package):
+6c6
+< kernel_md5=eea9986eb0ad56be8cf48677d2c6353b
+---
+> kernel_md5=8912b606f510f5804cf808d8b31511c3
+## 5. seal: images/poc.bin (hard-coded password)
+  firmware_info kernel_md5=8912b606f510f5804cf808d8b31511c3  actual md5(firmware.ext2)=8912b606f510f5804cf808d8b31511c3  MATCH
+  firmware_info update_bin_md5=c11970c7b00badb9cac3847096db1fee  actual md5(firmware_update)=c11970c7b00badb9cac3847096db1fee  MATCH
+sealed /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/cleanrun/build/images/poc.bin: 21827113 bytes (member firmware.tar, 21934080 -> 21826991 bytes ZipCrypto), sha256 7988df44350a96f453718725c222a6214b67a5e5be0af821ea5c1d4f09491f90
+## 6. control: images/poc_wrongpw.bin (identical content, sealed with 'B03-20-not-the-password')
+  firmware_info kernel_md5=8912b606f510f5804cf808d8b31511c3  actual md5(firmware.ext2)=8912b606f510f5804cf808d8b31511c3  MATCH
+  firmware_info update_bin_md5=c11970c7b00badb9cac3847096db1fee  actual md5(firmware_update)=c11970c7b00badb9cac3847096db1fee  MATCH
+sealed /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/cleanrun/build/images/poc_wrongpw.bin: 21827113 bytes (member firmware.tar, 21934080 -> 21826991 bytes ZipCrypto), sha256 1606256783f0164e082c6df4cad9a89f224a0b15be34ffad82835109b10fc079
+## 7. control: images/poc_stalemd5.bin (modified ramdisk, but the vendor firmware_info kept)
+  firmware_info kernel_md5=eea9986eb0ad56be8cf48677d2c6353b  actual md5(firmware.ext2)=8912b606f510f5804cf808d8b31511c3  MISMATCH
+  firmware_info update_bin_md5=c11970c7b00badb9cac3847096db1fee  actual md5(firmware_update)=c11970c7b00badb9cac3847096db1fee  MATCH
+sealed /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/cleanrun/build/images/poc_stalemd5.bin: 21827113 bytes (member firmware.tar, 21934080 -> 21826991 bytes ZipCrypto), sha256 21ad1f9f37aa2685f4ef560e44ba31f5e7d3eefc553cf2445ed8812767735060
+## images (sha256 | size | name):
+##   e066a7cb5fdbc7b2278f554523039f52f43c44cb4313bcb441bb55f82c19bcbf  21834044  official.bin
+##   7988df44350a96f453718725c222a6214b67a5e5be0af821ea5c1d4f09491f90  21827113  poc.bin
+##   1606256783f0164e082c6df4cad9a89f224a0b15be34ffad82835109b10fc079  21827113  poc_wrongpw.bin
+##   21ad1f9f37aa2685f4ef560e44ba31f5e7d3eefc553cf2445ed8812767735060  21827113  poc_stalemd5.bin
+## next: bash poc/emu/jail_build.sh /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/cleanrun && bash poc/emu/jail_run.sh /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/cleanrun poc
+## built

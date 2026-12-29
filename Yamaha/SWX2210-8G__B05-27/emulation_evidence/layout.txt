@@ -1,0 +1,218 @@
+=== Input on Tsinghua ===
+sample.fw 3591358 bytes
+a3807a9730bdc10383ac7f37ebaff5a044a3f9fff4d95cb2d27c26ecadc0f965  sample.fw
+sample.fw: data
+000000 30 03 85 72 82 56 ae 52 f2 30 85 fa a2 74 a0 88  >0..r.V.R.0...t..<
+000010 4f 6a 88 72 03 03 a0 50 fe d0 95 97 75 3c 6f 0b  >Oj.r...P....u<o.<
+000020 ae 4e 9f bf 16 6e a7 da 1b 71 a7 7d 44 d4 e1 1e  >.N...n...q.}D...<
+000030 d4 bb 74 dd b2 91 05 76 a4 ea cb b8 32 2e 2d 48  >..t....v....2.-H<
+000040
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+readelf exit=1
+
+=== Extracted tree (type, bytes, path -> link) ===
+d 0 _work/extract 
+regular files: 0
+d 0 _work/7z 
+regular files: 0
+_work/squashfs does not exist
+Firmware rootfs: not found. No firmware ELF, init or main executable available for file/readelf -h.
+Firmware CPU, ABI, endianness, kernel, libc and web server: undetermined.
+The ARM kernel and control init are lab components only. See kernel.txt and control-build.log.
+
+=== binwalk ===
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+=== Extraction results ===
++ binwalk -e -C _work/extract sample.fw
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0
++ 7z x -o_work/7z -y sample.fw
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=C,Utf16=off,HugeFiles=on,64 bits,64 CPUs x64)
+
+Scanning the drive for archives:
+1 file, 3591358 bytes (3508 KiB)
+
+Extracting archive: sample.fw
+ERROR: sample.fw
+Can not open the file as archive
+
+
+Can't open as archive: 1
+Files: 0
+Size:       0
+Compressed: 0
+rc=2
++ unsquashfs -d _work/squashfs sample.fw
+FATAL ERROR: Can't find a valid SQUASHFS superblock on sample.fw
+rc=1
++ binwalk -E -N sample.fw
+
+DECIMAL       HEXADECIMAL     ENTROPY
+--------------------------------------------------------------------------------
+0             0x0             Rising entropy edge (0.954702)
+8192          0x2000          Rising entropy edge (0.984027)
+
+rc=0
++ binwalk -B -g 2 sample.fw
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0
++ binwalk -B -g 4 sample.fw
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0
+
+=== Read-only block probes ===
++ blkid -p -c /dev/null sample.fw
+rc=2
++ wipefs --no-act sample.fw
+rc=0
++ partx --show sample.fw
+partx: sample.fw: failed to read partition table
+rc=1
++ ubireader_display_info sample.fw
+guess_start_offset Fatal: Could not determine start offset.
+rc=1
++ cpio -it <sample.fw
+rc=2
+
+=== Additional slices produced for format checks only ===
+3583166 _work/payload.bin
+8807 _work/candidates/1bea25.bin
+50537 _work/candidates/1ed220.bin
+23899 _work/candidates/30d489.bin
+17905 _work/candidates/310c67.bin
+44166 _work/candidates/703a0.bin
+22245 _work/candidates/8d8b4.bin
+47298 _work/candidates/c7412.bin
+0x703a0 BTYPE 0 input 44171 output 44166 output_equals_input_after_5byte_header True
+0x8d8b4 BTYPE 0 input 22250 output 22245 output_equals_input_after_5byte_header True
+0xc7412 BTYPE 0 input 47274 output 47298 output_equals_input_after_5byte_header False
+0x1bea25 BTYPE 0 input 8812 output 8807 output_equals_input_after_5byte_header True
+0x1ed220 BTYPE 0 input 50542 output 50537 output_equals_input_after_5byte_header True
+0x30d489 BTYPE 0 input 23904 output 23899 output_equals_input_after_5byte_header True
+0x310c67 BTYPE 0 input 17910 output 17905 output_equals_input_after_5byte_header True
+Number of distinct 1KiB chunks within first 8KiB: 2
+002000 5d 52 b5 4b a5 eb 51 ea c6 95 47 fa a2 75 80 ab  >]R.K..Q...G..u..<
+002010 e0 db 88 32 ac b4 a0 6c 17 03 f7 8f fa b9 4f 11  >...2...l......O.<
+002020 31 cd aa bb 88 ea 9d ce 81 fe 94 78 eb 60 e1 2e  >1..........x.`..<
+002030 d8 3f 75 a1 44 63 48 1b d0 a9 49 a8 16 79 60 38  >.?u.DcH...I..y`8<
+002040
+_work/payload.bin: data
++ 7z t _work/payload.bin
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=C,Utf16=off,HugeFiles=on,64 bits,64 CPUs x64)
+
+Scanning the drive for archives:
+1 file, 3583166 bytes (3500 KiB)
+
+Testing archive: _work/payload.bin
+ERROR: _work/payload.bin
+Can not open the file as archive
+
+
+Can't open as archive: 1
+Files: 0
+Size:       0
+Compressed: 0
+rc=2
++ unsquashfs -s _work/payload.bin
+FATAL ERROR: Can't find a valid SQUASHFS superblock on _work/payload.bin
+rc=1
++ binwalk -B _work/payload.bin
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0
+0x703a0 first_stored= 44166 remaining_output= 0 ELF= 0 hsqs= 0 sqsh= 0
+0x8d8b4 first_stored= 22245 remaining_output= 0 ELF= 0 hsqs= 0 sqsh= 0
+0xc7412 first_stored= 47225 remaining_output= 73 ELF= 0 hsqs= 0 sqsh= 0
+0x1bea25 first_stored= 8807 remaining_output= 0 ELF= 0 hsqs= 0 sqsh= 0
+0x1ed220 first_stored= 50537 remaining_output= 0 ELF= 0 hsqs= 0 sqsh= 0
+0x30d489 first_stored= 23899 remaining_output= 0 ELF= 0 hsqs= 0 sqsh= 0
+0x310c67 first_stored= 17905 remaining_output= 0 ELF= 0 hsqs= 0 sqsh= 0
+_work/candidates/1bea25.bin: data
+_work/candidates/1ed220.bin: data
+_work/candidates/30d489.bin: data
+_work/candidates/310c67.bin: data
+_work/candidates/703a0.bin:  data
+_work/candidates/8d8b4.bin:  data
+_work/candidates/c7412.bin:  data
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/1bea25.bin
+MD5 Checksum:  06015459a621d83c02815b637ff0bd02
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/1ed220.bin
+MD5 Checksum:  1eaa6ca4755f0867b0a160a4532b214c
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/30d489.bin
+MD5 Checksum:  65390336bcdeb0dca813f647ffcec898
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/310c67.bin
+MD5 Checksum:  13aefdd3cbb4f422cef6c9665d2b78c9
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/703a0.bin
+MD5 Checksum:  d5bb904770b7ff8499aa0adbddf2c216
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/8d8b4.bin
+MD5 Checksum:  cea22b4d904fef1e1f4a978a1eac3c0f
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+
+Scan Time:     2026-12-29 01:15:26
+Target File:   /home/tangzhizhuo/lab_runs/B05-27/_work/candidates/c7412.bin
+MD5 Checksum:  200f8f1c2150c2fe93ac411f70e48599
+Signatures:    411
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+

@@ -1,0 +1,40 @@
+# annotated disassembly of main() in the package-supplied updater firmware/firmware_update (ARM, symbols from its symtab);
+# generated with poc/disasm.py (capstone + pyelftools): python3 -I poc/disasm.py firmware_update main
+  b7e4  ldr r0, [pc, ...]      ; "/ramdisk1/firmware/"
+  b7e8  bl chdir
+  b89c  ldr r0, [pc, ...]      ; "firmware_info"
+  b8a4  bl firmware_info_read
+  ba84  ldr r0, [pc, ...]      ; "Firmware version : %s"
+  ba8c  bl printf
+  bbb8  ldr r0, [pc, ...]      ; "Verifying info..."
+  bbbc  bl puts
+  bc5c  bl dm2016_open           ; target 0x8c28
+  bd00  ldr r0, [pc, ...]      ; "Unable to open I2C eeprom, res=%d"
+  bd08  bl printf
+  bdcc  bl dm2016_eeprom_read           ; target 0x8ca0
+  be70  ldr r0, [pc, ...]      ; "Unable to read eeprom, res=%d"
+  be78  bl printf
+  bf3c  bl hardware_info_read           ; target 0x96b8
+  bfe0  ldr r0, [pc, ...]      ; "Unable to get hardware_info, res=%d"
+  bfe8  bl printf
+  c0ac  bl software_info_read           ; target 0x910c
+  c150  ldr r0, [pc, ...]      ; "Unable to get software_info, res=%d"
+  c158  bl printf
+  c21c  bl verify_info           ; target 0xb2b8
+  c2c0  ldr r0, [pc, ...]      ; "Verify info failed, res=%d"
+  c2c8  bl printf
+  c37c  bl verify_files_md5           ; target 0xadec
+  c418  ldr r0, [pc, ...]      ; "Verify files MD5 failed, res=%d"
+  c420  bl printf
+  c5f8  ldr r0, [pc, ...]      ; "PASS"
+  c5fc  bl puts
+  c6b4  ldr r0, [pc, ...]      ; "mount -t yaffs /dev/mtdblock2 /package"
+  c6b8  bl system
+  c6cc  ldr r0, [pc, ...]      ; "/dev/mtd0"
+  c6d4  bl nand_update           ; target 0xa968
+  c724  ldr r0, [pc, ...]      ; "/dev/mtd1"
+  c72c  bl nand_update           ; target 0xa968
+  c7bc  ldr r0, [pc, ...]      ; "Firmware successfully updated"
+  c7c0  bl puts
+  c8f0  ldr r0, [pc, ...]      ; "Update firmware failed"
+  c8f4  bl puts

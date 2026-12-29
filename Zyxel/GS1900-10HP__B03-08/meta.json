@@ -1,0 +1,63 @@
+{
+  "id": "B03-08",
+  "vendor": "Zyxel",
+  "product": "GS1900-10HP (firmware V2.90(AAZI.4)C0, model code AAZI; Realtek switch SDK, Linux 2.6.19, MIPS32 big-endian, uClibc 0.9.28)",
+  "title": "Zyxel GS1900-10HP firmware V2.90(AAZI.4)C0: the firmware update chain (web upload /cgi-bin/httpupload.cgi and the TFTP paths) validates a *.bix image only with a hard-coded magic 0x83800000, two plain CRC-32 values stored in the image and a plain-text model/version trailer - no signature or MAC anywhere; an authenticated administrator (or an on-path attacker during a TFTP upgrade) can flash an arbitrarily modified image and gain persistent code execution",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); related: CWE-354 (Improper Validation of Integrity Check Value)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_score": 7.2,
+  "cvss31_note": "PR:H: httpupload.cgi requires an authenticated management session with privilege >= 15 (0x4084bc-0x408574: no session file -> 'Not authorized', privilege < 0xf -> 'Insufficient privileges to complete the operation.'). The on-path variant against the unauthenticated plaintext TFTP download would be AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H with the same impact. Impact assumes the forged image is activated after sal_sys_fwImage_write (statically traced, not exercised in emulation).",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_03/zyxel/GS1900-10HP_2.90(AAZI.4)C0.zip",
+  "sha256": "15d276515977f950aeef5b0c6b89a25000624dc40ca58e4d60b37e2e7d1b1b4e",
+  "inner_image": {
+    "name": "runtime-GS1900-10HPv2-V2.90(AAZI.4).bix",
+    "size": 6088345,
+    "sha256": "de7de7e2e1e4e59f84e4f6b38d9c9071d782b2da3981ccf11d3359df21210e94",
+    "header": "magic 0x83800000, header CRC32 0xc2816058, data length 6088281, load 0x80000000, entry 0x8026f000, data CRC32 0x50f9da01, OS/CPU/type/comp 5/5/2/1, name 'V2.90.4'; no signature field"
+  },
+  "file_url": "https://download.zyxel.com/GS1900-10HP/firmware/GS1900-10HP_2.90(AAZI.4)C0.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/5.png",
+    "image/4_emulation.png",
+    "image/3_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "/sqfs/lib/libfds.so.0.0:0x58c0 fds_sys_firmwareMagicNumber_ret (jr ra; lui v0,0x8380 = the hard-coded 'signature' value) and /sqfs/lib/libsal.so.0.0:0x2c288 sal_sys_fwImageCrc32_check: fopen, 64-byte header, magic compare -> 0x2d (0x2c31c/0x2c33c), header CRC32 with field 0x04 zeroed -> 0x2c (0x2c35c/0x2c37c), data CRC32 compare over hdr[0x0C] bytes -> 0 / 0x2c (0x2c41c/0x2c424)",
+    "image/2.png": "/sqfs/home/web/cgi-bin/httpupload.cgi main 0x4087a8-0x408954: sal_sys_fwImageCrc32_check('/tmp/upload/tmp_vmlinux.bix'), truncate(path, hdr[0x0C]+0x40), second Crc32_check, sal_sys_fwImageVer_check, beqz -> accepted (0x4089e8); error strings 'Invalid image signature' (return 0x2d = magic mismatch) and 'Invalid CRC check'",
+    "image/5.png": "/sqfs/lib/libsal.so.0.0:0x2c1c0-0x2c254 sal_sys_fwImageVer_check: version floor - digit-by-digit comparison of the trailer version line with the running version (image digit lower -> 0x30 at 0x2c210; differing non-digits -> 0x30 at 0x2c228; higher -> flag at 0x2c220); the trailer it reads is plain text covered only by CRC32",
+    "image/4_emulation.png": "Level 1 full-system QEMU (emulation_evidence/, run of 2026-12-28 23:05 +08:00): qemu-system-mips -M malta -cpu 24Kf, Debian 4.19 Malta kernel + the firmware's own CPIO, vendor boa: curl GET / -> HTTP/1.1 200 OK, Server: Hydra/0.1.8; guest socket table shows port 80 owned by boa (pid 234). The upgrade itself was not exercised in this run (no MTD, initd segfault)",
+    "image/3_emulation.png": "Level 2 qemu-mips 10.2.1 (bwrap jail), vendor sal_sys_fwImageCrc32_check / sal_sys_fwImageVer_check on 8 images: 03_forged.bix (payload bit flipped + CRC32 fields recomputed) -> 0x00000000 / 0x00000000, 06_version_spoof.bix -> 0 / 0, 07_downgrade.bix -> 0 / 0x30, stale CRC -> 0x2c, wrong magic -> 0x2d; with the libraries as shipped (no board table in user mode) Ver_check returns -1 while Crc32_check still accepts the forged image"
+  },
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "mipseb (MIPS32 big-endian, uClibc 0.9.28, /lib/ld-uClibc.so.0). Level 2: qemu-mips 10.2.1 user mode inside a read-only bwrap jail. Level 1 (earlier run, reused evidence): qemu-system-mips 10.2.1 -M malta -cpu 24Kf with Debian vmlinux-4.19.0-21-4kc-malta + the firmware's own initramfs",
+    "command": "export PATH=$HOME/.conda/envs/iotverify/bin:$PATH; python3 -I poc/unpack.py <zip> <scratch>/unpack <scratch>/mixed.so; python3 -I poc/imageforge.py <scratch>/unpack/_unzip_tmp/*/*.bix <img>; python3 -I poc/make_l2_harness.py <rootfs>/sqfs/home/web/cgi-bin/httpupload.cgi <scratch>/httpupload_harness.cgi; python3 -I poc/make_boardconf_shim.py <rootfs>/sqfs/lib/libsal.so.0.0 <scratch>/libsal.so.0.0; bash poc/run_l2.sh <rootfs> <scratch>/httpupload_harness.cgi <img>; L2_LIBSAL=<scratch>/libsal.so.0.0 bash poc/run_l2.sh <rootfs> <scratch>/httpupload_harness.cgi <img>   [run_l2.sh: bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --ro-bind <scratch>/lib /lib --ro-bind <rootfs>/sqfs /sqfs --ro-bind <rootfs>/etc /etc --ro-bind <harness dir> /h --ro-bind <img> /l2 --tmpfs /tmp --dev /dev -- qemu-mips /h/httpupload_harness.cgi /l2/0*.bix]",
+    "observed": "Run B (scratch libsal.so.0.0 whose 64-byte sal_sys_boardConf_get returns the device identity 'V2.90(AAZI.4)'; sal_sys_fwImageCrc32_check / sal_sys_fwImageVer_check byte-identical to the shipped ones): 01_vendor.bix 0x00000000/0x00000000; 02_bitflip_nocrc.bix 0x0000002c/0x00000000; 03_forged.bix (1 payload bit + recomputed CRC32 fields) 0x00000000/0x00000000 = accepted by both checks; 04_forged_hdrwrong.bix 0x2c/0x2c; 05_badmagic.bix 0x2d/0x2d; 06_version_spoof.bix (trailer 'V9.99(AAZI.9)') 0x0/0x0; 07_downgrade.bix (trailer 'V2.90(AAZI.3)') 0x0/0x30; 08_model_spoof.bix (trailer model ZZZZ) 0x0/0x30; exit 0. Run A (vendor libraries as shipped): same Crc32_check values; Ver_check 0xffffffff for every image with libcfg's '[SHM] shm open fail error=Invalid argument' (the flash-backed configuration database does not exist in user mode). A second execution from a clean scratch directory gave identical result lines. Level 1 (emulation_evidence/, Codex run 2026-12-28, SHA256SUMS 64/64 OK): harness emu_boot_probe.py kernel-panicked (boot.log); manual Malta boot of the vendor CPIO reached the vendor boa: GET / -> HTTP/1.1 200 OK, Server: Hydra/0.1.8, 787 bytes, body == /sqfs/home/web/index.html (sha256 fc427a36...bc8ad); GET /cgi-bin/dispatcher.cgi?cmd=0 -> 200, 5162-byte login page; VM closed, no QEMU left.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png"
+    ],
+    "reason": "Confirmed dynamically at component level with the firmware's own checker: the only integrity values of an image are CRC-32 fields that anyone can recompute - a modified image is rejected with the shipped fields (0x2c) and accepted after restamping (0x0 for both sal_sys_fwImageCrc32_check and sal_sys_fwImageVer_check), and the version floor is defeated by editing the plain-text trailer (06 vs 07). Lab deviations, all documented in poc/: (1) the driver is a scratch copy of httpupload.cgi whose main() is replaced by a 282-byte stub (ELF entry, loader and libraries untouched; GOT offsets -0x7d0c / -0x7c64 are the vendor's own call sites); (2) sal_sys_fwImageVer_check first calls sal_sys_boardConf_get, which needs the SysV-shm configuration database; in user mode it returns -1 before looking at the image, so run B uses a scratch libsal.so.0.0 in which only that 64-byte function is replaced by a stand-in returning the identity of a GS1900-10HP running this firmware - run A shows the unmodified library; (3) the libraries are bind-mounted into a bwrap jail because qemu's -L prefix cannot resolve the firmware's absolute /sqfs/lib symlinks; no vendor binary other than the two scratch copies was modified. Not verified dynamically: the HTTP POST (needs a privilege-15 session, hence the configuration database), the polld -> 'handler -f fwupgrade' hand-off, sal_sys_fwImage_write to /dev/mtdcharN, dual-image switch, reboot and boot of a forged image; bootloader checks (not part of the sample); whether the physical device enforces anything else.",
+    "evidence": "poc/l2_run_A_as_shipped.txt, poc/l2_run_B_boardconf_standin.txt, poc/forge_output.txt, poc/dis/*.txt (annotated llvm-objdump listings), scripts poc/{unpack.py,mixed_uncompress.c,imageforge.py,make_l2_harness.py,make_boardconf_shim.py,run_l2.sh,mips_annot.py}; full-system record emulation_evidence/ (README_run.md, boot.json, qemu.stock.sh, curl-probe.stock.out, curl-landing.stock.out, guest.stock.txt, console.stock.log)",
+    "complements": "emulation_evidence/README_run.md: independent full-system boot record (web entry reachable, login page served); it did not attempt login or upload and the standard harness failed, so the decisive verification was done at Level 2"
+  },
+  "poc": [
+    "poc/README.md",
+    "poc/unpack.py",
+    "poc/mixed_uncompress.c",
+    "poc/imageforge.py",
+    "poc/make_l2_harness.py",
+    "poc/make_boardconf_shim.py",
+    "poc/run_l2.sh",
+    "poc/mips_annot.py",
+    "poc/forge_output.txt",
+    "poc/l2_run_A_as_shipped.txt",
+    "poc/l2_run_B_boardconf_standin.txt"
+  ],
+  "notes": "Re-verified on a fresh full extraction (ZIP -> .bix -> gzip kernel -> inner gzip @0x28A000 -> CPIO -> sqfs.img/modsqfs.img) with llvm-objdump, GOT-annotated listings, offline CRC-32 recomputation and two qemu-mips runs. The NO_VERIFY verdict of analysis_batch_03/runs/B03-08/report.md and verdict.json holds; no analysis_recheck report exists for B03-08. Corrections to the original report: (1) names - the library it calls libfw.so is /sqfs/lib/libsal.so.0.0 (no libfw.so in the image; addresses 0x2bdb8/0x2c288/0x2d168/0x45f1c are correct), binA.bin = /sqfs/home/web/cgi-bin/httpupload.cgi (275097 B), cand_03ff2c.bin = /sqfs/bin/handler; the command string 'handler -f fwupgrade 1> /dev/null 2> /dev/null &' (file offset 0x18964) belongs to /sqfs/bin/polld (system() at 0x406570 in handleUpgradeFw @0x406560), not to boa; (2) header fields - 'word[0xC]' / 'word[0x18]' are byte offsets 0x0C (data length) and 0x18 (data CRC32), i.e. word indexes 3 and 6 (word[12] is 0); the data CRC runs in 0x10000-byte blocks, not 0x100000; (3) sqfs.img is a standard big-endian SquashFS 3.1 with its 4 magic bytes changed from 'sqsh' to 'qshs' and mixed LZMA-alone/zlib blocks - with the magic restored on a copy the complete tree unpacks (404 + 45 files), it is not a 'scrambled superblock'; (4) issue #2 of the original report ('no version ordering') is wrong in its premise: sal_sys_fwImageVer_check contains a version floor at 0x2c1c0-0x2c254 (trailer version of this model vs. running version from sal_sys_boardConf_get, lower -> 0x30), also the meaning of the web message 'Device only can support firmware from %s and later version'; its conclusion (downgrade protection ineffective) remains valid because the trailer is attacker-controlled plain text (07_downgrade -> 0x30, 06_version_spoof -> 0x0 in emulation); (5) sal_sys_fwImageVer_check does not check the data CRC-32 (image 02: Crc32_check 0x2c, Ver_check 0x0); (6) added: httpupload.cgi needs a privilege >= 15 session (0x4084bc-0x408574); libsal.so.0.0 imports OpenSSL EVP/PEM/MD5/SHA symbols only for certificate/hash helpers - none of the sal_*fwImage* functions reference them. PoC images are not shipped (6 MB each); they are reproducible with poc/imageforge.py: 03_forged.bix sha256 4e076407046a2a9a7337ca6cffa2eeab4b80b633ae99e2543c4cc7a4f83c1542 (9 bytes differ from the vendor file), 06_version_spoof.bix ed98e768a8902891aa3a2ec7ba0ed32bd995d4d16257676513fb5f2113ac11cf, 07_downgrade.bix 8e8e75f99f3c47902cb8ecd0cca48b142cbf7049872f57f9b5e097b05a962b40. Key file hashes: libsal.so.0.0 315cade8641501e44946c71b209f29d0655171fdc11c1fd048102f3ad1778ba7, httpupload.cgi 240c4dbda0db6d4bd67eaa0695ce08878209f8771a5a100bb18bca1da7984f5b, libfds.so.0.0 60208191e5f6b837fdbfcdc8e9313f25f1ca109bd82197b309f369270ac30fb6. Environment note: the job prompt says to use 'ssh Tsinghua', but this session runs on the Tsinghua server itself (no such ssh alias here), so everything was done directly on the server."
+}

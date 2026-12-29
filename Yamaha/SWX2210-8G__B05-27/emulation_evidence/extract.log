@@ -1,0 +1,47 @@
++ binwalk -e -C _work/extract sample.fw
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0
++ 7z x -o_work/7z -y sample.fw
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=C,Utf16=off,HugeFiles=on,64 bits,64 CPUs x64)
+
+Scanning the drive for archives:
+1 file, 3591358 bytes (3508 KiB)
+
+Extracting archive: sample.fw
+ERROR: sample.fw
+Can not open the file as archive
+
+
+Can't open as archive: 1
+Files: 0
+Size:       0
+Compressed: 0
+rc=2
++ unsquashfs -d _work/squashfs sample.fw
+FATAL ERROR: Can't find a valid SQUASHFS superblock on sample.fw
+rc=1
++ binwalk -E -N sample.fw
+
+DECIMAL       HEXADECIMAL     ENTROPY
+--------------------------------------------------------------------------------
+0             0x0             Rising entropy edge (0.954702)
+8192          0x2000          Rising entropy edge (0.984027)
+
+rc=0
++ binwalk -B -g 2 sample.fw
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0
++ binwalk -B -g 4 sample.fw
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+rc=0

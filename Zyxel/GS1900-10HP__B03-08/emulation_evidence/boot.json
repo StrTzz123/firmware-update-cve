@@ -1,0 +1,202 @@
+{
+  "source": "Derived by report.py from raw captures. Manual stock run uses a substitute kernel and a helper. See harness separately.",
+  "sample_sha256": "15d276515977f950aeef5b0c6b89a25000624dc40ca58e4d60b37e2e7d1b1b4e",
+  "arch": "mipseb",
+  "kernel": "4.19.0-21-4kc-malta",
+  "web_daemon": "/bin/boa",
+  "web_manually_started": true,
+  "harness": {
+    "exit": 1,
+    "json_emitted": false,
+    "outcome": null,
+    "log": "boot.log",
+    "kernel_panic": true,
+    "argv": "harness.argv"
+  },
+  "outcome": "PartialBoot",
+  "full_system_verified": false,
+  "web_entry_verified": true,
+  "host_port": 50675,
+  "guest": "192.168.1.254:80",
+  "listeners": {
+    "factory": [
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 22,
+        "pid": 159,
+        "name": "inetd"
+      },
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 23,
+        "pid": 159,
+        "name": "inetd"
+      }
+    ],
+    "probe": [
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 80,
+        "pid": 234,
+        "name": "boa"
+      },
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 22,
+        "pid": 159,
+        "name": "inetd"
+      },
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 23,
+        "pid": 159,
+        "name": "inetd"
+      }
+    ],
+    "final": [
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 80,
+        "pid": 234,
+        "name": "boa"
+      },
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 22,
+        "pid": 159,
+        "name": "inetd"
+      },
+      {
+        "proto": "tcp6",
+        "local_hex": "00000000000000000000000000000000",
+        "port": 23,
+        "pid": 159,
+        "name": "inetd"
+      }
+    ]
+  },
+  "index_html_sha256": "fc427a36f6b538598c26519d3643264a6d4d6863764b984f673d7c6c714bc8ad",
+  "probes": [
+    {
+      "stage": "probe",
+      "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:50675/",
+      "exit": 0,
+      "bytes": 787,
+      "first_line": "HTTP/1.1 200 OK",
+      "stdout": "curl-probe.stock.out",
+      "stderr": "curl-probe.stock.err",
+      "raw_sha256": "5a32c937efab2a4b2fd75619adf4ca8b9020987e1b6680155671f515cd086f32",
+      "body_matches_index_html": true
+    },
+    {
+      "stage": "landing",
+      "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' 'http://127.0.0.1:50675/cgi-bin/dispatcher.cgi?cmd=0'",
+      "exit": 0,
+      "bytes": 5162,
+      "first_line": "HTTP/1.1 200 OK",
+      "stdout": "curl-landing.stock.out",
+      "stderr": "curl-landing.stock.err",
+      "raw_sha256": "d6592f5f0385eaf1b0dc6198dcb84c29c0752bba5c3dfad4ff0a37627fa6ca66",
+      "has_login_form_controls": true
+    },
+    {
+      "stage": "final",
+      "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:50675/",
+      "exit": 0,
+      "bytes": 787,
+      "first_line": "HTTP/1.1 200 OK",
+      "stdout": "curl-final.stock.out",
+      "stderr": "curl-final.stock.err",
+      "raw_sha256": "102108e9d21ab8d5580615c1e4b98804bcd4913966a5e2c45ccf89d49b7027e4",
+      "body_matches_index_html": true
+    }
+  ],
+  "all_runs": {
+    "original": {
+      "pid": 524185,
+      "host_port": 47267,
+      "guest": "192.168.1.254:80",
+      "started": "2026-12-28T23:03:31+0800",
+      "factory_seen": true,
+      "probe_seen": true,
+      "probe": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:47267/",
+        "exit": 56,
+        "bytes": 0,
+        "first_line": ""
+      },
+      "final_seen": true,
+      "final": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:47267/",
+        "exit": 56,
+        "bytes": 0,
+        "first_line": ""
+      },
+      "vm_exit": 0,
+      "elapsed": 31.37,
+      "remaining_this_run": []
+    },
+    "compat": {
+      "pid": 923865,
+      "host_port": 43507,
+      "guest": "192.168.1.254:80",
+      "started": "2026-12-28T23:04:16+0800",
+      "factory_seen": true,
+      "probe_seen": true,
+      "probe": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:43507/",
+        "exit": 0,
+        "bytes": 787,
+        "first_line": "HTTP/1.1 200 OK"
+      },
+      "final_seen": true,
+      "final": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:43507/",
+        "exit": 0,
+        "bytes": 787,
+        "first_line": "HTTP/1.1 200 OK"
+      },
+      "vm_exit": 0,
+      "elapsed": 31.41,
+      "remaining_this_run": []
+    },
+    "stock": {
+      "pid": 1376699,
+      "host_port": 50675,
+      "guest": "192.168.1.254:80",
+      "started": "2026-12-28T23:05:07+0800",
+      "factory_seen": true,
+      "probe_seen": true,
+      "probe": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:50675/",
+        "exit": 0,
+        "bytes": 787,
+        "first_line": "HTTP/1.1 200 OK"
+      },
+      "landing": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' 'http://127.0.0.1:50675/cgi-bin/dispatcher.cgi?cmd=0'",
+        "exit": 0,
+        "bytes": 5162,
+        "first_line": "HTTP/1.1 200 OK"
+      },
+      "final_seen": true,
+      "final": {
+        "command": "/usr/bin/curl -q --noproxy '*' --http1.1 -i --raw -sS --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.254' -H 'Connection: close' http://127.0.0.1:50675/",
+        "exit": 0,
+        "bytes": 787,
+        "first_line": "HTTP/1.1 200 OK"
+      },
+      "vm_exit": 0,
+      "elapsed": 31.25,
+      "remaining_this_run": []
+    }
+  },
+  "all_manual_vms_closed": true
+}

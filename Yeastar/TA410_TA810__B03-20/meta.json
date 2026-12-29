@@ -1,0 +1,36 @@
+{
+  "id": "B03-20",
+  "vendor": "Yeastar",
+  "product": "TA410/TA810 (FXO VoIP gateway, firmware 41.19.12.23)",
+  "title": "Yeastar TA410/TA810 firmware 41.19.12.23: update packages are ZipCrypto-encrypted with a hard-coded, publicly disclosed password and are never signature-verified (the updater and its MD5 digests travel inside the package), allowing attacker-built firmware",
+  "cwe": "CWE-321 (Use of Hard-coded Cryptographic Key); CWE-347 (Improper Verification of Cryptographic Signature); CWE-354 (Improper Validation of Integrity Check Value)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "ARM 32-bit EABI5 little-endian, glibc 2.8 (qemu-arm 10.2.1); no full-system VM started",
+    "command": "bash poc/make_poc.sh <work> Firmware_Yeastar_TA410_810_41.19.12.23_0616.bin; bash poc/emu/jail_build.sh <work>; bash poc/emu/jail_run.sh <work> poc   (unshare --user --map-root-user --mount --pid --net + chroot into a copy of the vendor rootfs, vendor ELFs fronted by a qemu-arm trampoline; guest runs the unmodified /bin/firmware_detect /persistent/imageupdate/uImage)",
+    "observed": "official.bin and the attacker-repacked poc.bin: vendor /bin/ysunzip -P qazxcvvfrewsd321 -t -> 'testing: firmware.tar OK'; vendor /bin/firmware_detect -> 'Detect new firmware.' / 'Starting update firmware', extracts /ramdisk1/firmware/{firmware.ext2,firmware_update,firmware_info,updata.tgz,defaults.tgz} and hands firmware_update to exec, exit code 0 (identical to the vendor image). poc_wrongpw.bin (same content, other password): 'incorrect password', 'Unable to found firmware, extract firmware failed', exit code 255. The uImage that reached the updater stage in the poc run (sha256 b96fc70b..., identical to the attacker-built file) carries an ext2 ramdisk with the injected /etc/rcS.d/S99zz_b0320_poc; the vendor one does not.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "The decryption/extraction/launch gate is confirmed dynamically with unmodified vendor binaries. NOT executed dynamically: the package-supplied updater firmware_update - qemu-arm 10.2.1 exits with status 1 before translating any guest instruction for this ELF (cause not identified; sibling binaries firmware_detect, ysunzip, verity_osver run), so its verify_info / verify_files_md5 ('PASS') / nand_update steps are shown from disassembly only (image 2), and the poc_stalemd5.bin control is not a dynamic result. Full-system emulation was not attempted: the userland needs NAND/yaffs2 (/persistent, /package), an I2C eeprom (DM2016) and a reboot cycle. Lab hooks inside the jail: trampoline symlinks (no binfmt_misc), a tar wrapper that fronts freshly extracted ELFs, LD_PRELOAD eeprom stand-in (never reached), /persistent and /dev/shm as tmpfs."
+  },
+  "notes": [
+    "Password: qazxcvvfrewsd321, hard-coded in the device-side loader /bin/firmware_detect (file offset 0x10fc, string 'ysunzip -q -P qazxcvvfrewsd321 %s -d /ramdisk1 >>/tmp/update.log'). The binary sits in the ext2 ramdisk inside the package's uImage, so the package carries the key to its own container.",
+    "Source of the password: public PoC of CVE-2021-27328 (Yeastar NeoGate TG400 91.3.0.3, github.com/SQSamir/CVE-2021-27328) shows the same /bin/firmware_detect string for the TG series; it was then verified in this firmware's own binary and by decrypting this firmware with it (firmware.tar CRC32 39649b7b).",
+    "Update chain: WebCGI stores the image as /persistent/imageupdate/uImage (upload / wget / tftp) and reboots -> etc/init.d/persistent_mount.sh:26 runs /bin/firmware_detect -> ysunzip -P <password> -> tar -> executes the package's firmware_update -> firmware_info_read (substitution cipher, alphabets at 0x6980/0x69c4) -> dm2016 eeprom identity -> hardware_info_read / software_info_read (/home/osver) -> verify_info (product / hardware-version / software-version field consistency) -> verify_files_md5 (MD5 vs kernel_md5/update_bin_md5 taken from the package's firmware_info) -> 'PASS' -> nand_update('/dev/mtd0') and nand_update('/dev/mtd1'): flash_eraseall %s, nandwrite -p %s %s, read-back verify. No signature, no HMAC, no secret in the integrity path.",
+    "Correction to the original report (analysis_batch_03/runs/B03-20, verdict UNPACKABLE): (1) the password was recorded as unknown and 'hard-coded in device firmware' as an inference - both are now verified; (2) its conclusion that the password is '>=7 chars with characters outside [A-Za-z0-9@#$_!]' is wrong - it is a 15-char lowercase/digit keyboard walk; the searched spaces were too short in length; (3) 'no authentication at the distribution layer' is confirmed and extended: there is no authentication inside the package either.",
+    "Not verified: WebCGI request format / session authentication (strings only); the 2026 vendor release 41.19.0.53 (same container style expected, not tested); behaviour on real hardware; dynamic execution of firmware_update.",
+    "Emulation evidence: emulation_evidence/ (Codex's earlier no-password run: README_run.md, layout.txt, unpack.log; this run: l2_*.txt transcripts, make_poc.log, firmware_detect_strings.txt, firmware_update_main_trace.txt, commands_l2.sh, README_run_addendum.md)."
+  ]
+}

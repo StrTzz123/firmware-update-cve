@@ -1,0 +1,26 @@
+# guest identity: uid=0 gid=0 groups=65534,0,65534
+# running firmware: /home/osver=41.19.12.23
+# staged update image: /persistent/imageupdate/uImage  21827113 bytes
+
+# 1. what the device-side unzip (vendor /bin/ysunzip) does with the image and the hard-coded password
+$ ysunzip -P qazxcvvfrewsd321 -t /persistent/imageupdate/uImage
+Archive:  /persistent/imageupdate/uImage
+   skipping: firmware.tar            incorrect password
+Caution:  zero files tested in /persistent/imageupdate/uImage.
+1 file skipped because of incorrect password.
+# ysunzip exit code: 82
+
+# 2. device-side entry point (etc/init.d/persistent_mount.sh:26) - vendor binary, unmodified
+$ /bin/firmware_detect /persistent/imageupdate/uImage
+Detect new firmware.
+[20261228 19:51:34] Starting update firmware
+[20261228 19:51:34] Unable to found firmware, extract firmware failed
+# firmware_detect exit code: 255
+
+# files that reached the updater stage (/ramdisk1/firmware):
+   No directory
+# ---- /tmp/update.log (stdout/stderr of the vendor ysunzip and tar) ----
+# ---- /persistent/syslogs/firmware_update.log ----
+[20261228 19:51:34] Starting update firmware
+[20261228 19:51:34] Unable to found firmware, extract firmware failed
+# exit status of the jail (firmware_detect chain): 0

@@ -1,0 +1,297 @@
+[host] ss -lntp sport = 50675 (probe)
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                       
+LISTEN 0      1          127.0.0.1:50675      0.0.0.0:*    users:(("qemu-system-mip",pid=1376699,fd=10))
+[host] ss -lntp sport = 50675 (final)
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                       
+LISTEN 0      1          127.0.0.1:50675      0.0.0.0:*    users:(("qemu-system-mip",pid=1376699,fd=10))
+
+[guest] ttyS1 capture with ifconfig, ps, /proc/net and socket ownership
+
+=== BEGIN factory ===
+uptime: 11.02 4.73
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:192.168.1.254  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:672 (672.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID  Uid     VmSize Stat Command
+    1 root        480 S   init 
+    2 root            SW  [kthreadd]
+    3 root            IW< [rcu_gp]
+    4 root            IW< [rcu_par_gp]
+    5 root            IW  [kworker/0:0-eve]
+    6 root            IW< [kworker/0:0H-ev]
+    7 root            IW  [kworker/u2:0-ev]
+    8 root            IW< [mm_percpu_wq]
+    9 root            SW  [ksoftirqd/0]
+   10 root            IW  [rcu_sched]
+   11 root            IW  [rcu_bh]
+   12 root            SW  [migration/0]
+   13 root            IW  [kworker/0:1-eve]
+   14 root            SW  [cpuhp/0]
+   15 root            SW  [kdevtmpfs]
+   16 root            IW< [netns]
+   17 root            SW  [kauditd]
+   18 root            SW  [khungtaskd]
+   19 root            SW  [oom_reaper]
+   20 root            IW< [writeback]
+   21 root            SW  [kcompactd0]
+   22 root            SWN [ksmd]
+   23 root            IW< [crypto]
+   24 root            IW< [kintegrityd]
+   25 root            IW< [kblockd]
+   26 root            IW< [ata_sff]
+   27 root            IW< [devfreq_wq]
+   28 root            IW< [kworker/0:1H-ev]
+   29 root            SW  [watchdogd]
+   30 root            SW  [kswapd0]
+   45 root            IW< [kthrotld]
+   46 root            IW< [ipv6_addrconf]
+   47 root            IW  [kworker/u2:1]
+   49 root            IW  [kworker/u2:2-ev]
+   57 root            IW< [kstrp]
+   65 root       2228 S   /lab/early observe 
+  159 root        324 S   inetd 
+  160 root       1776 S   polld 
+  161 root       1628 S   timed 
+  164 root       1756 S   ksid 
+  176 root        572 S   /bin/sh 
+  231 root        552 R   /bin/ps 
+[lab] testing vendor netstat applet
+netstat: applet not found
+[lab] [/bin/busybox netstat -lntup] exit status 1
+--- /proc/modules
+pcnet32 49152 0 - Live 0xc0069000
+mii 20480 1 pcnet32, Live 0xc004f000
+--- /proc/mounts
+rootfs / rootfs rw 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+tmpfs /var/tmp/upload tmpfs rw,relatime,size=8192k 0 0
+--- /proc/mtd
+open /proc/mtd: no such file or directory
+--- /proc/sysvipc/shm
+       key      shmid perms       size  cpid  lpid nattch   uid   gid  cuid  cgid      atime      dtime      ctime        rss       swap
+        -1          0   777    1284268   136   178      3     0     0     0     0 1798470315 1798470315 1798470315    1286144          0
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0016 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 7272 1 (ptrval) 100 0 0 10 0
+   1: 00000000000000000000000000000000:0017 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 7274 1 (ptrval) 100 0 0 10 0
+[bound] tcp6 addr=00000000000000000000000000000000 port=22 state=0A inode=7272 pid/name=159/inetd
+[bound] tcp6 addr=00000000000000000000000000000000 port=23 state=0A inode=7274 pid/name=159/inetd
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== END factory ===
+[lab] direct /bin/boa -c /etc
+Port args=1 '80' '' '' '' ''
+User args=1 '0' '' '' '' ''
+Group args=1 '0' '' '' '' ''
+ServerAdmin args=1 'root@localhost' '' '' '' ''
+DocumentRoot args=1 '/home/web' '' '' '' ''
+DirectoryIndex args=1 'index.html' '' '' '' ''
+KeepAliveMax args=1 '100' '' '' '' ''
+KeepAliveTimeout args=1 '10' '' '' '' ''
+MimeTypes args=1 '/home/web/mime.types' '' '' '' ''
+DefaultType args=1 'text/plain' '' '' '' ''
+AddType args=2 'application/x-httpd-cgi' 'cgi' '' '' ''
+VirtualHost args=4 'localhost' '*' '/home/web' '/tmp' ''
+ScriptAlias args=3 'localhost' '/cgi-bin/' '/home/web/cgi-bin/' '' ''
+AddType args=2 'application/force-download' 'cfg' '' '' ''
+AddType args=2 'application/text' 'log' '' '' ''
+AddType args=2 'application/xhtml+xml' 'xml' '' '' ''
+AddType args=2 'text/html' 'htm' '' '' ''
+AddType args=2 'image/svg+xml' 'svg' '' '' ''
+AddType args=2 'text/css' 'css' '' '' ''
+AddType args=2 'text/javascript' 'js' '' '' ''
+AddType args=2 'image/png' 'png' '' '' ''
+AddType args=2 'image/jpeg' 'jpg' '' '' ''
+AddType args=2 'image/gif' 'gif' '' '' ''
+[lab] Boa exit <nil>
+[28/Dec/2026:15:05:21 +0000] Hydra: server version 0.1.8
+[28/Dec/2026:15:05:21 +0000] Hydra: server built Nov 11 2026 at 19:23:43.
+[28/Dec/2026:15:05:21 +0000] Hydra: starting server pid=234, port=80
+
+=== BEGIN probe ===
+uptime: 17.29 10.41
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:192.168.1.254  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:672 (672.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID  Uid     VmSize Stat Command
+    1 root        480 S   init 
+    2 root            SW  [kthreadd]
+    3 root            IW< [rcu_gp]
+    4 root            IW< [rcu_par_gp]
+    5 root            IW  [kworker/0:0-eve]
+    6 root            IW< [kworker/0:0H-ev]
+    7 root            IW  [kworker/u2:0-ev]
+    8 root            IW< [mm_percpu_wq]
+    9 root            SW  [ksoftirqd/0]
+   10 root            IW  [rcu_sched]
+   11 root            IW  [rcu_bh]
+   12 root            SW  [migration/0]
+   13 root            IW  [kworker/0:1-eve]
+   14 root            SW  [cpuhp/0]
+   15 root            SW  [kdevtmpfs]
+   16 root            IW< [netns]
+   17 root            SW  [kauditd]
+   18 root            SW  [khungtaskd]
+   19 root            SW  [oom_reaper]
+   20 root            IW< [writeback]
+   21 root            SW  [kcompactd0]
+   22 root            SWN [ksmd]
+   23 root            IW< [crypto]
+   24 root            IW< [kintegrityd]
+   25 root            IW< [kblockd]
+   26 root            IW< [ata_sff]
+   27 root            IW< [devfreq_wq]
+   28 root            IW< [kworker/0:1H-ev]
+   29 root            SW  [watchdogd]
+   30 root            SW  [kswapd0]
+   45 root            IW< [kthrotld]
+   46 root            IW< [ipv6_addrconf]
+   47 root            IW  [kworker/u2:1]
+   49 root            IW  [kworker/u2:2-ev]
+   57 root            IW< [kstrp]
+   65 root       2424 S   /lab/early observe 
+  159 root        324 S   inetd 
+  160 root       1776 S   polld 
+  161 root       1628 S   timed 
+  164 root       1756 S   ksid 
+  176 root        572 S   /bin/sh 
+  234 root       1288 S   /bin/boa -c /etc 
+  248 root        560 R   /bin/ps 
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9297 1 (ptrval) 100 0 0 10 0
+   1: 00000000000000000000000000000000:0016 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 7272 1 (ptrval) 100 0 0 10 0
+   2: 00000000000000000000000000000000:0017 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 7274 1 (ptrval) 100 0 0 10 0
+[bound] tcp6 addr=00000000000000000000000000000000 port=80 state=0A inode=9297 pid/name=234/boa
+[bound] tcp6 addr=00000000000000000000000000000000 port=22 state=0A inode=7272 pid/name=159/inetd
+[bound] tcp6 addr=00000000000000000000000000000000 port=23 state=0A inode=7274 pid/name=159/inetd
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== END probe ===
+
+=== BEGIN final ===
+uptime: 27.57 19.76
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:192.168.1.254  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:19 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:22 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:1448 (1.4 KiB)  TX bytes:7373 (7.2 KiB)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID  Uid     VmSize Stat Command
+    1 root        480 S   init 
+    2 root            SW  [kthreadd]
+    3 root            IW< [rcu_gp]
+    4 root            IW< [rcu_par_gp]
+    5 root            IW  [kworker/0:0-eve]
+    6 root            IW< [kworker/0:0H-ev]
+    7 root            IW  [kworker/u2:0-ev]
+    8 root            IW< [mm_percpu_wq]
+    9 root            SW  [ksoftirqd/0]
+   10 root            IW  [rcu_sched]
+   11 root            IW  [rcu_bh]
+   12 root            SW  [migration/0]
+   13 root            IW  [kworker/0:1-eve]
+   14 root            SW  [cpuhp/0]
+   15 root            SW  [kdevtmpfs]
+   16 root            IW< [netns]
+   17 root            SW  [kauditd]
+   18 root            SW  [khungtaskd]
+   19 root            SW  [oom_reaper]
+   20 root            IW< [writeback]
+   21 root            SW  [kcompactd0]
+   22 root            SWN [ksmd]
+   23 root            IW< [crypto]
+   24 root            IW< [kintegrityd]
+   25 root            IW< [kblockd]
+   26 root            IW< [ata_sff]
+   27 root            IW< [devfreq_wq]
+   28 root            IW< [kworker/0:1H-ev]
+   29 root            SW  [watchdogd]
+   30 root            SW  [kswapd0]
+   45 root            IW< [kthrotld]
+   46 root            IW< [ipv6_addrconf]
+   47 root            IW  [kworker/u2:1]
+   49 root            IW  [kworker/u2:2-ev]
+   57 root            IW< [kstrp]
+   65 root       2580 S   /lab/early observe 
+  159 root        324 S   inetd 
+  160 root       1776 S   polld 
+  161 root       1628 S   timed 
+  164 root       1756 S   ksid 
+  176 root        572 S   /bin/sh 
+  234 root       1332 S   /bin/boa -c /etc 
+  271 root        560 R   /bin/ps 
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9297 1 (ptrval) 100 0 0 10 0
+   1: 00000000000000000000000000000000:0016 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 7272 1 (ptrval) 100 0 0 10 0
+   2: 00000000000000000000000000000000:0017 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 7274 1 (ptrval) 100 0 0 10 0
+   3: 00000000000000000000FFFFC0A801FE:0050 00000000000000000000FFFFC0A80102:C76E 06 00000000:00000000 03:000013D1 00000000     0        0 0 3 (ptrval)
+[bound] tcp6 addr=00000000000000000000000000000000 port=80 state=0A inode=9297 pid/name=234/boa
+[bound] tcp6 addr=00000000000000000000000000000000 port=22 state=0A inode=7272 pid/name=159/inetd
+[bound] tcp6 addr=00000000000000000000000000000000 port=23 state=0A inode=7274 pid/name=159/inetd
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== END final ===

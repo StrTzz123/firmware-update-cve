@@ -1,0 +1,39 @@
+$ python3 shot.py shot_2.json   (title: firmware/firmware_update (from the update package) - main() at 0xb79c, ARM: integrity checks before the flash write)
+     1|   b7e4  ldr r0, [pc, ...]      ; "/ramdisk1/firmware/"
+     2|   b7e8  bl chdir
+     3|   b89c  ldr r0, [pc, ...]      ; "firmware_info"
+>>   4|   b8a4  bl firmware_info_read
+     5|   ba84  ldr r0, [pc, ...]      ; "Firmware version : %s"
+     6|   ba8c  bl printf
+     7|   bbb8  ldr r0, [pc, ...]      ; "Verifying info..."
+     8|   bbbc  bl puts
+     9|   bc5c  bl dm2016_open           ; target 0x8c28
+    10|   bd00  ldr r0, [pc, ...]      ; "Unable to open I2C eeprom, res=%d"
+    11|   bd08  bl printf
+    12|   bdcc  bl dm2016_eeprom_read           ; target 0x8ca0
+    13|   be70  ldr r0, [pc, ...]      ; "Unable to read eeprom, res=%d"
+    14|   be78  bl printf
+    15|   bf3c  bl hardware_info_read           ; target 0x96b8
+    16|   bfe0  ldr r0, [pc, ...]      ; "Unable to get hardware_info, res=%d"
+    17|   bfe8  bl printf
+    18|   c0ac  bl software_info_read           ; target 0x910c
+    19|   c150  ldr r0, [pc, ...]      ; "Unable to get software_info, res=%d"
+    20|   c158  bl printf
+>>  21|   c21c  bl verify_info           ; target 0xb2b8
+    22|   c2c0  ldr r0, [pc, ...]      ; "Verify info failed, res=%d"
+    23|   c2c8  bl printf
+>>  24|   c37c  bl verify_files_md5           ; target 0xadec
+    25|   c418  ldr r0, [pc, ...]      ; "Verify files MD5 failed, res=%d"
+    26|   c420  bl printf
+>>  27|   c5f8  ldr r0, [pc, ...]      ; "PASS"
+    28|   c5fc  bl puts
+    29|   c6b4  ldr r0, [pc, ...]      ; "mount -t yaffs /dev/mtdblock2 /package"
+    30|   c6b8  bl system
+    31|   c6cc  ldr r0, [pc, ...]      ; "/dev/mtd0"
+>>  32|   c6d4  bl nand_update           ; target 0xa968
+    33|   c724  ldr r0, [pc, ...]      ; "/dev/mtd1"
+>>  34|   c72c  bl nand_update           ; target 0xa968
+    35|   c7bc  ldr r0, [pc, ...]      ; "Firmware successfully updated"
+    36|   c7c0  bl puts
+    37|   c8f0  ldr r0, [pc, ...]      ; "Update firmware failed"
+    38|   c8f4  bl puts

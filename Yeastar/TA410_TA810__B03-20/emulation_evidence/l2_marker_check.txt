@@ -1,0 +1,33 @@
+# sha256 of the ramdisk-bearing uImage that reached the updater stage in each run (copied out of the jail)
+554eb02ecd8b7df3870556a0afc66ae8cce9372791b2d2e46b8180a6169cf3db  l2/jail/emu/out/official/firmware.ext2
+b96fc70b698bf378fe9fec108b1a4ab83f45f2d43ffdecec3d203c972bf7bfd9  l2/jail/emu/out/poc/firmware.ext2
+b96fc70b698bf378fe9fec108b1a4ab83f45f2d43ffdecec3d203c972bf7bfd9  l2/jail/emu/out/poc_stalemd5/firmware.ext2
+b96fc70b698bf378fe9fec108b1a4ab83f45f2d43ffdecec3d203c972bf7bfd9  build/poc/firmware.ext2
+554eb02ecd8b7df3870556a0afc66ae8cce9372791b2d2e46b8180a6169cf3db  build/poc/vendor/files/firmware/firmware.ext2
+
+# debugfs -R 'cat /etc/rcS.d/S99zz_b0320_poc' <uImage ramdisk>  (host e2fsprogs, read-only)
+[official] ramdisk sha256 381107ac7d9cf330e869c9dbbe929b331a89b08d532ff01797b86d29a5e651a1  (41943040 bytes)
+$ "stat /etc/rcS.d/S99zz_b0320_poc" /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/build/rd_check_official.ext2
+debugfs 1.47.2 (1-Jan-2025)
+/etc/rcS.d/S99zz_b0320_poc: File not found by ext2_lookup
+$ "cat /etc/rcS.d/S99zz_b0320_poc" /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/build/rd_check_official.ext2
+debugfs 1.47.2 (1-Jan-2025)
+/etc/rcS.d/S99zz_b0320_poc: File not found by ext2_lookup
+[poc] ramdisk sha256 ec19189920d76fd6cbc94032d548d2aced5d0e9dc2b2588705aea7c1453c1bad  (41943040 bytes)
+$ "stat /etc/rcS.d/S99zz_b0320_poc" /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/build/rd_check_poc.ext2
+Fragment:  Address: 0    Number: 0    Size: 0
+ctime: 0x6b32bc6f -- Tue Dec 29 03:45:51 2026
+atime: 0x6b32bc6f -- Tue Dec 29 03:45:51 2026
+mtime: 0x6b32bc6f -- Tue Dec 29 03:45:51 2026
+BLOCKS:
+(0):8024
+TOTAL: 1
+
+debugfs 1.47.2 (1-Jan-2025)
+$ "cat /etc/rcS.d/S99zz_b0320_poc" /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Yeastar/TA410_TA810__B03-20/_work/build/rd_check_poc.ext2
+#!/bin/sh
+# B03-20 PoC marker - this file is not part of any Yeastar release. It lives in the ext2 ramdisk
+# that the vendor updater flashes to /dev/mtd0 and runs at every boot (rcS -> /etc/rcS.d/S??*).
+echo "B03-20 POC: attacker code executed at boot as $(id)" >> /var/log/b03_20_poc.log
+touch /persistent/b03_20_poc_ran
+debugfs 1.47.2 (1-Jan-2025)

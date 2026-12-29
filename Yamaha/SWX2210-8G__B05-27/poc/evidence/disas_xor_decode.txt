@@ -1,0 +1,24 @@
+; app.bin 0x8056c0b0-0x8056c10c (file 0x56c0b0-0x56c10c) xor_decode 0x8056c0b0: in-place XOR with 512-byte key at 0x809c9810
+0x8056c0b0  3c02809d  lui       $v0, 0x809d
+0x8056c0b4  00804021  move      $t0, $a0
+0x8056c0b8  244a9810  addiu     $t2, $v0, -0x67f0
+0x8056c0bc  28a20201  slti      $v0, $a1, 0x201
+0x8056c0c0  24060200  addiu     $a2, $zero, 0x200
+0x8056c0c4  00a2300b  movn      $a2, $a1, $v0
+0x8056c0c8  18c0000b  blez      $a2, 0x8056c0f8
+0x8056c0cc  00003821  move      $a3, $zero
+0x8056c0d0  01404821  move      $t1, $t2
+0x8056c0d4  01072021  addu      $a0, $t0, $a3
+0x8056c0d8  91230000  lbu       $v1, ($t1)
+0x8056c0dc  90820000  lbu       $v0, ($a0)
+0x8056c0e0  24e70001  addiu     $a3, $a3, 1
+0x8056c0e4  00431026  xor       $v0, $v0, $v1
+0x8056c0e8  00e6182a  slt       $v1, $a3, $a2
+0x8056c0ec  a0820000  sb        $v0, ($a0)
+0x8056c0f0  1460fff8  bnez      $v1, 0x8056c0d4
+0x8056c0f4  25290001  addiu     $t1, $t1, 1
+0x8056c0f8  00a62823  subu      $a1, $a1, $a2
+0x8056c0fc  1ca0ffef  bgtz      $a1, 0x8056c0bc
+0x8056c100  01064021  addu      $t0, $t0, $a2
+0x8056c104  03e00008  jr        $ra
+0x8056c108  00001021  move      $v0, $zero

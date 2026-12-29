@@ -1,0 +1,28 @@
+unicorn MIPS32 BE, app.bin 10277880 bytes mapped at 0x80000000
+firmup_check=0x80290540 firmup_exec=0x80291124 xor_decode=0x8056c0b0 crc32=0x801012f4 rom_write=0x804d17a4
+running image header 0x80bf0c40: Rev.01.02.13.00, revision-down byte=0, download-state word=0
+
+[swx2210-8g.bin] size=3591358 sha256=a3807a9730bdc10383ac7f37ebaff5a044a3f9fff4d95cb2d27c26ecadc0f965 [4.5s] trace={'snprintf': 11, 'xor_decode': 1, 'crc32': 1, 'memcpy': 1, 'strcmp': 5, 'atoi': 11}
+    firmup_check(...)
+    console: The current image  is for QT08
+    crc_stage
+    crc32 computed 0x3396c8c5 vs trailer 0x3396c8c5 -> match
+    magic_stage
+    strcmp("QT08", "QT08")
+    version_stage
+    console: This image is for QT08
+    syslog(level=16,6): [  FIRMUP]:inf: Found the new revision firmware
+    decision
+    console: Current Revision: Rev.1.02.13
+    console: New Revision:     Rev.1.02.14
+    console: 
+Update to this firmware? (Y/N)
+    operator answers Y -> firmup_exec(1)
+    syslog(level=16,6): [   HTTPC]:inf: Start the firmware update
+    call_rom_write
+    reset_a(1) -> device reset [emulation stopped]
+    firmup_check: rc=2 *result=1 state=1 crc(calc, trailer)=('0x3396c8c5', '0x3396c8c5') magic=('QT08', 'QT08')
+    rom_write: a0=0 buf=0x82000000 len=3591358 magic=QT08 version=01.02.14.00
+               buffer sha256=2b4f048bd3687634d2a45959d7d7cf5b9ba07eeba8c009181b001481f87eaa09
+               inflated application sha256=7a2a87be0349fd46d7f10233c119dad052a72b804aa8668b274709aeffc38bc9 contains 'TAMPERED-B05-27': False
+    VERDICT: WRITTEN TO FLASH: rom_write(0, buf, len=3591358)

@@ -1,0 +1,9 @@
+01_vendor.bix            size=6088345 sha256=de7de7e2e1e4e59f bytes_diff=0 predicted_crc32_check=0 (ACCEPTED)  untouched vendor image
+02_bitflip_nocrc.bix     size=6088345 sha256=5c70613f3f9813c9 bytes_diff=1 predicted_crc32_check=0x2c (CRC check failed)  payload bit flipped at 0x2040, CRC fields left as shipped
+03_forged.bix            size=6088345 sha256=4e076407046a2a9a bytes_diff=9 predicted_crc32_check=0 (ACCEPTED)  same bit flip + both CRC32 fields recomputed (no key needed)
+04_forged_hdrwrong.bix   size=6088345 sha256=936e643766af7570 bytes_diff=5 predicted_crc32_check=0x2c (CRC check failed)  forged, header CRC deliberately stale
+05_badmagic.bix          size=6088345 sha256=9ce5b2a073085b1c bytes_diff=5 predicted_crc32_check=0x2d (bad magic -> web: Invalid image signature)  magic 0x83800000 -> 0x83800001, CRCs recomputed
+06_version_spoof.bix     size=6088345 sha256=ed98e768a8902891 bytes_diff=15 predicted_crc32_check=0 (ACCEPTED)  bit flip + trailer version line changed to V9.99(AAZI.9) (defeats the version floor)
+07_downgrade.bix         size=6088345 sha256=8e8e75f99f3c4790 bytes_diff=10 predicted_crc32_check=0 (ACCEPTED)  payload untouched, trailer version line lowered to V2.90(AAZI.3), CRCs recomputed
+08_model_spoof.bix       size=6088345 sha256=eb0abdc215960ebc bytes_diff=14 predicted_crc32_check=0 (ACCEPTED)  payload untouched, model code in the trailer line changed to ZZZZ, CRCs recomputed
+self-check: restamp(vendor) == vendor (byte-for-byte)
