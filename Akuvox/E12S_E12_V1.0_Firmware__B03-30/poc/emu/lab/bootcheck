@@ -1,0 +1,14 @@
+#!/bin/sh
+# Boot check for the forged-appfs run: prove the injected line from the attacker-built partition ran.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/app/bin
+sleep 50
+echo "=== LAB B03-30 boot check; kernel $(uname -r) ==="
+echo "--- web server of the forged system ---"
+netstat -lntp 2>/dev/null | grep -E ':(80|443|9000) ' | sed 's/^/    /'
+echo "--- injected tail of /app/scripts/app.sh ---"
+sed -n '1,5p' /app/scripts/app.sh
+echo "--- md5 /app/scripts/app.sh ---"
+md5sum /app/scripts/app.sh
+echo "--- marker file written by the injected line ---"
+ls -l /tmp/lab_forged_appfs 2>&1; cat /tmp/lab_forged_appfs 2>&1
+echo "=== LAB DONE ==="

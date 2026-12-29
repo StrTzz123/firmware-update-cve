@@ -1,0 +1,55 @@
+
+### GET /Login.htm  # step 1: get CSRF token
+> Host: 192.168.0.1
+> Connection: close
+< HTTP/1.0 200 OK
+< Date: Wed Jan  1 00:04:12 2025
+< X-Frame-Options: sameorigin
+< X-XSS-Protection: 1; mode=block
+< X-Content-Type-Options: nosniff
+< X-Content-Security-Policy: default-src 'self'
+< Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+< Pragma: no-cache
+< Cache-Control: no-cache
+< Content-type: text/html
+< [body] 9732 bytes, sha256 97f080d72f84972eaf0648b0ad09756d6d2b61507b9a74ee5aed62a9d3ce9045
+< <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN""http://www.w3.org/TR/html4/loose.dtd">
+< <html>
+< <head>
+< <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+< <title>Login</title>
+< <link href="css/main.css" rel="stylesheet" type="text/css">
+< <script type="text/javascript" src="lib/jquery-3.6.1.min.js"></script>
+< <script type="text/javascript" src="lib/jquery.i18n.properties-1.0.9.js"></script>
+< </head>
+< <style type="text/css">
+< #min_width{
+< min-width:930px;
+< _zoom:1;
+< text-align:center;
+
+### POST /goform/IADIdentityAuth  # step 2: login with factory default admin/admin (h+hex encoding as in Login.htm)
+> Host: 192.168.0.1
+> Connection: close
+> Content-Type: application/x-www-form-urlencoded
+> Referer: https://192.168.0.1/Login.htm
+> Cookie: devckie=0000-0000-0000-0000,JSESSIONID=275566869a5916e56382f...
+> [body] csrfToken=46ab38fe54155d0ef2420091fafbe7be06b8639457060560793b0a1ccc2344ab&username=h61646d696e&password=h61646d696e
+< HTTP/1.0 302 Redirect
+< Date: Wed Jan  1 00:04:13 2025
+< Set-Cookie: devckie=0000-0000-0000-0000,JSESSIONID=275566869a5916e56382fd991fab62c0e8f05ccc80bfc301123fbd42ee0e703f,FG=1; Path=/; HttpOnly Secure; SameSite=Strict
+< X-Frame-Options: sameorigin
+< X-XSS-Protection: 1; mode=block
+< X-Content-Type-Options: nosniff
+< X-Content-Security-Policy: default-src 'self'
+< Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+< Pragma: no-cache
+< Cache-Control: no-cache
+< Content-Type: text/html
+< Location: /ReLogin.htm
+< [body] 200 bytes, sha256 7c5375c7e60fd0444a09cf52aa7944ff147763dd6df0168817cab4d138d4ad41
+< <html><head></head><body>
+< This document has moved to a new <a href="https://192.168.0.1/ReLogin.htm">location</a>.
+< Please update your documents to reflect the new location.
+< </body></html>
+< 

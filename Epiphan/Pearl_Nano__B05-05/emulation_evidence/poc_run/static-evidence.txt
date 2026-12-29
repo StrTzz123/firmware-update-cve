@@ -1,0 +1,34 @@
+$ sha256sum /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_05/epiphan/frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm
+a34426e66894bd393a13d9d701b7505c6fe1d8f5ff3721e8c24900d793423582  /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_05/epiphan/frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm
+
+$ file /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_05/epiphan/frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm
+/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_05/epiphan/frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm: POSIX tar archive (GNU)
+
+$ file /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/pkg/BOOT.BIN /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/pkg/rootfs.sfs
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/pkg/BOOT.BIN:   Xilinx Boot Image, 64-bit, unencrypted, Zynq UltraScale+ MPSoC, PMU size 0x1fae0 bytes, FSBL size 0x193b8 bytes
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/pkg/rootfs.sfs: Squashfs filesystem, little endian, version 4.0, zstd compressed, 135831311 bytes, 6394 inodes, blocksize: 131072 bytes, created: Tue Nov 10 09:46:22 2026
+
+$ tar tvf <firmware>
+-rw-rw-r-- root/root   8732724 2026-11-10 17:46 BOOT.BIN
+-rw-r--r-- root/root       496 2026-11-10 17:46 VERSIONS
+-rw-rw-r-- root/root  13981208 2026-11-10 17:46 image.ub
+-rw-r--r-- root/root 135831552 2026-11-10 17:46 rootfs.sfs
+-rwxrwxr-x root/root       194 2026-11-10 17:46 uEnv.txt
+-rwxrwxrwx root/root        42 2026-11-10 16:05 up2date.pre
+-rw-rw-r-- root/root       263 2026-11-10 17:46 md5sum
+
+$ cat md5sum        # the only integrity structure in the package - and it travels inside the same tar
+7a7da7a12083b163a171e89dbbdf8649  BOOT.BIN
+25bd7feffc4717b8a429fa03b784f6b7  VERSIONS
+8656364aed352db817efff90c8a8b804  image.ub
+453dcf257cb024973e0ff16344471d66  rootfs.sfs
+823f1caa1f7364e0ebcd8068c468e0de  uEnv.txt
+c9fc2fe309e6c2744b64d3237832fb22  up2date.pre
+
+$ ls rootfs image for signature tooling (gpg / openssl / swupdate / rauc / ucert / mender)
+openssl
+
+$ grep -rn -i -E 'signature|openssl|gpg|rsa|verify' rootfs/etc/scripts/unlocked/up2date rootfs/sbin/up2date rootfs/wui/wwwroot/api/system.firmware.php
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/rootfs/etc/scripts/unlocked/up2date:167:# Verify firmware
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/rootfs/etc/scripts/unlocked/up2date:168:echo "Verifying update..."
+/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Epiphan/Pearl_Nano__B05-05/_work/rootfs/etc/scripts/unlocked/up2date:170:awk -v WORK_DIR="$WORK_DIR" '{print $1"  "WORK_DIR"/"$2}' "$WORK_DIR"/md5sum | md5sum -c || err 5 "Failed to verify firmware"

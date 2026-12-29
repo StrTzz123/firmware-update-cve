@@ -1,0 +1,35 @@
+#!/bin/sh
+# rdinit of the lab VM (D-Link DNS-320L, B02-02).  Everything it changes lives in guest RAM only:
+# the vendor /sbin/init, rc.sh, system_init, upload_firmware and lighttpd run unmodified.
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/local/sbin
+export HOME=/root TERM=vt100
+echo "B02LAB: preparing ARM virt devices"
+busybox mount -t proc proc /proc
+busybox mount -t sysfs sysfs /sys
+busybox mount -t devtmpfs devtmpfs /dev
+for m in virtio_mmio failover net_failover virtio_net virtio-rng virtio_console; do
+ /usr/local/modules/bin/insmod /lab/$m.ko >/dev/null 2>&1
+done
+/usr/local/modules/sbin/ip link set eth0 name egiga0
+ifconfig lo 127.0.0.1 up
+ifconfig egiga0 192.168.0.32 netmask 255.255.255.0 up
+# Keep kernel log spam off the serial console; it is used as a root shell below.
+busybox dmesg -n 1
+# The ARM virt board has no serial port ttyS0 and no push buttons / MCU / RTC.
+sed -i 's/^ttyS0::askfirst:\/bin\/login/ttyAMA0::respawn:-\/bin\/sh/' /etc/inittab
+sed -i -e 's/^chk_io$/echo "B02LAB: no physical keys, skipping chk_io"/' \
+       -e 's/^[[:space:]]*rtc -[bal]$/echo "B02LAB: using ARM virt clock"/' /usr/local/modules/script/system_init
+# lighttpd exits when it cannot read the HTTPS PEM that the first-boot script fails to generate
+# without the board RTC; install a two-day lab certificate right after operate_auth.
+sed -i '/^operate_auth -l -r$/a cp -f /lab/web-test.pem /etc/certificate_https_all.pem && echo "B02LAB: lab test certificate installed"' /usr/local/modules/script/system_init
+# The mydlink device-agent watchdog (/mydlink/mydlink-watch-dog.sh) reboots the box when its cloud
+# agents signalc/dcp do not stay up; they cannot come up on the emulated board.  The lab keeps a log
+# instead of rebooting (the update chain under test never calls reboot).
+if [ -e /sbin/reboot ] || [ -L /sbin/reboot ]; then rm -f /sbin/reboot; fi
+printf '#!/bin/sh\necho "$(date +%%H:%%M:%%S) B02LAB: reboot suppressed, caller=$0" >> /tmp/lab_reboot.log\n' > /sbin/reboot
+chmod 755 /sbin/reboot
+# Lab NAND directory.  The emulated board has no MTD device; run_vm.py installs the three
+# mtd-utils stand-ins (poc/emu/shims) into /sbin only after the vendor boot has finished.
+mkdir -p /lab/nand
+echo "B02LAB: handing over to vendor /sbin/init"
+exec /sbin/init

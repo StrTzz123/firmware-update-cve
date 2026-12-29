@@ -1,0 +1,10 @@
+#!/bin/sh
+# Lab stand-in for mtd-utils nandwrite (no MTD device in the emulated board).
+# Usage as issued by the vendor upload_firmware:
+#   nandwrite --markbad -p /dev/mtdN /usr/local/upload/<file>
+while [ $# -gt 2 ]; do shift; done
+dev=$1; src=$2
+n=${dev##*/}
+cat "$src" > /lab/nand/$n
+echo "$(date '+%H:%M:%S') nandwrite $dev $src : $(wc -c < /lab/nand/$n | tr -d ' ') bytes md5=$(md5sum < /lab/nand/$n | cut -d' ' -f1) uImage-name='$(dd if=/lab/nand/$n bs=1 skip=32 count=32 2>/dev/null | tr -cd 'A-Za-z0-9 ._+-')'" >> /lab/nand/flash.log
+exit 0

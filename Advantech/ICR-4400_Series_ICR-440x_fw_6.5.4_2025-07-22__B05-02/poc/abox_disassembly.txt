@@ -1,0 +1,118 @@
+# abox 0x90e0-0x927c: extract + signature check (capstone, file offset = vaddr)
+  90e0:  mov      x16, #0x1150                                 
+  90e4:  sub      sp, sp, x16                                  
+  90e8:  stp      x29, x30, [sp]                               
+  90ec:  mov      x29, sp                                      
+  90f0:  str      x19, [sp, #0x10]                             
+  90f4:  adrp     x19, #0x23000                                
+  90f8:  ldr      x1, [x19, #0xf90]                            
+  90fc:  str      x22, [sp, #0x28]                             
+  9100:  mov      x22, x0                                      
+  9104:  ldr      x2, [x1]                                     
+  9108:  str      x2, [x29, #0x1148]                           
+  910c:  mov      x2, #0                                       
+  9110:  bl       #0x6d70                                      
+  9114:  mov      w1, #3                                       
+  9118:  cbz      w0, #0x9260                                  
+  911c:  stp      x20, x21, [x29, #0x18]                       
+  9120:  adrp     x20, #0xf000                                 
+  9124:  add      x0, x20, #0xf50                              
+  9128:  bl       #0x6410                                      
+  912c:  adrp     x21, #0xf000                                 
+  9130:  add      x0, x21, #0xf20                              
+  9134:  bl       #0x8c60                                      
+  9138:  cbnz     w0, #0x9290                                  
+  913c:  adrp     x0, #0xf000                                  
+  9140:  add      x0, x0, #0xf60                               ; ff60 '/tmp/rootfs.sig'
+  9144:  bl       #0x8c60                                      
+  9148:  cbnz     w0, #0x9290                                  
+  914c:  str      x23, [x29, #0x30]                            
+  9150:  mov      x3, #0x80                                    
+  9154:  add      x23, x29, #0x48                              
+  9158:  adrp     x4, #0xf000                                  
+  915c:  mov      x5, x22                                      
+  9160:  add      x4, x4, #0xf70                               ; ff70 'tar -xzf %s -C /tmp/'
+  9164:  mov      w2, #1                                       
+  9168:  mov      x1, x3                                       
+  916c:  mov      x0, x23                                      
+  9170:  bl       #0x6fe0                                      
+  9174:  mov      x0, x23                                      
+  9178:  bl       #0x6b00                                      
+  917c:  cbnz     w0, #0x92a0                                  
+  9180:  add      x23, x29, #0x148                             
+  9184:  mov      x2, #0x1000                                  
+  9188:  mov      x0, x22                                      
+  918c:  mov      x1, x23                                      
+  9190:  bl       #0x6450                                      
+  9194:  cbz      x0, #0x91b0                                  
+  9198:  adrp     x1, #0xf000                                  
+  919c:  mov      x2, #5                                       
+  91a0:  mov      x0, x23                                      
+  91a4:  add      x1, x1, #0xf88                               ; ff88 '/tmp/'
+  91a8:  bl       #0x6950                                      
+  91ac:  cbz      w0, #0x92c0                                  
+  91b0:  add      x20, x20, #0xf50                             ; ff50 '/tmp/rootfs.bin'
+  91b4:  mov      x0, x20                                      
+  91b8:  bl       #0x6c50                                      
+  91bc:  cbz      w0, #0x9208                                  
+  91c0:  mov      x3, #0x80                                    
+  91c4:  add      x22, x29, #0xc8                              
+  91c8:  adrp     x5, #0xf000                                  
+  91cc:  adrp     x4, #0xf000                                  
+  91d0:  mov      x1, x3                                       
+  91d4:  add      x7, x21, #0xf20                              
+  91d8:  mov      x6, x20                                      
+  91dc:  add      x5, x5, #0xf90                               ; ff90 '~ICR-440x'
+  91e0:  add      x4, x4, #0xfa0                               ; ffa0 'openssl aes-256-cbc -d -pbkdf2 -pass pass:%s -in %s -out %s >/dev/null 2>&1'
+  91e4:  mov      w2, #1                                       
+  91e8:  mov      x0, x22                                      
+  91ec:  bl       #0x6fe0                                      
+  91f0:  mov      x0, x22                                      
+  91f4:  bl       #0x6b00                                      
+  91f8:  mov      w1, #4                                       
+  91fc:  cbnz     w0, #0x92b0                                  
+  9200:  mov      x0, x20                                      
+  9204:  bl       #0x6410                                      
+  9208:  add      x21, x21, #0xf20                             ; ff20 '/tmp/rootfs'
+  920c:  mov      x0, x21                                      
+  9210:  bl       #0x6db0                                      
+  9214:  cbz      x0, #0x92a0                                  
+  9218:  mov      x3, #0x80                                    
+  921c:  add      x20, x29, #0xc8                              
+  9220:  adrp     x4, #0xf000                                  
+  9224:  mov      x6, x21                                      
+  9228:  mov      x5, x21                                      
+  922c:  mov      x1, x3                                       
+  9230:  add      x4, x4, #0xff0                               ; fff0 'openssl dgst -sha512 -verify /etc/ssl/pubkey.pem -signature %s.sig <%s >/dev/null 2>&1'
+  9234:  mov      w2, #1                                       
+  9238:  mov      x0, x20                                      
+  923c:  bl       #0x6fe0                                      
+  9240:  mov      x0, x20                                      
+  9244:  bl       #0x6b00                                      
+  9248:  ldp      x20, x21, [x29, #0x18]                       
+  924c:  mov      w1, w0                                       
+  9250:  mov      w0, #4                                       
+  9254:  cmp      w1, #0                                       
+  9258:  csel     w1, w1, w0, eq                               
+  925c:  ldr      x23, [x29, #0x30]                            
+  9260:  mov      w0, w1                                       
+  9264:  ldr      x19, [x19, #0xf90]                           
+  9268:  ldr      x2, [x29, #0x1148]                           
+  926c:  ldr      x1, [x19]                                    
+  9270:  eor      x1, x2, x1                                   
+  9274:  cbnz     x1, #0x92cc                                  
+  9278:  mov      x16, #0x1150                                 
+  927c:  ldp      x29, x30, [sp]                               
+
+# abox 0x9bc0-0x9be8: failure path
+  9bc0:  adrp     x2, #0x10000                                 
+  9bc4:  adrp     x1, #0xf000                                  
+  9bc8:  adrp     x0, #0xf000                                  
+  9bcc:  add      x2, x2, #0x510                               ; 10510 '/bin/rm -f /tmp/rootfs*'
+  9bd0:  mov      x3, #0                                       
+  9bd4:  add      x1, x1, #0x7e0                               ; f7e0 '-c'
+  9bd8:  add      x0, x0, #0x7e8                               ; f7e8 '/bin/sh'
+  9bdc:  bl       #0x6990                                      
+  9be0:  adrp     x2, #0x10000                                 
+  9be4:  add      x2, x2, #0x410                               ; 10410 'Firmware update initialization failed.
+  9be8:  b        #0x9bb0                                      

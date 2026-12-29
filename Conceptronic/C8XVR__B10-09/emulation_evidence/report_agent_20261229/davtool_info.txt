@@ -1,0 +1,66 @@
+$ python3 -I poc/davtool.py info <workdir>          # digicap.dav extracted from the vendor ZIP
+digicap.dav: 29570048 bytes, sha256 e8a044fc3234dd3d7aaabcd26ce3b15c9e033054b04d4e67dc8b4d52a150bfc6
+== layout: every byte of the file is accounted for, no signature-sized structure ==
+  [0x00000000..0x0000006c)        108  header (obfuscated, scheme unknown)
+  [0x00e4d06c..0x00e4d26c)        512  descriptor + header copy
+  [0x00e4d200..0x00e4d26c)        108  header (2nd copy: 9 of 108 bytes differ)
+  [0x01c3326c..0x01c33400)        404  descriptor (tail)
+  [0x0000006c..0x00e4d06c)   14995456  CramFS image 1
+  [0x00e4d26c..0x01c3326c)   14573568  CramFS image 2
+== descriptors: name/offset/length in clear, 360-byte body `new_20.bin` under fixed XOR ==
+  descriptor @0xe4d06c: name='new_20.bin' off=0xe4d098 len=360 checksum=0xc22a
+     off is relative to the latest header @0x0 -> 0xe4d098 = its own body: True
+     checksum == 16-bit byte sum of the obfuscated body (no key): True
+     XOR key = most frequent aligned word (32 of 45): 86 d5 28 92 76 c2 77 c6
+     new_20.bin+0x000: dbee0af341cf648f f8fe606b438b05df 5298da56a1e88359
+     new_20.bin+0x020: 5aa22fde505a1f03 97103ca2f592c06a
+     new_20.bin+0x0a8: 77c7c6354ddad929 2db6f632c5950e9c f8021cb53d09d3d5 411d74df22dcf883
+     new_20.bin+0x128: 93f3d8114d5d1c82 94fbf116a648b303
+     new_20.bin+0x148: 0ad3014d394f3cad 5c0d4f20c02a7f76
+  descriptor @0x1c3326c: name='new_20.bin' off=0xde6098 len=360 checksum=0xc28c
+     off is relative to the latest header @0xe4d200 -> 0x1c33298 = its own body: True
+     checksum == 16-bit byte sum of the obfuscated body (no key): True
+     XOR key = most frequent aligned word (32 of 45): 86 d5 28 92 76 c2 77 c6
+     new_20.bin+0x000: 2be8a5cf19b1e325 f4b45a79cf006155
+     new_20.bin+0x010: 42c6a2de2f7f5eec
+     new_20.bin+0x020: 5aa22fde505a1f03 97103ca2f592c06a
+     new_20.bin+0x0a8: 77c7c6354ddad929 fa18b9724f47e0eb 44162617f6794fa3 411d74df22dcf883
+     new_20.bin+0x128: 93f3d8114d5d1c82 94fbf116a648b303
+     new_20.bin+0x148: 9def8ae6fb858429 8b76b1d819df675d
+== new_10.bin inside each CramFS: same fixed XOR key ==
+  part1/new_10.bin: 744 bytes, XOR key from 59 of 93 words: 86 d5 28 92 76 c2 77 c6
+     +0x000: 5a6dec71f425dce1
+     +0x020: 28adfc94f7760446 97103ca2f592c06a
+     +0x0a8: 77c7c6354ddad929 2db6f632c5950e9c 44162617f6794fa3 411d74df22dcf883
+     +0x128: 6d883e98ef3cb65a
+     +0x148: 17bbe29351ad7d14 276ed843bea5acc5
+     +0x168: 73bffa8aab494518
+     +0x188: 7962121759037c95 482c9bbdca43d557
+     +0x1a8: 318ec39732210660 c42a418beea0ceb3
+     +0x1c8: b1745a4abdf332b2 c727c01fbd71fd7f
+     +0x1e8: 8d9806d6ddf17b2f b32510c25c52c22c
+     +0x208: d5c8c5d34c874ba4 450029abb27c51a9
+     +0x228: 6b85d0d38692107c b32510c25c52c22c
+     +0x248: ae46a257d4cff7d9 91b0e6e1039bc461
+     +0x268: d88cc88466ccabfc ac662591187ebcf5 8438a9e0493cc4a7
+     +0x288: 4deefb31e0b699f7 1961c3a0923fe74b
+     +0x2a8: 071412df4f35984e 1af903a0f75393fb
+     +0x2c8: af713a7290bdb376 5d9dc6056caec58e
+  part2/new_10.bin: 744 bytes, XOR key from 59 of 93 words: 86 d5 28 92 76 c2 77 c6
+     +0x000: 5a6dec71f425dce1
+     +0x020: 28adfc94f7760446 97103ca2f592c06a
+     +0x0a8: 77c7c6354ddad929 fa18b9724f47e0eb 0e29bb39308759fb 411d74df22dcf883
+     +0x128: 6d883e98ef3cb65a
+     +0x148: 1977432681619f42 75905ce5cf91d619
+     +0x168: 73bffa8aab494518
+     +0x188: cb54281299d916cc e9ec1b30e68f644b
+     +0x1a8: 318ec39732210660 c42a418beea0ceb3
+     +0x1c8: 55fea7089345bd06 e8358b20e82f7697
+     +0x1e8: 8d9806d6ddf17b2f b32510c25c52c22c
+     +0x208: c9bea1efa4ef78e9 cf2293e620f1141f
+     +0x228: 6b85d0d38692107c b32510c25c52c22c
+     +0x248: 873b102e794147dd 57c96473bcf6861c
+     +0x268: d88cc88466ccabfc ac662591187ebcf5 8438a9e0493cc4a7
+     +0x288: 4deefb31e0b699f7 1961c3a0923fe74b
+     +0x2a8: 071412df4f35984e 1af903a0f75393fb
+     +0x2c8: af713a7290bdb376 5d9dc6056caec58e

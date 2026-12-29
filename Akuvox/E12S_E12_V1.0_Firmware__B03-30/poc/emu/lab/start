@@ -1,0 +1,18 @@
+#!/bin/sh
+# Lab init (rdinit): bring up the emulated Malta board, keep the firmware trees read-only like the
+# SquashFS partitions on the device, start the test runner on the 2nd UART, then hand over to the
+# UNMODIFIED vendor init (BusyBox /sbin/init -> /etc/inittab -> /etc/init.d/rcS -> /app/scripts).
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo "[lab] kernel $(uname -r); preparing PCnet NIC and the lab UART"
+mount -t proc proc /proc
+case "$(uname -r)" in
+  4.19*) insmod /lab/mii.ko; insmod /lab/pcnet32.ko ;;
+esac
+for path in /etc /app; do
+  mount --bind "$path" "$path" && mount -o remount,bind,ro "$path" "$path"
+done
+cat /proc/mounts | grep -E ' /etc | /app | / '
+umount /proc
+/bin/sh /lab/test "$TEST" </dev/null >/dev/ttyS1 2>&1 &
+echo "[lab] exec /sbin/init"
+exec /sbin/init

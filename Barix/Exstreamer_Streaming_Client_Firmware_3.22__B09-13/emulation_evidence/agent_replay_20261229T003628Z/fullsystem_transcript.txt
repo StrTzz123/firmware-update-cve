@@ -1,0 +1,99 @@
+$ bash emulation_evidence/agent_replay_20261229T003628Z/commands.sh    # 2026-12-29 00:36:28 UTC, lab copy
+# scripts copied from emulation_evidence/ unmodified except lab path and GDB socket path (AF_UNIX limit)
+Replay directory <report_dir>/_work/lab/out/replay-20261229T003628Z-342297
+before the run, pgrep -a qemu-system: B09-13=0 other=1
+2026-12-29T00:36:30.168181+00:00 stream-chain
+sample.fw: OK    # sha256sum -c sample.sha256 =
+      ce42f1eae05355104f98164549d7af2b63a475d6b5c22fcf7eeead9999ea5592
+# tools/emu/emu_boot_probe.py --rootfs <unpacked kit> --probe "GET /"   (boot.json):
+{
+"rootfs":"<report_dir>/_work/lab/_work/streaming_client_kit_v322_20220308",
+ "arch": "unknown",
+ "libc": [
+  "unknown"
+ ],
+ "bus_mode": "none",
+ "web_daemon": "",
+ "supported_by_substrate": false,
+ "outcome": "UnsupportedArch"
+}
+# full-system QEMU, board adapted through the GDB stub (excerpt of stream-chain/qemu.cmd; QEMU 10.2.1):
+qemu-system-i386 -name B09-13-stream-chain -machine pc,hpet=off -cpu 486,-apic -accel tcg,thread=single
+    -m 16M -nodefaults -no-reboot ... -bios <lab>/_work/stream-chain.bios   # = 2 KiB 0xFF + UNIFULL.SPB
+    -netdev user,id=lab,ipv6=off,restrict=on,net=10.0.2.0/24,dhcpstart=10.0.2.15,
+            hostfwd=tcp:127.0.0.1:0-10.0.2.15:80 -device pcnet,netdev=lab,mac=02:54:00:09:0d:01
+    -device loader,file=<kit>/update_rescue/stream.rom,addr=0xc0000  (unmodified vendor images)
+GET / 44313 curl 0 521 bytes
+GET /menu.html 44313 curl 0 1655 bytes
+GET /index.html 44313 curl 0 521 bytes
+GET /uifstatus.html 44313 curl 0 407 bytes
+GET /uiupdate.html 44313 curl 0 778 bytes
+GET /basic.css 44313 curl 0 232 bytes
+GET / 44313 curl 0 521 bytes
+GET /uistatus.html 44313 curl 0 3506 bytes
+# HTTP probes sent from the host through the 127.0.0.1:44313 forward (stream-chain/curl13.cmd):
+$ curl -q --noproxy '*' --http1.1 --connect-timeout 2 --max-time 4 --verbose --raw -i -H 'Host: 10.0.2.15'
+      -H 'Connection: close' http://127.0.0.1:44313/uiupdate.html
+HTTP/1.1 200 OK
+Content-Type:text/html
+Connection: Close
+Cache-Control: no-cache
+Pragma: no-cache
+(body, blank lines removed)
+<html>
+<head><link href="basic.css" rel="stylesheet" type="text/css"></head>
+<body alink=#0 vlink=#0 link=#0><br>
+<b>UPDATE</b><p>
+Please read the instructions before applying the update.<p>
+<a href=update.html target=_top>Please click here to start the update</a>
+<!-- -->
+<p>
+<table>
+<tr>
+  <td colspan="2"><br><b>Currently Loaded Version</b>
+<tr>
+  <td>Firmware
+  <td>V03.22 (08.03.2022)
+<tr>
+  <td>Web UI
+  <td>V04.18
+<tr>
+  <td>Bootloader
+  <td>V99.28
+<tr>
+  <td>Setup
+  <td>V01.03
+<tr>
+  <td>Song
+  <td>V10.18 (&)
+<tr>
+  <td>Filesystem
+  <td>V02.08 (08.03.2022)
+<tr>
+  <td>Updater module
+  <td>V01.01 (08.03.2022)
+</table>
+</body>
+</html>
+# updater module started on its own (rupdate-pic): syslog it broadcasts, tcpdump -A udp port 514
+      (udp514.txt):
+16:36:57.223832 IP 10.0.2.15.514 > 10.0.2.255.514:  (invalid)
+...
+<udp/514 payload> Starting automatic remote update process
+16:36:57.224247 IP 10.0.2.15.514 > 10.0.2.255.514:  (invalid)
+...
+<udp/514 payload> Downloading update meta file.
+16:36:57.224876 IP 10.0.2.15.514 > 10.0.2.255.514:  (invalid)
+...
+<udp/514 payload> ERROR: Cannot download the update meta file. Aborting the update process.
+16:36:57.906688 IP 10.0.2.15.514 > 10.0.2.255.514:  (invalid)
+...
+<udp/514 payload> Returning to main application
+16:36:58.413423 IP 10.0.2.15.514 > 10.0.2.255.514:  (invalid)
+...
+<udp/514 payload> Rebooting NOW
+GET / 36781 curl 28 0 bytes
+2026-12-29T00:37:22.766678+00:00 rupdate-pic pid 342885 exit 0
+# after the run (pgrep.txt, hash-after.txt):
+pgrep -a qemu-system (other jobs counted only)
+B09-13=0 other=2

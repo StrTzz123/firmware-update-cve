@@ -1,0 +1,28 @@
+#!/bin/sh
+snapshot() {
+ echo "=== BEGIN $1 ==="
+ cat /proc/uptime
+ cat /proc/1/comm
+ ls -l /tmp/boot_finished /tmp/system_ready /usr/local/tmp/image.cfs /dev/console /dev/ttyAMA0
+ date
+ ls -l /etc/lighttpd/lighttpd.conf /var/www/web/login.html /etc/certificate_https_all.pem
+ if [ -f /etc/lighttpd/lighttpd.conf ]; then
+   grep -E '^[[:space:]]*(server.port|server.document-root|index-file.names|\$SERVER|ssl.engine)' /etc/lighttpd/lighttpd.conf
+ fi
+ cat /proc/mounts
+ ifconfig -a
+ ps
+ echo "=== NETSTAT $1 ==="
+ /usr/local/modules/bin/netstat -lntup
+ echo "=== ENDNET $1 ==="
+ cat /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6
+ echo "=== END $1 ==="
+}
+sleep 9
+snapshot early
+for i in $(seq 1 115); do
+ if [ -e /tmp/boot_finished ]; then break; fi
+ sleep 1
+done
+sleep 9
+snapshot final

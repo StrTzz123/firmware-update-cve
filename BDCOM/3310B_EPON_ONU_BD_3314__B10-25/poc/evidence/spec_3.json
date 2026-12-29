@@ -1,0 +1,16 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/3310B_EPON_ONU_BD_3314__B10-25/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  4,
+  6,
+  9,
+  15,
+  22,
+  25,
+  31
+ ],
+ "title": "bootstrap.bin: rom_update_check() 0x8401F4E0 - type/hardware mismatch is only a (y/n) prompt; caller 0x84021910",
+ "code": "; rom_update_check(buf, len) @ 0x8401F4E0 - switch type of the uploaded rom.bin (u16 at nested header +0x3E)\n; against the device value from 0x8402ACA0\n0x8401f548  0d00ab28  jal    0x8402aca0\n0x8401f550  a7c20018  sh     $v0, 0x18($fp)\n0x8401f554  8fc20014  lw     $v0, 0x14($fp)\n0x8401f558  9442003e  lhu    $v0, 0x3e($v0)\n0x8401f560  97c30018  lhu    $v1, 0x18($fp)\n0x8401f564  97c2001a  lhu    $v0, 0x1a($fp)\n0x8401f568  10620029  beq    $v1, $v0, 0x8401f610\n; -- mismatch: print both values, ask, and continue on 'y' / 'Y' --\n0x8401f578  3c04840e  lui    $a0, 0x840e\n0x8401f57c  2484e67c  addiu  $a0, $a0, -0x1984  ; 0x840de67c \"Old switch type is 0x%x, new switch type is 0x%x\\n\"\n0x8401f588  0d0149fd  jal    0x840527f4\n0x8401f594  3c04840e  lui    $a0, 0x840e\n0x8401f598  2484e6b0  addiu  $a0, $a0, -0x1950  ; 0x840de6b0 \"Switch type is mismatch, do you want to continue(y/n)?\"\n0x8401f59c  0d0149fd  jal    0x840527f4\n0x8401f5a4  27c20020  addiu  $v0, $fp, 0x20\n0x8401f5ac  0d025e77  jal    0x840979dc\n; -- answers: 0x79 = y or 0x59 = Y skip to the continue label; anything else returns -2 / -3 --\n0x8401f5e4  83c30020  lb     $v1, 0x20($fp)\n0x8401f5e8  24020079  addiu  $v0, $zero, 0x79\n0x8401f5ec  10620008  beq    $v1, $v0, 0x8401f610\n0x8401f5f4  83c30020  lb     $v1, 0x20($fp)\n0x8401f5f8  24020059  addiu  $v0, $zero, 0x59\n0x8401f5fc  10620004  beq    $v1, $v0, 0x8401f610\n0x8401f604  2402fffe  addiu  $v0, $zero, -2\n; -- sole caller (bootrom update flow): rc 0 -> 'Please wait for update Bootrom...' -> flash write --\n0x84021910  8fc40224  lw     $a0, 0x224($fp)\n0x84021914  8fc5022c  lw     $a1, 0x22c($fp)\n0x84021918  0d007d38  jal    0x8401f4e0\n0x84021920  10400003  beqz   $v0, 0x84021930\n0x84021930  3c04840e  lui    $a0, 0x840e\n0x84021934  2484e944  addiu  $a0, $a0, -0x16bc  ; 0x840de944 \"Please wait for update Bootrom...\\n\"\n0x84021938  0d0149fd  jal    0x840527f4\n0x84021940  0d00852b  jal    0x840214ac"
+}

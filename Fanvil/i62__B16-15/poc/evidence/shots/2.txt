@@ -1,0 +1,72 @@
+lib/libota.so: ota_ProgramBin (0x5828) + ota_ProgramImage (0x4dfd) - CRC32 header gate, then flash_eraseall / pwrite to /dev/mtdN, payload CRC32 compared only after the write
+; lib/libota.so  int ota_ProgramBin(FILE *fp, log info, log err, PartTbl *tbl, u32 *crc_out, int *bank_out)   @ 0x5828
+; (1) 0x108-byte BinHdr: byte-swapped by ota_ntoh_BinHdr, then gated by CRC32 only
+5868  cmp.w r3, #0x108
+586c  beq 0x5886 <ota_ProgramBin+0x5e>
+586e  ldr r3, [r7, #0x4]
+5870  ldr r2, [pc, #0x37c] @ 0x5bf0 <ota_ProgramBin+0x3c8>
+5872  add r2, pc -> 0x7db8 'Software Upgrade Failed - No OTA APP file header...sz=%d items=%d\n'
+5874  mov r0, r2
+5876  mov.w r1, #0x108
+587a  ldr.w r2, [r7, #0x84]
+587e  blx r3
+5880  mov.w r3, #0xffffffff
+5884  b 0x5be8 <ota_ProgramBin+0x3c0>
+5886  ldr.w r0, [r7, #0xa8]
+588a  blx 0x1bc0 <ota_ntoh_BinHdr@plt>
+588e  ldr.w r0, [r7, #0xa8]
+5892  blx 0x1d88 <ota_CrcBinHdr@plt>
+5896  mov r2, r0
+5898  ldr.w r3, [r7, #0xa8]
+589c  ldr.w r3, [r3, #0x104]
+58a0  cmp r2, r3
+58a2  beq 0x58be <ota_ProgramBin+0x96>
+; ...  (first pass over the 11 entries: partition name lookup + size <= partition size; nothing cryptographic)
+; (2) second pass, per image entry {crc32, size, id}: stream + entry handed to ota_ProgramImage() - the flash write
+5b5a  ldr r3, [r7, #0x8]
+5b5c  str r3, [sp, #0x8]
+5b5e  ldr r3, [r7, #0x4]
+5b60  str r3, [sp, #0xc]
+5b62  ldr r0, [r7, #0xc]
+5b64  mov r2, r5
+5b66  mov r3, r4
+5b68  blx 0x1d04 <ota_ProgramImage@plt>
+5b6c  mov r3, r0
+; (3) only AFTER ota_ProgramImage() returned: payload CRC32 (computed while writing) vs. entry.crc
+5b8c  ldr.w r3, [r7, #0x94]
+5b90  lsls r3, r3, #0x2
+5b92  lsls r2, r3, #0x2
+5b94  subs r3, r2, r3
+5b96  ldr.w r2, [r7, #0x8c]
+5b9a  add r3, r2
+5b9c  ldr r2, [r3]
+5b9e  ldr r3, [r7, #0x14]
+5ba0  cmp r2, r3
+5ba2  beq 0x5bd2 <ota_ProgramBin+0x3aa>
+5ba4  ldr.w r3, [r7, #0x88]
+5ba8  add.w r1, r3, #0x8
+5bac  ldr r5, [r7, #0x14]
+5bae  ldr.w r3, [r7, #0x94]
+5bb2  lsls r3, r3, #0x2
+5bb4  lsls r2, r3, #0x2
+5bb6  subs r3, r2, r3
+5bb8  ldr.w r2, [r7, #0x8c]
+5bbc  add r3, r2
+5bbe  ldr r3, [r3]
+5bc0  ldr r4, [r7, #0x4]
+5bc2  ldr r2, [pc, #0x4c] @ 0x5c10 <ota_ProgramBin+0x3e8>
+5bc4  add r2, pc -> 0x7f20 'Software Upgrade Failed. %s CRC 0x%x write failed, should be 0x%x...\n'
+5bc6  mov r0, r2
+5bc8  mov r2, r5
+5bca  blx r4
+5bcc  mov.w r3, #0xffffffff
+5bd0  b 0x5be8 <ota_ProgramBin+0x3c0>
+; inside ota_ProgramImage() (0x4dfd), per target partition /dev/mtd<N>:
+;    sprintf("/dev/mtd%d") -> fopen("r+") -> ioctl(MEMGETINFO)
+5258  add r2, pc -> 0x7a44 'flash_eraseall -q %s'
+525a  blx 0x195c <snprintf@plt>
+526c  blx 0x1bb4 <oSystem@plt>
+;    loop over 0x10000/0x4000-byte chunks of the image entry:
+5456  blx 0x1cbc <ota_crc32_noinv@plt>
+55dc  blx 0x1d1c <fileno@plt>
+55f2  blx 0x1db8 <pwrite@plt>

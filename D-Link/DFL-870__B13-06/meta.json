@@ -1,0 +1,29 @@
+{
+  "id": "B13-06",
+  "vendor": "D-Link",
+  "product": "DFL-870",
+  "title": "Firmware upgrade package signature verification is enforced only for package type 3: an unsigned type-2 FPKG package (CRC only) is accepted and its fwcore.cfx / fwloader.cfx / bootmenu.cfx entries are written to the boot flash",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-494 (Download of Code Without Integrity Check)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "i386 (PE32, cOS Core x86 build; qemu-i386 10.2.1 user mode)",
+    "command": "qemu-i386 ./emu_fwcore ext/fwcore.pe pkgs/pkg_forged_type2.fpkg 1 DFL-870 NetDefendOS install   # build: clang --target=i386-linux-gnu -O1 -fno-builtin -nostdlib -static -fuse-ld=lld -o emu_fwcore emu_fwcore.c   # full matrix: ./run_matrix.sh",
+    "observed": "verify() [fwcore VA 0x1075CBA0] returns 3 for the official package, 0/0xC9 for the official package with one byte flipped and CRC corrected, 2 for a forged type-2 package without any signature entry, 0/0xC9 for a forged type-3 package with a garbage signature, 7 for a forged type-7 package. install() [fwcore VA 0x1075D820] on the forged type-2 package returns 1 and writes fwcore.cfx (4096 bytes), fwloader.cfx and bootmenu.cfx to the fake flash; sha256 of the written files equals the attacker payload. Control: the official type-3 package goes through the same installer path and its ten data entries are written unchanged.",
+    "screenshots": [
+      "image/3.png",
+      "image/4.png"
+    ],
+    "reason": "Level 1 (full-system QEMU) is not applicable: the DFL-870 is an x86 appliance running the proprietary cOS Core OS, the image contains no Linux kernel or root file system, and the harness only has MIPS/ARM kernels. The vendor's own verifier and installer were therefore executed under qemu-i386 in a freestanding harness that maps fwcore.cfx at 0x10000000, stubs the 39 FWLoader imports and serves the package through a fake cOS memory handle. For the installer run the cOS file API and the free-space query are replaced by an in-memory flash VFS. Not emulated: Web UI session handling and the reboot (loader executing the replaced core); these rest on disassembly and the absence of signature code in fwloader.cfx / bootmenu.cfx."
+  },
+  "notes": "Re-verified from the original image with an independent parser (section offsets/sizes match the analysis report). Corrections/refinements vs. analysis_batch_13 report: (1) the device CRC variant, listed as unreproduced there, is reproduced exactly - the table at 0x1028BA80 keeps only the low byte of each entry, init 0, no final xor, value over [0,0x127F439) = 0xcd840ba2; (2) the verifier's first argument is a cOS memory handle (1..0x20), not a buffer pointer; (3) the Authenticode blob is not at the tail of the image (the image ends at 0x127F559) but is the signature of the embedded sslvpn.exe (security directory at 0x127DC4C, 6072 bytes); (4) the type!=3 gate is vendor-independent (a forged type-2 package with the Clavister platform attribute also passes the verifier on a Clavister-class device) - the D-Link-specific parts are the Web upgrade / backup handlers that route any verified type to the installer and the skipped platform / type-attribute checks; (5) installer details: types 2, 3 and 'no type attribute' share the entry loop, other types return without writing, change.log is skipped, entries are staged in odm.tmp and committed via 0x10046C8D. Not checked: other NetDefendOS versions/models. PoC package: poc/pkg_forged_type2.fpkg (sha256 80d8458c170ad2d179ed4c36008e1d24a67cdf5c7986992c74d4de39af29c5bd), payloads are inert MZ stubs with a text marker."
+}

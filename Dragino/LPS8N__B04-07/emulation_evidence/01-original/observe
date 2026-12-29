@@ -1,0 +1,39 @@
+#!/bin/sh
+stty -opost < /dev/ttyS1
+echo '@@ observer-start'
+capture() {
+    name="$1"
+    shift
+    echo "@@ begin $name"
+    "$@"
+    echo "@@ end $name rc=$?"
+}
+processes() {
+    for item in /proc/[0-9]*/comm; do
+        dir=${item%/comm}
+        if read -r name < "$item"; then echo "${dir##*/} $name"; fi
+    done
+}
+snapshot() {
+    capture uptime cat /proc/uptime
+    capture processes processes
+    capture ip ip addr show
+    capture routes ip route show
+    capture netstat netstat -lntup
+    capture modules cat /proc/modules
+}
+sleep 9
+snapshot
+sleep 11
+snapshot
+sleep 19
+snapshot
+capture board ubus -t 3 call system board
+capture lan ifstatus lan
+capture logread logread
+capture dmesg dmesg
+echo '@@ collected'
+sleep 20
+snapshot
+capture logread logread
+echo '@@ finished'

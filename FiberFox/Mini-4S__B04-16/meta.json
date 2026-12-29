@@ -1,0 +1,70 @@
+{
+  "id": "B04-16",
+  "vendor": "FiberFox",
+  "product": "Mini-4S",
+  "title": "Firmware update installs an attacker-modified update container (AT91Bootstrap, kernel+initramfs, FPGA bitstream, appmain, linuxcom, Default.par) without any signature or integrity check",
+  "cwe": "CWE-345 (Insufficient Verification of Data Authenticity); also CWE-494 (Download of Code Without Integrity Check); CWE-22 on the same path via system(\"unzip -o /media/Update.zip -d /mnt/\") with BusyBox 1.23.2",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "Update v.1.59.zip",
+    "version": "F9_sw_D19.bin: boot 1.053, image 1.13, appmain 1.59, Default.par 1.130, f9chip 0.231, linuxcom 1.031",
+    "sha256": "35a886a6d3d920b3b19c354ce94116c8f9a56a860a5e2445176496c784a7d4b9",
+    "inner_sha256": {
+      "F9_sw_D19.bin": "b54c375c85fdd42ef94f797c26fef1edf90e9b95b82d1245ce20b416fc7b9af0",
+      "res.zip": "8434e7cbbd6c2738a25d4d9f9deb8c9cb906a95eded3f34b2c21dc9ff120c8ad"
+    },
+    "platform": "Atmel AT91SAM9G45 (ARMv5, armel soft-float), AT91Bootstrap 3.4, Linux 2.6.30 initramfs, glibc 2.5, BusyBox 1.23.2",
+    "url": "https://data.nag.wiki/FiberFox/Update%20Mini-4S/Update%20v.1.59.zip"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "levels": [
+      "full_system"
+    ],
+    "status": "confirmed",
+    "arch": "armel (ARMv5 AT91SAM9G45, Linux 2.6.30 userland, glibc 2.5, BusyBox 1.23.2) on qemu-system-arm 10.2.1 -M virt with the Debian vmlinuz-6.1.0-50-armmp kernel (the vendor kernel has no QEMU machine model)",
+    "command": "bash poc/run_all.sh \"<Update v.1.59.zip>\"  #  qemu-system-arm -name B04-16-Mini-4S-poc -M virt,highmem=off -cpu cortex-a15 -accel tcg -m 1024 -nodefaults -display none -no-reboot -monitor none -serial stdio -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <vendor initramfs rootfs + /mnt + /media/Update.zip + /lab> -append 'console=ttyAMA0,115200 rdinit=/init loglevel=4 panic=-1'  ;  in the guest over the serial console: sh /lab/poc.sh  ->  LD_PRELOAD=/lab/hook.so /lab/appmain.genuine [install]",
+    "observed": "Vendor /init -> inittab -> rcS chain runs (rcS: 'mount /dev/mmcblk0p1 on /mnt failed', ./usbkey not found, appmain prints its /dev/plat* errors and exits). B control: genuine container -> version table 1.053---1.053 ..., only 'create appmain', CreateUpdateFile() returns 1. C: vendor busybox 'unzip -o /media/Update.zip -d /mnt/' -> /mnt/F9_sw_D19.bin sha256 639cb595... (forged). D variant A: 'boot: 1.053---9.999' ... 'create boot.bin/image.bin/f9chip.bin/linuxcom/appmain/Default.par', returns 1, sha256 of /tmp/boot.bin 556b0edd..., image.bin d221d41d..., f9chip.bin cad0fb1a..., linuxcom 56703ed6..., appmain 892aacba..., Default.par a191f160... = the forged sections; the forged kernel has a stale uImage data CRC. D2 variant B (6 bytes differ from the vendor file, identical header): version table identical to the control, still 'create appmain', /tmp/appmain f0da9155... != vendor 59adbc59.... E: vendor msystem('killall usbkey linuxcom') 0, msystem('cp -f /tmp/appmain /mnt/') 0, CopyFile x5 -> 1, msystem('unzip -o /mnt/res.zip -d /mnt') 0 (installs usbkey 9f50098a..., mplayer, usr/Tsone.bin, usr/Tstwo.bin); /mnt/{boot.bin,image.bin,f9chip.bin,linuxcom,appmain} now carry the forged hashes. F: /mnt/appmain run with the same hook prints 'hacked appmain'. G: busybox 1.23.2 'unzip -o /lab/slip.zip -d /mnt/' with member ../../lab/ZIPSLIP_PROBE creates /lab/ZIPSLIP_PROBE (outside /mnt). H: busybox 'cp -f' over a running executable succeeds (exit 0). Boot 13.7 s, PoC 84 s, qemu exit 0 (events.log).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "poc/emu/emu_output.txt",
+      "poc/emu/console_boot.log",
+      "poc/emu/qemu.argv",
+      "poc/emu/events.log",
+      "poc/emu/forge_output.txt",
+      "poc/emu/unpack_output.txt",
+      "emulation_evidence/README_run.md"
+    ],
+    "reason": "The update code itself (CreateUpdateFile, CopyFile, msystem of the genuine appmain, with its own ld-linux.so.3/libc 2.5) was executed inside the full-system guest and accepted + installed both forged containers; nothing in that code is stubbed. Lab-orchestrated parts: the GUI needs the splicer's /dev/plat*, /dev/fb0 and /dev/event0 devices, so an LD_PRELOAD constructor calls the vendor functions before main() instead of the touch-driven btnConfirm_Click body (the copy stage issues exactly the calls of 0x72164-0x72390); /mnt and /media are directories of the initramfs standing in for the vfat boot partition and the USB stick (no mmc/sda device in QEMU); ReadDefault()/FormatDefaultParameterEx() and reboot() were not called; the vendor kernel/bootstrap cannot boot in QEMU, so the tampered image.bin was not booted. qemu-arm user mode cannot load appmain on this host (load address 0x8000 < vm.mmap_min_addr)."
+  },
+  "notes": "['Original analysis verdict was NO_VERIFY / keep=false; the queue restored the item (tier C_restore) for a report.', 'The update never authenticates or checksums any section: appmain imports no crypto library; AT91Bootstrap 3.4 (boot.bin) has no crc/verify/sign strings and only checks the uImage magic; the uImage CRCs are never verified.', \"Version gate is attacker-controlled: header version strings are compared with strings stored on the writable boot partition; appmain is re-written unconditionally (no version compare); rollback protection is a warning ('May crash by %s, press O to continue') or a hidden key sequence (key 9 x5, key 3).\", \"res.zip is unpacked with 'unzip -o /mnt/res.zip -d /mnt' and contains executables (usbkey, mplayer) and touch-controller firmware; rcS starts /mnt/usbkey at boot. mnuUpdateTS_Click (0x10824c) writes /mnt/usr/Tsone.bin|Tstwo.bin to /sys/bus/i2c/devices/2-0048/update unchecked.\", \"BusyBox 1.23.2 unzip does not sanitise '..' members: confirmed in emulation (file written outside the -d directory), so Update.zip members can overwrite files outside /mnt (RAM initramfs).\", 'Nothing was run on real hardware; the forged containers exist only inside the emulation lab (poc/forge_update.py rebuilds them from the vendor file).', \"Host note: this job ran on the Tsinghua server itself (hostname manakaao); 'ssh Tsinghua' has no alias here, as in earlier jobs.\"] [CVSS context: update package on a USB stick installed through the maintenance menu by a physically present attacker; with the maintenance password required it would be PR:H = 5.6 (appmain contains a password dialogue, it was not determined whether the Update form is gated); a victim installing a trojanised package from an untrusted source adds UI:R = 6.0]",
+  "corrections_vs_original_report": [
+    "appmain section offset is 0xD0A7A3 (report: 0xD057A3, typo); CreateUpdateFile is at container offset 0xD7619F.",
+    "Section length fields include the 12-byte trailer [u32 payload_len][8-byte version] (boot.bin 0x3DB5 = 0x3DA9+12, Default.par 0x748C = 0x7480+12); installed files keep the trailer, which GetFileVersion reads with lseek(-12).",
+    "btnConfirm_Click copies appmain with msystem(\"cp -f /tmp/appmain /mnt/\") at 0x72180, not CopyFile; CopyFile is used for the other five files (0x721b4, 0x721e0, 0x7220c, 0x72350, 0x7237c). It also mounts a ramfs on /tmp (0x71bf4) and checks the return value of CreateUpdateFile (0x71e0c).",
+    "Header slot order (0x00 boot, 0x08 image, 0x10 appmain, 0x18 Default.par, 0x20 f9chip, 0x28 linuxcom) differs from the section order in the file; the string compared at 0x73e24 is the appmain slot.",
+    "The embedded newc initramfs starts at image.bin offset 0x1B640 (container offset 0x1F435) and ends at image.bin offset 0x7923EC; 650 entries.",
+    "Zip Slip of the busybox unzip call, listed as untested in the report, is confirmed by emulation."
+  ],
+  "poc": [
+    "poc/run_all.sh",
+    "poc/unpack_fw.py",
+    "poc/forge_update.py",
+    "poc/emu/lab_hook.c",
+    "poc/emu/poc.sh",
+    "poc/emu/build_cpio.py",
+    "poc/emu/run_vm.py"
+  ],
+  "report_date": "2026-12-29"
+}

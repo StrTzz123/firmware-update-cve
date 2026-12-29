@@ -1,0 +1,18 @@
+#!/bin/sh
+# Read-only observer: print the guest's listening sockets and processes every 15 s.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+n=0
+while [ $n -lt 40 ]; do
+    sleep 15
+    n=$((n+1))
+    echo
+    echo "=== LAB SAMPLE $n ==="
+    cat /proc/uptime
+    echo "=== POSTDETECT ==="
+    cat /var/run/postdetect 2>&1
+    echo "=== PS ==="
+    ps
+    echo "=== NETSTAT ==="
+    netstat -lntup 2>/dev/null || netstat -an
+    echo "=== END SAMPLE $n ==="
+done

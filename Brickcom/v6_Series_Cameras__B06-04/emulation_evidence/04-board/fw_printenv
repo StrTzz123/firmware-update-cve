@@ -1,0 +1,10 @@
+#!/camera_bin/bin/busybox ash
+case "$1" in
+   ""|ethaddr|profile_name|product_name|bootdelay|invert_ICR)
+      echo "[lab] read board config, key=$1" >/dev/console
+      for entry in ethaddr=52:54:00:06:04:01 profile_name=FB-200Ne-V601 product_name=FB-200Ne bootdelay=3 invert_ICR=0; do
+          if [ -z "$1" ] || [ "$1" = "${entry%%=*}" ]; then echo "$entry"; fi
+      done
+      ;;
+   *) exec /lab/vendor/fw_printenv "$@" ;;
+esac

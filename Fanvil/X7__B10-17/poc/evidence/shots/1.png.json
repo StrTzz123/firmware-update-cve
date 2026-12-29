@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X7__B10-17/image/1.png",
+ "lang": "bash",
+ "start_line": 1,
+ "title": "Fanvil X7 firmware: recovery-mode branch etc/init.d/onephone_apps:279-288 and /etc/httpd.conf",
+ "code": "#!/bin/sh -- lab concatenation of three vendor files (paths in the separators) --\n; ---- rootfs/etc/init.d/udev:14-28  (3 s key press at boot time -> /var/run/postdetect=1)\n  14  function_get_first_event() \n  15  {\n  16      echo 0 > /var/run/fwdog.disable\n  17      echo 0 > /var/run/postdetect \n  18      if [ -x /usr/bin/getFirstEvent ]; then\n  19  \t    set +e\n  20          echo \"Press pond key in 3 seconds to stop the fanvil wdog......\"\n  21          getFirstEvent /dev/input/event0\n  22  \t\tresult=$?\n  23          if [ \"$result\" == \"1\" ]; then\n  24              echo 1 > /var/run/fwdog.disable\n  25              echo 1 > /var/run/postdetect\n  26          fi\n  27      fi\n  28  }\n; ---- rootfs/etc/init.d/onephone_apps:277-294  (S095onephone_apps, start)\n 277        #start XGUI \n 278        #This is special command for X6, because the before starting x6 application need the endpoint driver,as ther\n 279          count=`cat /var/run/postdetect`\n 280  \n 281          if [ $count = 1 ]; then \n 282            if [ -f /usr/bin/post ]; then\n 283                       killall vGui_daemon.sh\n 284                       post -p x7 &\n 285            fi\n 286            if [ -f /usr/sbin/httpd ]; then\n 287                       httpd -h /webroot -p 8080 &\n 288            fi\n 289          else\n 290            if [ -f /usr/bin/XGUI ]; then\n 291                source /etc/profile\n 292                XGUI &\n 293            fi\n 294          fi\n; ---- rootfs/etc/httpd.conf:1-2  (the only httpd configuration; default file of BusyBox httpd)\n   1  *.php:/bin/php\n   2  /html:root:*winline",
+ "hl_lines": [
+  [
+   21,
+   30
+  ],
+  [
+   39,
+   39
+  ]
+ ]
+}

@@ -1,0 +1,97 @@
+4a95d520:  push    {r4, r5, r6, r7, r8, sl, lr}
+4a95d524:  sub     sp, sp, #0x24
+4a95d528:  ldr     r5, [pc, #0x174]    ; = 0x4a9782b8
+4a95d52c:  mov     r2, #9
+4a95d530:  ldr     r1, [pc, #0x170]    ; = 0x4a97801c  "manifest"
+4a95d534:  add     r0, sp, #0x10
+4a95d538:  ldr     r3, [r5]
+4a95d53c:  str     r3, [sp, #0x1c]
+4a95d540:  bl      #0x4a95800c    ; -> 4a95800c 
+4a95d544:  mov     r0, #0x44000000
+4a95d548:  bl      #0x4a923038    ; -> 4a923038 fdt_check_header
+4a95d54c:  cmp     r0, #2
+4a95d550:  ldrne   r1, [pc, #0x154]    ; = 0x4a965bbb  "cambium_simage_check"
+4a95d554:  ldrne   r0, [pc, #0x154]    ; = 0x4a977f86
+4a95d558:  bne     #0x4a95d624    ; -> 4a95d624 
+4a95d55c:  mov     r2, #0x44000000
+4a95d560:  add     r1, sp, #0x10
+4a95d564:  ldr     r0, [pc, #0x148]    ; = 0x4a96ffa1
+4a95d568:  bl      #0x4a959110    ; -> 4a959110 printf
+4a95d56c:  mov     r0, #0x44000000
+4a95d570:  bl      #0x4a924938    ; -> 4a924938 fit_check_format
+4a95d574:  cmp     r0, #0
+4a95d578:  bne     #0x4a95d588    ; -> 4a95d588 
+4a95d57c:  ldr     r0, [pc, #0x134]    ; = 0x4a96d8e2
+4a95d580:  bl      #0x4a921374    ; -> 4a921374 puts
+4a95d584:  b       #0x4a95d628    ; -> 4a95d628 
+4a95d588:  add     r1, sp, #0x10
+4a95d58c:  mov     r0, #0x44000000
+4a95d590:  bl      #0x4a923e88    ; -> 4a923e88 fit_image_get_node
+4a95d594:  subs    r4, r0, #0
+4a95d598:  addlt   r1, sp, #0x10
+4a95d59c:  ldrlt   r0, [pc, #0x118]    ; = 0x4a969fcb
+4a95d5a0:  blt     #0x4a95d624    ; -> 4a95d624 
+4a95d5a4:  mov     r1, r4
+4a95d5a8:  mov     r0, #0x44000000
+4a95d5ac:  bl      #0x4a924624    ; -> 4a924624 fit_image_check_hashes
+4a95d5b0:  cmp     r0, #0
+4a95d5b4:  ldreq   r1, [pc, #0xf0]    ; = 0x4a965bbb  "cambium_simage_check"
+4a95d5b8:  ldreq   r0, [pc, #0x100]    ; = 0x4a977fa5
+4a95d5bc:  beq     #0x4a95d624    ; -> 4a95d624 
+4a95d5c0:  mov     r1, r4
+4a95d5c4:  add     r3, sp, #8
+4a95d5c8:  add     r2, sp, #4
+4a95d5cc:  mov     r0, #0x44000000
+4a95d5d0:  bl      #0x4a924018    ; -> 4a924018 fit_image_get_data
+4a95d5d4:  subs    r4, r0, #0
+4a95d5d8:  ldrne   r1, [pc, #0xcc]    ; = 0x4a965bbb  "cambium_simage_check"
+4a95d5dc:  ldrne   r0, [pc, #0xe0]    ; = 0x4a977fbf
+4a95d5e0:  bne     #0x4a95d624    ; -> 4a95d624 
+4a95d5e4:  ldr     r0, [pc, #0xdc]    ; = 0x4a96647c  "machid"
+4a95d5e8:  bl      #0x4a920cc8    ; -> 4a920cc8 getenv
+4a95d5ec:  mov     r2, #0x10
+4a95d5f0:  mov     r1, r4
+4a95d5f4:  bl      #0x4a959310    ; -> 4a959310 simple_strtoul
+4a95d5f8:  ldr     r7, [sp, #4]
+4a95d5fc:  ldr     r6, [sp, #8]
+4a95d600:  ldr     r1, [pc, #0xc4]    ; = 0x4a977fe8  "Supported SKU"
+4a95d604:  mov     r2, r6
+4a95d608:  uxth    r8, r0
+4a95d60c:  mov     r0, r7
+4a95d610:  bl      #0x4a95823c    ; -> 4a95823c memmem
+4a95d614:  cmp     r0, #0
+4a95d618:  bne     #0x4a95d630    ; -> 4a95d630 
+4a95d61c:  ldr     r1, [pc, #0xac]    ; = 0x4a965ba9  "cambium_sku_check"
+4a95d620:  ldr     r0, [pc, #0xac]    ; = 0x4a977ff6
+4a95d624:  bl      #0x4a959110    ; -> 4a959110 printf
+4a95d628:  mov     r4, #1
+4a95d62c:  b       #0x4a95d684    ; -> 4a95d684 
+4a95d630:  mov     r1, #0x3d
+4a95d634:  add     sl, sp, #0x20
+4a95d638:  bl      #0x4a957e40    ; -> 4a957e40 
+4a95d63c:  add     r3, r0, #1
+4a95d640:  str     r3, [sl, #-0x14]!
+4a95d644:  ldr     r2, [sp, #0xc]
+4a95d648:  ldrb    r2, [r2]
+4a95d64c:  cmp     r2, #0xa
+4a95d650:  cmpne   r2, #0
+4a95d654:  beq     #0x4a95d61c    ; -> 4a95d61c 
+4a95d658:  rsb     r2, r7, r3
+4a95d65c:  cmp     r6, r2
+4a95d660:  ble     #0x4a95d61c    ; -> 4a95d61c 
+4a95d664:  mov     r0, r3
+4a95d668:  mov     r2, #0xa
+4a95d66c:  mov     r1, sl
+4a95d670:  bl      #0x4a959310    ; -> 4a959310 simple_strtoul
+4a95d674:  ldr     r3, [sp, #0xc]
+4a95d678:  add     r3, r3, #1
+4a95d67c:  cmp     r8, r0
+4a95d680:  bne     #0x4a95d644    ; -> 4a95d644 
+4a95d684:  ldr     r2, [sp, #0x1c]
+4a95d688:  mov     r0, r4
+4a95d68c:  ldr     r3, [r5]
+4a95d690:  cmp     r2, r3
+4a95d694:  beq     #0x4a95d69c    ; -> 4a95d69c 
+4a95d698:  bl      #0x4a903544    ; -> 4a903544 
+4a95d69c:  add     sp, sp, #0x24
+4a95d6a0:  pop     {r4, r5, r6, r7, r8, sl, pc}

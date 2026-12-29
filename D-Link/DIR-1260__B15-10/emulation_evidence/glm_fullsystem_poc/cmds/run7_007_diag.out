@@ -1,0 +1,35 @@
+##### 007_diag  2026-12-29T01:59:37+0800  rc=127  (8.4s)
+lab> echo "== ping/route check =="
+lab> /lab/busybox ip route
+lab> /lab/busybox ip addr show br0 | head -3
+lab> /lab/busybox ping -c 2 -W 2 192.168.0.2 | tail -3
+lab> /lab/busybox ping -c 2 -W 2 192.0.2.1 | tail -3
+lab> echo "== wget to slirp host 192.168.0.2 =="
+lab> /lab/busybox wget -O - -T 8 http://192.168.0.2/dislocation 2>&1 | head -5
+lab> echo "== wget to attacker name 192.0.2.1 =="
+lab> /lab/busybox wget -O - -T 8 http://192.0.2.1/dislocation 2>&1 | head -5
+lab> echo "== vendor firewall filter OUTPUT / nat =="
+lab> iptables -S OUTPUT | head -20
+lab> iptables -t nat -S | head -20
+lab> iptables -S FORWARD | head -10
+== ping/route check ==
+192.0.2.1 dev br0 scope link 
+192.168.0.0/24 dev br0 scope link  src 192.168.0.1 
+/tmp/labcmd.sh: line 3: head: not found
+--- 192.168.0.2 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 1.457/4.442/7.428 ms
+
+--- 192.0.2.1 ping statistics ---
+2 packets transmitted, 0 packets received, 100% packet loss
+== wget to slirp host 192.168.0.2 ==
+/tmp/labcmd.sh: line 7: head: not found
+Segmentation fault
+== wget to attacker name 192.0.2.1 ==
+/tmp/labcmd.sh: line 9: head: not found
+Segmentation fault
+== vendor firewall filter OUTPUT / nat ==
+/tmp/labcmd.sh: line 11: head: not found
+/tmp/labcmd.sh: line 12: head: not found
+/tmp/labcmd.sh: line 13: head: not found
+@@RC=127@@

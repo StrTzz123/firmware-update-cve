@@ -1,0 +1,93 @@
+=== B05-03 POC BEGIN ===
+[guest] kernel: Linux (none) 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l GNU/Linux
+[guest] driver runs as: uid=0(root) gid=0(root)
+[guest] /var/Model (vendor start.sh:222): 'Q03ZW-MAKI'
+[guest] vendor binary sha256:
+2c85870ac64dcbe6bea93b44cd01bb04c3c43abaf05b0c94baf06518158471d1  /app/service/upgradeimg
+6362c20c2ad47788a2cfee1408fa7bd4569d62a99944fb58273068211dbbe18b  /app/lib/libbsp_upgrade.so
+[guest] flash devices exposed by this VM:
+dev:    size   erasesize  name
+ls: /dev/mtd*: No such file or directory
+ls: /dev/ubi*: No such file or directory
+[guest] appmain alive: no; start-up lock /var/uppartnow present: yes
+[guest] removed the stale start-up lock (steady state on a booted device: lock absent)
+[guest] marker files before run: 0
+[guest] image sha256:
+38393e390050fa7571be64d011d49e7a95423b5fc490f4bc9d801e3a38093a11  /qemu/poc.img
+da5aeddb6afd717364865ee6b822f332323e2026977f97dbbc8c1a238d868c3c  /qemu/stock.img
+[guest] ---- RUN 1-crafted-XML: /app/service/upgradeimg /qemu/poc.img ----
+devModeName=Q03ZW-MAKI
+
+p->fileName=upgrade.xml 943
+memtype sys 
+ModeName BD_MAKI_Live_FW 
+ModeNameCanBeUp BD_MAKI_Live_FW 
+ModeNameCanBeUp Q03ZW-MAKI 
+PreTrancmd NULL 
+PreWrcmd echo "B05-03 PreWrcmd executed by upgradeimg as uid=$(id -u)" > /tmp/b05-03-prewrcmd.txt 
+p->fileName=FlashPart 24268
+p->fileName=FlashPart 29068
+p->fileName=FlashPart 267672
+p->fileName=FlashPart 9613948
+p->fileName=FlashPart 59507260
+stUpgrade.au32PartCount=5
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+sufcmd echo "B05-03 sufcmd executed by upgradeimg as uid=$(id -u)" > /tmp/b05-03-sufcmd.txt 
+[guest] upgradeimg exit code: 0
+[guest] ---- END RUN 1-crafted-XML ----
+[guest] marker files after RUN 1: 2
+[guest] ---- /tmp/b05-03-prewrcmd.txt ----
+B05-03 PreWrcmd executed by upgradeimg as uid=0
+[guest] ---- /tmp/b05-03-sufcmd.txt ----
+B05-03 sufcmd executed by upgradeimg as uid=0
+[guest] /var/CANNOTBEUP exists: no
+[guest] ---- RUN 2-original-vendor-package-control: /app/service/upgradeimg /qemu/stock.img ----
+devModeName=Q03ZW-MAKI
+
+p->fileName=upgrade.xml 808
+memtype sys 
+ModeName BD_MAKI_Live_FW 
+ModeNameCanBeUp BD_MAKI_Live_FW 
+ModeNameCanBeUp Q03ZW-MAKI 
+PreTrancmd NULL 
+PreWrcmd echo 3 > /proc/sys/vm/drop_caches 
+p->fileName=FlashPart 24268
+p->fileName=FlashPart 29068
+p->fileName=FlashPart 267672
+p->fileName=FlashPart 9613948
+p->fileName=FlashPart 59507260
+stUpgrade.au32PartCount=5
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+get mtd device attribute fail Bad file descriptor
+BSP_GetBootMode 777 open fail
+[BSP_UpgradeSinglePartFromMem:1186] BSP_GetBootMode error
+sufcmd NULL 
+[guest] upgradeimg exit code: 0
+[guest] ---- END RUN 2-original-vendor-package-control ----
+[guest] marker files after RUN 2 (control): 0
+=== B05-03 POC DONE ===

@@ -1,0 +1,13 @@
+#!/camera_bin/bin/busybox ash
+# Lab-only logging wrapper installed as /lab/shim/<flashcp|nandwrite|flash_eraseall> (first in PATH).
+# Records the argv with which libfwupgrade.so's system() call started the tool, then execs the
+# vendor tool unchanged. It changes nothing about the vendor logic; it only makes the shell
+# command line visible. Install with: cp shim /lab/shim/flashcp (etc.), see build_initramfs.sh.
+B=/camera_bin/bin/busybox
+name=${0##*/}
+echo "system() -> $name $*" >> /tmp/system_calls.log
+for d in /camera_bin/bin /gm/tools /gm/bin /sbin /bin; do
+  if [ -x "$d/$name" ]; then exec "$d/$name" "$@"; fi
+done
+echo "$name: not found in the vendor rootfs" >&2
+exit 127

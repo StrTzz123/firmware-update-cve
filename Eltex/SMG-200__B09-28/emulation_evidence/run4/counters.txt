@@ -1,0 +1,368 @@
+
+3: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:09:28:01 brd ff:ff:ff:ff:ff:ff
+    RX: bytes  packets  errors  dropped overrun mcast   
+    180        3        0       0       0       0       
+    TX: bytes  packets  errors  dropped carrier collsns 
+    550        7        0       0       0       0       
+Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates
+Ip: 2 64 522 0 0 0 0 0 521 522 0 0 0 0 0 0 0 0 0
+Chain INPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  138  7176 UDP-DNS-LIMIT  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+    0     0 TCP-DNS-LIMIT  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+  375 19492 SRV_IN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 NO_PROF_IN  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 FW_INPUT   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  513 26696 SRV_OUT    all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    1    72 NO_PROF_OUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    1    72 FW_OUTPUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    1    72 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FW_INPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain SRV_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 RETURN     tcp  --  eth0   *       192.168.1.1          192.168.1.2          tcp dpt:80
+  374 19448 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+    1    44 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:21 reject-with icmp-port-unreachable
+
+Chain SRV_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 RETURN     tcp  --  *      eth0    192.168.1.2          192.168.1.1          tcp spt:80
+  512 26624 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:21 reject-with icmp-port-unreachable
+
+Chain TCP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53 length 0:1024
+    0     0 DROP       tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+
+Chain UDP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  138  7176 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53 length 0:512
+    0     0 DROP       udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+
+3: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:09:28:01 brd ff:ff:ff:ff:ff:ff
+    RX: bytes  packets  errors  dropped overrun mcast   
+    752        11       0       0       0       0       
+    TX: bytes  packets  errors  dropped carrier collsns 
+    867        12       0       0       0       0       
+Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates
+Ip: 2 64 659 0 0 0 0 0 658 656 0 0 0 0 0 0 0 0 0
+Chain INPUT (policy ACCEPT 7 packets, 378 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  138  7176 UDP-DNS-LIMIT  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+    0     0 TCP-DNS-LIMIT  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+  512 31754 SRV_IN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    7   378 NO_PROF_IN  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    7   378 FW_INPUT   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain OUTPUT (policy ACCEPT 4 packets, 200 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  647 38780 SRV_OUT    all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    5   272 NO_PROF_OUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    5   272 FW_OUTPUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    1    72 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FW_INPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain SRV_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    7   378 RETURN     tcp  --  eth0   *       192.168.1.1          192.168.1.2          tcp dpt:80
+  504 31332 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+    1    44 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:21 reject-with icmp-port-unreachable
+
+Chain SRV_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    4   200 RETURN     tcp  --  *      eth0    192.168.1.2          192.168.1.1          tcp spt:80
+  642 38508 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:21 reject-with icmp-port-unreachable
+
+Chain TCP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53 length 0:1024
+    0     0 DROP       tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+
+Chain UDP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  138  7176 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53 length 0:512
+    0     0 DROP       udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+
+3: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:09:28:01 brd ff:ff:ff:ff:ff:ff
+    RX: bytes  packets  errors  dropped overrun mcast   
+    10533      171      0       0       0       0       
+    TX: bytes  packets  errors  dropped carrier collsns 
+    13841      170      0       0       0       0       
+Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates
+Ip: 2 64 819 0 0 0 0 0 818 814 0 0 0 0 0 0 0 0 0
+Chain INPUT (policy ACCEPT 147 packets, 5983 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  147  5983 sshguard   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  138  7176 UDP-DNS-LIMIT  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+    0     0 TCP-DNS-LIMIT  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+  672 38355 SRV_IN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  167  6979 NO_PROF_IN  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  167  6979 FW_INPUT   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain OUTPUT (policy ACCEPT 146 packets, 9897 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  805 49529 SRV_OUT    all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  163 11021 NO_PROF_OUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  163 11021 FW_OUTPUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    1    72 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FW_INPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain SRV_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  167  6979 RETURN     tcp  --  eth0   *       192.168.1.1          192.168.1.2          tcp dpt:80
+  504 31332 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+    1    44 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:21 reject-with icmp-port-unreachable
+
+Chain SRV_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  162 10949 RETURN     tcp  --  *      eth0    192.168.1.2          192.168.1.1          tcp spt:80
+  642 38508 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:21 reject-with icmp-port-unreachable
+
+Chain TCP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53 length 0:1024
+    0     0 DROP       tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+
+Chain UDP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  138  7176 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53 length 0:512
+    0     0 DROP       udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+
+Chain sshguard (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+3: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
+    link/ether 52:54:00:09:28:01 brd ff:ff:ff:ff:ff:ff
+    RX: bytes  packets  errors  dropped overrun mcast   
+    14674      237      0       0       0       0       
+    TX: bytes  packets  errors  dropped carrier collsns 
+    21672      233      0       0       0       0       
+Ip: Forwarding DefaultTTL InReceives InHdrErrors InAddrErrors ForwDatagrams InUnknownProtos InDiscards InDelivers OutRequests OutDiscards OutNoRoutes ReasmTimeout ReasmReqds ReasmOKs ReasmFails FragOKs FragFails FragCreates
+Ip: 2 64 919 0 0 0 0 0 918 911 0 0 0 0 0 0 0 0 0
+Chain INPUT (policy ACCEPT 213 packets, 8824 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  247 11548 sshguard   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  138  7176 UDP-DNS-LIMIT  udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+    0     0 TCP-DNS-LIMIT  tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+  772 43920 SRV_IN     all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  233  9820 NO_PROF_IN  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  233  9820 FW_INPUT   all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+
+Chain OUTPUT (policy ACCEPT 209 packets, 16846 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  902 59202 SRV_OUT    all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  226 17970 NO_PROF_OUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+  226 17970 FW_OUTPUT  all  --  *      *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 0
+    1    72 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 3
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 11
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FW_INPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_INPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain FW_OUTPUT_TMP_1 (0 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain NO_PROF_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+
+Chain SRV_IN (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  233  9820 RETURN     tcp  --  eth0   *       192.168.1.1          192.168.1.2          tcp dpt:80
+  538 34056 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+    1    44 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp dpt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp dpt:21 reject-with icmp-port-unreachable
+
+Chain SRV_OUT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  225 17898 RETURN     tcp  --  *      eth0    192.168.1.2          192.168.1.1          tcp spt:80
+  676 41232 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:80 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:443 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:22 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:23 reject-with icmp-port-unreachable
+    0     0 REJECT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:161 reject-with icmp-port-unreachable
+    0     0 REJECT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:21 reject-with icmp-port-unreachable
+
+Chain TCP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53 length 0:1024
+    0     0 DROP       tcp  --  *      *       0.0.0.0/0            0.0.0.0/0            tcp spt:53
+
+Chain UDP-DNS-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+  138  7176 ACCEPT     udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53 length 0:512
+    0     0 DROP       udp  --  *      *       0.0.0.0/0            0.0.0.0/0            udp spt:53
+
+Chain sshguard (1 references)
+ pkts bytes target     prot opt in     out     source               destination         

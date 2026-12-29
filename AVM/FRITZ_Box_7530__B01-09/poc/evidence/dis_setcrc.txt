@@ -1,0 +1,38 @@
+==== signature_set_crc  lib/libfwupdate.so.0.0.0  0x522c-0x52bc
+    522c:  ldr      r3, [pc, #0x8c]   ; [0x52c0]=0x2c24
+    5230:  ldr      r2, [pc, #0x8c]   ; [0x52c4]=0x194
+    5234:  add      r3, pc, r3   ; r3=0x7e60 "p|"
+    5238:  push     {r0, r1, r4, r5, r6, r7, r8, sb, sl, lr}
+    523c:  mov      r7, r0
+    5240:  ldr      r6, [r3, r2]
+    5244:  ldr      r3, [r6]
+    5248:  str      r3, [sp, #4]
+    524c:  bl       #0x2144   ; -> strlen
+    5250:  cmp      r0, #0x20
+    5254:  bne      #0x52a4
+    5258:  ldr      r4, [pc, #0x68]   ; [0x52c8]=0x2ee0
+    525c:  mov      r5, #0x1e
+    5260:  ldr      sb, [pc, #0x64]   ; [0x52cc]=0x1507
+    5264:  mov      sl, sp
+    5268:  add      r4, pc, r4   ; r4=0x8150
+    526c:  mov      r8, #0
+    5270:  add      sb, pc, sb   ; sb=0x677f "%02x"
+    5274:  add      r4, r4, #0x20c
+    5278:  add      r4, r4, #3
+    527c:  add      r0, r7, r5
+    5280:  mov      r2, sl
+    5284:  mov      r1, sb
+    5288:  bl       #0x224c   ; -> sscanf
+    528c:  ldr      r3, [sp]
+    5290:  strb     r3, [r4], #-1
+    5294:  strb     r8, [r7, r5]
+    5298:  sub      r5, r5, #2
+    529c:  cmn      r5, #2
+    52a0:  bne      #0x527c
+    52a4:  ldr      r2, [sp, #4]
+    52a8:  ldr      r3, [r6]
+    52ac:  cmp      r2, r3
+    52b0:  beq      #0x52b8
+    52b4:  bl       #0x2270   ; -> __stack_chk_fail
+    52b8:  add      sp, sp, #8
+

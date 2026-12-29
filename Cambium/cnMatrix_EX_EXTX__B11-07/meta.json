@@ -1,0 +1,33 @@
+{
+  "id": "B11-07",
+  "vendor": "Cambium",
+  "product": "cnMatrix EX (EXTX)",
+  "title": "Cambium cnMatrix EX — Hidden CLI command 'boot allow_dev_key', gated only by the hardcoded password 'go-cnMatrix', switches the firmware-signing trust anchor (/etc/image.crt) to the shipped developer certificate bundle, after which images signed by either the official or the developer key are accepted",
+  "cwe": "CWE-798 (primary), CWE-295",
+  "cvss31": "6.6 CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "cnMatrix-EXTX-5.0.3-r4.tar.gz",
+  "sha256": "44cec820aac9481359a12220780297cab5d2a8911c8663d22459f11aa1457e07",
+  "file_url": "https://download.discomp.cz/Cambium/firmware/cnMatrix-EXTX-5.0.3-r4.tar.gz",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "armel (ARM EABI5, glibc 2.15, kernel 4.4.52 Marvell Prestera; qemu-arm 10.2.1 user mode, qemu-system-arm -M virt with vmlinuz-6.1.0-50-armmp for the Level-1 attempt)",
+    "command": "poc/emu/run_l2.sh <rootfs> ISS_harness.bin <work> wrong|enable|disable    -> unshare -Urmn --fork --kill-child python3 chroot_exec.py <jail> --bind /dev/null:/dev/null -- /tmp/qemu-arm -L / /usr/bin/ISS.exe <flag>  (stdin = password);  poc/emu/run_verify.sh <rootfs> ISS_verify.bin <work> <name> <trust-anchor.crt> <image> <sig>    -> ... --tmpfs /data --copy <image>:/data/image -- /tmp/qemu-arm -L / /usr/bin/ISS.exe /etc/image.crt /data/image /tmp/image.sign",
+    "observed": "Level 1: emu_boot_probe.py -> outcome NoWebDaemon; manual boot of the unmodified initramfs runs /etc/init.sh but ISS.exe blocks in platform init ('Platform init failed', 'attachKwd 270 unable to open /dev/watchdog file err 19'), no CLI prompt (no Prestera hardware). Level 2, vendor handler under qemu-arm with the firmware's own /etc in a chroot jail: wrong password -> '%% Password: %% Permission denied', /etc/image.crt -> official.crt unchanged; 'boot allow_dev_key' + go-cnMatrix -> unlink+symlink executed by the vendor libc, /etc/image.crt -> /etc/developer.crt; 'no boot allow_dev_key' + go-cnMatrix -> /etc/official.crt. Level 2, unmodified verifyImageFileSignature (statically linked OpenSSL): shipped image + shipped image.sign vs official.crt = 1; vs developer.crt: key#1 (official) = 1, key#2 (developer) = 0 (different key); tampered image vs official.crt = 0; tampered image signed by a stand-in test key (not the real developer key) vs bundle [official + test cert] = key#1 0, key#2 1; shipped image signed by the test key vs official.crt = 0. Offline: image.sign is a raw 512-byte RSA-4096 PKCS#1 v1.5/SHA-256 signature over the whole .img, valid for the official key.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png"
+    ],
+    "reason": "Full-system emulation cannot reach the vendor CLI (ISS.exe needs the switch ASIC), so the vendor code was executed with qemu-arm: the CLI handler is byte-identical (237 changed bytes in the copy: ELF entry, 2 literal words, body of CliReadPassword replaced by stdin/stdout stubs); the verifier driver replaces only the entry and three unused CLI helper bodies. The real developer private key is not in the firmware, so a throw-away test key with the same subject CN stands in for it; not exercised: a complete upgrade through the live agentImageUnpack/ubiVolumeUpdate path, the CLI privilege level of the command, the real developer key."
+  },
+  "notes": "Re-verified on the real firmware (read-only): tar.gz members manifest.mf (134 B) / image.sign (512 B) / cnMatrix-EXTX-5.0.3-r4.img (36,339,948 B, uImage 5.0.3-r4); gzip@0x6898 -> zImage, gzip@kern.out+7668004 -> cpio newc (90,810,368 B); ISS.exe 64,440,336 B sha256 fafc6c322bc195fb8f559b535ea58abb54b0be6e3bdbe3670e3a648790335d7e. Corrections to analysis_batch_11/runs/B11-07/report.md: (1) 0x00845810 is a literal-pool word of the CLI dispatcher mmi_action_procedure (0x008349d0), not a command-registration table; the handler is called at 0x00845118 (flag 1, 'boot allow_dev_key') and 0x00845134 (flag 0, 'no boot allow_dev_key'). (2) The handler uses the literal 0x02b27a3c for 'go-cnMatrix'; 0x028b8118 is a second copy elsewhere. (3) Function names come from .dynsym (107,526 symbols), not from inference; cli_cust_boot_allow_dev_key size 316. (4) verifyImageFileSignature has the prototype (path, pkey, sig, siglen) and OpenSSL 1.1 is statically linked into ISS.exe. (5) 0x27a5e29 / 0x27a5e40 are the allow_dev_key tokens; the command strings start at 0x027a5e24 / 0x027a5e3b. All other addresses/sizes of the original report were confirmed. Not re-verified (out of scope): fw_dl TLS option, /tmp TOCTOU (I3), anti-rollback (I2). Incidental, not assessed: /etc/passwd has empty password fields for root and user. CVSS assumption: PR:H (unconfirmed CLI level). Emulation deviations: Debian 6.1 virt kernel instead of the vendor 4.4.52 kernel; no Prestera hardware/UBI//persist; three CLI I/O helpers stubbed; OPENSSL_init_crypto called by the driver; image on a tmpfs because glibc-2.15 stat() returns EOVERFLOW on this host's 64-bit inode numbers; test key instead of the developer key."
+}

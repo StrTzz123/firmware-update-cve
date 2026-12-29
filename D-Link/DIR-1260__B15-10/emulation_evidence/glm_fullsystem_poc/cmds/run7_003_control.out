@@ -1,0 +1,19 @@
+##### 003_control  2026-12-29T01:58:57+0800  rc=0  (12.4s)
+lab> T="/lab/busybox timeout"
+lab> D() { printf '%s\n' "$*" > /tmp/dmsc.s; $T 60 dmsc -s /tmp/dmsc.s </dev/null 2>&1; echo "dmsc rc=$?"; }
+lab> echo "== control: same modification, but the ORIGINAL trailer kept (attacker who does not know/forge the keyed MD5) =="
+lab> /lab/busybox md5sum /lab/fw/control.bin /lab/fw/evil.bin
+lab> D "upgrade file:///lab/fw/control.bin"
+lab> sleep 8
+lab> echo "== vendor log (signature check) =="
+lab> logread | grep -a -i -E 'signature|magic|Too small|Check ' | tail -6
+== control: same modification, but the ORIGINAL trailer kept (attacker who does not know/forge the keyed MD5) ==
+md5sum: can't open '/lab/fw/control.bin': No such file or directory
+md5sum: can't open '/lab/fw/evil.bin': No such file or directory
+[9002] Internal error: RPC logic is incorrect, something unexpected happened (assert).
+File: "jrpc_srv/rpc/rpc_download.c"
+Function: "update_firmware"
+Line: 480
+dmsc rc=255
+== vendor log (signature check) ==
+@@RC=0@@

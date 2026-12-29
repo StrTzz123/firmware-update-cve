@@ -1,0 +1,42 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+snap() {
+  echo "--- $1 ---"
+  cat /proc/uptime
+  ps
+  echo "IF_BEGIN_$1"
+  ifconfig -a
+  echo "IF_END_$1"
+  cat /proc/mounts
+  cat /proc/modules
+  ls -ld /etc /etc/lighttpd /etc/lighttpd/lighttpd.conf /var/run /var/lighttpd /var/log /dev/edxdev /proc/mtd
+  if [ -f /var/lighttpd/error.log ]; then tail -30 /var/lighttpd/error.log; fi
+  echo "NET_BEGIN_$1"
+  netstat -lntu || netstat -ln || netstat -an
+  echo "NET_END_$1"
+  echo "SOCK_BEGIN_$1"
+  for n in tcp tcp6 udp udp6; do echo "/proc/net/$n"; cat /proc/net/$n; done
+  for dir in /proc/[0-9]*; do
+    socks=$(ls -l "$dir/fd" 2>/dev/null | grep 'socket:')
+    if [ -n "$socks" ]; then
+      echo "$dir"
+      cat "$dir/comm"
+      echo "$socks"
+    fi
+  done
+  echo "SOCK_END_$1"
+  echo "SNAP_DONE_$1"
+}
+uname -a
+sleep 9
+snap early
+echo "READY_FOR_CURL"
+sleep 44
+snap late
+echo "RECHECK_HTTP"
+sleep 8
+snap final
+echo "DMESG_BEGIN"
+dmesg
+echo "DMESG_END"
+echo "END_OBSERVE"

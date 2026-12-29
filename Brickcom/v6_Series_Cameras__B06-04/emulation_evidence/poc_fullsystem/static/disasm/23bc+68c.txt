@@ -1,0 +1,397 @@
+  23bc    push     {r4, fp, lr}
+  23c0    add      fp, sp, #8
+  23c4    sub      sp, sp, #0x6c0
+  23c8    sub      sp, sp, #4
+  23cc    ldr      r4, [pc, #0x618]; [r4]=0x9248
+  23d0    add      r4, pc, r4; r4=0xb620 (GOT base)
+  23d4    str      r0, [fp, #-0x6c0]
+  23d8    mov      r3, #1
+  23dc    str      r3, [fp, #-0x20]
+  23e0    mov      r3, #0
+  23e4    str      r3, [fp, #-0x14]
+  23e8    mov      r3, #0
+  23ec    str      r3, [fp, #-0x10]
+  23f0    mov      r0, #0xf
+  23f4    ldr      r3, [pc, #0x5f4]; [r3]=0xffff6d54
+  23f8    add      r3, r4, r3; r3=0x2374
+  23fc    mov      r1, r3
+  2400    bl       #0xbc0<signal@plt>
+  2404    bl       #0xb48<module_profile_shm_open@plt>
+  2408    mov      r3, r0
+  240c    mov      r2, r3
+  2410    ldr      r3, [pc, #0x5dc]; [r3]=0xf8
+  2414    add      r3, r4, r3; r3=0xb718
+  2418    str      r2, [r3]
+  241c    ldr      r3, [pc, #0x5d0]; [r3]=0xf8
+  2420    add      r3, r4, r3; r3=0xb718
+  2424    ldr      r3, [r3]
+  2428    cmp      r3, #0
+  242c    beq      #0x29d8
+  2430    ldr      r0, [fp, #-0x6c0]
+  2434    mov      r1, #2
+  2438    bl       #0xca4<open@plt>
+  243c    mov      r3, r0
+  2440    str      r3, [fp, #-0x24]
+  2444    ldr      r3, [fp, #-0x24]
+  2448    cmp      r3, #0
+  244c    bge      #0x2464
+  2450    ldr      r3, [pc, #0x5a0]; [r3]=0xffff7dc8
+  2454    add      r3, r4, r3; r3=0x33e8 -> "\nCan not get file!"
+  2458    mov      r0, r3
+  245c    bl       #0xae8<puts@plt>
+  2460    b        #0x29c0
+  2464    sub      r3, fp, #0x7c
+  2468    ldr      r0, [fp, #-0x24]
+  246c    mov      r1, r3
+  2470    bl       #0xb6c<fstat@plt>
+  2474    mov      r3, r0
+  2478    cmp      r3, #0
+  247c    bge      #0x249c
+  2480    ldr      r3, [pc, #0x570]; [r3]=0xffff7dc8
+  2484    add      r3, r4, r3; r3=0x33e8 -> "\nCan not get file!"
+  2488    mov      r0, r3
+  248c    bl       #0xae8<puts@plt>
+  2490    ldr      r0, [fp, #-0x24]
+  2494    bl       #0xcbc<close@plt>
+  2498    b        #0x29c0
+  249c    ldr      r3, [fp, #-0x50]
+  24a0    ldr      r2, [fp, #-0x24]
+  24a4    str      r2, [sp]
+  24a8    mov      r2, #0
+  24ac    str      r2, [sp, #4]
+  24b0    mov      r0, #0
+  24b4    mov      r1, r3
+  24b8    mov      r2, #3
+  24bc    mov      r3, #1
+  24c0    bl       #0xb3c<mmap@plt>
+  24c4    mov      r3, r0
+  24c8    str      r3, [fp, #-0x1c]
+  24cc    sub      r3, fp, #0xb8
+  24d0    mov      r0, r3
+  24d4    ldr      r1, [fp, #-0x1c]
+  24d8    mov      r2, #0x3c
+  24dc    bl       #0xadc<memcpy@plt>
+  24e0    mov      r3, #0
+  24e4    str      r3, [fp, #-0x20]
+  24e8    ldr      r3, [pc, #0x50c]; [r3]=0xffff7ddc
+  24ec    add      r3, r4, r3; r3=0x33fc -> "Check Magic ID"
+  24f0    mov      r0, r3
+  24f4    bl       #0xae8<puts@plt>
+  24f8    sub      r3, fp, #0xb8
+  24fc    mov      r0, r3
+  2500    bl       #0xbb4<check_magic_id@plt>
+  2504    mov      r3, r0
+  2508    cmp      r3, #0
+  250c    bne      #0x252c
+  2510    ldr      r3, [pc, #0x4e8]; [r3]=0xffff7dec
+  2514    add      r3, r4, r3; r3=0x340c -> "Magic ID Error"
+  2518    mov      r0, r3
+  251c    bl       #0xae8<puts@plt>
+  2520    mov      r3, #1
+  2524    str      r3, [fp, #-0x20]
+  2528    b        #0x27fc
+  252c    sub      r3, fp, #0xb8
+  2530    ldr      r0, [fp, #-0x1c]
+  2534    mov      r1, r3
+  2538    bl       #0xc20<check_main_crc@plt>
+  253c    mov      r3, r0
+  2540    cmp      r3, #0
+  2544    bne      #0x2564
+  2548    ldr      r3, [pc, #0x4b4]; [r3]=0xffff7dfc
+  254c    add      r3, r4, r3; r3=0x341c -> "CRC Error"
+  2550    mov      r0, r3
+  2554    bl       #0xae8<puts@plt>
+  2558    mov      r3, #1
+  255c    str      r3, [fp, #-0x20]
+  2560    b        #0x27fc
+  2564    ldr      r3, [pc, #0x49c]; [r3]=0xffff7e08
+  2568    add      r3, r4, r3; r3=0x3428 -> "Check Brand ID"
+  256c    mov      r0, r3
+  2570    bl       #0xae8<puts@plt>
+  2574    sub      r3, fp, #0xb8
+  2578    mov      r0, r3
+  257c    bl       #0xc5c<check_brand_id@plt>
+  2580    mov      r3, r0
+  2584    cmp      r3, #0
+  2588    bne      #0x25a8
+  258c    ldr      r3, [pc, #0x478]; [r3]=0xffff7e18
+  2590    add      r3, r4, r3; r3=0x3438 -> "Brand ID Error"
+  2594    mov      r0, r3
+  2598    bl       #0xae8<puts@plt>
+  259c    mov      r3, #1
+  25a0    str      r3, [fp, #-0x20]
+  25a4    b        #0x27fc
+  25a8    ldr      r3, [pc, #0x460]; [r3]=0xffff7e28
+  25ac    add      r3, r4, r3; r3=0x3448 -> "Check CUSTOMIZED CODE"
+  25b0    mov      r0, r3
+  25b4    bl       #0xae8<puts@plt>
+  25b8    sub      r3, fp, #0xb8
+  25bc    mov      r0, r3
+  25c0    bl       #0xb54<check_customized_code@plt>
+  25c4    mov      r3, r0
+  25c8    cmp      r3, #0
+  25cc    bne      #0x25ec
+  25d0    ldr      r3, [pc, #0x43c]; [r3]=0xffff7e40
+  25d4    add      r3, r4, r3; r3=0x3460 -> "CUSTOMIZED CODE Error"
+  25d8    mov      r0, r3
+  25dc    bl       #0xae8<puts@plt>
+  25e0    mov      r3, #1
+  25e4    str      r3, [fp, #-0x20]
+  25e8    b        #0x27fc
+  25ec    ldr      r3, [pc, #0x424]; [r3]=0xffff7e58
+  25f0    add      r3, r4, r3; r3=0x3478 -> "Check Memory Size:0x%08X\n"
+  25f4    mov      r2, r3
+  25f8    ldr      r3, [fp, #-0xac]
+  25fc    and      r3, r3, #0xff
+  2600    mov      r0, r2
+  2604    mov      r1, r3
+  2608    bl       #0xab8<printf@plt>
+  260c    ldr      r3, [pc, #0x408]; [r3]=0xffff7e74
+  2610    add      r3, r4, r3; r3=0x3494 -> "Check Flash  Size:0x%08X\n"
+  2614    mov      r2, r3
+  2618    ldr      r3, [fp, #-0xac]
+  261c    and      r3, r3, #0xff00
+  2620    lsr      r3, r3, #8
+  2624    mov      r0, r2
+  2628    mov      r1, r3
+  262c    bl       #0xab8<printf@plt>
+  2630    sub      r3, fp, #0xb8
+  2634    mov      r0, r3
+  2638    bl       #0xb24<check_memory_size@plt>
+  263c    mov      r3, r0
+  2640    cmp      r3, #0
+  2644    bne      #0x2664
+  2648    ldr      r3, [pc, #0x3d0]; [r3]=0xffff7e90
+  264c    add      r3, r4, r3; r3=0x34b0 -> "Memory Size Error"
+  2650    mov      r0, r3
+  2654    bl       #0xae8<puts@plt>
+  2658    mov      r3, #1
+  265c    str      r3, [fp, #-0x20]
+  2660    b        #0x27fc
+  2664    sub      r3, fp, #0xb8
+  2668    mov      r0, r3
+  266c    bl       #0xbfc<check_flash_size@plt>
+  2670    mov      r3, r0
+  2674    cmp      r3, #0
+  2678    bne      #0x2698
+  267c    ldr      r3, [pc, #0x3a0]; [r3]=0xffff7ea4
+  2680    add      r3, r4, r3; r3=0x34c4 -> "Flash Size Error"
+  2684    mov      r0, r3
+  2688    bl       #0xae8<puts@plt>
+  268c    mov      r3, #1
+  2690    str      r3, [fp, #-0x20]
+  2694    b        #0x27fc
+  2698    mov      r3, #0x3c
+  269c    str      r3, [fp, #-0xbc]
+  26a0    b        #0x27ec
+  26a4    ldr      r3, [pc, #0x37c]; [r3]=0xfc
+  26a8    add      r3, r4, r3; r3=0xb71c
+  26ac    ldr      r3, [r3]
+  26b0    cmp      r3, #0
+  26b4    beq      #0x26c4
+  26b8    mov      r3, #1
+  26bc    str      r3, [fp, #-0x20]
+  26c0    b        #0x27fc
+  26c4    ldr      r3, [fp, #-0xbc]
+  26c8    ldr      r2, [fp, #-0x1c]
+  26cc    add      r3, r2, r3
+  26d0    str      r3, [fp, #-0x18]
+  26d4    sub      r3, fp, #0x140
+  26d8    mov      r0, r3
+  26dc    mov      r1, #0
+  26e0    mov      r2, #0x80
+  26e4    bl       #0xbf0<memset@plt>
+  26e8    sub      r1, fp, #0xbc
+  26ec    sub      r2, fp, #0xc0
+  26f0    sub      r3, fp, #0x140
+  26f4    sub      r0, fp, #0x6b0
+  26f8    sub      r0, r0, #0xc
+  26fc    str      r0, [sp]
+  2700    ldr      r0, [fp, #-0x18]
+  2704    bl       #0xc50<take_sub_file_from_fw@plt>
+  2708    mov      r3, r0
+  270c    cmp      r3, #0
+  2710    bne      #0x2720
+  2714    mov      r3, #1
+  2718    str      r3, [fp, #-0x20]
+  271c    b        #0x27fc
+  2720    ldr      r1, [fp, #-0x14]
+  2724    ldr      r2, [fp, #-0xc0]
+  2728    mov      r0, #0x8c
+  272c    mul      r3, r0, r1
+  2730    sub      r1, fp, #0xc
+  2734    add      r3, r1, r3
+  2738    sub      r3, r3, #0x620
+  273c    sub      r3, r3, #4
+  2740    str      r2, [r3]
+  2744    ldr      r1, [fp, #-0x14]
+  2748    sub      r3, fp, #0x6a0
+  274c    sub      r3, r3, #0xc
+  2750    sub      r3, r3, #0xc
+  2754    mov      r0, #0x8c
+  2758    mul      r2, r0, r1
+  275c    add      r2, r3, r2
+  2760    sub      r3, fp, #0x140
+  2764    mov      r0, r2
+  2768    mov      r1, r3
+  276c    bl       #0xaa0<strcpy@plt>
+  2770    ldr      r1, [fp, #-0x14]
+  2774    ldr      r2, [fp, #-0xbc]
+  2778    mov      r0, #0x8c
+  277c    mul      r3, r0, r1
+  2780    sub      r1, fp, #0xc
+  2784    add      r3, r1, r3
+  2788    sub      r3, r3, #0x620
+  278c    sub      r3, r3, #8
+  2790    str      r2, [r3]
+  2794    ldr      r1, [fp, #-0x14]
+  2798    ldr      r2, [fp, #-0x6bc]
+  279c    mov      r0, #0x8c
+  27a0    mul      r3, r0, r1
+  27a4    sub      r1, fp, #0xc
+  27a8    add      r3, r1, r3
+  27ac    sub      r3, r3, #0x620
+  27b0    sub      r3, r3, #0xc
+  27b4    str      r2, [r3]
+  27b8    ldr      r3, [pc, #0x26c]; [r3]=0xffff7eb8
+  27bc    add      r3, r4, r3; r3=0x34d8 -> "file length=0x%x\n"
+  27c0    mov      r2, r3
+  27c4    ldr      r3, [fp, #-0x6bc]
+  27c8    mov      r0, r2
+  27cc    mov      r1, r3
+  27d0    bl       #0xab8<printf@plt>
+  27d4    ldr      r3, [fp, #-0x14]
+  27d8    add      r3, r3, #1
+  27dc    str      r3, [fp, #-0x14]
+  27e0    ldr      r3, [fp, #-0xbc]
+  27e4    add      r3, r3, #1
+  27e8    str      r3, [fp, #-0xbc]
+  27ec    ldr      r2, [fp, #-0x84]
+  27f0    ldr      r3, [fp, #-0xbc]
+  27f4    cmp      r2, r3
+  27f8    bhi      #0x26a4
+  27fc    ldr      r3, [fp, #-0x50]
+  2800    ldr      r0, [fp, #-0x1c]
+  2804    mov      r1, r3
+  2808    bl       #0xad0<munmap@plt>
+  280c    ldr      r0, [fp, #-0x24]
+  2810    bl       #0xcbc<close@plt>
+  2814    ldr      r0, [fp, #-0x6c0]
+  2818    bl       #0xbd8<unlink@plt>
+  281c    mov      r3, #0
+  2820    str      r3, [fp, #-0x10]
+  2824    b        #0x2910
+  2828    ldr      r3, [pc, #0x200]; [r3]=0xffff7ecc
+  282c    add      r3, r4, r3; r3=0x34ec -> "\n\n\nFile Path:%s\n"
+  2830    mov      r2, r3
+  2834    ldr      r0, [fp, #-0x10]
+  2838    sub      r3, fp, #0x6a0
+  283c    sub      r3, r3, #0xc
+  2840    sub      r3, r3, #0xc
+  2844    mov      ip, #0x8c
+  2848    mul      r1, ip, r0
+  284c    add      r3, r3, r1
+  2850    mov      r0, r2
+  2854    mov      r1, r3
+  2858    bl       #0xab8<printf@plt>
+  285c    ldr      r3, [pc, #0x1d0]; [r3]=0xffff7ee0
+  2860    add      r3, r4, r3; r3=0x3500 -> "Start Offset:0x%X\n"
+  2864    mov      r2, r3
+  2868    ldr      r1, [fp, #-0x10]
+  286c    mov      r0, #0x8c
+  2870    mul      r3, r0, r1
+  2874    sub      r1, fp, #0xc
+  2878    add      r3, r1, r3
+  287c    sub      r3, r3, #0x620
+  2880    sub      r3, r3, #8
+  2884    ldr      r3, [r3]
+  2888    mov      r0, r2
+  288c    mov      r1, r3
+  2890    bl       #0xab8<printf@plt>
+  2894    ldr      r3, [pc, #0x19c]; [r3]=0xffff7ef4
+  2898    add      r3, r4, r3; r3=0x3514 -> "File Length:0x%X\n"
+  289c    mov      r2, r3
+  28a0    ldr      r1, [fp, #-0x10]
+  28a4    mov      r0, #0x8c
+  28a8    mul      r3, r0, r1
+  28ac    sub      r1, fp, #0xc
+  28b0    add      r3, r1, r3
+  28b4    sub      r3, r3, #0x620
+  28b8    sub      r3, r3, #0xc
+  28bc    ldr      r3, [r3]
+  28c0    mov      r0, r2
+  28c4    mov      r1, r3
+  28c8    bl       #0xab8<printf@plt>
+  28cc    ldr      r3, [pc, #0x168]; [r3]=0xffff7f08
+  28d0    add      r3, r4, r3; r3=0x3528 -> "Image Type:0x%X\n"
+  28d4    mov      r2, r3
+  28d8    ldr      r1, [fp, #-0x10]
+  28dc    mov      r0, #0x8c
+  28e0    mul      r3, r0, r1
+  28e4    sub      r1, fp, #0xc
+  28e8    add      r3, r1, r3
+  28ec    sub      r3, r3, #0x620
+  28f0    sub      r3, r3, #4
+  28f4    ldr      r3, [r3]
+  28f8    mov      r0, r2
+  28fc    mov      r1, r3
+  2900    bl       #0xab8<printf@plt>
+  2904    ldr      r3, [fp, #-0x10]
+  2908    add      r3, r3, #1
+  290c    str      r3, [fp, #-0x10]
+  2910    ldr      r2, [fp, #-0x10]
+  2914    ldr      r3, [fp, #-0x14]
+  2918    cmp      r2, r3
+  291c    blt      #0x2828
+  2920    mov      r3, #0
+  2924    str      r3, [fp, #-0x10]
+  2928    b        #0x29b0
+  292c    ldr      r2, [fp, #-0x10]
+  2930    mov      r1, #0x8c
+  2934    mul      r3, r1, r2
+  2938    sub      r2, fp, #0xc
+  293c    add      r3, r2, r3
+  2940    sub      r3, r3, #0x620
+  2944    sub      r3, r3, #4
+  2948    ldr      r1, [r3]
+  294c    ldr      r0, [fp, #-0x10]
+  2950    sub      r3, fp, #0x6a0
+  2954    sub      r3, r3, #0xc
+  2958    sub      r3, r3, #0xc
+  295c    mov      ip, #0x8c
+  2960    mul      r2, ip, r0
+  2964    add      r2, r3, r2
+  2968    ldr      r3, [fp, #-0x10]
+  296c    add      r3, r3, #1
+  2970    mov      r0, r1
+  2974    mov      r1, r2
+  2978    ldr      r2, [fp, #-0x14]
+  297c    bl       #0xb84<deal_extraction_file@plt>
+  2980    ldr      r1, [fp, #-0x10]
+  2984    sub      r3, fp, #0x6a0
+  2988    sub      r3, r3, #0xc
+  298c    sub      r3, r3, #0xc
+  2990    mov      r0, #0x8c
+  2994    mul      r2, r0, r1
+  2998    add      r3, r3, r2
+  299c    mov      r0, r3
+  29a0    bl       #0xbd8<unlink@plt>
+  29a4    ldr      r3, [fp, #-0x10]
+  29a8    add      r3, r3, #1
+  29ac    str      r3, [fp, #-0x10]
+  29b0    ldr      r2, [fp, #-0x10]
+  29b4    ldr      r3, [fp, #-0x14]
+  29b8    cmp      r2, r3
+  29bc    blt      #0x292c
+  29c0    ldr      r3, [pc, #0x2c]; [r3]=0xf8
+  29c4    add      r3, r4, r3; r3=0xb718
+  29c8    ldr      r3, [r3]
+  29cc    mov      r0, r3
+  29d0    bl       #0xc98<module_profile_shm_close@plt>
+  29d4    b        #0x29dc
+  29d8    mov      r0, r0
+  29dc    ldr      r3, [fp, #-0x20]
+  29e0    mov      r0, r3
+  29e4    sub      sp, fp, #8
+  29e8    pop      {r4, fp, pc}
+  29ec    andeq    sb, r0, r8, asr #4

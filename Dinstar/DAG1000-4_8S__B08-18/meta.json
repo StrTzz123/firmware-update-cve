@@ -1,0 +1,30 @@
+{
+  "id": "B08-18",
+  "vendor": "Dinstar",
+  "product": "DAG1000-4/8S",
+  "title": "Dinstar DAG1000-4/8S application update package carries no cryptographic signature (web upload skips CRC-16 for type 0x20 and package-supplied upgrade script installs rc.start as root; partially confirmed because baseline /flash/apps/unzipapp is outside the package and was modelled via a CRC-16 stand-in)",
+  "cwe": "CWE-347",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "partially_confirmed",
+  "verdict": "NO_VERIFY",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armhf (ARMv7Thumb userland on qemu-system-arm -M virt, TCG, Debian kernel 6.1.0-50-armmp)",
+    "command": "qemu-system-arm -M virt,highmem=off -cpu max -m 768M -smp 2 -accel tcg -kernel vmlinuz-6.1.0-50-armmp -initrd boot.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/lab/init.sh panic=-1' -netdev user,restrict=on,hostfwd=tcp:127.0.0.1:<p>-192.168.0.1:443 ... -drive if=none,id=disk0 -device virtio-blk-device,drive=disk0 (x3: /flash /backup /userfs); then in the guest: stage the forged package as /backup/apps/upgrade/package.tar.gz + /backup/apps/package.ldf and 'sync; reboot -f' (full line: poc/emu/qemu_command_line.txt)",
+    "observed": "Boot #1: vendor application up ('webs: Listening for HTTPS requests at port 443'), GET /Login.htm 200. HTTPS login with admin/admin failed in the lab (302 /ReLogin.htm x3), so POST /goform/HttpPackageUpload was NOT exercised; the forged package was staged where the vendor stage1/stage2 code puts it. Boot #2 after reboot -f: 'old upgrade mode' -> unzipapp crc=0xf537 header=0xf537 -> OK -> vendor installer from the package ('upgrade_gerneal: upgrade rc.start', ... 'upgrade success...', 'Upgrade result 0') -> 'reboot for upgrade success' (device reboots itself). Boot #3: /flash/etc/rc.start sha256 e0a7554864aa24294ff9a47fd316dc971d364bf89b5e2f100ba7c97ff2dceaab (forged), /backup/apps/poc_marker.txt: 'B08-18 PoC: attacker-controlled /flash/etc/rc.start running as uid=0 user=root'; vendor app still running.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "HTTP upload not verified dynamically (admin login rejected in the emulated device: hardware/config-data encryption of stored passwords is not reproduced). Baseline tools /flash/apps/unzipapp and checkldf are not part of the package; lab stand-ins (poc/unzipapp.c) apply the header product word + CRC-16/XMODEM check taken from the ELF. update.bin path, bootloader flash and TR-069 path were not emulated."
+  },
+  "notes": "Re-verified statically against the firmware file: package layout, ldf header (big-endian words, +0x18 = CRC-16/XMODEM over the gzip bytes: 2af8/e529/37cf reproduced), script lines (startapp.sh 602-634 & 223-277, upgrade 101-145, imageupgrade.sh 539-585), all 71 manifest MD5 values differ from the shipped files, server.key is a 3072-bit RSA private key, llvm-objdump of http_upload_save/load_check_all_package_file_md5/load_file_upgrade_md5_check/stage1/stage2/update_write_file_2flash. Corrections to the batch_08 analysis report: (1) http_upload_save does NOT run the CRC-16 check for the package upload (type 0x20 branches to 0x14f4e6 before the header and CRC checks); (2) the strings /backup/apps/package.tar.gz, /backup/apps/upgrade/package.gz and the three MD5 tests (missing file = pass) belong to the slave-board path update_write_file_2flash -> load_decompress_upgrade_package, while the web path stages /backup/apps/upgrade/package.tar.gz and /backup/apps/package.ldf via stage1/stage2; (3) inner tar has 72 members (71 manifest params + package), not 74; (4) every one of the 71 MD5 values mismatches. Forged package: only rc.start changed (4 inserted lines), sha256 b5449d5aa0e2a110b5d264ddd859855398f6cead7a989d27c54b4efce468cd70 vs vendor 863313bfc8aa65ffbcd7b51f4c4477716a3516dad5c1dcf46b5760f9c3a8a6e8. CVSS uses PR:H for the web upload (default admin/admin not credited)."
+}

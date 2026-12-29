@@ -1,0 +1,128 @@
+; ---- web/cgi-bin/fmupload.cgi checksum16 @0x402530 (a0=data=found+0x14, a1=len=*(u32*)(found+0x10)) ----
+402564  slt    v0, v0, v1                   
+402568  beqz   v0, 0x4025a8                 
+402570  lw     v1, 0x18(fp)                 
+402574  lw     v0, 0xc(fp)                  
+40257C  addu   v0, v1, v0                   
+402580  lhu    v1, 8(fp)                    
+402584  lhu    v0, (v0)                     
+40258C  addu   v0, v1, v0                   
+402590  sh     v0, 8(fp)                    
+402594  lw     v0, 0xc(fp)                  
+40259C  addiu  v0, v0, 2                    
+4025A0  b      0x402558                     
+4025A4  sw     v0, 0xc(fp)                  
+4025A8  lhu    v0, 8(fp)                    
+4025B0  xori   v0, v0, 0                    
+4025B4  sltiu  v0, v0, 1                    
+4025B8  move   sp, fp                       
+4025BC  lw     fp, 0x10(sp)                 
+4025C0  jr     ra                           
+4025C4  addiu  sp, sp, 0x18                 
+
+; ---- main(): flash stage in the forked child, 0x402BDC-0x402E20 ----
+402BDC  addiu  a0, zero, 5                  
+402BE0  lw     t9, -0x7f38(gp)              ; -> sleep
+402BE8  jalr   t9                           ; CALL sleep
+402BF0  lw     gp, 0x10(fp)                 
+402BF8  lw     a0, -0x7fe4(gp)              
+402C00  addiu  a0, a0, 0x3610               ; a0='prepare_upgrade'
+402C04  lw     t9, -0x7f30(gp)              ; -> system a0='prepare_upgrade'
+402C0C  jalr   t9                           ; CALL system
+402C14  lw     gp, 0x10(fp)                 
+402C18  addiu  v0, fp, 0x40                 
+402C1C  lw     a0, -0x7fe4(gp)              
+402C24  addiu  a0, a0, 0x3620               ; a0='Uimage'
+402C28  move   a1, v0                       ; a0='Uimage'
+402C2C  lw     t9, -0x7f64(gp)              ; a0='Uimage'
+402C34  jalr   t9                           
+402C3C  lw     gp, 0x10(fp)                 
+402C40  move   v1, v0                       
+402C44  addiu  v0, zero, -1                 
+402C48  bne    v1, v0, 0x402c58             
+402C50  b      0x402ed4                     
+402C58  addiu  v0, fp, 0x48                 
+402C5C  addiu  v1, fp, 0x40                 
+402C60  move   a0, v0                       
+402C64  addiu  a1, zero, 0x40               
+402C68  lw     a2, -0x7fe4(gp)              
+402C70  addiu  a2, a2, 0x3628               ; a2='/dev/%s'
+402C74  move   a3, v1                       ; a2='/dev/%s'
+402C78  lw     t9, -0x7f14(gp)              ; -> snprintf a2='/dev/%s'
+402C80  jalr   t9                           ; CALL snprintf
+402C88  lw     gp, 0x10(fp)                 
+402C8C  addiu  v0, fp, 0x48                 
+402C90  move   a0, v0                       
+402C94  addiu  a1, zero, 2                  
+402C98  lw     t9, -0x7fbc(gp)              ; -> open
+402CA0  jalr   t9                           ; CALL open
+402CA8  lw     gp, 0x10(fp)                 
+402CAC  sw     v0, 0x20(fp)                 
+402CB0  lw     v0, 0x20(fp)                 
+402CB8  bgez   v0, 0x402cc8                 
+402CC0  b      0x402ed4                     
+402CC8  lw     v0, 0x3c(fp)                 
+402CD0  addiu  v0, v0, 0x14                 
+402CD4  sw     v0, 0x1a4(fp)                
+402CD8  lw     v1, 0x1a4(fp)                
+402CDC  ori    v0, zero, 0xffff             
+402CE0  addu   v0, v1, v0                   
+402CE4  srl    v0, v0, 0x10                 
+402CE8  sll    v0, v0, 0x10                 
+402CEC  sw     v0, 0x1a0(fp)                
+402CF0  sw     zero, 0x19c(fp)              
+402CF4  lw     v0, 0x1a0(fp)                
+402CFC  sw     v0, 0x198(fp)                
+402D00  lw     v0, 0x198(fp)                
+402D08  beqz   v0, 0x402d9c                 
+402D10  lw     v0, 0x19c(fp)                
+402D18  sw     v0, 0x30(fp)                 
+402D1C  lui    v0, 1                        
+402D20  sw     v0, 0x34(fp)                 
+402D24  addiu  v1, fp, 0x30                 
+402D28  lw     a0, 0x20(fp)                 
+402D2C  lui    v0, 0x8008                   
+402D30  ori    a1, v0, 0x4d02               
+402D34  move   a2, v1                       
+402D38  lw     t9, -0x7f08(gp)              ; -> ioctl
+402D40  jalr   t9                           ; CALL ioctl
+402D48  lw     gp, 0x10(fp)                 
+402D4C  bgez   v0, 0x402d5c                 
+402D54  b      0x402ed4                     
+402D5C  lw     v1, 0x19c(fp)                
+402D60  lui    v0, 1                        
+402D64  addu   v0, v1, v0                   
+402D68  sw     v0, 0x19c(fp)                
+402D6C  lw     v1, 0x198(fp)                
+402D70  lui    v0, 0xffff                   
+402D74  addu   v0, v1, v0                   
+402D78  sw     v0, 0x198(fp)                
+402D7C  ori    a0, zero, 0xc350             
+402D80  lw     t9, -0x7f1c(gp)              ; -> usleep
+402D88  jalr   t9                           ; CALL usleep
+402D90  lw     gp, 0x10(fp)                 
+402D94  b      0x402d00                     
+402D9C  lw     a0, 0x20(fp)                 
+402DA0  move   a1, zero                     
+402DA4  move   a2, zero                     
+402DA8  lw     t9, -0x7f40(gp)              ; -> lseek
+402DB0  jalr   t9                           ; CALL lseek
+402DB8  lw     gp, 0x10(fp)                 
+402DBC  lw     a0, 0x20(fp)                 
+402DC0  lw     a1, 0x28(fp)                 
+402DC4  lw     a2, 0x1a4(fp)                
+402DC8  lw     t9, -0x7f50(gp)              ; -> write
+402DD0  jalr   t9                           ; CALL write
+402DD8  lw     gp, 0x10(fp)                 
+402DDC  move   v1, v0                       
+402DE0  lw     v0, 0x1a4(fp)                
+402DE8  beq    v1, v0, 0x402df8             
+402DF0  b      0x402ed4                     
+402DF8  lw     a0, 0x20(fp)                 
+402DFC  lw     t9, -0x7fcc(gp)              ; -> close
+402E04  jalr   t9                           ; CALL close
+402E0C  lw     gp, 0x10(fp)                 
+402E10  addiu  a0, zero, 1                  
+402E14  addiu  a1, zero, 0xf                
+402E18  lw     t9, -0x7f58(gp)              ; -> kill
+402E20  jalr   t9                           ; CALL kill

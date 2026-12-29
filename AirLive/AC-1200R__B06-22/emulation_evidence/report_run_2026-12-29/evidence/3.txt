@@ -1,0 +1,26 @@
+# ---- ro/etc/lighttpd/conf.d/.lighttpdpwd (shipped template, 12 bytes; overwritten at boot) ----
+admin:admin
+# ---- ro/etc/lighttpd/conf.d/auth.conf:9-11,18-28 ----
+auth.backend                 = "plain"
+auth.backend.plain.userfile  = "/etc/lighttpd/conf.d/.lighttpdpwd"
+$HTTP["url"] =~ "" {
+        auth.require = ( "" =>
+(
+                        "method" => "basic",
+                        "realm" => "Airlive",
+                        "require" => "valid-user"
+                )
+}
+# ---- ro/etc/lighttpd/lighttpd.conf:26,33,104 ----
+alias.url += ("/goform/formUpload" => "/web/cgi-bin/fmupload.cgi")
+alias.url += ("/firmware.cgi" => "/web/cgi-bin/fmupload.cgi")
+server.port = 80
+# ---- lib/dll/L0230LANServices.so (config daemon) and web/cgi-bin/index.cgi save_pass: string table ----
+# (runtime user file = sprintf(<Name>:<Password>) from the NVRAM keys above, i.e. admin:airlive from the factory defaults)
+Device.System.Password.Name
+Device.System.Password.Password
+/etc/lighttpd/conf.d/.lighttpdpwd
+%s:%s
+# ---- ro/etc/def_nvram.bin ('EDMX' factory default configuration, NUL-separated entries) ----
+Device.System.Password.Name=admin
+Device.System.Password.Password=airlive

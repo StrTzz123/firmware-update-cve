@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Cambium/ePMP_AX__B11-08/image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  4,
+  5,
+  6,
+  15,
+  21,
+  29,
+  33,
+  40
+ ],
+ "title": "openwrt-ipq807x-u-boot.mbn: web-failsafe httpd() 0x4a95c268 / 0x4a95c408-0x4a95c444 and run_script_subimage() 0x4a95d750 - accepted upload is executed with `source $imgaddr:script`",
+ "code": "4a95c268:  push    {r0, r1, r2, r4, r5, r6, r7, lr}\n4a95c26c:  ldr     r6, [pc, #0x2bc]    ; = 0x4a99fb68\n4a95c270:  mov     r7, r6\n4a95c274:  ldr     r1, [pc, #0x2b8]    ; = 0x4a977a1d  \"169.254.1.1\"\n4a95c278:  ldr     r0, [pc, #0x2b8]    ; = 0x4a96a11c  \"ipaddr\"\n4a95c27c:  bl      #0x4a920abc    ; -> 4a920abc setenv\n        ........\n4a95c408:  ldr     r3, [r4]\n4a95c40c:  cmp     r3, #0\n4a95c410:  beq     #0x4a95c3e8    ; -> 4a95c3e8 \n4a95c414:  cmp     r3, #1\n4a95c418:  bgt     #0x4a95c478    ; -> 4a95c478 \n4a95c41c:  mov     r0, #3\n4a95c420:  bl      #0x4a95d7b8    ; -> 4a95d7b8 uip_poll\n4a95c424:  bl      #0x4a95d520    ; -> 4a95d520 cambium_simage_check\n4a95c428:  cmp     r0, #0\n4a95c42c:  movne   r0, #6\n4a95c430:  bne     #0x4a95c46c    ; -> 4a95c46c \n4a95c434:  ldr     r0, [pc, #0x14c]    ; = 0x4a977bde\n4a95c438:  bl      #0x4a959110    ; -> 4a959110 printf\n4a95c43c:  bl      #0x4a95d750    ; -> 4a95d750 run_script_subimage\n4a95c440:  cmp     r0, #0\n4a95c444:  bne     #0x4a95c468    ; -> 4a95c468 \n        ........\n4a95d750:  push    {r4, lr}\n4a95d754:  sub     sp, sp, #0x68\n4a95d758:  ldr     r4, [pc, #0x4c]    ; = 0x4a9782b8\n4a95d75c:  mov     r1, #0x60\n4a95d760:  ldr     r2, [pc, #0x48]    ; = 0x4a978025  \"setenv imgaddr 0x%lX&&source $imgaddr:script\"\n4a95d764:  add     r0, sp, #4\n4a95d768:  ldr     r3, [r4]\n4a95d76c:  str     r3, [sp, #0x64]\n4a95d770:  mov     r3, #0x44000000\n4a95d774:  bl      #0x4a9590b0    ; -> 4a9590b0 snprintf\n4a95d778:  add     r1, sp, #4\n4a95d77c:  ldr     r0, [pc, #0x30]    ; = 0x4a978052\n4a95d780:  bl      #0x4a959110    ; -> 4a959110 printf\n4a95d784:  mov     r1, #0\n4a95d788:  add     r0, sp, #4\n4a95d78c:  bl      #0x4a9259e4    ; -> 4a9259e4 run_command\n4a95d790:  ldr     r2, [sp, #0x64]\n4a95d794:  ldr     r3, [r4]\n4a95d798:  cmp     r2, r3\n4a95d79c:  beq     #0x4a95d7a4    ; -> 4a95d7a4 \n4a95d7a0:  bl      #0x4a903544    ; -> 4a903544 \n4a95d7a4:  add     sp, sp, #0x68"
+}

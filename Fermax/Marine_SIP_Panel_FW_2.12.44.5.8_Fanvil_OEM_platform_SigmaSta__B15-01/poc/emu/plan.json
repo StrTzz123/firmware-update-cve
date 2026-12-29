@@ -1,0 +1,47 @@
+{
+ "guest_before": [
+  "netstat -lntup",
+  "cat /var/run/postdetect",
+  "ls -la /etc/httpd.conf /webroot/httpd.conf /webroot/.htpasswd"
+ ],
+ "requests": [
+  {
+   "name": "t0_get_upgrade_page",
+   "method": "GET",
+   "url": "/cgi-bin/webconfig?page=upgrade",
+   "max_time": 30
+  },
+  {
+   "name": "t1_garbage",
+   "method": "POST",
+   "url": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit",
+   "file": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t1_garbage.bin",
+   "max_time": 60
+  },
+  {
+   "name": "t2_orig",
+   "method": "POST",
+   "url": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit",
+   "file": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t2_orig.z",
+   "max_time": 300
+  },
+  {
+   "name": "t3_tampered_stale_crc",
+   "method": "POST",
+   "url": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit",
+   "file": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t3_tampered_stale_crc.z",
+   "max_time": 300
+  },
+  {
+   "name": "t4_tampered_restamped",
+   "method": "POST",
+   "url": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit",
+   "file": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t4_tampered_restamped.z",
+   "max_time": 300
+  }
+ ],
+ "guest_after": [
+  "netstat -lntup",
+  "ps"
+ ]
+}

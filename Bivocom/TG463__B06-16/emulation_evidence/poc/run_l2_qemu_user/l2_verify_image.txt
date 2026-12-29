@@ -1,0 +1,28 @@
+
+# cwd: /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Bivocom/TG463__B06-16/_work
+# vendor binary: rootfs/usr/sbin/verify_image  sha256 294617282cc0200c7b1e11304e2a943fa29c09ad9c4f3c117cb09b9a9896528d
+# forged image: 64-byte blob (ih_magic = 0, ih_name at +0x20) followed by 4096 junk bytes
+
+# vendor image, platform string taken from lib/upgrade/platform.sh:6
+$ qemu-mipsel -L rootfs -E PATH=/no-such-dir rootfs/usr/sbin/verify_image unpack/Bivocom463-63.1.0.21.img MT7621
+Image name is 1 MIPS MT7621 Linux-3.10.14
+[stderr] rootfs/usr/sbin/verify_image: cache '/etc/ld.so.cache' is corrupt
+[exit code] 0   (0 = accepted as a platform image, 1 = rejected)
+
+# forged image vs MT7621
+$ qemu-mipsel -L rootfs -E PATH=/no-such-dir rootfs/usr/sbin/verify_image emu/l2/forged_b12686.bin MT7621
+Image name is FORGED-B0616 MT7621 MT7628
+[stderr] rootfs/usr/sbin/verify_image: cache '/etc/ld.so.cache' is corrupt
+[exit code] 0   (0 = accepted as a platform image, 1 = rejected)
+
+# the same forged image vs MT7628
+$ qemu-mipsel -L rootfs -E PATH=/no-such-dir rootfs/usr/sbin/verify_image emu/l2/forged_b12686.bin MT7628
+Image name is FORGED-B0616 MT7621 MT7628
+[stderr] rootfs/usr/sbin/verify_image: cache '/etc/ld.so.cache' is corrupt
+[exit code] 0   (0 = accepted as a platform image, 1 = rejected)
+
+# forged image whose name lacks the platform string
+$ qemu-mipsel -L rootfs -E PATH=/no-such-dir rootfs/usr/sbin/verify_image emu/l2/forged_d98f68.bin MT7621
+Image name is FORGED-B0616 OTHER-PLATFORM
+[stderr] rootfs/usr/sbin/verify_image: cache '/etc/ld.so.cache' is corrupt
+[exit code] 1   (0 = accepted as a platform image, 1 = rejected)

@@ -1,0 +1,66 @@
+# Fanvil X7 B10-17 - full-system QEMU, vendor rootfs + vendor rcS, recovery (POST) branch
+#   /usr/bin/qemu-system-arm -name B10-17-poc -no-user-config -nodefaults -display none -monitor none -serial
+#   stdio -no-reboot -accel tcg -M virt,highmem=off -cpu cortex-a15 -m 512M -smp 1 -kernel
+#   ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd post.cpio -append
+#   console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/lab-init panic=-1 -netdev user,
+#   id=n0, restrict=on, ipv6=off, net=192.168.1.0/24, host=192.168.1.1,
+#   hostfwd=tcp:127.0.0.1:38271-192.168.1.179:8080 -device virtio-net-device,netdev=n0,mac=52:54:00:10:17:01
+# guest 192.168.1.179:8080 forwarded to 127.0.0.1:38271 ; httpd answered after 23.1 s ; total 61.5 s
+
+## guest serial console: vendor boot flow (S034lab-post stands in for the 3 s key press of S009udev)
+LAB S034: postdetect was 0, simulating the POST key
++ cat /var/run/postdetect
++ [ -f /usr/sbin/httpd ]
++ httpd -h /webroot x7
+
+## commands typed on the guest console (ttyAMA0) after the requests
+=== LAB netstat ===
+tcp        0      0 :::8080                 :::*                    LISTEN      350/httpd
+=== LAB ps ===
+350 root       0:00 httpd -h /webroot -p 8080
+=== LAB cmdline ===
+console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/lab-init panic=-1
+1
+*.php:/bin/php
+/html:root:*winline
+192.168.1.179 #
+
+## requests sent from the host to 127.0.0.1:38271 - never any Authorization header, cookie or session
+[1] GET /html/top.html
+    <- HTTP/1.0 401 Unauthorized ; WWW-Authenticate: Basic realm="Web Server Authentication"  (99 bytes, 0.0 s)
+       <HTML><HEAD><TITLE>401 Unauthorized</TITLE></HEAD> <BODY><H1>401 Unauthorized</H1> </BODY></HTML>
+[2] GET <CGI>
+    <- HTTP/1.0 200 OK  (254 bytes, 0.3 s)
+       Cannot read partition table | boot1 version string not found | Cannot read partition table | boot2 version s
+[3] POST <CGI>?page=upgrade&action=submit&name=not_match
+    body: multipart: 300 x 'A'
+    <- HTTP/1.0 200 OK  (77 bytes, 0.1 s)
+       <h2 id='heading'> Software Upgrade Failed -PID not match (65656565)... </h2>
+[4] POST <CGI>?page=upgrade&action=submit&name=not_match
+    body: multipart: vendor image, ASCII product id changed 6926 -> 6927
+    <- HTTP/1.0 200 OK  (77 bytes, 5.3 s)
+       <h2 id='heading'> Software Upgrade Failed -PID not match (54575055)... </h2>
+[5] POST <CGI>?page=upgrade&action=submit&name=not_match
+    body: multipart: vendor x7-6926-P0.18.21-2.0.5-3845T2020-05-09-20.38.45.z
+    <- HTTP/1.0 200 OK  (80 bytes, 5.0 s)
+       <h2 id='heading'> Software Upgrade Failed - cannot read partition table...</h2>
+[6] POST <CGI>?page=upgrade&action=submit&name=not_match
+    body: multipart: forged.z = vendor + 22-byte marker in the rootfs payload, CRC-32 restamped
+    <- HTTP/1.0 200 OK  (80 bytes, 4.5 s)
+       <h2 id='heading'> Software Upgrade Failed - cannot read partition table...</h2>
+[7] POST <CGI>?page=upgrade&action=submit
+    body: multipart: forged_inner.bin = forged.z without its 0x60-byte wrapper
+    <- HTTP/1.0 200 OK  (80 bytes, 5.0 s)
+       <h2 id='heading'> Software Upgrade Failed - cannot read partition table...</h2>
+
+## what the CGI itself logged to /dev/console during those requests (fopen("/dev/console","w"))
+OTA started (upgrade) from [::ffff:192.168.1.1]
+OTA Error: Software Upgrade Failed -PID not match (65656565)...
+OTA started (upgrade) from [::ffff:192.168.1.1]
+OTA Error: Software Upgrade Failed -PID not match (54575055)...
+OTA started (upgrade) from [::ffff:192.168.1.1]
+OTA Error: Software Upgrade Failed - cannot read partition table...
+OTA started (upgrade) from [::ffff:192.168.1.1]
+OTA Error: Software Upgrade Failed - cannot read partition table...
+OTA started (upgrade) from [::ffff:192.168.1.1]
+OTA Error: Software Upgrade Failed - cannot read partition table...

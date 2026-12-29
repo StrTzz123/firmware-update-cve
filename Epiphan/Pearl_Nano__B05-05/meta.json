@@ -1,0 +1,29 @@
+{
+  "id": "B05-05",
+  "vendor": "Epiphan",
+  "product": "Pearl Nano",
+  "title": "Epiphan Pearl Nano firmware 4.24.7: the update chain performs no signature verification (only an MD5 manifest shipped inside the unsigned .bfrm), so an attacker-modified package is installed to /boot and its up2date.post runs as root",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); also CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64",
+    "command": "qemu-system-aarch64 -name B05-05-poc -M xlnx-zcu102 -accel tcg -smp 4 -m 2048 -display none -audio none -monitor none -serial file:<scratch>/out/console.log -serial file:<scratch>/out/guest.log -no-reboot -kernel <scratch>/Image -dtb <scratch>/qemu.dtb -drive file=<scratch>/sd.img,format=raw,if=sd,index=0,snapshot=on -append 'earlycon=cdns,mmio,0xff000000,115200n8 console=ttyPS0,115200 clk_ignore_unused cma=1150m strict-devmem=0 BOOTDEV=/dev/mmcblk0p1 ROOTDEV=/dev/mmcblk0p2 loglevel=7 panic=-1' -initrd <scratch>/poc.cpio -nic user,model=cadence_gem,mac=52:54:00:05:05:05,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:45115-10.0.2.15:80",
+    "observed": "Vendor kernel 4.19.0-xilinx-v2019.2 + vendor rootfs in qemu-system-aarch64 -M xlnx-zcu102 (TCG), guest hook runs the unmodified /sbin/up2date. control.bfrm (tampered VERSIONS/uEnv.txt, original manifest lines): '/tmp/update/VERSIONS: FAILED', '/tmp/update/uEnv.txt: FAILED', 'Failed to verify firmware', exit code 5. evil.bfrm (same tampering, FIRMWARE_VERSION=0.0.0-b05-05-poc, attacker up2date.post, re-computed manifest): 'Verifying update...' six times OK, 'Substituting files. Do NOT interrupt...', '[up2date.post] ATTACKER HOOK EXECUTED: uid=0 on PLNXXXXXXXX', 'Update completed successfully. You can reboot the system.', exit code 0; /boot then holds up2date.post (310 bytes), the modified VERSIONS/uEnv.txt and the attacker's md5sum; marker file /tmp/poc/PWNED written. Vendor Apache answered 'HTTP/1.1 302 Found' (Location /admin/passwords.cgi) 75 s later. Re-run from a clean directory with poc/reproduce.sh gave the same result.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Installer behaviour confirmed dynamically. Not exercised: the network delivery paths (REST upload needs an administrator session; OTA needs the update server or a TLS man-in-the-middle), BOOT.BIN/FSBL/U-Boot and the post-reboot boot chain, the PHY-dependent downgrade gate (no real PHY in QEMU). Lab deviations: vendor DTB reduced to nodes QEMU implements, kernel booted directly, SD card emulated with snapshot=on (1 GiB, boot partition 512 MiB), instrumented initramfs init adds one sysinit hook, packages placed on the boot partition."
+  },
+  "notes": "Static evidence re-verified against the firmware (sha256 a34426e6...; tar + unsquashfs): up2date line 170 'md5sum -c' against $WORK_DIR/md5sum (package-internal manifest), lines 172-186 platform string compare only, line 197 up2date.pre sourced, line 218 all top-level files moved to /boot, line 224 up2date.post sourced as root; system.firmware.php:39-68 (API::RW, exec_ex('up2date') line 44, exit 4/5/6 -> 'Bad firmware: integrity check failed'); updater:266/286/306. CORRECTION to the analysis report and verdict.json: the hard-coded HMAC secret is at service/frm_updater/updater:90 (not line 84; line 84 is a query-parameter line), HMAC at 91, 'verify' => true at 93, 99 and 266. Open point 1 of the analysis: the initramfs init in image.ub contains upgrade_rootfs() (lines 214-264, BOOT_STAGE=upgrade) that handles the boot partition (not analysed further). Secondary findings kept from the analysis: files outside the md5 manifest are installed unchecked (up2date.post executed although never listed), no anti-rollback except the x3-phy-check plugin for two PHY types (FIRMWARE_VERSION 0.0.0 accepted in emulation), hard-coded shared secret. Analysis verdict was NO_VERIFY (keep=false = no signature check to bypass); this report documents the missing verification itself. tools/emu/emu_boot_probe.py reports UnsupportedArch (aarch64), so the machine was built by hand (poc/emu/*) following emulation_evidence/; first PoC attempt hit 'No space left on device' on the emulated card (attempt1-nospace-guest.log), fixed by enlarging only the emulated boot partition. Evidence: emulation_evidence/poc_run/."
+}

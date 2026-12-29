@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lab stand-in for mtd-utils flash_eraseall (no MTD device in the emulated board).
+# Usage as issued by the vendor upload_firmware:  flash_eraseall  /dev/mtdN
+dev="$2"
+[ -z "$dev" ] && dev="$1"
+n=${dev##*/}
+echo "$(date '+%H:%M:%S') flash_eraseall $* -> erased /lab/nand/$n" >> /lab/nand/flash.log
+: > /lab/nand/$n
+exit 0

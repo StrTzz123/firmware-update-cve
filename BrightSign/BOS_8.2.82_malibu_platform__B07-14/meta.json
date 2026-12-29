@@ -1,0 +1,29 @@
+{
+  "id": "B07-14",
+  "vendor": "BrightSign",
+  "product": "BOS 8.2.82 (malibu platform)",
+  "title": "check-for-update applies an unsigned .bsfw package (arbitrary firmware, bootloader included) when /proc/boardid reports \"Secure-keys: 0\": signature verification fails open for packages without any sig_* member",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1_fail_open.png",
+    "image/2_secure_keys_flag.png",
+    "image/3_entry_usbmount.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "aarch64 (BrightSign BOS 8.2.82 malibu; qemu-aarch64 10.2.1 user mode)",
+    "command": "bash poc/emu/run_emulation.sh <unsquashfs of v_ma_rootfs> <work_dir> malibu-8.2.82-update.bsfw poc/emu/output   # per case: timeout 900 unshare -Urmnpf --kill-child /usr/bin/python3 poc/emu/chroot_exec.py <jailed rootfs> --preload /tmp/ioctl_shim.so --bind /dev/null:/dev/null -- /tmp/qemu-aarch64 -L / /usr/bin/check-for-update --scan /storage/usb",
+    "observed": "Unmodified /usr/bin/check-for-update, synthetic /proc/boardid. R1 (Secure-keys: 0, unsigned-poc.bsfw without sig_*): 'Allowing unsigned firmware update since this device is insecure.', 'Applying update via fork+exec', 'Execute firmware update returned 0'; the attacker's applyfw.sh was written to /var/run/apply-firmware-update.sh and ran as root (marker: 'uid=0 machine=aarch64'). R2 (Secure-keys: 1, same package): 'Firmware update lacks valid signature', renamed *_unsuitable. R3 (wrong hash): 'Firmware hash mismatch'. R4 (garbage sig_1v, Secure-keys: 0): 'Firmware update lacks valid signature'. R5 (official package, one byte flipped): 'Firmware hash mismatch' (calculated 4e47f695... vs expected bea9d0a9...). R6 (official signed package, Secure-keys: 1): accepted. R7 (flipped official package, hash recomputed, sig_* removed, Secure-keys: 0): 'Allowing unsigned firmware update...', accepted. R8 (same with stale signatures, Secure-keys: 1): 'Firmware update lacks valid signature'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 (full-system QEMU) is not applicable: the image is aarch64 and the harness kernels cover mipsel/mipseb/armel/armhf only. The vendor's unmodified updater was therefore run under qemu-aarch64 in a user+mount+network+PID namespace jail on a scratch copy of the rootfs. Emulation aids, none touching the verification code: synthetic /proc/boardid, /proc/mtd and /dev/mtdN files with an LD_PRELOAD shim for the MEMGETINFO/MEMGETBADBLOCK ioctls, and a native exec trampoline behind three repointed symlinks because qemu-user 10.2 does not re-exec itself on a guest execve. Not emulated: the flash writes and reboot done by applyfw.sh/writefw_ma.sh, real device states, the DWS download-firmware route, and the USB insertion itself (the updater was started with the command line the hotplug script uses)."
+  },
+  "notes": "Re-verified from the original .bsfw (read-only) with independent tooling: ar parsing and framed-digest recomputation (bea9d0a9... == hash_sha256v), RSA-2048 PKCS#1 v1.5 verification of sig_1v with the embedded key (VA 0x44e3a8), capstone disassembly, vendor script line numbers, and qemu-user emulation of the unmodified updater (8 cases). The analysis report analysis_batch_07/runs/B07-14/report.md is confirmed in its main finding. Corrections/additions: (1) scope - 'Secure-keys: 0 is the factory default on most players' is an inference the image cannot prove (the value comes from BOLT variable BS_SECURE_KEYS / DT property brightsign-secure-keys); stated as a precondition. The image only shows that vendor scripts treat Secure-keys: 0 units as 'not secure' (etc/init.d/S70servers.sh:5-6 telnetd /bin/sh, usr/lib/mdev/hotplug-mount.sh:19-21 unsigned firmware blobs) and that BOLT has a one-way disable-secure-boot command. (2) The report's 'VA 0x46640-0x46658, 0x465b0, 0x46500, 0x46549' are file offsets (VA = +0x400000); 0x480a88 is the address of the data symbol shimmer::Singleton<HardwareConfig>::sm_instance, not a GOT slot (non-PIE binary). (3) HardwareConfig constructor starts at 0x41c3e8 (not 0x41c408); both flags default to 1 (fail closed when /proc/boardid is unreadable). (4) The binary embeds six RSA-2048 public keys (0x44c818, 0x44c948, 0x44e3a8, 0x44e4d8, 0x454f80, 0x4550b0); the firmware path loads 0x44e3a8/0x44e4d8 and both sig_1 and sig_1v verify under 0x44e3a8. (5) From emulation: a present-but-invalid signature is rejected on Secure-keys: 0 as well, so the bypass requires removing the sig_* members; legacy hash_sha256 is ignored; SpawnProcess::Execute can drop privileges but Apply() does not request it (drop-privileges member +0x58 cleared at 0x4290bc), so applyfw.sh is exec'd with the updater's root credentials; applyfw.sh lands with mode 0755 (0777 masked by umask). (6) DWS: API routes accept a valid x-api-key, the DWS password, or nothing when the DWS password is blank; the factory default of the DWS password could not be determined and the route was not tested. (7) Not re-verified: customer-key selection logic (downstream of the fail-open branch), rescue-mode updater, legacy .rok format. Should be confirmed on hardware which players report 'Secure-keys: 0' (cat /proc/boardid) before CVE submission. PoC: poc/unsigned-poc.bsfw (sha256 4aabab4347a99bf29062e5e0720e693ba5f9cacd8206bf70a56c6eaac4dd9ab3), payload only writes a marker file."
+}

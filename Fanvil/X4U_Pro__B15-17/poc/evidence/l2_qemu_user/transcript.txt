@@ -1,0 +1,42 @@
+# host: Linux 6.18.52 x86_64; qemu-arm version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# sha256(_work/x/rootfs/lib/libota.so) = 47c2e2fdc14926f4284d72f5c1243a9f848b8080ab8c0a6b4fa54c6d10f7501a
+
+$ qemu-arm -L _work/x/rootfs /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X4U_Pro__B15-17/_work/ota_check _work/img/t1_vendor.z
+vendor libota.so integrity checks (unmodified firmware code, ARMv7 hard-float, glibc 2.30)
+file   : _work/img/t1_vendor.z
+[A] TypeHdr magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  => accepted by ota_isValidTypeHdr
+[A] BinHdr crc(ota_CrcBinHdr)=0x2549628b crc(stored @+0x104)=0x2549628b  => accepted (header crc)
+[A] entry id=1 size=0x0024af60 crc32_noinv(payload)=0xb7cc1ff4 crc(stored)=0xb7cc1ff4  => accepted (payload crc)
+[A] entry id=3 size=0x01454000 crc32_noinv(payload)=0x752a18f3 crc(stored)=0x752a18f3  => accepted (payload crc)
+[A] entry id=6 size=0x0065a000 crc32_noinv(payload)=0xe4468e43 crc(stored)=0xe4468e43  => accepted (payload crc)
+[A] entry id=8 size=0x00060000 crc32_noinv(payload)=0x15e255e8 crc(stored)=0x15e255e8  => accepted (payload crc)
+[B] uniTypeHdr magic=0x8ca09112 type=0x00000001 count=1 crc(ota_Crc)=0x8abb8dab crc(stored)=0x8abb8dab  => accepted
+[B] uniPidHdr  pid="6903" crc(ota_Crc)=0x7c3bc661 crc(stored)=0x7c3bc661  => accepted (pid gate = memcmp with the 4-byte device pid from flash)
+[B] BinHdr crc(ota_CrcBinHdr)=0x1b195849 crc(stored @+0x104)=0x1b195849  => accepted (header crc)
+[B] entry id=5 size=0x002c2000 crc32_noinv(payload)=0x986f043e crc(stored)=0x986f043e  => accepted (payload crc)
+RESULT : image passes every integrity check in libota.so (no signature is verified anywhere)
+exit status: 0
+
+$ qemu-arm -L _work/x/rootfs /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X4U_Pro__B15-17/_work/ota_check _work/img/t2_tampered_stale_crc.z
+vendor libota.so integrity checks (unmodified firmware code, ARMv7 hard-float, glibc 2.30)
+file   : _work/img/t2_tampered_stale_crc.z
+[A] TypeHdr magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  => accepted by ota_isValidTypeHdr
+[A] BinHdr crc(ota_CrcBinHdr)=0xd8cde72f crc(stored @+0x104)=0x2549628b  => REJECT (APP file header bad crc)
+RESULT : image rejected by libota.so
+exit status: 1
+
+$ qemu-arm -L _work/x/rootfs /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X4U_Pro__B15-17/_work/ota_check _work/img/t3_tampered_restamped.z
+vendor libota.so integrity checks (unmodified firmware code, ARMv7 hard-float, glibc 2.30)
+file   : _work/img/t3_tampered_restamped.z
+[A] TypeHdr magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  => accepted by ota_isValidTypeHdr
+[A] BinHdr crc(ota_CrcBinHdr)=0xeb77c8e6 crc(stored @+0x104)=0xeb77c8e6  => accepted (header crc)
+[A] entry id=1 size=0x0024af60 crc32_noinv(payload)=0xb7cc1ff4 crc(stored)=0xb7cc1ff4  => accepted (payload crc)
+[A] entry id=3 size=0x01454000 crc32_noinv(payload)=0x65558313 crc(stored)=0x65558313  => accepted (payload crc)
+[A] entry id=6 size=0x0065a000 crc32_noinv(payload)=0xe4468e43 crc(stored)=0xe4468e43  => accepted (payload crc)
+[A] entry id=8 size=0x00060000 crc32_noinv(payload)=0x15e255e8 crc(stored)=0x15e255e8  => accepted (payload crc)
+[B] uniTypeHdr magic=0x8ca09112 type=0x00000001 count=1 crc(ota_Crc)=0x8abb8dab crc(stored)=0x8abb8dab  => accepted
+[B] uniPidHdr  pid="6903" crc(ota_Crc)=0x7c3bc661 crc(stored)=0x7c3bc661  => accepted (pid gate = memcmp with the 4-byte device pid from flash)
+[B] BinHdr crc(ota_CrcBinHdr)=0xb666f6fa crc(stored @+0x104)=0xb666f6fa  => accepted (header crc)
+[B] entry id=5 size=0x002c2000 crc32_noinv(payload)=0x1ce93915 crc(stored)=0x1ce93915  => accepted (payload crc)
+RESULT : image passes every integrity check in libota.so (no signature is verified anywhere)
+exit status: 0

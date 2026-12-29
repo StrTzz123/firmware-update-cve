@@ -1,0 +1,41 @@
+# FIT sub-image 'script' (description flash.scr), file offset 0xb0 of ePMP-AX-v5.6.0.img, 1994 lines; shown: 1-40
+     1	if test "x$verbose" = "x"; then
+     2	failedmsg='[failed]'
+     3	else
+     4	failedmsg='#### Failed'
+     5	fi
+     6	if test "$soc_type" = "ipq807x"; then
+     7	
+     8	sf probe || setenv stdout serial && echo "$failedmsg" && echo "$failreason" && exit 1
+     9	if test -n $soc_hw_version; then
+    10	if test "$soc_hw_version" = "200d0100" || test "$soc_hw_version" = "200d0101" || test "$soc_hw_version" = "200d0102" || test "$soc_hw_version" = "200d0200" ; then
+    11	echo 'soc_hw_version : Validation success'
+    12	else
+    13	echo 'soc_hw_version : did not match, aborting upgrade'
+    14	exit 1
+    15	fi
+    16	else
+    17	echo 'soc_hw_version : unknown, skipping validation'
+    18	fi
+    19	if test "$machid" = "801d080" || test "$machid" = "801d000" || test "$machid" = "801d008" || test "$machid" = "801d020" || test "$machid" = "801d021" || test "$machid" = "801d028" || test "$machid" = "801d029" || test "$machid" = "801d010" || test "$machid" = "801d030" || test "$machid" = "801d110" || test "$machid" = "801d118" || test "$machid" = "801d060" || test "$machid" = "801d068" || test "$machid" = "801d100" || test "$machid" = "801d101" || test "$machid" = "801d108" || test "$machid" = "801d109" || test "$machid" = "8010000" || test "$machid" = "8010100" || test "$machid" = "8010200" || test "$machid" = "8010300" || test "$machid" = "8010400" || test "$machid" = "8010500" || test "$machid" = "1010004" || test "$machid" = "8010001" || test "$machid" = "1010005" || test "$machid" = "8010002" || test "$machid" = "8010003" || test "$machid" = "8010006" || test "$machid" = "8010007" || test "$machid" = "8010008" || test "$machid" = "801000e" || test "$machid" = "801010e" || test "$machid" = "8010011" || test "$machid" = "8010012" || test "$machid" = "8010013" || test "$machid" = "8010009" || test "$machid" = "801000a" || test "$machid" = "801000f" || test "$machid" = "8010010" || test "$machid" = "801000c" || test "$machid" = "801000d" ; then
+    20	echo 'machid : Validation success'
+    21	else
+    22	echo 'machid : unknown, aborting upgrade'
+    23	exit 1
+    24	fi
+    25	if test "x$verbose" = "x"; then
+    26	echo \\c'Flashing sbl1-ipq807x to SBL1: '
+    27	setenv stdout nulldev
+    28	else
+    29	echo '#### Flashing sbl1-ipq807x to SBL1: Started'
+    30	fi
+    31	failreason='error: failed on image extraction'
+    32	imxtract $imgaddr sbl1-ipq807x-65d128315189245ea2a928e39239cb4b11522d80 || setenv stdout serial && echo "$failedmsg" && echo "$failreason" && exit 1
+    33	failreason='error: failed on partition erase'
+    34	sf erase 0x00000000 +0x00050000 || setenv stdout serial && echo "$failedmsg" && echo "$failreason" && exit 1
+    35	failreason='error: failed on partition write'
+    36	sf write $fileaddr 0x00000000 0x000341b4 || setenv stdout serial && echo "$failedmsg" && echo "$failreason" && exit 1
+    37	if test "x$verbose" = "x"; then
+    38	setenv stdout serial
+    39	echo '[ done ]'
+    40	else

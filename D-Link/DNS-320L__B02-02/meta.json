@@ -1,0 +1,43 @@
+{
+  "id": "B02-02",
+  "vendor": "D-Link",
+  "product": "DNS-320L",
+  "title": "Firmware update has no signature verification: upload_firmware only compares four forgeable 32-bit XOR words and a magic string stored in the image itself, so a modified image is staged for nandwrite on /dev/mtd1-3, passes the read-back and is accepted by the web UI; its extension table can also run a script as root during the update",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-494 (Download of Code Without Integrity Check); related: CWE-78 (extension-table dir/name placed in system() command lines), CWE-321 (add-on packages: hard-coded Blowfish key in usrsbin/apkg and libapkg2.so)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARMv5 EABI5 userland, glibc; Marvell Armada-370 board) on qemu-system-arm -M virt -cpu cortex-a15 (TCG) with Debian vmlinuz-6.1.0-50-armmp",
+    "command": "cd cve_reports/D-Link/DNS-320L__B02-02; mkdir -p _work/emu/_work _work/emu/out; cp <DNS-320L_FW_v1.09b06.zip> _work/emu/sample.fw; cp emulation_evidence/{unpack.sh,layout.sh,read_sq.py} _work/emu/out/; (cd _work/emu && bash out/unpack.sh && bash out/layout.sh); python3 poc/emu/run_vm.py --base _work/emu --poc poc    # = qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024M -accel tcg,thread=single -kernel vmlinuz-6.1.0-50-armmp -initrd ramfs.cpio -append 'console=ttyAMA0,115200 rdinit=/lab/start rootfstype=ramfs ...' -netdev user,restrict=on,net=192.168.0.0/24,dhcpstart=192.168.0.32,hostfwd=tcp:127.0.0.1:46803-192.168.0.32:80 -device virtio-net-device; guest: upload_firmware -D -n firmware (4 images); host: POST /cgi-bin/login_mgr.cgi cmd=login, POST /cgi-bin/system_mgr.cgi cmd=cgi_firmware_init_upload, multipart cmd=cgi_firmware_upload file=forged.img",
+    "observed": "Vendor /sbin/init, rc.sh, system_init, lighttpd 1.4.28, system_mgr.cgi and upload_firmware run unmodified; GET / = 200 (10,890-byte login page) 63 s after start. A) vendor image: CH checksum 1..4 = calculate checksum 1..4, 'OK: id the the same', 'write kernel/ramdisk/image.cfs/default.tar.gz ok!', 'Have No Extension File', flash_eraseall /dev/mtd1-3, nandwrite uImage/uRamdisk/image.cfs (uImage name 'Linux-2.6.31.8'), 346 nanddump read-back calls, 'verify firmware finish status = 3', progress 100, 'update firmware success'. B) same edit with the original checksum words: 'calculate checksum_1 = 2AE8A73' vs 'CH checksum 1 = 38E0C398', 'error1', 'Checksum error!', progress -4, /usr/local/upload empty, no flash call. C) forged image (33 bytes differ, words re-stamped): 'CH checksum 1 = 2AE8A73' = 'calculate checksum_1 = 2AE8A73', 'OK: id the the same', all four sections staged, 'upload moudle ok!', erase + nandwrite of /dev/mtd1-3, 346 nanddump calls, read-back OK, progress 100; staged kernel partition md5 7d7a9bc5ad7f1a347b2f929f6daf56cb = md5 of section 1 of forged.img (vendor 949e5dcc93cba1023d7b2d9819ce1523), uImage name 'GLM-POC unsigned firmware'. D) forged image + extension entry (/tmp/poc.sh, 755, execute=1): 'create /tmp/poc.sh', 'chmod 755 /tmp/poc.sh', 'execute /tmp/poc.sh', the script wrote 'uid=0(root) gid=0(root)' / 'started by: upload_firmware (uid 0) as /tmp/poc.sh'. Web: login as admin with the empty factory password -> 302 + sessionid; cgi_firmware_init_upload -> 'success'; multipart upload of forged.img (73 s) -> HTTP 200 \"<script>location.href='/web/system_mgr/firmware_result.html'</script>\"; the CGI-spawned updater erased/wrote the three partitions (same md5s), 'upload_firmware -t' -> 'upload firmware value = 100', 'upload firmware verify success'; cgi_get_firmware_verify -> '4'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Vulnerability confirmed with the unmodified vendor binaries in a full-system guest: the forged image passes the XOR gate, is staged, handed to the flash stage, passes the read-back and is accepted through the real web UI; an image-controlled script ran as root. Not exercised: the physical NAND erase/write and a boot of the forged image (the board has no MTD device in QEMU: /sbin/{flash_eraseall,nandwrite,nanddump} are byte-transparent stand-ins installed after the vendor boot that log each call and keep the partition content; vendor tools in /usr/bin untouched). Other lab adaptations: Debian 6.1 armmp kernel instead of 2.6.31.8, missing board drivers/hardware, console root shell via inittab, chk_io/rtc lines skipped, lab HTTPS certificate, /sbin/reboot replaced by a logging shim (the mydlink agent watchdog reboots the box when its cloud agents do not start; the shim was not invoked in the recorded run). The web upload used the factory-default admin account with an empty password. upload_firmware exits 0 and prints 'update firmware success' for accepted and rejected images alike; the outcome is visible in the progress value (-4 / 100) and IPC status."
+  },
+  "firmware": {
+    "file": "DNS-320L_FW_v1.09b06.zip",
+    "sha256_zip": "2e4b64890c503fe6e529e9de67c01bee245303d1fc8141d853239a42a628e86c",
+    "inner": "DLINK_DNS320L(LW).1.09b06(3.07.0111.2017) (45086592 bytes, sha256 01f86363901b91b2d54bbc3f6212e58b27fd6c16acf3fd7cc2bffde2668ea214)",
+    "version": "v1.09 b06 (2017-01-11), upload_firmware v1.02.20130409",
+    "url": "https://ftp.dlink.ru/pub/NAS/DNS-320L/Firmware/DNS-320L_FW_v1.09b06.zip",
+    "components": {
+      "upload_firmware": "image.cfs:/usr/local/modules/usrsbin/upload_firmware sha256 b9bce8c88cec226cda5344cb2848bd5fc53b4d0313f0b9981b04833ad5d24d26",
+      "system_mgr.cgi": "image.cfs:/usr/local/modules/cgi/system_mgr.cgi sha256 c7e6b8eec7c87c98ca18c8ffda1e7ae07f2f669db607d8c5109987c0ca88717c",
+      "login_mgr.cgi": "image.cfs:/usr/local/modules/cgi/login_mgr.cgi sha256 34a978d973ab43767cb48df220cf0ec84e1de7ca9134c1f276a80bf2df392a56",
+      "apkg": "image.cfs:/usr/local/modules/usrsbin/apkg sha256 713be094e56c179f5a9b79e174339c17d9b5f4746c3419fbc4f057c4f2261b1b",
+      "libapkg2.so": "image.cfs:/usr/local/modules/usrlib/libapkg2.so sha256 cd696388a116f02e5a0d38929ff693f1b766f380480ab827c175b13a5373dfcf"
+    }
+  },
+  "notes": "Verdict NO_VERIFY re-verified against the firmware (read-only). Header: 4 x {off,len} at 0x00, four XOR-32 words at 0x20 (38E0C398/8CC78DE0/026CF000/12BCD038, all reproduced), magic 55AA 'DNS320L' 00 55AA at 0x30, id bytes 00/08/0B at 0x3C, extension-table offset at 0x7C. Offsets confirmed with llvm-objdump (poc/disasm_annot.py): upload_firmware checksum 0xA47C ('eor r6,r6,r12' 0xA4E8), classifier 0x9874, verify_and_split 0xAC9C (calls 0xADB4-0xADF0, compare 0xAE48-0xAE9C, 'Checksum error!' + return -1 0xAEC8-0xAEDC), id check 0xA3B8, staging 0xAF14-0xAFAC, extension handler 0xA8A4-0xAB54 (create 0xAA9C, chmod 0xAB08, execute 0xAB54), write_flash 0x9C48 (flash_eraseall 0x9CA0-0x9CB4, nandwrite 0x9CD8/0x9DB4/0x9E8C), read-back 0xA644-0xA7F8, upgrade 0xB284, main 0xB5BC; system_mgr.cgi 0xCE08/0xCE10 (init_upload) and 0xD4D0-0xD588 (upload: cgiFormFileRename to /usr/local/upload/firmware, fork, system('upload_firmware -n firmware & >/dev/null')); apkg 0x9E7C-0x9E8C ('openssl bf-cbc -d -in \"%s\" -k \"%s\"' with 'UGi1o.yn3fir6'); upload_apkg 0x9AB8-0x9B1C; libapkg2.so APKG_CheckSign 0x15C0 (same bf-cbc command + key, popen/fgets/strcmp). No crypto import or string in upload_firmware (imports: libc, libshare, libmipc, libxmldbc). Corrections to the original analysis report: (1) the classifier 0x9874 returns 1 for 'U\\xaaDNS320L\\0U\\xaa' at +0x30, 2 for '320L\\0mpdlink' at +0x32 and 3 for 'DNS-320L' at +0x1C (rescue layout) - it does not test 'U\\xaa320Rescure' (that constant belongs to the rescue writer); (2) 'upload_firmware -n' exits 0 and prints 'update firmware success' for rejected images too (0xB874-0xB894); (3) the u-boot CRC32 check could not be verified (u-boot not in the image); the forged image keeps both uImage CRCs valid; (4) the no-downgrade-protection finding was not re-verified. CVSS 3.1 recomputed with the v3.1 formula (8.1 / 7.7). The pre-existing emulation_evidence/ (Codex, 2026-12-28) only covered a boot up to GET /; its unpack and boot recipe was reused and the update chain was then exercised in full."
+}

@@ -1,0 +1,28 @@
+$ strings -a -t x bin/bas_upd | grep -E 'Sheej2hu|version.json|nande|without check|update-nck|check:|bad archive|param error|crc error|arc error|reboot'
+   2860 http://192.168.2.251/firmware/version.json
+   28bc /dev/block/nande
+   28d8 Sheej2hu
+   5758 /dev/block/nandb
+   84a8 reboot
+   84b0 reboot
+   8b9c check: '%s'
+   8bac bad archive : '%s'
+   8bc0 param error : '%s'
+   8bd4 crc error : '%s'
+   8be8 arc error %i : '%s'
+   9f14 upd-file
+   9f30 reboot
+   9f38 download-info
+   9f48 download
+   9f70 check
+   9f78 update from file without check file and reboot
+   9fa8 update-nck
+  2c4ad update
+
+$ readelf -d bin/bas_upd | grep NEEDED ; readelf --dyn-syms -W bin/bas_upd | grep -ciE 'RSA|EVP_|SHA|MD5|HMAC|verify'
+ 0x00000001 (NEEDED)                     Shared library: [liblog.so]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so]
+ 0x00000001 (NEEDED)                     Shared library: [libstdc++.so]
+ 0x00000001 (NEEDED)                     Shared library: [libdl.so]
+0

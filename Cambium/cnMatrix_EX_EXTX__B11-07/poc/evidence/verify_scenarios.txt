@@ -1,0 +1,87 @@
+### scenario: shipped_official
+# /etc/image.crt -> /etc/trust_anchor.crt
+# certificates in the trust anchor (PEM blocks: 1):
+# image sha256: f86af93e056bf6fda65e018d23fe022d92e730af5fb14365b483ac471d7d9539  size 36339948
+# signature sha256: dd2da7ad1930ce8a0f887e873bb99ab334e2da3d088b9554a9019dcc77f0a9b5  size 512
+# unshare -Urmn --fork --kill-child python3 chroot_exec.py <jail> --bind /dev/null:/dev/null --tmpfs /data --copy <image>:/data/image --
+#   /tmp/qemu-arm -L / /usr/bin/ISS.exe /etc/image.crt /data/image /tmp/image.sign
+OPENSSL_init_crypto(ADD_ALL_CIPHERS|ADD_ALL_DIGESTS) = 1
+read(image.sign) = 0x200
+X509_get_pubkey(1st certificate) != NULL = 1
+EVP_MD_CTX_new() != NULL = 1
+EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, key#1) = 1
+vendor stat() wrapper (0x02754a78 -> __xstat(3, path, buf)) returned zero = 1
+st_size low word returned by the wrapper buffer (0 = not filled) = 1
+verifyImageFileSignature(image, key#1 = 1st certificate in image.crt) = 1
+(no 2nd certificate in image.crt: key#2 = NULL, not tried)
+# qemu-arm exit code: 0
+### scenario: shipped_devbundle
+# /etc/image.crt -> /etc/trust_anchor.crt
+# certificates in the trust anchor (PEM blocks: 2):
+# image sha256: f86af93e056bf6fda65e018d23fe022d92e730af5fb14365b483ac471d7d9539  size 36339948
+# signature sha256: dd2da7ad1930ce8a0f887e873bb99ab334e2da3d088b9554a9019dcc77f0a9b5  size 512
+# unshare -Urmn --fork --kill-child python3 chroot_exec.py <jail> --bind /dev/null:/dev/null --tmpfs /data --copy <image>:/data/image --
+#   /tmp/qemu-arm -L / /usr/bin/ISS.exe /etc/image.crt /data/image /tmp/image.sign
+OPENSSL_init_crypto(ADD_ALL_CIPHERS|ADD_ALL_DIGESTS) = 1
+read(image.sign) = 0x200
+X509_get_pubkey(1st certificate) != NULL = 1
+EVP_MD_CTX_new() != NULL = 1
+EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, key#1) = 1
+X509_get_pubkey(2nd certificate) != NULL = 1
+vendor stat() wrapper (0x02754a78 -> __xstat(3, path, buf)) returned zero = 1
+st_size low word returned by the wrapper buffer (0 = not filled) = 1
+verifyImageFileSignature(image, key#1 = 1st certificate in image.crt) = 1
+verifyImageFileSignature(image, key#2 = 2nd certificate in image.crt) = 0
+# qemu-arm exit code: 0
+### scenario: tampered_vs_official
+# /etc/image.crt -> /etc/trust_anchor.crt
+# certificates in the trust anchor (PEM blocks: 1):
+# image sha256: 6dbf65a509549b46aa1a752298787a78b1c1408a45fa7aeec059337049371f47  size 36339948
+# signature sha256: dd2da7ad1930ce8a0f887e873bb99ab334e2da3d088b9554a9019dcc77f0a9b5  size 512
+# unshare -Urmn --fork --kill-child python3 chroot_exec.py <jail> --bind /dev/null:/dev/null --tmpfs /data --copy <image>:/data/image --
+#   /tmp/qemu-arm -L / /usr/bin/ISS.exe /etc/image.crt /data/image /tmp/image.sign
+OPENSSL_init_crypto(ADD_ALL_CIPHERS|ADD_ALL_DIGESTS) = 1
+read(image.sign) = 0x200
+X509_get_pubkey(1st certificate) != NULL = 1
+EVP_MD_CTX_new() != NULL = 1
+EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, key#1) = 1
+vendor stat() wrapper (0x02754a78 -> __xstat(3, path, buf)) returned zero = 1
+st_size low word returned by the wrapper buffer (0 = not filled) = 1
+verifyImageFileSignature(image, key#1 = 1st certificate in image.crt) = 0
+(no 2nd certificate in image.crt: key#2 = NULL, not tried)
+# qemu-arm exit code: 0
+### scenario: tampered_signed_by_2nd_key
+# /etc/image.crt -> /etc/trust_anchor.crt
+# certificates in the trust anchor (PEM blocks: 2):
+# image sha256: 6dbf65a509549b46aa1a752298787a78b1c1408a45fa7aeec059337049371f47  size 36339948
+# signature sha256: 626bef2d878c4b66971bb477b886dc2844da990ed5d109ae4e1ed27913c8bdae  size 512
+# unshare -Urmn --fork --kill-child python3 chroot_exec.py <jail> --bind /dev/null:/dev/null --tmpfs /data --copy <image>:/data/image --
+#   /tmp/qemu-arm -L / /usr/bin/ISS.exe /etc/image.crt /data/image /tmp/image.sign
+OPENSSL_init_crypto(ADD_ALL_CIPHERS|ADD_ALL_DIGESTS) = 1
+read(image.sign) = 0x200
+X509_get_pubkey(1st certificate) != NULL = 1
+EVP_MD_CTX_new() != NULL = 1
+EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, key#1) = 1
+X509_get_pubkey(2nd certificate) != NULL = 1
+vendor stat() wrapper (0x02754a78 -> __xstat(3, path, buf)) returned zero = 1
+st_size low word returned by the wrapper buffer (0 = not filled) = 1
+verifyImageFileSignature(image, key#1 = 1st certificate in image.crt) = 0
+verifyImageFileSignature(image, key#2 = 2nd certificate in image.crt) = 1
+# qemu-arm exit code: 0
+### scenario: untampered_testsig_vs_official
+# /etc/image.crt -> /etc/trust_anchor.crt
+# certificates in the trust anchor (PEM blocks: 1):
+# image sha256: f86af93e056bf6fda65e018d23fe022d92e730af5fb14365b483ac471d7d9539  size 36339948
+# signature sha256: 307e4bec6fb6c37ea0f67e1ac993fef7cdde5e1b0239ab1a1be5061fd6275b1a  size 512
+# unshare -Urmn --fork --kill-child python3 chroot_exec.py <jail> --bind /dev/null:/dev/null --tmpfs /data --copy <image>:/data/image --
+#   /tmp/qemu-arm -L / /usr/bin/ISS.exe /etc/image.crt /data/image /tmp/image.sign
+OPENSSL_init_crypto(ADD_ALL_CIPHERS|ADD_ALL_DIGESTS) = 1
+read(image.sign) = 0x200
+X509_get_pubkey(1st certificate) != NULL = 1
+EVP_MD_CTX_new() != NULL = 1
+EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, key#1) = 1
+vendor stat() wrapper (0x02754a78 -> __xstat(3, path, buf)) returned zero = 1
+st_size low word returned by the wrapper buffer (0 = not filled) = 1
+verifyImageFileSignature(image, key#1 = 1st certificate in image.crt) = 0
+(no 2nd certificate in image.crt: key#2 = NULL, not tried)
+# qemu-arm exit code: 0

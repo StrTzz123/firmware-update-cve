@@ -1,0 +1,25 @@
+$ sha256sum device_service
+9eda8fe366aa555733579e6db80cb8cde9c8985e9ff7f7812ad9e10062d50327  _work/unpacked/rootfs/myapp/device_service
+$ readelf --dyn-syms -W device_service | grep -E 'EVP_Verify|RSA_verify|RSA_public_decrypt|EVP_DigestVerify|DSA_verify|ECDSA'   # verify-capable imports
+    80: 00009778     0 FUNC    GLOBAL DEFAULT  UND EVP_VerifyFinal
+$ readelf -rW device_service | grep EVP_VerifyFinal
+002e5218  00005016 R_ARM_JUMP_SLOT        00009778   EVP_VerifyFinal
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python poc/xref_calls.py device_service 0x9778 0x2ac5d4    # call sites: EVP_VerifyFinal PLT stub, soap_evp_final
+0x9778 called from: bl@0x2ac670
+0x2ac5d4 called from: bl@0x2ac98c
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python poc/disasm_ix3000.py device_service 0x2ac6bc 0x2ac674 ; 0x2ac6c0 0x2ac6c8
+---- VA 0x2ac66c..0x2ac674 (segment va=0x8000 fileoff=0x0 -> file 0x2a466c)
+002ac66c  str      r2, [sp, #4]                            
+002ac670  bl       #0x9778                                 
+---- VA 0x2ac6c0..0x2ac6c8 (segment va=0x8000 fileoff=0x0 -> file 0x2a46c0)
+002ac6c0  ldr      r3, [pc, #4]                                ; [0x2ac6cc] = 0x2da29c  -> 'soap_smd_final() failed'
+002ac6c4  bl       #0x2ac544                               
+$ strings -a -t x device_service | grep -E 'soap_smd_(final|update)|cgi-bin/upgrade_cgi|-tds:StartFirmwareUpgrade$|tt:HttpFirmwareUpgrade$|tds:StartFirmwareUpgradeResponse$'
+ 2bfca2 http://%s:%d/cgi-bin/upgrade_cgi
+ 2c3a9a -tds:StartFirmwareUpgrade
+ 2c5bc8 tt:HttpFirmwareUpgrade
+ 2cc834 tds:StartFirmwareUpgradeResponse
+ 2d229c soap_smd_final() failed
+ 2d22b4 soap_smd_update() failed
+$ python3 -c "count of u32 0x12345678 (LE) and of strings containing 'udx' in device_service"
+u32 0x12345678: 0  strings containing 'udx': 0

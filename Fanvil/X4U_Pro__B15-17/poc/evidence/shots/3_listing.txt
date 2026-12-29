@@ -1,0 +1,108 @@
+; usr/sbin/XGUI  packetUpdateFullImageFromFd (0x3255e1), branch for file tag "BINN"
+  3262f4  movw	r1, #0x71dc
+  3262f8  movt	r1, #0x56
+  3262fc  blx	0x25d28 <fdopen@plt>    ; fdopen(dup(fd), "rb")
+  326300  mov	r8, r0
+  326302  movs	r0, #0x3
+  326304  bl	0x32d188 <propGetHttpUserAgent+0xe1b64>
+  326308  mov	r2, r4
+  32630a  mov	r0, r8
+  32630c  movs	r1, #0x0
+  32630e  blx	0x267f4 <ota_file_upgrade_from_fp@plt>    ; ota_file_upgrade_from_fp(fp, 0, len)   <- the same unchecked flash routine
+  326312  adds	r3, r0, #0x1
+  326314  mov	r7, r0
+  326316  beq	0x326368 <propGetHttpUserAgent+0xdad44>    ; return value == -1 ?  (anything else counts as success, incl. 0 = "rejected header")
+  326318  ldr	r2, [pc, #0x8c]         @ 0x3263a8 <propGetHttpUserAgent+0xdad84>
+  32631a  movw	r1, #0x2a9c
+  32631e  movw	r0, #0x12a4
+  326322  movt	r1, #0x58
+  326326  movt	r0, #0x62
+  32632a  bl	0x3c0e24 <vcorePrintInfoLog>    ; "%s ota update bin ok"
+  32632e  mov	r0, r8
+  326330  blx	0x257c0 <fclose@plt>
+  326334  movw	r1, #0xcfcc
+  326338  movw	r0, #0x2ab4
+  32633c  movt	r1, #0x4c
+  326340  movt	r0, #0x58
+  326344  blx	0x2529c <fopen@plt>    ; fopen("/userdata/upgraded", "w+")  -> reboot follows
+  326348  mov	r4, r0
+  32634a  cbz	r0, 0x326388 <propGetHttpUserAgent+0xdad64>
+
+; webroot/cgi-bin/ota-upgrade-cgi  upgrade handler (0x11e4d)
+   11fe2  movw	r3, #0x30c8
+   11fe6  movt	r3, #0x2
+   11fea  ldr	r3, [r3]
+   11fec  ldr.w	r2, [r7, #0x498]
+   11ff0  movs	r1, #0x0
+   11ff2  mov	r0, r3
+   11ff4  blx	0x10c8c <ota_file_upgrade_from_fp@plt>    ; ota_file_upgrade_from_fp(stdin, 0, n)   <- same routine
+   11ff8  mov	r3, r0
+   11ffa  cmp.w	r3, #0xffffffff
+   11ffe  beq	0x1205a <.text+0x130a>    ; only -1 is an error
+   12018  adds	r3, r7, #0x4
+   1201a  ldr	r3, [r3]
+   1201c  cmp	r3, #0x0
+   1201e  beq	0x1203e <.text+0x12ee>
+   12020  movw	r0, #0x2830
+   12024  movt	r0, #0x1
+   12028  bl	0x10faa <.text+0x25a>
+   1202c  bl	0x1227e <.text+0x152e>
+   12030  movw	r0, #0x2860
+   12034  movt	r0, #0x1
+   12038  blx	0x10c38 <system@plt>    ; system("reboot -f")  when page=upgrade_and_reboot
+   1203c  b	0x1204a <.text+0x12fa>
+   1203e  movw	r0, #0x286c
+   12042  movt	r0, #0x1
+   12046  bl	0x10faa <.text+0x25a>
+
+; lib/libota.so  ota_file_upgrade_from_fp (0x682d), tail: activate the freshly written bank
+; (earlier in the same function: ota_isValidTypeHdr @0x6896 -> ota_flash_partition_get_table @0x68ac -> ota_ProgramBin @0x68f6)
+    692c  add.w	r3, r7, #0x120
+    6930  add.w	r0, r7, #0xc
+    6934  ldr	r2, [pc, #0xdc]         @ 0x6a14 <ota_file_upgrade_from_fp+0x1e8>
+    6936  add	r2, pc    ; -> 0x4fe5
+    6938  ldr	r1, [pc, #0xdc]         @ 0x6a18 <ota_file_upgrade_from_fp+0x1ec>
+    693a  add	r1, pc    ; -> 0x4f9d
+    693c  ldr	r0, [r0]
+    693e  bl	0x655c <ota_ctrlGroupIdGet+0x1a0>    ; unifirmware packet handler (0x655d): magic 0x8ca09112, ota_Crc, pid memcmp, ota_ProgramBin
+    6942  mov	r3, r0
+    6944  cmp	r3, #0x0
+    6946  beq	0x694e <ota_file_upgrade_from_fp+0x122>
+    6964  ldr	r3, [pc, #0xbc]         @ 0x6a24 <ota_file_upgrade_from_fp+0x1f8>
+    6966  add	r3, pc    ; -> 0x1a994
+    6968  ldr	r3, [r3]
+    696a  adds	r2, r7, #0x4
+    696c  ldr	r2, [r2]
+    696e  cmp	r3, r2
+    6970  beq	0x6978 <ota_file_upgrade_from_fp+0x14c>
+    6972  mov.w	r3, #0xffffffff
+    6976  b	0x69d4 <ota_file_upgrade_from_fp+0x1a8>
+    6978  add.w	r3, r7, #0x118
+    697c  ldr	r3, [r3]
+    697e  add.w	r2, r7, #0x10
+    6982  mov	r1, r2
+    6984  mov	r0, r3
+    6986  blx	0x1ff8 <ota_switchSides@plt>    ; ota_switchSides(table, name)   <- A/B control block
+    698a  mov	r3, r0
+    698c  cmp	r3, #0x0
+    698e  beq	0x6996 <ota_file_upgrade_from_fp+0x16a>
+    6990  mov.w	r3, #0xffffffff
+    6994  b	0x69d4 <ota_file_upgrade_from_fp+0x1a8>
+    6996  movs	r0, #0x1
+    6998  blx	0x22bc <ota_setUpgraded@plt>    ; ota_setUpgraded(1)
+    699c  mov	r3, r0
+    699e  cmp	r3, #0x0
+    69a0  beq	0x69a8 <ota_file_upgrade_from_fp+0x17c>
+    69a2  mov.w	r3, #0xffffffff
+    69a6  b	0x69d4 <ota_file_upgrade_from_fp+0x1a8>
+    69a8  add.w	r3, r7, #0x8
+    69ac  ldr	r3, [r3]
+    69ae  cmp	r3, #0x0
+    69b0  beq	0x69c4 <ota_file_upgrade_from_fp+0x198>
+    69b2  ldr	r3, [pc, #0x3c]         @ 0x69f0 <ota_file_upgrade_from_fp+0x1c4>
+    69b4  ldr	r3, [r4, r3]
+    69b6  ldr	r3, [r3]
+    69b8  movs	r2, #0x3a
+    69ba  movs	r1, #0x1
+    69bc  ldr	r0, [pc, #0x68]         @ 0x6a28 <ota_file_upgrade_from_fp+0x1fc>
+    69be  add	r0, pc    ; -> 0x9484 'Software Upgrade Successful. Please Reboot to Activate...\n'    ; "Software Upgrade Successful. Please Reboot to Activate..."

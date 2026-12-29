@@ -1,0 +1,43 @@
+--- /etc/inittab
+::sysinit:/etc/init.d/rcS
+::respawn:-/bin/sh
+--- /etc/product
+3941
+--- /etc/material.conf (last line):
+FLASH=e571:0b15:cd7171=0x01
+--- /etc/groupId: ABSENT
+--- /etc/httpd.conf: ABSENT
+--- files named *httpd.conf* in the three filesystems: none
+--- /usr/sbin/httpd -> ../../bin/busybox
+--- /etc/init.d/sigmastar_init.sh lines 11-21
+ 11  mount -t ubifs ubi0 /userdata
+ 12  bootside=`printctrl -s`
+ 13  echo boot frome side $bootside
+ 14  if [ $bootside == 1 ]; then
+ 15  	mount -t squashfs /dev/mtdblock17 /customer
+ 16   	mount -t squashfs /dev/mtdblock15 /config
+ 17  
+ 18  else
+ 19  	mount -t squashfs /dev/mtdblock16 /customer
+ 20   	mount -t squashfs /dev/mtdblock14 /config
+ 21  fi;
+--- /customer/demo.sh lines 123-141 (maintenance branch)
+123  
+124  echo 0 > /var/run/postdetect
+125  if [ -x /sbin/getFirstEvent ]; then
+126  	retValue=`getFirstEvent`
+127  	echo $retValue
+128  	pond=${retValue#*@}
+129  	echo $pond
+130  	if [ "$pond" == "108" ] || [ "$pond" == "103" ] || [ "$pond" == "105" ] || [ "$pond" == "106" ] || [ "$pond" == "2" ]; then
+131  		echo 1 > /var/run/postdetect
+132  	fi
+133  fi
+134  
+135  keyValue=`cat /var/run/postdetect`
+136  if [ "$keyValue" == "1" ]; then
+137  	httpd -h /webroot -p 8080 &
+138  	post &
+139  else
+140  	cd /customer/bin/
+141  	./I10V &

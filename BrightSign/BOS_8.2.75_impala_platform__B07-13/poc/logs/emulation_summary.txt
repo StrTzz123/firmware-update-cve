@@ -1,0 +1,74 @@
+# Verbatim excerpts (unmodified lines) from the QEMU serial-console transcripts in this directory.
+# [run2] emulation_run2_S1_S0_G1.txt (17:22-17:25): S1, S0, G1.   [run3] emulation_run3_S0_installer.txt (17:26-17:27): S0 again + digest.
+# Each group is preceded by its source reference. Package disk: /dev/vda = [vendor release without sig_1/sig_1v | original release].
+
+## CONTROL S1 - device WITH secure keys (Secure-keys: 1), vendor release with the two sig_* members removed
+# emulation_run2_S1_S0_G1.txt:73-73
+=== CASE S1: Secure-keys=1 package=stripped
+# emulation_run2_S1_S0_G1.txt:80-80
+Secure-keys: 1
+# emulation_run2_S1_S0_G1.txt:89-95
+--- $ check-for-update --ignore-version --scan /var/tmp/case
+BOOTLOADER ENVIRONMENT CORRUPT. PLEASE RUN MANUFACTURING TEST
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+
+Upgrade unsuitable: Firmware update lacks valid signature (renaming)
+scan_rc=3
+# emulation_run2_S1_S0_G1.txt:96-101
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+(absent)
+--- files left in scan dir:
+drwxr-xr-x    2 root     root            60 Dec 28 09:23 .
+drwxr-xr-x    6 root     root           140 Dec 28 09:22 ..
+-rw-r--r--    1 root     root     136888590 Dec 28 09:23 impala-8.2.75-update.bsfw_unsuitable
+
+## CONTROL G1 - device WITH secure keys (Secure-keys: 1), original signed vendor release (normal verification path)
+# emulation_run2_S1_S0_G1.txt:157-157
+=== CASE G1: Secure-keys=1 package=genuine
+# emulation_run2_S1_S0_G1.txt:164-164
+Secure-keys: 1
+# emulation_run2_S1_S0_G1.txt:173-189
+--- $ check-for-update --ignore-version --scan /var/tmp/case
+BOOTLOADER ENVIRONMENT CORRUPT. PLEASE RUN MANUFACTURING TEST
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+Applying update via fork+exec
+[  162.664105] 
+[  162.665254] 
+[  162.665713] 
+[  162.666158] 
+[  162.666582] 
+[  162.667000] 
+[  162.667812] 
+[  162.668339] 
+[  162.668906] 
+[  162.669569] 
+[  166.521129] printk: apply-firmware-: 67 output lines suppressed due to ratelimiting
+Execute firmware update returned 1
+# emulation_run2_S1_S0_G1.txt:193-194
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:25 /var/run/apply-firmware-update.sh
+
+## CASE S0 (run3) - the installer file left by the accepted unsigned package
+# emulation_run3_S0_installer.txt:101-107
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:27 /var/run/apply-firmware-update.sh
+--- files left in scan dir:
+drwxr-xr-x    2 root     root            60 Dec 28 09:27 .
+drwxr-xr-x    6 root     root           140 Dec 28 09:26 ..
+-rw-r--r--    1 root     root     136888590 Dec 28 09:27 impala-8.2.75-update.bsfw_incompatible
+=== END S0
+
+## CASE S0 (run3) - digest and first lines of the executed installer (host: sha256 of member applyfw.sh inside the package = 7ac93dc8...1962a)
+# emulation_run3_S0_installer.txt:114-123
+$ ls -l /var/run/apply-firmware-update.sh; sha256sum /var/run/apply-firmware-update.sh; head -5 /var/run/apply-firmware-update.sh
+# ls -l /var/run/apply-firmware-update.sh; sha256sum /var/run/apply-firmware-upd
+ate.sh; head -5 /var/run/apply-firmware-update.sh
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:27 /var/run/apply-firmware-update.sh
+7ac93dc831972dc57149f31c03dbabc66757c562f7123424e9eb94faf8c1962a  /var/run/apply-firmware-update.sh
+#!/bin/sh
+set -e
+set -x
+
+archive="$1"

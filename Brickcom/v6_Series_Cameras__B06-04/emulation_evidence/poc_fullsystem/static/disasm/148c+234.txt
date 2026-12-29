@@ -1,0 +1,135 @@
+  148c    push     {r4, fp, lr}
+  1490    add      fp, sp, #8
+  1494    sub      sp, sp, #0x54
+  1498    ldr      r4, [pc, #0x200]; [r4]=0xa17c
+  149c    add      r4, pc, r4; r4=0xb620 (GOT base)
+  14a0    str      r0, [fp, #-0x50]
+  14a4    str      r1, [fp, #-0x54]
+  14a8    str      r2, [fp, #-0x58]
+  14ac    str      r3, [fp, #-0x5c]
+  14b0    mov      r3, #0
+  14b4    str      r3, [fp, #-0x18]
+  14b8    mov      r3, #0
+  14bc    str      r3, [fp, #-0x10]
+  14c0    ldr      r3, [pc, #0x1dc]; [r3]=0xfc
+  14c4    add      r3, r4, r3; r3=0xb71c
+  14c8    ldr      r3, [r3]
+  14cc    cmp      r3, #0
+  14d0    beq      #0x14fc
+  14d4    ldr      r3, [pc, #0x1cc]; [r3]=0xffff7a08
+  14d8    add      r3, r4, r3; r3=0x3028 -> "Discard:%s\n"
+  14dc    mov      r2, r3
+  14e0    sub      r3, fp, #0x4c
+  14e4    add      r3, r3, #0xc
+  14e8    mov      r0, r2
+  14ec    mov      r1, r3
+  14f0    bl       #0xab8<printf@plt>
+  14f4    mov      r3, #0
+  14f8    b        #0x1694
+  14fc    ldr      r0, [fp, #-0x5c]
+  1500    mov      r1, #0
+  1504    mov      r2, #4
+  1508    bl       #0xbf0<memset@plt>
+  150c    sub      r3, fp, #0x4c
+  1510    mov      r0, r3
+  1514    ldr      r1, [fp, #-0x50]
+  1518    mov      r2, #0x2c
+  151c    bl       #0xadc<memcpy@plt>
+  1520    sub      r3, fp, #0x4c
+  1524    mov      r0, r3
+  1528    bl       #0xb18<dump_sub_header@plt>
+  152c    sub      r3, fp, #0x4c
+  1530    ldr      r0, [fp, #-0x50]
+  1534    mov      r1, r3
+  1538    bl       #0xc38<check_sub_crc@plt>
+  153c    mov      r3, r0
+  1540    cmp      r3, #0
+  1544    bne      #0x1570
+  1548    ldr      r3, [pc, #0x15c]; [r3]=0xffff7a14
+  154c    add      r3, r4, r3; r3=0x3034 -> "CRC Error:%s\n"
+  1550    mov      r2, r3
+  1554    sub      r3, fp, #0x4c
+  1558    add      r3, r3, #0xc
+  155c    mov      r0, r2
+  1560    mov      r1, r3
+  1564    bl       #0xab8<printf@plt>
+  1568    mov      r3, #0
+  156c    b        #0x1694
+  1570    ldr      r3, [pc, #0x138]; [r3]=0xffff7a24
+  1574    add      r3, r4, r3; r3=0x3044 -> "CRC check :passed"
+  1578    mov      r0, r3
+  157c    bl       #0xae8<puts@plt>
+  1580    ldr      r3, [pc, #0x12c]; [r3]=0xffff7a38
+  1584    add      r3, r4, r3; r3=0x3058 -> "/tmp/%s"
+  1588    mov      r2, r3
+  158c    sub      r3, fp, #0x4c
+  1590    add      r3, r3, #0xc
+  1594    ldr      r0, [fp, #-0x5c]
+  1598    mov      r1, r2
+  159c    mov      r2, r3
+  15a0    bl       #0xc44<sprintf@plt>
+  15a4    ldr      r2, [fp, #-0x5c]
+  15a8    ldr      r3, [pc, #0x108]; [r3]=0xffff7a40
+  15ac    add      r3, r4, r3; r3=0x3060 -> "w"
+  15b0    mov      r0, r2
+  15b4    mov      r1, r3
+  15b8    bl       #0xbe4<fopen@plt>
+  15bc    mov      r3, r0
+  15c0    str      r3, [fp, #-0x20]
+  15c4    ldr      r3, [fp, #-0x20]
+  15c8    cmp      r3, #0
+  15cc    bne      #0x15fc
+  15d0    ldr      r3, [pc, #0xe4]; [r3]=0xffff7a44
+  15d4    add      r3, r4, r3; r3=0x3064 -> "open file error:%s\n"
+  15d8    mov      r2, r3
+  15dc    sub      r3, fp, #0x4c
+  15e0    add      r3, r3, #0xc
+  15e4    mov      r0, r2
+  15e8    mov      r1, r3
+  15ec    bl       #0xab8<printf@plt>
+  15f0    mov      r3, #0
+  15f4    str      r3, [fp, #-0x10]
+  15f8    b        #0x1690
+  15fc    ldr      r3, [fp, #-0x48]
+  1600    sub      r3, r3, #0x2c
+  1604    str      r3, [fp, #-0x1c]
+  1608    ldr      r3, [fp, #4]
+  160c    ldr      r2, [fp, #-0x1c]
+  1610    str      r2, [r3]
+  1614    ldr      r3, [fp, #-0x50]
+  1618    add      r3, r3, #0x2c
+  161c    str      r3, [fp, #-0x14]
+  1620    b        #0x1650
+  1624    ldr      r0, [fp, #-0x14]
+  1628    mov      r1, #1
+  162c    ldr      r2, [fp, #-0x1c]
+  1630    ldr      r3, [fp, #-0x20]
+  1634    bl       #0xc68<fwrite@plt>
+  1638    mov      r3, r0
+  163c    str      r3, [fp, #-0x18]
+  1640    ldr      r2, [fp, #-0x1c]
+  1644    ldr      r3, [fp, #-0x18]
+  1648    rsb      r3, r3, r2
+  164c    str      r3, [fp, #-0x1c]
+  1650    ldr      r3, [fp, #-0x1c]
+  1654    cmp      r3, #0
+  1658    bne      #0x1624
+  165c    ldr      r3, [fp, #-0x54]
+  1660    ldr      r2, [r3]
+  1664    ldr      r3, [fp, #-0x48]
+  1668    add      r2, r2, r3
+  166c    ldr      r3, [fp, #-0x54]
+  1670    str      r2, [r3]
+  1674    ldr      r2, [fp, #-0x4c]
+  1678    ldr      r3, [fp, #-0x58]
+  167c    str      r2, [r3]
+  1680    mov      r3, #1
+  1684    str      r3, [fp, #-0x10]
+  1688    ldr      r0, [fp, #-0x20]
+  168c    bl       #0xc14<fclose@plt>
+  1690    ldr      r3, [fp, #-0x10]
+  1694    mov      r0, r3
+  1698    sub      sp, fp, #8
+  169c    pop      {r4, fp, pc}
+  16a0    andeq    sl, r0, ip, ror r1
+  16a4    strdeq   r0, r1, [r0], -ip

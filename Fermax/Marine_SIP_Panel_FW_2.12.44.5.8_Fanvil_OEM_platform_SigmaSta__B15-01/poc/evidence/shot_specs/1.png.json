@@ -1,0 +1,13 @@
+{
+ "output": "image/1.png",
+ "lang": "bash",
+ "start_line": 93,
+ "hl_lines": [
+  [
+   99,
+   107
+  ]
+ ],
+ "title": "/customer/demo.sh:93-110 (fs2) - boot key event -> postdetect=1 -> `httpd -h /webroot -p 8080` (recovery mode, no auth)",
+ "code": "echo 0 > /var/run/postdetect \nif [ -x /sbin/getFirstEvent ]; then \n\tretValue=`getFirstEvent` \n\techo $retValue \n\tpond=${retValue#*@}\n\techo $pond \n\tif [ \"$pond\" == \"108\" ] || [ \"$pond\" == \"103\" ] || [ \"$pond\" == \"105\" ] || [ \"$pond\" == \"106\" ] || [ \"$pond\" == \"2\" ]; then \n\t\techo 1 > /var/run/postdetect \n\tfi \nfi \n\nkeyValue=`cat /var/run/postdetect` \nif [ \"$keyValue\" == \"1\" ]; then\n\thttpd -h /webroot -p 8080 & \n\tpost & \nelse \n\tcd /customer/bin/\n\t./I10V &\n"
+}

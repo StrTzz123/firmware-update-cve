@@ -1,0 +1,25 @@
+--- out/guest-init.sh	2026-12-28 21:32:38.106662740 +0800
++++ /home/tangzhizhuo/lab_runs/B16-15/_work/root/init	2026-12-28 21:34:56.742104941 +0800
+@@ -9,7 +9,10 @@
+     insmod /lab/$m.ko
+ done
+ ifconfig lo 127.0.0.1 up
+-ifconfig eth0 192.168.1.179 netmask 255.255.255.0 up
++mount -t sysfs sysfs /sys
++/lab/ifname
++umount /sys
++ifconfig br0 192.168.1.179 netmask 255.255.255.0 up
+ mkdir -p /userdata/cfg /userdata/vdsp /userdata/etc/user /userdata/etc/default
+ # Collect from the boot console without requiring an interactive guest login.
+ (
+--- _work/fs9976860/demo.sh	2026-11-03 09:22:41.000000000 +0800
++++ /home/tangzhizhuo/lab_runs/B16-15/_work/root/customer/demo.sh	2026-12-28 21:34:56.746104925 +0800
+@@ -138,7 +138,7 @@
+ 	post & 
+ else 
+ 	cd /customer/bin/
+-	./I10V &
++	( ./I10V; echo "LAB I10V exit=$?" ) &
+ 	if [ -f egs_device_acc ]; then 
+ 	mkdir -p /userdata/etc/user/syslog
+ 	./egs_device_acc &

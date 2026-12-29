@@ -1,0 +1,54 @@
+Unicorn 2.1.4 ARM: vendor /bin/busybox (applet upgraded) mapped unmodified, start at 0x136394
+[*] login packet: user='dahua' password='dahua'
+    0x136408 strcmp(<dahua>, "dahua") ...
+    0x13640c   -> returns 0
+    0x13641c strcmp(<dahua>, "dahua") ...
+    0x136420   -> returns 0
+    0x136cf8 both strcmp() == 0 -> 0x136cf8 -> 0x136794
+    0x28ee80 log: UPGRADED_MSG: Login success!
+    => reply builder called with cmd=0x10 result=0  ==> LOGIN SUCCESS
+
+[*] login packet: user='dahua' password='wrongps1'
+    0x136408 strcmp(<dahua>, "dahua") ...
+    0x13640c   -> returns 0
+    0x13641c strcmp(<wrongps1>, "dahua") ...
+    0x136420   -> returns 19
+    0x136428 not the hard-coded pair -> password-file lookup
+    0x28d664 fopen("/mnt/mtd/Config/passwd", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_MSG: Can't Open %s
+    0x28d664 fopen("/mnt/mtd/Config/Account1", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_MSG: Can't Open %s, Will use system password.
+    0x13647c last fallback: system password file /etc/passwd
+    0x28d664 fopen("/etc/passwd", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_ERR: LINE: %d: Can't Open %s, Login Failed
+    0x28ee80 log: UPGRADED_MSG: Operate file failed
+    => reply builder called with cmd=0x10 result=4294967293  ==> LOGIN REFUSED
+
+[*] login packet: user='root' password='wrongps1'
+    0x136408 strcmp(<root>, "dahua") ...
+    0x13640c   -> returns 14
+    0x136428 not the hard-coded pair -> password-file lookup
+    0x28d664 fopen("/mnt/mtd/Config/passwd", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_MSG: Can't Open %s
+    0x28d664 fopen("/mnt/mtd/Config/Account1", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_MSG: Can't Open %s, Will use system password.
+    0x13647c last fallback: system password file /etc/passwd
+    0x28d664 fopen("/etc/passwd", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_ERR: LINE: %d: Can't Open %s, Login Failed
+    0x28ee80 log: UPGRADED_MSG: Operate file failed
+    => reply builder called with cmd=0x10 result=4294967293  ==> LOGIN REFUSED
+
+[*] login packet: user='admin' password='admin'
+    0x136408 strcmp(<admin>, "dahua") ...
+    0x13640c   -> returns 4294967293
+    0x136428 not the hard-coded pair -> password-file lookup
+    0x28d664 fopen("/mnt/mtd/Config/passwd", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_MSG: Can't Open %s
+    0x28d664 fopen("/mnt/mtd/Config/Account1", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_MSG: Can't Open %s, Will use system password.
+    0x13647c last fallback: system password file /etc/passwd
+    0x28d664 fopen("/etc/passwd", "r") -> NULL (intercepted: file absent)
+    0x28bb9c log: UPGRADED_ERR: LINE: %d: Can't Open %s, Login Failed
+    0x28ee80 log: UPGRADED_MSG: Operate file failed
+    => reply builder called with cmd=0x10 result=4294967293  ==> LOGIN REFUSED
+

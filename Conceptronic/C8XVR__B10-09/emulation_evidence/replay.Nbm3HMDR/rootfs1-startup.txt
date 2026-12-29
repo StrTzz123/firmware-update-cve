@@ -1,0 +1,457 @@
+===== _work/rootfs1/etc/fstab
+# <file system> <mount point>   <type>  <options>    <dump> <pass>
+
+# The syntax of busybox's fstab entry's a little different than traditional
+# mount, and doesn't work with the usual 'rootfs / rootfs rw 0 0' entry.
+# Actually, it's not needed unless you're mounting from a non-nfs device,
+# like a hard disk.  In that case, you probably need something like the 
+# following:
+
+# /dev/hda1       /               ext3    rw           1      1
+
+proc            /proc           proc    defaults     0      0
+sysfs           /sys            sysfs   defaults     0      0
+
+# usbfs isn't mounted by default as either USB needs to be statically linked
+# into the kernel, or the usbcore kernel module needs to be loaded
+# none          /proc/bus/usb   usbfs   defaults     0      0
+
+# tmpfs isn't mounted on /tmp by default for two reasons:
+#  a) it increases the memory footprint
+#  b) files there will disappear on reboot
+# none          /tmp            tmpfs   size=32M     0      0
+===== _work/rootfs1/etc/inittab
+::sysinit:/etc/init.d/rcS
+
+::respawn:-/bin/sh
+
+# Stuff to do when restarting the init process
+::restart:/sbin/init
+
+# Stuff to do before rebooting
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
+::shutdown:/sbin/swapoff -a
+
+===== _work/rootfs1/etc/init.d/rcS
+#! /bin/sh
+# This is a minmal rcS file for target startup
+# Make sure that /proc is mounted.
+## Modify by liweijie for Hi3536 platform @2015-3-19
+
+# Mount device or filesystem listed in /etc/fstab.
+/bin/mount -a
+
+ifconfig lo 127.0.0.1 up
+
+# Application start below.
+# Show current date.
+/bin/date
+
+for initscript in /etc/rcS.d/S[0-9][0-9]*
+do
+	if [ -x $initscript ] ;
+	then
+#		echo "[RCS]: $initscript"
+		$initscript
+	fi
+done
+
+
+exit 0
+===== _work/rootfs1/etc/rcS.d/S30udev
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+# If /sbin/udevstart and /sbin/udev both exist,
+# using udev and our rules to create device nodes.
+if [ -e /sbin/udevadm -a -e /sbin/udevd ] ; then
+	
+	# Mount tmpfs on /dev, so device nodes created
+	# by udev should exist in ram.(tmpfs based on ram)
+	/bin/mount -t tmpfs udev /dev >/dev/null 2>&1
+	# Error check.
+	if [ $? -ne 0 ]; then
+		echo "Mounting udev failed"
+	fi
+
+	# If /dev/pts directory doesn't exist,
+	# we create it.
+	if [ ! -e /dev/pts ]; then
+		/bin/mkdir -p /dev/pts
+	fi
+	
+	# If /dev/.udev directory doesn't exist,
+	# we create it.
+	if [ ! -e /dev/.udev ]; then
+		/bin/mkdir -p /dev/.udev
+	fi
+	
+	# Mount devpts on /dev/pts, used for
+	# pseudo terminal, such as telnet.
+	/bin/mount -t devpts devpts /dev/pts >/dev/null 2>&1
+	# Error check
+	if [ $? -ne 0 ]; then
+		echo "Mounting devpts failed"
+	fi
+
+	# The core of udev startup.
+	echo -n "Starting udev:      "
+	# Runing udevd daemon, the return of this command
+	# saved in variable $ret.
+	[ -e /dev/hikio ] || /bin/mknod -m 660 /dev/hikio c 10 62	
+	/sbin/udevd --daemon >/dev/null 2>&1; ret=$?
+	# Running udevadm, the return saved in $?.
+	/sbin/udevadm trigger >/dev/null 2>&1
+	# If udevadm and udevd both return 0,
+	# udev starts ok, otherwise failed.
+	if [ $? -eq 0 -a $ret -eq 0 ]; then
+   		echo "[ OK ]"
+	else
+   		echo "[ FAILED ]"
+	fi
+	sleep 1;
+
+# If /sbin/udevadm or /sbin/udev doesn't exist,
+# using default device nodes created by wrlinux workbench.
+else
+	 echo "No udev support, use default devfs"
+fi
+
+
+
+
+===== _work/rootfs1/etc/rcS.d/S31devs
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+# Make device nodes if they doesn't exist,
+# these nodes can't be created by udev.
+[ -e /dev/watchdog ] || /bin/mknod -m 660 /dev/watchdog c 10 130
+[ -e /dev/msmouse ] || /bin/mknod -m 660 /dev/msmouse c 10 2
+[ -e /dev/ppp ] || /bin/mknod -m 660 /dev/ppp c 16 13
+
+
+===== _work/rootfs1/etc/rcS.d/S40distmnt
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+
+# Make /mnt/sd[a-h][1-4] directories if they doesn't exist.
+# 
+# Support 8 disks and each 4 partitions
+disk_id="a b c d e f g h i"
+partition_id="1 2 3 4"
+# First, make /mnt directory if it doesn't exist.
+[ -e /mnt ] || /bin/mkdir -p /mnt
+# Main loop for making dirs.
+
+for i in $disk_id
+do
+	for j in $partition_id
+	do
+		# Making /mnt/sd* dirs...
+		#[ -e /mnt/sd"$i""$j" ] || /bin/mkdir -p /mnt/sd"$i""$j"
+		# Making /mnt/esd* dirs...
+		if [ "x$i" = "xa" -o "x$i" = "xb" ];then
+			[ -e /mnt/esd"$i""$j" ] || /bin/mkdir -p /mnt/esd"$i""$j"
+		fi
+	done
+done
+
+
+===== _work/rootfs1/etc/rcS.d/S70hostname
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+
+# set hostname of our device
+[ -e /bin/hostname ] && /bin/hostname dvrdvs
+
+
+===== _work/rootfs1/etc/rcS.d/S80mem
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+
+#Hi3535 platform TOE engine Support
+[ -e /proc/sys/vm/min_free_kbytes ] && echo 8192 > /proc/sys/vm/min_free_kbytes
+[ -e /proc/sys/vm/vfs_cache_pressure ] && echo 200 > /proc/sys/vm/vfs_cache_pressure
+
+
+===== _work/rootfs1/etc/rcS.d/S80net
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+echo 1 > /proc/sys/net/ipv4/conf/all/accept_local
+
+===== _work/rootfs1/etc/rcS.d/S80sata
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+
+
+[ -e /proc/hkvs/ahci_scan ] && echo 1 > /proc/hkvs/ahci_scan
+
+===== _work/rootfs1/etc/rcS.d/S90start_cramfs
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+if [ -e /proc/hkvs/ability ] ; then
+	BOOTMODE=$(/usr/bin/awk -F: "/BOOTMODE/ {print \$2}" /proc/hkvs/ability)
+	BOOTPART=$(/usr/bin/awk -F:0x "/BOOTPART/ {print \$2}" /proc/hkvs/ability)
+	HIKDEBUG=$(/usr/bin/awk -F:0x "/DEBUG/ {print \$2}" /proc/hkvs/ability)
+fi
+if [ "$BOOTMODE" != "cramfs" ]; then
+	exit 0;
+fi
+
+# Create /dev/mtdblock0 node if it doesn't exist.
+[ -e /dev/mtdblock1 ] || /bin/mknod -m 660 /dev/mtdblock1 b 31 1
+# Mount /dev/mtdblock1 on /home/hik.
+[ -e /home/hik ] && /bin/mount -t cramfs /dev/mtdblock1 /home/hik
+
+if [ "$HIKDEBUG" == "1" ]; then
+	exit 0;
+fi
+
+if [ -e /home/hik/start.sh ];then
+	/bin/ded -d /home/hik/start.sh /home/start.sh
+	/home/start.sh&
+elif [ -e /home/app/start.sh ];then
+	/bin/ded -d /home/app/start.sh /home/start.sh
+	/home/start.sh&
+fi
+===== _work/rootfs1/etc/rcS.d/S90start_slave
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+if [ -e /proc/hkvs/ability ] ; then
+	BOOTMODE=$(/usr/bin/awk -F: "/BOOTMODE/ {print \$2}" /proc/hkvs/ability)
+	BOOTPART=$(/usr/bin/awk -F:0x "/BOOTPART/ {print \$2}" /proc/hkvs/ability)
+	HIKDEBUG=$(/usr/bin/awk -F:0x "/DEBUG/ {print \$2}" /proc/hkvs/ability)
+fi
+if [ "$BOOTMODE" != "slave" ]; then
+	exit 0;
+fi
+
+[ -e /dev/slaveram ] || /bin/mknod -m 660 /dev/slaveram b 1 8
+[ -e /home/slave ] || /bin/mkdir -p /home/slave
+RESERVE=$(/usr/bin/awk -F: "/reserve/ {print \$2}" /proc/hkvs/slaverd/info0)
+while [ $RESERVE -ne 0 ]
+do
+	sleep 2;
+	echo "Wait to receive slave image from host..."
+	RESERVE=$(/usr/bin/awk -F: "/reserve/ {print \$2}" /proc/hkvs/slaverd/info0)
+done
+[ -e /home/slave ] && [ -e /dev/slaveram ] && /bin/mount -t cramfs /dev/slaveram /home/slave
+
+if [ "$HIKDEBUG" == "1" ]; then
+	exit 0;
+fi
+
+if [ -e /home/slave/start.sh ];then
+	/home/slave/start.sh&
+elif [ -e /home/initrun.sh ];then
+	/home/initrun.sh&
+elif [ -e /opt/start.sh ];then
+	/opt/start.sh&
+fi
+
+
+===== _work/rootfs1/etc/rcS.d/S90start_ubifs
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+
+if [ -e /proc/hkvs/ability ] ; then
+	BOOTMODE=$(/usr/bin/awk -F: "/BOOTMODE/ {print \$2}" /proc/hkvs/ability)
+	BOOTPART=$(/usr/bin/awk -F:0x "/BOOTPART/ {print \$2}" /proc/hkvs/ability)
+	HIKDEBUG=$(/usr/bin/awk -F:0x "/DEBUG/ {print \$2}" /proc/hkvs/ability)
+fi
+if [ "$BOOTMODE" != "ubifs" ]; then
+	exit 0;
+fi
+
+if [ "$BOOTPART" != "" ] ; then
+	/bin/echo "bootpart :"$BOOTPART
+	[ -e /home/dav0 ] || /bin/mkdir -p /dav0
+	[ -e /home/dav1 ] || /bin/mkdir -p /dav1
+	[ -e /home/dav2 ] || /bin/mkdir -p /dav2
+	/usr/sbin/mount_ubifs 0
+	if [ "$?" != "0" ] ; then
+		/bin/echo "Recovering dav0 partition ..."
+		/usr/sbin/format_ubifs 0
+		/usr/sbin/umount_ubifs 0
+		/usr/sbin/mount_ubifs 0
+	fi
+	/usr/sbin/mount_ubifs 1
+	if [ "$?" != "0" ] ; then
+		/bin/echo "Recovering dav1 partition ..."
+		/usr/sbin/format_ubifs 1
+		/usr/sbin/umount_ubifs 1
+		/usr/sbin/mount_ubifs 1
+	fi
+	/usr/sbin/mount_ubifs 2
+	if [ "$?" != "0" ] ; then
+		/bin/echo "Recovering dav2 partition ..."
+		/usr/sbin/format_ubifs 2
+		/usr/sbin/umount_ubifs 2
+		/usr/sbin/mount_ubifs 2
+	fi
+	if [ "$HIKDEBUG" == "1" ]; then
+		exit 0;
+	fi
+	if [ "$BOOTPART" == "0" ] ; then
+		/bin/ded -d /dav0/start.sh /home/start.sh
+		if [ $? == 0 ];then
+			echo ""
+		else
+			echo "copy start.sh error !!!"
+			echo "system reboot from backup partition !!!"
+			/sbin/reboot
+			/bin/sleep 20
+		fi
+
+		/bin/chmod 777 /home/start.sh
+	elif [ "$BOOTPART" == "1" ] ; then
+		/bin/ded -d /dav1/start.sh /home/start.sh
+		if [ $? == 0 ];then
+			echo ""
+		else
+			echo "copy start.sh error !!!"
+			echo "system reboot from backup partition !!!"
+			/sbin/reboot
+			/bin/sleep 20
+		fi
+
+		/bin/chmod 777 /home/start.sh
+	else
+		/bin/echo "Boot Partition is error. Please update digicap.dav."
+	fi
+fi
+
+if [ "$HIKDEBUG" == "1" ]; then
+	exit 0;
+fi
+
+if [ -e /home/start.sh ];then
+	/home/start.sh&
+elif [ -e /home/initrun.sh ];then
+	/home/initrun.sh&
+elif [ -e /opt/start.sh ];then
+	/opt/start.sh&
+fi
+
+
+===== _work/rootfs1/etc/rcS.d/S90start_yaffs2
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by liweijie for Hi3536 platform@2015-3-19
+
+
+if [ -e /proc/hkvs/ability ] ; then
+	BOOTMODE=$(/usr/bin/awk -F: "/BOOTMODE/ {print \$2}" /proc/hkvs/ability)
+	BOOTPART=$(/usr/bin/awk -F:0x "/BOOTPART/ {print \$2}" /proc/hkvs/ability)
+	HIKDEBUG=$(/usr/bin/awk -F:0x "/DEBUG/ {print \$2}" /proc/hkvs/ability)
+fi
+if [ "$BOOTMODE" != "yaffs2" ]; then
+	exit 0;
+fi
+
+
+if [ "$BOOTPART" != "" ] ; then
+	/bin/echo "bootpart :"$BOOTPART
+	[ -e /home/dav0 ] || /bin/mkdir -p /dav0
+	[ -e /home/dav1 ] || /bin/mkdir -p /dav1
+	[ -e /home/dav2 ] || /bin/mkdir -p /dav2
+	/bin/mount -t yaffs2 /dev/mtdblock0 /dav0
+	/bin/mount -t yaffs2 /dev/mtdblock1 /dav1
+	/bin/mount -t yaffs2 /dev/mtdblock2 /dav2
+#	[ -e /sbin/booter ] && /sbin/booter&
+	if [ "$HIKDEBUG" == "1" ]; then
+		exit 0;
+	fi
+	if [ "$BOOTPART" == "0" ] ; then
+		/bin/ded -d /dav0/start.sh /home/start.sh >/dev/null 2>&1
+		if [ $? == 0 ];then
+			echo ""
+		else
+			echo "copy start.sh error !!!"
+			echo "system reboot from backup partition !!!"
+			/sbin/reboot
+			/bin/sleep 20
+		fi
+
+		/bin/chmod 777 /home/start.sh
+	elif [ "$BOOTPART" == "1" ] ; then
+		/bin/ded -d /dav1/start.sh /home/start.sh >/dev/null 2>&1
+		if [ $? == 0 ];then
+			echo ""
+		else
+			echo "copy start.sh error !!!"
+			echo "system reboot from backup partition !!!"
+			/sbin/reboot
+			/bin/sleep 20
+		fi
+
+		/bin/chmod 777 /home/start.sh
+	else
+		/bin/echo "Boot Partition is error. Please update digicap.dav."
+	fi
+fi
+
+if [ "$HIKDEBUG" == "1" ]; then
+	exit 0;
+fi
+
+if [ -e /home/start.sh ];then
+	/home/start.sh&
+elif [ -e /home/initrun.sh ];then
+	/home/initrun.sh&
+elif [ -e /opt/start.sh ];then
+	/opt/start.sh&
+fi
+
+
+===== _work/rootfs1/etc/profile
+# /etc/profile: system-wide .profile file for the Bourne shell (sh(1))
+# and Bourne compatible shells (bash(1), ksh(1), ash(1), ...).
+
+## Created by hyyeah@3.12.2009
+export PATH=$PATH:/usr/bin/dvrCmd:/home/app:/home/hik
+alias ll="ls -l --color=auto"
+alias l.="ls -d .* --color=auto"
+
+# Set prompt color
+if [ "$TERM" = "linux" ];then
+ 	# We're on the system console or maybe telnetting in
+	export PS1="\[\e[35;1m\][\u@\[\e[32;1m\]\h \W] \\$ \[\e[0m\]"
+else
+	# we're not on the console, assume an xterm
+	export PS1="\[\e[32m\][\u\[\e[0m\]@\[\e[31m\]\h\[\e[0m\] \[\e[32m\]\W] \[\e[35m\]\\$ \[\e[0m\]"
+ fi
+
+ umask 022
+
+if [ -e /proc/hkvs/ability ] ; then
+	HIKPSHSTART=$(/usr/bin/awk -F:0x "/PSHSTART/ {print \$2}" /proc/hkvs/ability)
+fi
+
+if [ "$HIKPSHSTART" == "1" ]; then
+TMOUT=1800			#wait 30min(=1800s) no input
+stty erase "^h"			#added for psh backspace
+/bin/psh			#added for protect shell
+fi
+
+#su guest

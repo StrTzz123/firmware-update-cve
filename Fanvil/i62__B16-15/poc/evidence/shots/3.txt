@@ -1,0 +1,72 @@
+webroot/cgi-bin/ota-upgrade-cgi: basePacketHeaderCheck (0x10d74) and the upgrade handler (0x11990, returned value logged as wc_submit_upgrade) - multipart POST body streamed into libota, no authentication call
+; webroot/cgi-bin/ota-upgrade-cgi  (sha256 d38d71d0..., stripped, non-PIE @ 0x10000), served by BusyBox httpd on :8080 in maintenance mode
+; static int basePacketHeaderCheck(u8 *pkt, u32 sys_pid, const char *magic)      @ 0x10d74
+10d90: ldr r3, [r7, #0xc]
+10d92: mov r0, r3
+10d94: ldr r1, [r7, #0x4]
+10d96: movs r2, #0x10
+10d98: blx 0x10aac <memcmp@plt>
+10d9c: mov r3, r0
+10d9e: cmp r3, #0x0
+10da0: beq 0x10dbc
+10da2: movw r0, #0x1d40
+10da6: movt r0, #0x1 ; == 00011d40 '%s the file magic error!\n'
+;    image product id pkt[0x3c] == "1001" / "1002"  ->  product check skipped entirely:
+10dbc: ldr r3, [r7, #0xc]
+10dbe: adds r3, #0x3c
+10dc2: mov r0, r3
+10dc4: blx 0x10a58 <ntohl@plt>
+10dc8: str r0, [r7, #0x10]
+10dca: ldr r2, [r7, #0x10]
+10dcc: movw r3, #0x3031
+10dd0: movt r3, #0x3130 ; == 31303031
+10dd4: cmp r2, r3
+10dd6: beq 0x10de6
+10dde: movt r3, #0x3130 ; == 31303032
+10de2: cmp r2, r3
+10de4: bne 0x10dfc
+10de6: movw r0, #0x1d5c
+10dea: movt r0, #0x1 ; == 00011d5c '%s Do not need to check this Product ID\n'
+10dfc: ldr r2, [r7, #0x8]
+10dfe: ldr r3, [r7, #0x10]
+10e00: cmp r2, r3
+10e02: beq 0x10e4c
+10e04: bl 0x10c64
+10e0a: ldr r2, [r7, #0x10]
+10e0e: cmp r2, r3
+10e10: bne 0x10e2a
+; ...  (else "Product ID not match" -> -1; /etc/groupId is absent on the device, the helper @0x10c64 then returns 0)
+; static int <upgrade handler>(int reboot, ...)   @ 0x11990   (REQUEST_METHOD=POST, QUERY_STRING page=upgrade*; logged as "wc_submit_upgrade ret")
+11b44: blx 0x10ac4 <fread@plt>
+11b98: blx 0x10ac4 <fread@plt>
+11ba2: movw r1, #0x226c
+11ba6: movt r1, #0x1 ; == 0001226c 'BINN'
+11baa: movs r2, #0x4
+11bac: blx 0x10aac <memcmp@plt>
+11bc4: add.w r3, r7, #0x5a8
+11bc8: adds r3, #0x14
+11bcc: bl 0x11820
+; ...  (0x12294 = "Low software version": material-version nibbles, the only version gate)
+11be4: movw r3, #0x30fc
+11bee: add.w r3, r7, #0x39c
+11bf2: mov r0, r2
+11bf4: mov r1, r3
+11bfe: blx 0x10af8 <ota_isValidTypeHdr@plt>
+11c0a: add.w r3, r7, #0x118
+11c10: blx 0x10b34 <ota_flash_partition_get_table@plt>
+; ...  ("cannot read partition table..." on failure; TypeHdr.type must be 0)
+11c4c: mov r0, r2
+11c56: movw r2, #0xf39
+11c5e: mov r3, r4
+11c60: blx 0x109d4 <ota_ProgramBin@plt>
+; ...  (consume the closing MIME boundary)
+11c86: add.w r3, r7, #0x114
+11c8a: ldr r2, [r3]
+11c94: blx 0x109c8 <ota_switchSides@plt>
+11caa: movw r0, #0x22f8
+11cae: movt r0, #0x1 ; == 000122f8 'Software Upgrade Successful - Rebooting Now...'
+11cb2: bl 0x10fbc
+11cb6: movw r0, #0x2328
+11cba: movt r0, #0x1 ; == 00012328 'reboot'
+11cbe: blx 0x10ab8 <oSystem@plt>
+; (the only other branch prints "...Please Reboot to Activate..."; no password, session or cookie is ever read)

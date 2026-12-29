@@ -1,0 +1,56 @@
+##### 001_info  2026-12-29T01:58:34+0800  rc=0  (5.2s)
+lab> T="/lab/busybox timeout"
+lab> D() { printf '%s\n' "$*" > /tmp/dmsc.s; $T 20 dmsc -s /tmp/dmsc.s </dev/null 2>&1; echo "dmsc rc=$?"; }
+lab> echo "== uptime =="; cat /proc/uptime
+lab> echo "== Autoupdate datamodel: factory state of this boot (dmsc -s) =="
+lab> D "get Device.Services.Autoupdate."
+lab> D "get Device.Services.Autoupdate.Server."
+lab> D "get Device.Services.Autoupdate.Enable."
+lab> echo "== help =="
+lab> D "help"
+lab> echo "== route =="; /lab/busybox ip route
+lab> echo "== iptables nat OUTPUT (before) =="; $T 15 iptables -t nat -S OUTPUT; echo "rc=$?"
+lab> echo "== vendor processes =="; ps | grep -E 'anweb|Deuteron|loggingd|dnsmasq'
+== uptime ==
+51.80 12.82
+== Autoupdate datamodel: factory state of this boot (dmsc -s) ==
+51.80 12.82
+== Autoupdate datamodel: factory state of this boot (dmsc -s) ==
+ChangeLog.max_instance = 0
+Check                  = false
+Enable                 = true
+FirmwareMD5            = ''
+FirmwareStatus         = 'Idle'
+FirmwareURL            = ''
+FirmwareVersion        = ''
+Period                 = 43200
+Server.max_instance    = 1
+Server.order           = ["1"]
+Server.1.Address       = 'fwupdate.dlink.ru'
+Server.1.index         = 0
+Status                 = 'Disabled'
+dmsc rc=0
+max_instance = 1
+order        = ["1"]
+1.Address    = 'fwupdate.dlink.ru'
+1.index      = 0
+dmsc rc=0
+ = true
+dmsc rc=0
+== help ==
+help: unknown method.
+dmsc rc=255
+== route ==
+192.168.0.0/24 dev br0 scope link  src 192.168.0.1 
+== iptables nat OUTPUT (before) ==
+-P OUTPUT ACCEPT
+rc=0
+== vendor processes ==
+  103 root      8852 S    {Deuteron} deuteron
+  111 root      9448 S    loggingd -fc /tmp/logging.cfg
+  727 nobody    1704 S<   dnsmasq --conf-file=/tmp/dnsmasq/dnsmasq22.conf --bi
+  728 root      1700 S<   dnsmasq --conf-file=/tmp/dnsmasq/dnsmasq22.conf --bi
+  729 root      1700 S<   dnsmasq --conf-file=/tmp/dnsmasq/dnsmasq22.conf --bi
+  752 root      7464 S    anweb -I 25 -m 80 -i 81
+  820 root      1828 S    grep -E anweb|Deuteron|loggingd|dnsmasq
+@@RC=0@@

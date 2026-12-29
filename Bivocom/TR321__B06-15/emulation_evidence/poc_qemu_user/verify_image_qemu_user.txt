@@ -1,0 +1,32 @@
+# 2026-12-29T07:15:46+08:00 manakaao: qemu-mipsel version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# vendor usr/sbin/verify_image (sha256 294617282cc0200c...) from _work/B/rootfs, run with qemu-mipsel -L
+# images: vendor=e1d5b688c1bc8f8cf5b42abf023ef188 tampered=9f1db829f6ae2095722651e5c9fc5c69 truncated=49807b64c5112bd710e9ffeb0f70e14c renamed=5c5f23751f09521b248d529f172ea21d 
+
+$ qemu-mipsel -L _work/B/rootfs _work/B/rootfs/usr/sbin/verify_image _work/poc_img/vendor.img MT7628
+Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+
+$ qemu-mipsel -L _work/B/rootfs _work/B/rootfs/usr/sbin/verify_image _work/poc_img/tampered.img MT7628
+Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+
+$ qemu-mipsel -L _work/B/rootfs _work/B/rootfs/usr/sbin/verify_image _work/poc_img/truncated.img MT7628
+Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+
+$ qemu-mipsel -L _work/B/rootfs _work/B/rootfs/usr/sbin/verify_image _work/poc_img/renamed.img MT7628
+Image name is 1 MIPS XXXXXX Linux-3.10.14
+[exit=1]
+
+# same vendor image, other second arguments (platform string)
+$ qemu-mipsel -L _work/B/rootfs _work/B/rootfs/usr/sbin/verify_image _work/poc_img/vendor.img mt7628        # lower case
+Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=1]
+$ qemu-mipsel -L _work/B/rootfs _work/B/rootfs/usr/sbin/verify_image _work/poc_img/vendor.img ''              # empty string
+Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+
+# syscalls of verify_image on the tampered image: the file is opened and read ONCE, 64 bytes
+$ qemu-mipsel -L _work/B/rootfs -strace _work/B/rootfs/usr/sbin/verify_image _work/poc_img/tampered.img MT7628 2>&1 | grep -E 'tampered.img|,64\)'
+261112 open("_work/poc_img/tampered.img",O_RDONLY) = 3
+261112 read(3,0x2b2ab468,64) = 64

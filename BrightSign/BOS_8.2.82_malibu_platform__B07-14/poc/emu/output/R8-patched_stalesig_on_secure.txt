@@ -1,0 +1,23 @@
+### case R8-patched_stalesig_on_secure: /proc/boardid Secure-keys=1, archive patched-official-stalesig.bsfw (183602006 bytes), device firmware 8.2.75
+### archive members: applyfw.sh checks_ma.sh writefw_ma.sh fwup_fs_ma p_ma_bolt p_ma_bolt1 p_ma_kernel p_ma_rescue v_ma_rootfs f_ma_eac3 info_format info_machine info_vendor info_version hash_sha256 hash_sha256v sig_1 sig_1v 
+### archive sha256: 4fe9f05378216f5cc36c8219478287b47c3dec32ef4bfa29cdaaaa584af1dec2
+### updater under test: usr/bin/check-for-update (unmodified vendor binary, aarch64) sha256: 277a22daca5757407a00dfb549063bee40e6b56698fcdb2bd9513f72c06a617d
+### synthetic /proc/boardid:
+###   Family: malibu
+###   BOLT-version: 7.1.42
+###   ID: 6
+###   Secure-keys: 1
+###   Secure-boot: 0
+###   Secure-ID: 0
+### command: unshare -Urmnpf --kill-child python3 chroot_exec.py <jailed rootfs> --preload /tmp/ioctl_shim.so \
+###             --bind /dev/null:/dev/null -- /tmp/qemu-aarch64 -L / /usr/bin/check-for-update --scan /storage/usb
+### --- output of the vendor updater ---
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+
+Upgrade unsuitable: Firmware update lacks valid signature (renaming)
+### --- exit status: 3 ---
+### /storage/usb after: patched-official-stalesig.bsfw_unsuitable 
+### /run after: 
+### /var/run/apply-firmware-update.sh: not created
+### /var/run/pwned_marker: not created

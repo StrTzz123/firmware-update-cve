@@ -1,0 +1,14 @@
+#!/bin/sh
+# [lab stand-in, auditor-written] Replaces the vendor /usr/sbin/nanddump inside the lab VM only.
+# test_firmware reads the partition back (--file=...) and compares it with the image it wrote.
+dev=; out=; len=
+for a in "$@"; do
+    case "$a" in
+        --file=*) out="${a#--file=}";;
+        --length=*) len="${a#--length=}";;
+        /dev/*) dev="$a";;
+    esac
+done
+name=$(basename "$dev")
+cp "/tmp/nand/$name.bin" "$out"
+echo "[lab-nand] nanddump $dev --length=$len --file=$out (read-back of the stand-in partition)"

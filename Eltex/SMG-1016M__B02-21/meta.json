@@ -1,0 +1,29 @@
+{
+  "id": "B02-21",
+  "vendor": "Eltex",
+  "product": "SMG-1016M",
+  "title": "Firmware update packages are trusted after a key-less MD5 check only: /usr/local/scripts/test_firmware compares image/image.hash (which ships inside the package) with `cat * | md5sum`, so an attacker-built package (backdoored root filesystem image and app partition, or an old release) is written to NAND; verified in QEMU with the vendor get_firmware/test_firmware scripts and TFTP delivery",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-345 (Insufficient Verification of Data Authenticity); related weakness: no effective anti-downgrade (check_firmware_version L75-113 never refuses a release version)",
+  "cvss31": "7.5 CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARMv5TE userland, glibc 2.8, BusyBox 1.18.5) on qemu-system-arm -M virt -cpu cortex-a15 -accel tcg, Debian kernel vmlinuz-6.1.0-50-armmp",
+    "command": "python3 -I poc/emu/emu_poc.py unpack|forge|build|run --firmware <smg1016m_firmware_3.20.5.4900.bin> --work <report_dir>/_work; run boots: qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -smp 2 -m 1G ... -kernel vmlinuz-6.1.0-50-armmp -initrd boot.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/lab/init loglevel=4 panic=-1' -netdev user,id=n0,restrict=on,net=192.168.1.0/24,host=192.168.1.1,tftp=<dir> -device virtio-net-device,netdev=n0 -serial file:console.log (full line: emulation_evidence/glm_run/qemu.cmd); guest commands: /usr/local/scripts/get_firmware tftp poc_firmware.tar.gz 192.168.1.1; /usr/local/scripts/test_firmware; cd /tmp/fs && sh ./install; /usr/local/scripts/test_firmware backup",
+    "observed": "TEST A: 'Trying download file poc_firmware.tar.gz from server 192.168.1.1 via tftp' / 'Firmware downloaded. Testing...' / 'Hash correct' / 'Save uImage. Please wait.' / 'Save Ramdisk. Please wait...' / 'Save Filesystem. Please wait...' / 'Save Filesystem-upd. Please wait...' / 'Firmware installed' / 'Please reboot', get_firmware exit code 0. TEST B: same for a direct test_firmware run, exit code 0; /tmp/fs/install lines 19-21 are the attacker lines; the image passed to nandwrite for /dev/mtd5 (sha256 d9f99a7fb2f62a3078e5e7289d16e25718087337d527c91d9cea70eb531b24f5, gunzipped ext2 sha256 ece00528...) contains 'P0:2345:once:/etc/rc.d/poc_backdoor.sh' and the backdoor script. TEST C: cd /tmp/fs && sh ./install -> exit code 0, /tmp/poc_marker '[PoC] attacker-controlled line in fs/install executed at boot'. TEST D: same package with the vendor image.hash -> 'Bad Hash', exit code 3. TEST E: test_firmware backup with package version 1.0.0 vs /usr/local/version 3.20.5 -> 'New firmware Version is greater or equal then current.', exit code 0. TEST F: genuine vendor package -> 'Hash correct' ... 'Firmware installed'. QEMU exit 0 after 204 s.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Scripts under test are the unmodified vendor test_firmware/get_firmware (sha256 printed by the guest equals the files extracted from the firmware). Lab additions: Debian 6.1 armmp kernel instead of the vendor 2.6.22.18 Feroceon kernel (no QEMU board), lab init instead of SysV init, mknod /dev/smg1016m c 231 0, file-backed stand-ins for /usr/sbin/flash_eraseall, nandwrite, nanddump (QEMU virt has no NAND). Not verified: physical NAND programming and persistence over a real reboot, the Web upload (/services/firmware) and the networkd DHCP-triggered auto-update path end-to-end. emu_boot_probe.py cannot be used with this rootfs (ValueError: UCI package name 'cfg.yaml' is not addressable on the uci bus); Codex's earlier bring-up in emulation_evidence/ booted the full vendor init to runlevel 3 with the webspp login page on TCP 80/443."
+  },
+  "notes": "Analysis verdict for B02-21 is NO_VERIFY (keep=false); the queue entry has issues=[], so this report is based on the analysis report issues 1-3 (state/batch_02_reports/B02-21/report.md). Re-verified against the firmware (sha256 df9634c82f34836cf55caf414e59d973250363bc3a37bc2dea2c77c01013a52e): package layout (gzip tar, ./image/ with 7 files), image.hash = 'b38cfa4b8a13e98d63df83a4e5f0dcf5  -' equals md5 of the other six files concatenated in glob order, test_firmware line numbers (L75-135, L149, L165-180, L189-246), get_firmware modes and callers (root-view.xml L140-231, webspp and networkd strings). No discrepancy with the original report found. Additions: in the install run the 'lower version' branch (L97-109) never exits (only the 'backup' pre-check can refuse a lower rc build); '[ \"$RES\" > 0 ]' at L151 is a redirection, not a test, so the df probe runs after every unpack ('df: /tmp: can't find mount point' in the lab; not security relevant). The factory cfg.yaml has no auto-update section (auto-update is enabled with 'autoupdate set enable on'); the factory default of that feature was not determined beyond this. Report written on the Tsinghua server itself (no ssh alias 'Tsinghua' exists there). _work/ was deleted after the run; evidence of the final QEMU run is kept in emulation_evidence/glm_run/."
+}

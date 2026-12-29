@@ -1,0 +1,184 @@
+  4d10: push	{r4, r5, r6, r7, r8, r9, r10, r11, lr}               
+  4d14: sub	sp, sp, #852                                          
+  4d18: mov	r11, r0                                               
+  4d1c: ldr	r9, [sp, #0x378]                                      
+  4d20: str	r1, [sp, #0x14]                                       
+  4d24: mov	r6, r2                                                
+  4d28: mov	r10, r3                                               
+  4d2c: mov	r0, r9                                                
+  4d30: mov	r1, #1                                                
+  4d34: mov	r2, #148                                              
+  4d38: mov	r3, r11                                               
+  4d3c: ldr	r5, [sp, #0x37c]                                      
+  4d40: bl	0x188c <fread@plt>                                     
+  4d44: ldr	r4, [pc, #0x264]        @ 0x4fb0    ; lit@4fb0 -> 0x0000b644 "divmoddi4"
+  4d48: add	r4, pc, r4                                            
+  4d4c: cmp	r0, #148                                              
+  4d50: movne	r2, r0                                              
+  4d54: ldrne	r0, [pc, #0x258]        @ 0x4fb4    ; lit@4fb4 -> 0xffff797b
+  4d58: movne	r1, #148                                            
+  4d5c: addne	r0, r4, r0                                          
+  4d60: bne	0x4e50                          
+  4d64: mov	r0, r9                                                
+  4d68: bl	0x1760 <ota_ntoh_AppHdr@plt>                           
+  4d6c: mov	r0, r9                                                
+  4d70: bl	0x1670 <ota_CrcAppHdr@plt>                             
+  4d74: ldr	r1, [r9, #0x90]                                       
+  4d78: cmp	r0, r1                                                
+  4d7c: beq	0x4d94                           
+  4d80: ldr	r0, [pc, #0x230]        @ 0x4fb8    ; lit@4fb8 -> 0xffff79be
+  4d84: add	r0, r4, r0                                            
+  4d88: blx	r6                                                    
+  4d8c: mvn	r0, #0                                                
+  4d90: b	0x4fa8                            
+  4d94: bl	0x161c <ota_getbank@plt>                               
+  4d98: subs	r0, r0, #1                                           
+  4d9c: movne	r0, #1                                              
+  4da0: cmp	r0, #0                                                
+  4da4: str	r0, [r5]                                              
+  4da8: ldrne	r3, [pc, #0x20c]        @ 0x4fbc    ; lit@4fbc -> 0xffff79f6
+  4dac: ldreq	r3, [pc, #0x20c]        @ 0x4fc0    ; lit@4fc0 -> 0xffff79f9
+  4db0: add	r1, r4, r3                                            
+  4db4: mov	r0, r10                                               
+  4db8: bl	0x16ac <ota_flash_partition_str_to_idx@plt>            
+  4dbc: ldr	r3, [r5]                                              
+  4dc0: cmp	r3, #0                                                
+  4dc4: mov	r7, r0                                                
+  4dc8: ldrne	r3, [pc, #0x1f4]        @ 0x4fc4    ; lit@4fc4 -> 0xffff6c3c
+  4dcc: ldreq	r3, [pc, #0x1f4]        @ 0x4fc8    ; lit@4fc8 -> 0xffff79fc
+  4dd0: add	r1, r4, r3                                            
+  4dd4: mov	r0, r10                                               
+  4dd8: bl	0x16ac <ota_flash_partition_str_to_idx@plt>            
+  4ddc: cmn	r7, #1                                                
+  4de0: mov	r8, r0                                                
+  4de4: bne	0x4dfc                           
+  4de8: ldr	r0, [pc, #0x1dc]        @ 0x4fcc    ; lit@4fcc -> 0xffff7a02
+  4dec: add	r0, r4, r0                                            
+  4df0: blx	r6                                                    
+  4df4: mov	r0, r7                                                
+  4df8: b	0x4fa8                            
+  4dfc: cmn	r0, #1                                                
+  4e00: bne	0x4e18                          
+  4e04: ldr	r0, [pc, #0x1c0]        @ 0x4fcc    ; lit@4fcc -> 0xffff7a02
+  4e08: add	r0, r4, r0                                            
+  4e0c: blx	r6                                                    
+  4e10: mov	r0, r8                                                
+  4e14: b	0x4fa8                            
+  4e18: mov	r0, #28                                               
+  4e1c: ldr	r1, [r9, #0x4]                                        
+  4e20: mla	r3, r0, r7, r10                                       
+  4e24: ldr	r2, [r3, #0xc]                                        
+  4e28: cmp	r1, r2                                                
+  4e2c: ldrhi	r0, [pc, #0x19c]        @ 0x4fd0    ; lit@4fd0 -> 0xffff7a38
+  4e30: bhi	0x4e4c                          
+  4e34: mla	r3, r0, r8, r10                                       
+  4e38: ldr	r1, [r9, #0xc]                                        
+  4e3c: ldr	r2, [r3, #0xc]                                        
+  4e40: cmp	r1, r2                                                
+  4e44: bls	0x4e58                          
+  4e48: ldr	r0, [pc, #0x184]        @ 0x4fd4    ; lit@4fd4 -> 0xffff78ca
+  4e4c: add	r0, r4, r0                                            
+  4e50: blx	r6                                                    
+  4e54: b	0x4d8c                             
+  4e58: add	r0, sp, #432                                          
+  4e5c: bl	0x1580 <ota_GetCtrlBlock@plt>                          
+  4e60: cmp	r0, #0                                                
+  4e64: bne	0x4e74                          
+  4e68: ldr	r0, [pc, #0x168]        @ 0x4fd8    ; lit@4fd8 -> 0xffff7a89
+  4e6c: add	r0, r4, r0                                            
+  4e70: blx	r6                                                    
+  4e74: ldr	r0, [r5]                                              
+  4e78: mov	r2, #148                                              
+  4e7c: add	r3, sp, #432                                          
+  4e80: mla	r0, r2, r0, r3                                        
+  4e84: mov	r1, #254                                              
+  4e88: add	r0, r0, #4                                            
+  4e8c: bl	0x16a0 <memset@plt>                                    
+  4e90: ldr	r3, [r5]                                              
+  4e94: ldr	r0, [sp, #0x1b0]                                      
+  4e98: cmp	r0, r3                                                
+  4e9c: bne	0x4eb8                          
+  4ea0: rsbs	r5, r0, #1                                           
+  4ea4: movlo	r5, #0                                              
+  4ea8: mov	r0, r5                                                
+  4eac: bl	0x1850 <ota_IsAppHdrValid@plt>                         
+  4eb0: cmp	r0, #0                                                
+  4eb4: strne	r5, [sp, #0x1b0]                                    
+  4eb8: add	r5, sp, #432                                          
+  4ebc: mov	r0, r5                                                
+  4ec0: bl	0x18e0 <ota_WriteCtrlBlock@plt>                        
+  4ec4: cmp	r0, #0                                                
+  4ec8: ldreq	r0, [pc, #0x10c]        @ 0x4fdc    ; lit@4fdc -> 0xffff7ab7
+  4ecc: beq	0x4f7c                          
+  4ed0: add	r0, sp, #24                                           
+  4ed4: bl	0x1580 <ota_GetCtrlBlock@plt>                          
+  4ed8: cmp	r0, #0                                                
+  4edc: ldreq	r0, [pc, #0xfc]         @ 0x4fe0    ; lit@4fe0 -> 0xffff7aef
+  4ee0: beq	0x4f7c                          
+  4ee4: ldrb	r2, [r5]                                             
+  4ee8: ldrb	r3, [sp, #0x18]                                      
+  4eec: cmp	r3, r2                                                
+  4ef0: ldrne	r0, [pc, #0xec]         @ 0x4fe4    ; lit@4fe4 -> 0xffff7b26
+  4ef4: bne	0x4f7c                          
+  4ef8: mov	r5, #28                                               
+  4efc: mov	r2, r7                                                
+  4f00: mla	r3, r5, r7, r10                                       
+  4f04: mov	r0, r11                                               
+  4f08: mov	r1, #1                                                
+  4f0c: ldr	r12, [r3, #0x10]                                      
+  4f10: ldr	r3, [r9, #0x4]                                        
+  4f14: str	r12, [sp]                                             
+  4f18: add	r12, sp, #844                                         
+  4f1c: str	r12, [sp, #0x4]                                       
+  4f20: ldr	r12, [sp, #0x14]                                      
+  4f24: str	r6, [sp, #0xc]                                        
+  4f28: str	r12, [sp, #0x8]                                       
+  4f2c: bl	0x15f8 <ota_ProgramImage@plt>                          
+  4f30: cmp	r0, #0                                                
+  4f34: ldreq	r0, [pc, #0xac]         @ 0x4fe8    ; lit@4fe8 -> 0xffff7b62
+  4f38: beq	0x4f7c                          
+  4f3c: mla	r3, r5, r8, r10                                       
+  4f40: mov	r0, r11                                               
+  4f44: mov	r2, r8                                                
+  4f48: ldr	r12, [r3, #0x10]                                      
+  4f4c: ldr	r3, [r9, #0xc]                                        
+  4f50: str	r12, [sp]                                             
+  4f54: add	r12, sp, #840                                         
+  4f58: str	r12, [sp, #0x4]                                       
+  4f5c: ldr	r12, [sp, #0x14]                                      
+  4f60: mov	r1, #0                                                
+  4f64: str	r12, [sp, #0x8]                                       
+  4f68: str	r6, [sp, #0xc]                                        
+  4f6c: bl	0x15f8 <ota_ProgramImage@plt>                          
+  4f70: cmp	r0, #0                                                
+  4f74: bne	0x4f88                          
+  4f78: ldr	r0, [pc, #0x6c]         @ 0x4fec    ; lit@4fec -> 0xffff7b95
+  4f7c: add	r0, r4, r0                                            
+  4f80: blx	r6                                                    
+  4f84: b	0x4d8c                             
+  4f88: mov	r0, r9                                                
+  4f8c: mov	r3, r6                                                
+  4f90: ldr	r1, [sp, #0x34c]                                      
+  4f94: ldr	r2, [sp, #0x348]                                      
+  4f98: bl	0x17b4 <ota_isValidAppCrcs@plt>                        
+  4f9c: cmp	r0, #0                                                
+  4fa0: mvneq	r0, #0                                              
+  4fa4: movne	r0, #0                                              
+  4fa8: add	sp, sp, #852                                          
+  4fac: pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc}                
+  4fb0: 44 b6 00 00  	.word	0x0000b644                            
+  4fb4: 7b 79 ff ff  	.word	0xffff797b                            
+  4fb8: be 79 ff ff  	.word	0xffff79be                            
+  4fbc: f6 79 ff ff  	.word	0xffff79f6                            
+  4fc0: f9 79 ff ff  	.word	0xffff79f9                            
+  4fc4: 3c 6c ff ff  	.word	0xffff6c3c                            
+  4fc8: fc 79 ff ff  	.word	0xffff79fc                            
+  4fcc: 02 7a ff ff  	.word	0xffff7a02                            
+  4fd0: 38 7a ff ff  	.word	0xffff7a38                            
+  4fd4: ca 78 ff ff  	.word	0xffff78ca                            
+  4fd8: 89 7a ff ff  	.word	0xffff7a89                            
+  4fdc: b7 7a ff ff  	.word	0xffff7ab7                            
+  4fe0: ef 7a ff ff  	.word	0xffff7aef                            
+  4fe4: 26 7b ff ff  	.word	0xffff7b26                            
+  4fe8: 62 7b ff ff  	.word	0xffff7b62                            
+  4fec: 95 7b ff ff  	.word	0xffff7b95                            

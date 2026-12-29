@@ -1,0 +1,30 @@
+#!/bin/sh
+# Lab rdinit for the Malta boot of the (unmodified) vendor rootfs.
+# It only loads kernel modules that the Debian Malta kernel needs, plus a RAM-backed MTD
+# stand-in for the board's SPI NOR "firmware" partition. Nothing from the vendor image is edited.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+echo "[lab] rdinit PID $$: Malta NIC/bridge modules, RAM-backed MTD stand-in, ttyS1 PoC logger"
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+for driver in mii pcnet32 llc stp bridge crc32c_generic mtd; do
+    /sbin/insmod "/lib/modules/$(uname -r)/$driver.ko"
+    echo "[lab] insmod $driver rc=$?"
+done
+# QEMU gives 256 MiB of RAM, the kernel was started with mem=224M, so physical
+# 0x0e000000-0x0fffffff (32 MiB) is outside RAM known to the kernel. Map the first 16 MiB of it
+# as an MTD device named "firmware" (16000k on the real board) if the truncation really happened.
+memtot=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
+echo "[lab] cmdline: $(cat /proc/cmdline)"
+echo "[lab] MemTotal=${memtot} kB; /proc/iomem head:"; head -8 /proc/iomem
+if [ "${memtot:-999999999}" -lt 232000 ]; then    # 224 MiB = 229376 kB; full 256 MiB would be ~258000 kB
+    /sbin/insmod "/lib/modules/$(uname -r)/phram.ko" phram=firmware,0x0e000000,0x1000000
+    echo "[lab] insmod phram rc=$?"
+else
+    echo "[lab] mem=224M was NOT honoured, phram stand-in NOT loaded"
+fi
+echo "[lab] /proc/mtd:"; cat /proc/mtd
+umount /sys
+umount /proc
+/bin/sh /lab/poc </dev/null >/dev/ttyS1 2>&1 &
+echo '[lab] exec firmware /sbin/init'
+exec /sbin/init

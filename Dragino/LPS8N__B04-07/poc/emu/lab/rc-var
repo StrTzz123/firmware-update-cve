@@ -1,0 +1,6 @@
+#!/bin/sh
+# Recreate only the original /var -> tmp symlink if a stock S99 script removed it
+# (same hook as the earlier Codex run; see emulation_evidence/README_run.md).
+if [ ! -e /var ] && [ ! -L /var ] && [ -S /tmp/run/ubus.sock ]; then
+    ln -s tmp /var && echo '[lab] S99b_lab restored missing /var -> tmp before fallbackip and opkg-update' >/dev/console
+fi

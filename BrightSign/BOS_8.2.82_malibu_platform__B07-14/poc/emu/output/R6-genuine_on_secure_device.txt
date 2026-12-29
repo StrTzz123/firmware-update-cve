@@ -1,0 +1,214 @@
+### case R6-genuine_on_secure_device: /proc/boardid Secure-keys=1, archive malibu-8.2.82-update.bsfw (183602006 bytes), device firmware 8.2.75
+### archive members: applyfw.sh checks_ma.sh writefw_ma.sh fwup_fs_ma p_ma_bolt p_ma_bolt1 p_ma_kernel p_ma_rescue v_ma_rootfs f_ma_eac3 info_format info_machine info_vendor info_version hash_sha256 hash_sha256v sig_1 sig_1v 
+### archive sha256: 80697248e933e4a872e0d9e1c97f8b25b8a3b6f07d386ed93ae7789804384851
+### updater under test: usr/bin/check-for-update (unmodified vendor binary, aarch64) sha256: 277a22daca5757407a00dfb549063bee40e6b56698fcdb2bd9513f72c06a617d
+### synthetic /proc/boardid:
+###   Family: malibu
+###   BOLT-version: 7.1.42
+###   ID: 6
+###   Secure-keys: 1
+###   Secure-boot: 0
+###   Secure-ID: 0
+### command: unshare -Urmnpf --kill-child python3 chroot_exec.py <jailed rootfs> --preload /tmp/ioctl_shim.so \
+###             --bind /dev/null:/dev/null -- /tmp/qemu-aarch64 -L / /usr/bin/check-for-update --scan /storage/usb
+### --- output of the vendor updater ---
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+Applying update via fork+exec
+Execute firmware update returned 126
+
+Unexpected exception during update: Failed to execute firmware updater
+### --- exit status: 3 ---
+### /storage/usb after: malibu-8.2.82-update.bsfw 
+### /run after: apply-firmware-update.sh 
+### /var/run/apply-firmware-update.sh written by the updater (5881 bytes, mode 755):
+###   | #!/bin/sh
+###   | set -e
+###   | set -x
+###   | 
+###   | archive="$1"
+###   | 
+###   | log()
+###   | {
+###   |     echo applyfw.sh "$@"
+###   |     :
+###   | }
+###   | 
+###   | maybe_rename()
+###   | {
+###   |     reason="$1"
+###   | 
+###   |     case "$(echo "${archive}" | tr '[A-Z]' '[a-z]' | sed -e 's/\.[^.]*$//')" in
+###   |         *_save|*_different|*_different|*_newer|*_norename)
+###   |             echo "Not renaming firmware update since it might be useful on a different player" 1>&2
+###   |             ;;
+###   |         *)
+###   |             echo "Renaming firmware update as ${reason}" 1>&2
+###   |             if ! mv "${archive}" "${archive}_${reason}"; then
+###   |                 echo "  failed to rename" 1>&2
+###   |             else
+###   |                 sync
+###   |                 echo "  rename complete" 1>&2
+###   |             fi
+###   |     esac
+###   | }
+###   | 
+###   | 
+###   | fwup_rootfs="fwup_fs_ma"
+###   | fwup_rootfs_sha256="99a570be06a5554b3fb242748f17f37c2dc64611cfda646de1d950becba312ef"
+###   | checks_script="checks_ma.sh"
+###   | checks_script_sha256="cc10aa58955dc38393b8523c3152311f1a6d91019badf6f924a3b1bf9f033f29"
+###   | writefw_script="writefw_ma.sh"
+###   | writefw_script_sha256="31777ff66e8349fa813056cf8c6cef568fac2891f676b7a885086ff3148909ff"
+###   | temp_root=/var/run/fwup_root/
+###   | 
+###   | log archive=$archive
+###   | 
+###   | mkdir -p ${temp_root}
+###   | mount -t tmpfs none ${temp_root}
+###   | 
+###   | # Now unpack the rootfs environment from the archive after checking its hash
+###   | log Unpacking temporary rootfs...
+###   | ar -p "${archive}" "${fwup_rootfs}" > /var/run/fwup_rootfs
+###   | check=`sha256sum /var/run/fwup_rootfs|cut -c-64`
+###   | if [ "${check}" != "${fwup_rootfs_sha256}" ]; then
+###   |     echo "VERIFY FAILURE for fwup_rootfs" 1>&2
+###   |     maybe_rename corrupt
+###   |     umount ${temp_root}
+###   |     rm -rf ${temp_root}
+###   |     exit 1
+###   | fi
+###   | zcat /var/run/fwup_rootfs|(cd "${temp_root}" && cpio -i -d)
+###   | rm -f /var/run/fwup_rootfs
+###   | 
+###   | log Unpack checks.sh
+###   | mkdir -p ${temp_root}sbin
+###   | ar -p "${archive}" ${checks_script} > ${temp_root}sbin/checks.sh
+###   | chmod +x ${temp_root}sbin/checks.sh
+###   | 
+###   | check=`sha256sum ${temp_root}sbin/checks.sh|cut -c-64`
+###   | if [ "${check}" != "${checks_script_sha256}" ]; then
+###   |     echo "VERIFY FAILURE for checks.sh" 1>&2
+###   |     maybe_rename corrupt
+###   |     umount ${temp_root}
+###   |     rm -rf ${temp_root}
+###   |     exit 1
+###   | fi
+###   | 
+###   | # Check that the target has the features required for this firmware
+###   | # version. We need to mount some filesystems in order to do that.
+###   | mount -o bind /proc ${temp_root}proc
+###   | mount -o bind /dev ${temp_root}dev
+###   | mount -o bind /sys ${temp_root}sys
+###   | mkdir -p ${temp_root}oldroot
+###   | 
+###   | # This may fail if we're running with an initramfs from a sufficiently
+###   | # old rescue kernel. The old root isn't useful from the rescue kernel
+###   | # anyway, so let's just continue but remember not to unmount it
+###   | # afterwards unless we succeeded.
+###   | if mount -o bind / ${temp_root}oldroot; then
+###   |     umount_oldroot=1
+###   | else
+###   |     umount_oldroot=0
+###   | fi
+###   | if ! chroot ${temp_root} /sbin/checks.sh; then
+###   |     check_result=1
+###   | else
+###   |     check_result=0
+###   | fi
+###   | 
+###   | umount ${temp_root}/sys
+###   | umount ${temp_root}/dev
+###   | umount ${temp_root}/proc
+###   | if [ "${umount_oldroot}" != 0 ]; then
+###   |     umount ${temp_root}/oldroot
+###   | fi
+###   | 
+###   | if [ "${check_result}" != 0 ]; then
+###   |     echo "Checks failed" 1>&2
+###   |     maybe_rename incompatible
+###   |     umount ${temp_root}
+###   |     rm -rf ${temp_root}
+###   |     exit 1
+###   | fi
+###   | 
+###   | log Unpack writefw.sh
+###   | mkdir -p ${temp_root}sbin
+###   | ar -p "${archive}" ${writefw_script} > ${temp_root}sbin/writefw.sh
+###   | chmod +x ${temp_root}sbin/writefw.sh
+###   | 
+###   | check=`sha256sum ${temp_root}sbin/writefw.sh|cut -c-64`
+###   | if [ "${check}" != "${writefw_script_sha256}" ]; then
+###   |     echo "VERIFY FAILURE for writefw.sh" 1>&2
+###   |     umount ${temp_root}
+###   |     rm -rf ${temp_root}
+###   |     exit 1
+###   | fi
+###   | 
+###   | # We have to employ different tactics when switching to the temporary
+###   | # root from the normal firmware (using busybox init) and the rescue
+###   | # kernel (using our linuxrc.)
+###   | (
+###   |     echo "#!/bin/sh"
+###   |     echo "set -x"
+###   |     # Although busybox init sent SIGKILL to everything there is no
+###   |     # guarantee that the kernel has finished cleaning everything up so
+###   |     # we'd better wait a while for them to exit. Be explicit about
+###   |     # waiting for the brightsign application because it is probably
+###   |     # the slowest to close. Note that since we're PID 1 we'll be
+###   |     # reaping those children. Luckily busybox waitfor will wait for
+###   |     # any process to die, reap it and then check whether the one it is
+###   |     # interested in is still running so we can just let it do the
+###   |     # reaping during this sleep.
+###   |     echo "echo > /dev/watchdog || true"
+###   |     echo "sleep 1"
+###   |     echo "while pidof brightsign >/dev/null; do echo \"Waiting for brightsign application to really go away\"; sleep 1; done"
+###   |     # Tickle the watchdog again because if the brightsign application
+###   |     # was running then our previous attempt will have failed.
+###   |     echo "echo > /dev/watchdog || true"
+###   |     echo "ps"
+###   |     echo "echo new-init pre-pivot PID is \$\$"
+###   |     echo "${temp_root}sbin/pre-pivot.sh"
+###   |     echo "cd ${temp_root}"
+###   |     echo "mkdir old_root"
+###   |     echo "pivot_root . old_root"
+###   |     echo "echo pivoted"
+###   |     echo "exec /sbin/post-pivot.sh \"${archive}\" <>/dev/kmsg 1<>/dev/kmsg 2<>/dev/kmsg"
+###   |     echo "echo Failed to exec post-pivot.sh"
+###   | #    echo "/bin/sh <>/dev/ttyS0 1<>/dev/ttyS0 2<>/dev/ttyS0"
+###   | ) > /var/run/new-init
+###   | chmod +x /var/run/new-init
+###   | 
+###   | (
+###   |     echo "#!/bin/sh"
+###   |     echo "set -x"
+###   |     echo "echo new-linuxrc pre-pivot PID is \$\$"
+###   |     # We don't need to unmount anything if we're running from initramfs
+###   |     echo "${temp_root}sbin/pre-pivot.sh"
+###   |     echo "echo Switching root"
+###   |     echo "exec switch_root -c /dev/kmsg ${temp_root} /sbin/post-pivot.sh \"${archive}\""
+###   |     echo "echo Failed to exec post-pivot.sh"
+###   | #    echo "/bin/sh <>/dev/ttyS0 1<>/dev/ttyS0 2<>/dev/ttyS0"
+###   | ) > /var/run/new-linuxrc
+###   | chmod +x /var/run/new-linuxrc
+###   | 
+###   | #echo new-init
+###   | #cat /var/run/new-init
+###   | #echo
+###   | #echo new-linuxrc
+###   | #cat /var/run/new-linuxrc
+###   | #echo
+###   | 
+###   | # We don't want any more hotplug events coming in now because
+###   | # processes might start running at inopportune moments and stop us
+###   | # unmounting the root file system.
+###   | echo "" > /proc/sys/kernel/hotplug
+###   | 
+###   | touch /var/run/restarting-init
+###   | 
+###   | log kick init
+###   | kill -QUIT 1
+###   | sleep 90
+###   | echo applyfw.sh should not still be running
+###   | echo FAIL
+### /var/run/pwned_marker: not created

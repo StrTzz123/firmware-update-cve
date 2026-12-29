@@ -1,0 +1,102 @@
+### PLT map
+0000000000411f68 memcpy@GLIBC_2.17
+0000000000411f70 fputs@GLIBC_2.17
+0000000000411f78 fileno@GLIBC_2.17
+0000000000411f80 fclose@GLIBC_2.17
+0000000000411f88 fopen@GLIBC_2.17
+0000000000411f90 malloc@GLIBC_2.17
+0000000000411f98 __libc_start_main@GLIBC_2.17
+0000000000411fa0 getopt@GLIBC_2.17
+0000000000411fa8 __gmon_start__
+0000000000411fb0 abort@GLIBC_2.17
+0000000000411fb8 strcmp@GLIBC_2.17
+0000000000411fc0 fread@GLIBC_2.17
+0000000000411fc8 free@GLIBC_2.17
+0000000000411fd0 fwrite@GLIBC_2.17
+0000000000411fd8 fflush@GLIBC_2.17
+0000000000411fe0 ftruncate@GLIBC_2.17
+0000000000411fe8 fprintf@GLIBC_2.17
+### extract path
+---- fwtool 0x400c3c..0x400d84
+0x00400c3c  mov      w22, #-1
+0x00400c40  ldp      x0, x1, [x29, #0x78]
+0x00400c44  stp      x1, x0, [x29, #0x78]
+0x00400c48  cbz      x1, #0x400c60
+0x00400c4c  mov      w0, w22
+0x00400c50  mov      w2, #0x8000
+0x00400c54  bl       #0x401010
+0x00400c58  mov      w22, w0
+0x00400c5c  b        #0x400c6c
+0x00400c60  mov      x0, #0x8000
+0x00400c64  bl       #0x400930
+0x00400c68  str      x0, [x29, #0x78]
+0x00400c6c  ldr      x0, [x29, #0x78]
+0x00400c70  cbz      x0, #0x400e34
+0x00400c74  add      x1, x20, #0x48
+0x00400c78  mov      x2, #0x8000
+0x00400c7c  ldr      x3, [x1, #0x408]
+0x00400c80  mov      x1, #1
+0x00400c84  bl       #0x400990
+0x00400c88  cmp      w0, #8, lsl #12
+0x00400c8c  ldr      w1, [x29, #0x8c]
+0x00400c90  add      w1, w1, w0
+0x00400c94  stp      w0, w1, [x29, #0x88]
+0x00400c98  b.eq     #0x400c40
+0x00400c9c  mov      w25, #0x5746
+0x00400ca0  movk     w25, #0x3078, lsl #16
+0x00400ca4  mov      w2, #0x10
+0x00400ca8  add      x1, x29, #0x68
+0x00400cac  add      x0, x29, #0x78
+0x00400cb0  bl       #0x4012dc
+0x00400cb4  cbnz     w0, #0x400e34
+0x00400cb8  ldr      w0, [x29, #0x68]
+0x00400cbc  ldr      w19, [x29, #0x74]
+0x00400cc0  cmp      w0, w25
+0x00400cc4  rev      w19, w19
+0x00400cc8  sub      w23, w19, #0x10
+0x00400ccc  b.eq     #0x400cec
+0x00400cd0  ldrb     w0, [x20, #0x48]
+0x00400cd4  cbnz     w0, #0x400e34
+0x00400cd8  adrp     x0, #0x412000
+0x00400cdc  ldr      x1, [x0, #0x18]
+0x00400ce0  adrp     x0, #0x401000
+0x00400ce4  add      x0, x0, #0x6f1   ; 0x4016f1 'Data not found\n'
+0x00400ce8  b        #0x400d58
+0x00400cec  ldr      x1, [x29, #0x80]
+0x00400cf0  mov      w0, w22
+0x00400cf4  ldr      w24, [x29, #0x6c]
+0x00400cf8  rev      w24, w24
+0x00400cfc  cbz      x1, #0x400d08
+0x00400d00  mov      w2, #0x8000
+0x00400d04  bl       #0x401010
+0x00400d08  ldr      w2, [x29, #0x88]
+0x00400d0c  ldr      x1, [x29, #0x78]
+0x00400d10  bl       #0x401010
+0x00400d14  cmp      w24, w0
+0x00400d18  b.eq     #0x400d38
+0x00400d1c  ldrb     w0, [x20, #0x48]
+0x00400d20  cbnz     w0, #0x400e34
+0x00400d24  adrp     x0, #0x412000
+0x00400d28  ldr      x1, [x0, #0x18]
+0x00400d2c  adrp     x0, #0x401000
+0x00400d30  add      x0, x0, #0x701   ; 0x401701 'CRC error\n'
+0x00400d34  b        #0x400d58
+0x00400d38  cmp      w23, #8, lsl #12
+0x00400d3c  b.le     #0x400d60
+0x00400d40  ldrb     w0, [x20, #0x48]
+0x00400d44  cbnz     w0, #0x400e34
+0x00400d48  adrp     x0, #0x412000
+0x00400d4c  ldr      x1, [x0, #0x18]
+0x00400d50  adrp     x0, #0x401000
+0x00400d54  add      x0, x0, #0x70c   ; 0x40170c 'Size error\n'
+0x00400d58  bl       #0x4008f0
+0x00400d5c  b        #0x400e34   ; -> 0x400e34 '3'
+0x00400d60  mov      w2, w23
+0x00400d64  mov      x1, x21
+0x00400d68  add      x0, x29, #0x78
+0x00400d6c  bl       #0x4012dc
+0x00400d70  ldrb     w0, [x29, #0x70]
+0x00400d74  cbnz     w0, #0x400d94
+0x00400d78  add      x0, x20, #0x48
+0x00400d7c  ldr      x3, [x0, #0x418]
+0x00400d80  cbz      x3, #0x400ca4

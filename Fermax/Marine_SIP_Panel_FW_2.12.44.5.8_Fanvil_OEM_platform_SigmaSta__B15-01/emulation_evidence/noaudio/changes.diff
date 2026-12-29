@@ -1,0 +1,105 @@
+--- stock/sigmastar_init.sh
++++ noaudio/sigmastar_init.sh
+@@ -1,25 +1,8 @@
+ #!/bin/sh
+-
+-ulimit -c 2048
+-mkdir -p /dev/pts
+-mount -t sysfs none /sys
+-mount -t tmpfs mdev /dev
+-mount -t debugfs none /sys/kernel/debug/
+-mount -t devpts devpts /dev/pts
+-echo /sbin/mdev>/proc/sys/kernel/hotplug
+-mdev -s
+-mount -t ubifs ubi0 /userdata
+-bootside=`printctrl -s`
+-echo boot frome side $bootside
+-if [ $bootside == 1 ]; then
+-	mount -t squashfs /dev/mtdblock17 /customer
+- 	mount -t squashfs /dev/mtdblock15 /config
+-
+-else
+-	mount -t squashfs /dev/mtdblock16 /customer
+- 	mount -t squashfs /dev/mtdblock14 /config
+-fi;
+-
++echo '[B15] virtio, preassembled /config and /customer, memory-only /userdata'
++mount -t tmpfs tmpfs /userdata
++mkdir -p /dev/pts /userdata/cfg /userdata/vdsp /userdata/etc/default/data /userdata/etc/user/data
++mkdir -p /userdata/etc/default/cert/client/custom
+ mkdir -p /var/log
+ touch /var/log/udhcpc
+ mkdir -p /var/run
+--- stock/demo.sh
++++ noaudio/demo.sh
+@@ -1,56 +1,8 @@
+-insmod /config/modules/4.9.84/usb-common.ko
+-insmod /config/modules/4.9.84/usbcore.ko
+-insmod /config/modules/4.9.84/ehci-hcd.ko
+-insmod /config/modules/4.9.84/scsi_mod.ko
+-insmod /config/modules/4.9.84/usb-storage.ko
+-insmod /config/modules/4.9.84/cifs.ko
+-insmod /config/modules/4.9.84/nls_utf8.ko
+-insmod /config/modules/4.9.84/grace.ko
+-insmod /config/modules/4.9.84/sunrpc.ko
+-insmod /config/modules/4.9.84/lockd.ko
+-insmod /config/modules/4.9.84/nfs.ko
+-insmod /config/modules/4.9.84/nfsv2.ko
+-insmod /config/modules/4.9.84/mmc_core.ko
+-insmod /config/modules/4.9.84/mmc_block.ko
+-insmod /config/modules/4.9.84/kdrv_sdmmc.ko
+-insmod /config/modules/4.9.84/fat.ko
+-insmod /config/modules/4.9.84/msdos.ko
+-insmod /config/modules/4.9.84/vfat.ko
+-insmod /config/modules/4.9.84/ntfs.ko
+-insmod /config/modules/4.9.84/sd_mod.ko
+-insmod /config/modules/4.9.84/ms_notify.ko
+-insmod /config/modules/4.9.84/input-polldev.ko
+-insmod /config/modules/4.9.84/sstar-sar-keys.ko
+-insmod /config/modules/4.9.84/adc_detect.ko
+-insmod /config/modules/4.9.84/short_detect.ko
+-#kernel_mod_list
+-insmod /config/modules/4.9.84/mhal.ko
+-#misc_mod_list
+-insmod /config/modules/4.9.84/mi_common.ko
+-insmod /config/modules/4.9.84/mi_sys.ko logBufSize=256
+-insmod /config/modules/4.9.84/mi_ai.ko
+-insmod /config/modules/4.9.84/mi_ao.ko
+-insmod /config/modules/4.9.84/mi_rgn.ko
+-insmod /config/modules/4.9.84/mi_divp.ko
+-insmod /config/modules/4.9.84/mi_vpe.ko
+-insmod /config/modules/4.9.84/mi_sensor.ko
+-insmod /config/modules/4.9.84/mi_vif.ko
+-insmod /config/modules/4.9.84/mi_venc.ko
+-insmod /config/modules/4.9.84/mi_shadow.ko
+-#mi
+-
+-#misc_mod_list_late
+-insmod /config/modules/4.9.84/imx307_MIPI.ko chmap=1
+-
+-/sbin/ifconfig lo 127.0.0.1
+-brctl addbr br0
+-ifconfig br0 up
+-ifconfig br0 192.168.1.179 netmask 255.255.255.0
+-
+-ETH_MAC=`printctrl -e`
+-ifconfig eth0 hw ether $ETH_MAC
+-brctl addif br0 eth0
+-ifconfig eth0 up
++#!/bin/sh
++echo '[B15] virtio NIC as br0, no hardware bridge'
++ifconfig lo 127.0.0.1
++/lab/rename_nic
++ifconfig br0 192.168.1.179 netmask 255.255.255.0 up || ifconfig eth0 192.168.1.179 netmask 255.255.255.0 up
+ 
+ if [ -f /customer/share/etc/default_sys_config.txt ];then
+ 	ln -sf /customer/share/etc/default_sys_config.txt /userdata/cfg/default_sys_config.txt
+@@ -107,7 +59,7 @@
+ 	post & 
+ else 
+ 	cd /customer/bin/
+-	./I10V &
++	LD_PRELOAD=/lab/audio.so ./I10V &
+ 	if [ -f egs_device_acc ]; then 
+ 	mkdir -p /userdata/etc/user/syslog
+ 	./egs_device_acc &

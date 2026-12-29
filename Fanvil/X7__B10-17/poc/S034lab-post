@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lab stand-in for the "power key held for 3 s" detection of S009udev (getFirstEvent needs the
+# keypad input device that a VM does not have): set the two run-time flags exactly as
+# etc/init.d/udev:24-25 does. Nothing else in the vendor boot flow is changed.
+if [ "$1" = start ]; then
+    echo "LAB S034: postdetect was $(cat /var/run/postdetect), simulating the POST key"
+    echo 1 > /var/run/postdetect
+    echo 1 > /var/run/fwdog.disable
+fi

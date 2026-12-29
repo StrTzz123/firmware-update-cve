@@ -1,0 +1,226 @@
+
+$ sha256sum /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_04/dragino/dragino-lgw--v5.4.1773647212-squashfs-sysupgrade.bin
+668bd83aa2b66dc9293f486103f11f8cd26d3a6d6b957e48c5d26bac4b298300  /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_04/dragino/dragino-lgw--v5.4.1773647212-squashfs-sysupgrade.bin
+
+$ readelf -h rootfs/bin/busybox | grep -E 'Class|Data|Machine'
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Machine:                           MIPS R3000
+
+$ cat rootfs/etc/openwrt_release
+DISTRIB_ID='OpenWrt'
+DISTRIB_RELEASE='18.06-SNAPSHOT'
+DISTRIB_REVISION='r22-3055016'
+DISTRIB_TARGET='ar71xx/generic'
+DISTRIB_ARCH='mips_24kc'
+DISTRIB_DESCRIPTION='OpenWrt 18.06-SNAPSHOT r22-3055016'
+DISTRIB_TAINTS='no-all busybox'
+
+$ grep -E 'Version|Build' rootfs/etc/banner
+Version: Dragino-v2 lgw-5.4.1773647212 
+Build Mon 16 Mar 2026 03:46:52 PM CST
+
+===== 1. shipped credentials (root cause) =====
+### etc/shadow:1-2
+    1  root:$1$MAkVl34c$9eLoDsXqKYYM.jO7wlCeO.:18344:0:99999:7:::
+    2  admin:$1$LUZRGIy6$qVT4EevBLD6tqBeuT/D4P/:18344:0:99999:7:::
+### etc/passwd:1-2
+    1  root:x:0:0:root:/root:/bin/ash
+    2  admin:x:0:0:admin:/admin:/bin/ash
+
+$ openssl passwd -1 -salt MAkVl34c dragino    # salt of root, etc/shadow:1
+$1$MAkVl34c$9eLoDsXqKYYM.jO7wlCeO.
+
+$ openssl passwd -1 -salt LUZRGIy6 dragino    # salt of admin, etc/shadow:2
+$1$LUZRGIy6$qVT4EevBLD6tqBeuT/D4P/
+
+$ openssl passwd -1 -salt MAkVl34c admin      # control: a different guess does not reproduce the hash
+$1$MAkVl34c$dY645fUnuIsAJlBTv8CKL1
+
+===== 2. where the credentials are enforced: uhttpd (HTTP Basic) and dropbear (SSH) =====
+### etc/config/http.conf:1-2
+    1  /cgi-bin:root:$p$root
+    2  /cgi-bin:admin:$p$admin
+### etc/config/uhttpd:1-22
+    1  config uhttpd 'main'
+    2  				option 'config' '/etc/config/http.conf'
+    3          list listen_http '0.0.0.0:80'
+    4          list listen_http '[::]:80'
+    5          list listen_https '0.0.0.0:443'
+    6          list listen_https '[::]:443'
+    7          #option redirect_https '1'
+    8          option home '/www'
+    9          option rfc1918_filter '1'
+   10          option max_requests '3'
+   11          option max_connections '100'
+   12          option cert '/etc/uhttpd.crt'
+   13          option key '/etc/uhttpd.key'
+   14          option cgi_prefix '/cgi-bin'
+   15          option script_timeout '120'
+   16          option network_timeout '30'
+   17          option http_keepalive '20'
+   18          option tcp_keepalive '1'
+   19          option ubus_prefix '/ubus'
+   20          option lua_prefix  '/cgi-bin/luci'
+   21          option lua_handleu '/usr/lib/lua/luci/sgi/uhttpd.lua'
+   22          list alias '/luci' '/cgi-bin/luci'
+
+$ ls -l rootfs/etc/rc.d | grep -E 'uhttpd|dropbear'
+lrwxrwxrwx 1 tangzhizhuo users 18 Jun 30  2018 K50dropbear -> ../init.d/dropbear
+lrwxrwxrwx 1 tangzhizhuo users 18 Jun 30  2018 S50dropbear -> ../init.d/dropbear
+lrwxrwxrwx 1 tangzhizhuo users 16 Jun 30  2018 S50uhttpd -> ../init.d/uhttpd
+### etc/config/dropbear:1-5
+    1  config dropbear
+    2  	option PasswordAuth 'on'
+    3  	option RootPasswordAuth 'on'
+    4  	option Port         '22'
+    5  #	option BannerFile   '/etc/banner'
+### www/cgi-bin/system-general.has:5-18
+    5  <%
+    6  	login=$REMOTE_USER
+    7  	HTTP_AUTH_PASS="-" 
+    8  %>
+    9  
+   10  <%# --- Process the form submission --- %>
+   11  <%
+   12  	if [ "$FORM_BUTTON" == "SetPassword" ]; then
+   13  		((echo $FORM_PASSWORD; sleep 1; echo $FORM_PASSWORD) | passwd $login; /etc/init.d/uhttpd restart) &
+   14  	fi
+   15  
+   16  	if [ "$FORM_BUTTON" == "SetAdminPassword" ]; then
+   17  		((echo $FORM_PASSWORD2; sleep 1; echo $FORM_PASSWORD2) | passwd admin; /etc/init.d/uhttpd restart) &
+   18  	fi
+### etc/config/wireless:15-24
+   15  config wifi-iface 'ap_0'
+   16  	option device 'radio0'
+   17  	option ifname 'wlan0'
+   18  	option network 'lan'
+   19  	option mode 'ap'
+   20  	option hidden '0'
+   21  	option maxassoc '30'
+   22  	option disabled '0'
+   23  	option encryption 'psk2'
+   24  	option key 'dragino+dragino'
+
+===== 3. network exposure (default configuration) =====
+### etc/config/network:7-18
+    7  config interface 'lan'
+    8          option type 'bridge'
+    9          option proto 'static'
+   10          option dns '8.8.8.8'
+   11          option netmask '255.255.255.0'
+   12          option ipaddr '10.130.1.1'
+   13          option ifname 'eth0'
+   14  
+   15  config interface 'wan'
+   16          option proto 'dhcp'
+   17          option ifname 'eth1'
+   18          option hostname 'dragino-1ee3b4'
+### etc/config/firewall:8-23
+    8  config zone
+    9  	option name 'lan'
+   10  	list network 'lan'
+   11  	option input 'ACCEPT'
+   12  	option output 'ACCEPT'
+   13  	option forward 'REJECT'  
+   14  
+   15  config zone
+   16  	option name 'wan'
+   17  	list network 'wan'
+   18  	list network 'wwan'
+   19  	list network 'wan6'
+   20  	list network 'quectel'
+   21  	option input 'REJECT'
+   22  	option output 'ACCEPT'
+   23  	option forward 'ACCEPT'
+
+===== 4. what an authenticated web session reaches: firmware update path =====
+### www/cgi-bin/system-firmware.has:7-14
+    7  	if [ "$FORM_BUTTON" == "Upload" ]; then
+    8  		if test -n "$HASERL_uploadfile_path"; then 
+    9  		  filename=$FORM_uploadfile_name
+   10  		  savedfile=$HASERL_uploadfile_path
+   11  		  cp $savedfile /tmp/flash.bin
+   12  			rm -f $HASERL_uploadfile_path
+   13  		fi
+   14  	fi
+### www/cgi-bin/system-firmware.has:46-55
+   46      <% if [ "$FORM_BUTTON" == "Upload" ]; then %>
+   47        <p>
+   48        You uploaded a file named <b><% echo -n $filename %></b>
+   49        <br>
+   50        The file is <% cat /tmp/flash.bin | wc -c %> bytes long.
+   51        <br>
+   52        The MD5 checksum is: <% md5sum /tmp/flash.bin | cut -d " " -f 1 %>
+   53        <br>
+   54        The SHA256 checksum is: <% sha256sum /tmp/flash.bin | cut -d " " -f 1 %>
+   55        </p>
+### www/cgi-bin/system-firmware.has:116-131
+  116  			if [ -z $parameters ]; then 
+  117  				sysupgrade -n -v /tmp/flash.bin
+  118  			else
+  119  				sysupgrade $parameters -v /tmp/flash.bin
+  120  			fi
+  121  
+  122      		
+  123  		  else
+  124  			if [ "$FORM_SETTINGS_ENABLE" == "checked" ]; then
+  125  				sysupgrade -v /tmp/flash.bin                      # Perform the firmware upgrade
+  126  			else
+  127  				sysupgrade -n -v /tmp/flash.bin                      # Perform the firmware upgrade
+  128  			fi 
+  129  		  fi
+  130  
+  131  			echo "<p class="impact">*** Sysupgrade terminated...</p>"   # Show Fail message if sysupgrade returns
+### sbin/sysupgrade:190-192
+  190  # hooks
+  191  sysupgrade_image_check="fwtool_check_image platform_check_image"
+  192  sysupgrade_pre_upgrade="fwtool_pre_upgrade"
+### lib/upgrade/fwtool.sh:10-17
+   10  	if ! fwtool -q -i /tmp/sysupgrade.meta "$1"; then
+   11  		echo "Image metadata not found"
+   12  		[ "$REQUIRE_IMAGE_METADATA" = 1 -a "$FORCE" != 1 ] && {
+   13  			echo "Use sysupgrade -F to override this check when downgrading or flashing to vendor firmware"
+   14  		}
+   15  		[ "$REQUIRE_IMAGE_METADATA" = 1 ] && return 1
+   16  		return 0
+   17  	fi
+### lib/upgrade/platform.sh:177-178
+  177  	dragino2 | \
+  178  	dragino2_siod | \
+### lib/upgrade/platform.sh:210-215
+  210  	carambola2 )
+  211  		[ "$magic" != "2705" ] && {
+  212  			echo "Invalid image type."
+  213  			return 1
+  214  		}
+  215  		return 0
+### lib/upgrade/platform.sh:441-443
+  441  	*)
+  442  		default_do_upgrade "$ARGV"
+  443  		;;
+### lib/upgrade/common.sh:218-225
+  218  default_do_upgrade() {
+  219  	sync
+  220  	if [ "$SAVE_CONFIG" -eq 1 ]; then
+  221  		get_image "$1" "$2" | mtd $MTD_CONFIG_ARGS -j "$CONF_TAR" write - "${PART_NAME:-image}"
+  222  	else
+  223  		get_image "$1" "$2" | mtd write - "${PART_NAME:-image}"
+  224  	fi
+  225  }
+### sbin/sysupgrade:278-286
+  278  for check in $sysupgrade_image_check; do
+  279  	( $check "$IMAGE" ) || {
+  280  		if [ $FORCE -eq 1 ]; then
+  281  			echo "Image check '$check' failed but --force given - will update anyway!"
+  282  			break
+  283  		else
+  284  			echo "Image check '$check' failed."
+  285  			exit 1
+  286  		fi
+
+$ grep -n -E 'usign|ucert|openssl|check_signature' sbin/sysupgrade lib/upgrade/platform.sh lib/upgrade/common.sh lib/upgrade/fwtool.sh www/cgi-bin/system-firmware.has etc/opkg.conf
+(no match: no signature tool is called anywhere in the update chain)
+
+$ wc -l etc/opkg.conf
+4

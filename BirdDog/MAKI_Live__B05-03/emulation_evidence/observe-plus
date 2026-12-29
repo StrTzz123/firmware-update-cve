@@ -1,0 +1,32 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib:/app/lib
+for waittime in 9 9 12 14 18; do
+  sleep "$waittime"
+  echo "=== SAMPLE ==="
+  cat /proc/uptime
+  netstat -lntup > /tmp/ports.log 2>&1 || netstat -lntu > /tmp/ports.log 2>&1
+  echo "=== NETSTAT ==="
+  cat /tmp/ports.log
+  echo "=== END NETSTAT ==="
+  echo "=== TASKS ==="
+  ps
+  echo "=== END TASKS ==="
+  for proc in httpd appmain lighttpd; do
+    for n in $(pidof "$proc"); do
+      echo "=== $proc pid $n ==="
+      grep -E '^(Name|State|PPid|Threads):' /proc/$n/status
+      for thread in /proc/$n/task/*; do printf "%s " "$thread"; cat "$thread/comm" "$thread/wchan"; echo; done
+      ls -l /proc/$n/fd | head -16
+    done
+  done
+  ifconfig eth0
+  for f in /log/messages.log /log/kern.log; do if [ -f "$f" ]; then echo "=== $f ==="; tail -n 6 "$f"; fi; done
+  if [ -f /tmp/light.log ]; then echo '=== LIGHTTPD ==='; tail -12 /tmp/light.log; fi
+  echo "=== END SAMPLE ==="
+  if [ "$waittime" = 12 ]; then
+    echo '=== SEPARATE STATIC FRONTEND TEST ON 8080 ==='
+    /app/bin/lighttpd -D -m /app/lib -f /qemu/static.conf >/tmp/light.log 2>&1 &
+  fi
+done
+echo "=== OBSERVATION DONE ==="

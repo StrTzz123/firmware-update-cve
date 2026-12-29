@@ -1,0 +1,35 @@
+{
+  "id": "B03-16",
+  "vendor": "B-Optix",
+  "product": "BO-RT622-G31",
+  "title": "B-Optix BO-RT622-G31 (NAGTECH EasyWRT 3.3.3): firmware update chain has no signature verification - only an unkeyed CRC32, an unsigned fwtool metadata JSON, a size limit and a model-name compare gate the image, the default-enabled OTA path fetches update.xml and the payload over plain HTTP and calls sysupgrade -F; an attacker-forged image (rootfs with an added init script, CRC recomputed) is accepted and handed to the NAND flash stage (reproduced in QEMU)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-494 (Download of Code Without Integrity Check), CWE-319 (Cleartext Transmission of Sensitive Information)",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_note": "On-path attacker answering the device's plain-HTTP request to update.snr.systems; auto-update is enabled in 'forced' mode by default (etc/config/autoupdate), so no user interaction is needed. Read as a remote attacker holding a MITM position (AV:N/AC:H) the vector scores 8.1.",
+  "status": "confirmed",
+  "status_original": "NO_VERIFY (queue tier C_restore; issue list empty in the queue entry, verdict.json lists NO_VERIFY #1 and OTHER_AUTH #2); both confirmed by emulation",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_03/b-optix/BO-RT622-G31-WRT-3.3.3-2512081045-1dcd4b66d5.bin",
+  "sha256": "eb4be7a84185c79fc0d4c8cb22a6b6aa3c6a05c57e14cdf8a32f0d4af0feacb9",
+  "file_url": "https://data.nag.wiki/B-Optix%20WiFi/Firmware/EasyWRT%20Firmware/3.3.x/3.3.3/BO-RT622-G31-WRT-3.3.3-2512081045-1dcd4b66d5.bin",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64",
+    "command": "python3 -I poc/emu/emu_build.py <rootfs> <fit-kernel> <emu>/dl/linux <emu>/dl/initrd.gz <emu>/lab <emu>/build && bash poc/emu/run_vm.sh <emu> <out> 600  (= unshare -Urn python3 -I poc/emu/emu_run.py ...: qemu-system-aarch64 -name B03-16-poc -M virt -cpu cortex-a53 -smp 2 -m 1024 -accel tcg -nodefaults -no-reboot -kernel dl/linux -initrd build/virt.cpio -dtb build/board.dtb -append 'console=ttyAMA0,115200 earlycon=pl011,0x09000000 loglevel=7 rdinit=/lab/init panic=-1 net.ifnames=0' -netdev user,id=lan,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:0-192.168.1.1:80,hostfwd=tcp:127.0.0.1:0-192.168.1.1:443 -device virtio-net-device,netdev=lan,mac=52:54:00:03:16:01 ...; Debian 6.1.0-50-arm64 netboot kernel + unmodified vendor rootfs as initramfs -> vendor /sbin/init (procd), /sbin/fwupdated, uhttpd; exact argv in poc/emu/logs/run3/qemu.cmd; guest steps in poc/emu/guest/cmd-1.sh and cmd-2.sh)",
+    "observed": "Vendor userland booted (board_name bo-rt622-g31, fwupdate ubus object with methods check/update/test/state, HTTP 200 from uhttpd). Lab step: insmod mtd.ko + bind a static partition table over /proc/mtd (QEMU virt has no NAND; without it valid images stop at check_code -10). ubus call fwupdate test: vendor image -> error_code 0/check_code 0; FORGED image (squashfs with added etc/init.d/b0316poc, CRC32 restamped 0x1a8921bf->0x3d3066d3, vendor metadata block byte-identical; md5 d4c8d584e60173602b11001633686475) -> error_code 0/check_code 0; sysupgrade -T on the forged image -> exit 0; 64 KiB random -> check_code -5, sysupgrade -T exit 5, sysupgrade -F -T -> 'Image check failed but --force given - will update anyway!' exit 0; vendor image without metadata -> exit 5. OTA: ubus call fwupdate check -> device sent 'GET /update.xml?fw=20251208&version=3.3.3-2512081045-1dcd4b66d5&mac=...&model=BO-RT622-G31... HTTP' with Host: update.snr.systems to the lab server on tcp/80; ubus call fwupdate update -> 'GET /B03-16-poc-fwupdate.bin' over plain HTTP, /tmp/fwupdate.bin md5 == forged image, reply error_code 0, process '/bin/sh /sbin/sysupgrade -F /tmp/fwupdate.bin' then '/bin/sh /sbin/sysupgrade nand /tmp/fwupdate.bin', NAND stage errors 'UBI is not present in the system' (no UBI device in the emulator), 'reboot: Restarting system'. First forgery that reused the vendor trailer (CRC not restamped) was rejected: vendor fwtool 'CRC error', check_code -5.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "emu_boot_probe.py returns UnsupportedArch for aarch64; the same Debian-kernel/vendor-rootfs recipe as the pre-existing emulation_evidence (Codex, boot only) was rebuilt and the update chain was exercised. Not verified: the real NAND write (no UBI device), bootloader-side verification, the 12-hour periodic timer (triggered through the same ubus method), TR-069 and web-upload paths, production update.xml syntax (element names taken from the binary; archive=1/zip form failed inside fwupdated with 'Data not found', archive=0 plain image worked)."
+  },
+  "notes": "Verified statically against the firmware (scripts/line numbers, fwupdated strings and code addresses via capstone, DT_NEEDED list, trailer bytes, CRC rule checked numerically) and dynamically (full-system QEMU run 3 on 2026-12-29 03:30-03:33 CST; vendor fwtool under qemu-aarch64). Corrections to the earlier analysis report: (1) '-F|--force' is at sbin/sysupgrade:38, not :51. (2) /usr/bin/fwtool is a modified fwtool whose trailer word 2 is a CRC32 over the whole image body (raw zlib crc32 of file[:-16], big-endian, checked at 0x400c9c-0x400d3c) - an unkeyed checksum, so the NO_VERIFY conclusion stands, but 'fwtool does no verification at all' was inaccurate. (3) OTA XML: 'url' is the download link, 'archive' is a 0/1 flag (1 = zip with entry 'file_name'); the original report called archive/file_name the image URL. (4) usign and etc/opkg/keys exist (opkg only), not wired into sysupgrade. (5) On the OTA path sysupgrade -F does not bypass the fwupdated check: the daemon checks first and only launches sysupgrade when error_code==0 (0x4032a4-0x4032a8); -F removes only sysupgrade's own second gate. (6) Offsets: metadata block 0xd777f0 (JSON at 0xd77808), 16-byte trailer 0xd778b8 = 'FWx0' | CRC32 BE | version 1 LE | length 200 BE. Lab deviations in the VM are listed in README (Debian kernel instead of the unbootable 5.4.246 vendor kernel, MTD core + static /proc/mtd, /etc/hosts pin, private netns); vendor files were not modified. All QEMU processes closed; _work removed."
+}

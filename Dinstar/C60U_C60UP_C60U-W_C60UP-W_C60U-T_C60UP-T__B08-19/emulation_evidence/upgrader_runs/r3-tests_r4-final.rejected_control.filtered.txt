@@ -1,0 +1,43 @@
+# serial console of the lab VMs r4-final (image 2) and r3-tests (images 3 and 1); grep-filtered, syslog tags stripped
+#
+# ---- image 2_name_only_nofix.rom  (kernel uImage name changed, no checksum touched) ----
+[lab-test] ================= RUN 2_name_only_nofix.rom (f50d97941eacac27666f55f971a46df4cf91e8da1f7543e2f1e69381d1d92589, 15842576 bytes) as /basic/bin/upgrader
+Dec 28 23:48:13 upgrader[1608]: [1608 <Debug >]  argc:2 argv:/basic/bin/upgrader /lab/roms/2_name_only_nofix.rom
+Dec 28 23:48:14 upgrader[1608]: [1608 <Debug >]  partition_header_checksum: f74d5d37
+Dec 28 23:48:14 upgrader[1608]: [1608 <Debug >]  partition_checksum: f66ac884
+Dec 28 23:48:14 upgrader[1608]: [1608 <Error >]  partition_checksum_cal:9a07b4b0 checksum:f66ac884
+Dec 28 23:48:14 upgrader[1608]: [1608 <Error >]  UPD_MSG_PART_CHECKSUM_ERR
+Dec 28 23:48:14 upgrader[1608]: [1608 <Error >]  rom pack check failed! ID:-91
+Dec 28 23:48:17 upgrader[1608]: [1608 <Error >]  Rom check Failed!
+[lab-test] ================= END 2_name_only_nofix.rom exit=255
+#
+# ---- image 3_name_fix_tapr.rom  (name changed + TAPR+0x24 recomputed, TAPR header XOR left stale) ----
+[lab-test] ================= RUN 3_name_fix_tapr.rom (426f3f47cca7bc5475ab4387f155c0e9c88ae375e63acda15eec97f7fcb6660c, 15842576 bytes) as /basic/bin/upgrader
+Dec 28 23:44:21 upgrader[1077]: [1077 <Debug >]  argc:2 argv:/basic/bin/upgrader /lab/roms/3_name_fix_tapr.rom
+Dec 28 23:44:21 upgrader[1077]: [1077 <Debug >]  partition_header_checksum: f74d5d37
+Dec 28 23:44:21 upgrader[1077]: [1077 <Debug >]  partition_checksum: 9a07b4b0
+Dec 28 23:44:21 upgrader[1077]: [1077 <Error >]  UPD_MSG_PART_HEADER_CHECKSUM_ERR
+Dec 28 23:44:21 upgrader[1077]: [1077 <Error >]  rom pack check failed! ID:-92
+Dec 28 23:44:24 upgrader[1077]: [1077 <Error >]  Rom check Failed!
+[lab-test] ================= END 3_name_fix_tapr.rom exit=255
+#
+# ---- image 1_pristine.rom  (untouched vendor image, control) ----
+[lab-test] ================= RUN 1_pristine.rom (f1b10f8f61180875b02ebb3d6b660225987d51cfe2f3292d9565beca9591fa6e, 15842576 bytes) as /basic/bin/upgrader
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  argc:2 argv:/basic/bin/upgrader /lab/roms/1_pristine.rom
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  rom_header_checksum: 1635c01b
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  rom_checksum: 2eb2df1e
+Dec 28 23:44:31 upgrader[1172]: [1172 <Info  >]  hw_version: 60.0.0.0.0.0.0.0
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  partition_header_checksum: f74d5d37
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  partition_checksum: f66ac884
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  need upgrade kernel partition
+Dec 28 23:44:31 upgrader[1172]: [1172 <Info  >]  upgrader version same! version:1.0.0.62 1.0.0.62
+Dec 28 23:44:31 upgrader[1172]: [1172 <Info  >]  hw_version: 60.0.0.0.0.0.0.0
+Dec 28 23:44:31 upgrader[1172]: [1172 <Info  >]  Cross-compatible upgrade: hardware_version=60, rom_device_id=60
+Dec 28 23:44:31 upgrader[1172]: [1172 <Debug >]  rom_version_cmp:60.11.13.4 rom_version:2.60.11.13.4
+Dec 28 23:44:45 upgrader[1172]: [1172 <Error >]  upgrader.cpp:main[3796]: Upgrader-Completed2 Ready Reboot!
+Dec 28 23:44:47 upgrader[1172]: [1172 <Debug >]  locked burn_flash_semid
+Dec 28 23:44:47 upgrader[1172]: [1172 <Info  >]  upgrader.cpp:upgrader_burn_flash[2531]:partition_num:6
+Dec 28 23:44:47 upgrader[1172]: [1172 <Error >]  /dev/mtd0 open failed!
+Dec 28 23:44:47 upgrader[1172]: [1172 <Error >]  burn flash failed!
+[lab-test] ================= END 1_pristine.rom exit=255
+#

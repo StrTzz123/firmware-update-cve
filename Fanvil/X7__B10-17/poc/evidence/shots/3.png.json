@@ -1,0 +1,23 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X7__B10-17/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "rootfs/lib/libota.so (sha256 75b09d86...): product-id compare and CRC-32 checks",
+ "code": "; ---- libota.so 0x5240-0x5248\n;      ota_isValidTypeHdr_fanvil: wrapper + product id are read only if flag != 0\n  5240:  cmp\tr4, #0\n  5244:  beq\t0x5318\n; ---- libota.so 0x5278-0x52d0\n;        fopen(\"/etc/product\"), fread(4), memcmp(product, image+0x3c, 4)\n  5278:  ldr\tr0, [pc, #0x12c]        @ 0x53ac\n  527c:  ldr\tr1, [pc, #0x12c]        @ 0x53b0\n  5280:  add\tr0, r6, r0\n  5284:  add\tr1, r6, r1\n  5288:  bl\t0x1694 <fopen@plt>\n  528c:  subs\tr5, r0, #0\n  5290:  beq\t0x5300\n  5294:  add\tr4, sp, #251\n  5298:  mov\tr1, r9\n  529c:  mov\tr2, r11\n  52a0:  mov\tr3, r5\n  52a4:  mov\tr0, r4\n  52a8:  bl\t0x188c <fread@plt>\n  52ac:  mov\tr0, r5\n  52b0:  bl\t0x1640 <fclose@plt>\n  52b4:  ldr\tr12, [sp, #0x8]\n  52b8:  strb\tr7, [sp, #0xff]\n  52bc:  mov\tr0, r4\n  52c0:  add\tr1, r12, #60\n  52c4:  mov\tr2, r11\n  52c8:  bl\t0x15c8 <memcmp@plt>\n  52cc:  cmp\tr0, #0\n; ---- libota.so 0x5318-0x5388\n;        otherwise: TypeHdr magic 0x7d9f8001, ota_CrcTypeHdr() == field, type <= 1\n  5318:  mov\tr3, r10\n  531c:  mov\tr0, r8\n  5320:  mov\tr1, #1\n  5324:  mov\tr2, #12\n  5328:  bl\t0x188c <fread@plt>\n  532c:  cmp\tr0, #12\n  5330:  beq\t0x5350\n  5334:  mov\tr2, r0\n  5338:  ldr\tr0, [pc, #0x7c]         @ 0x53bc\n  533c:  mov\tr1, #12\n  5340:  add\tr0, r6, r0\n  5344:  ldr\tr12, [sp, #0xc]\n  5348:  blx\tr12\n  534c:  b\t0x539c\n  5350:  mov\tr0, r8\n  5354:  bl\t0x1898 <ota_ntoh_TypeHdr@plt>\n  5358:  ldr\tr2, [r8]\n  535c:  ldr\tr3, [pc, #0x5c]         @ 0x53c0\n  5360:  cmp\tr2, r3\n  5364:  bne\t0x538c\n  5368:  mov\tr0, r8\n  536c:  bl\t0x15e0 <ota_CrcTypeHdr@plt>\n  5370:  ldr\tr3, [r8, #0x8]\n  5374:  cmp\tr0, r3\n  5378:  bne\t0x538c\n  537c:  ldr\tr3, [r8, #0x4]\n  5380:  cmp\tr3, #1\n  5384:  movls\tr0, #1\n; ---- libota.so 0x4d64-0x4d8c\n;      ota_ProgramApp: ota_ntoh_AppHdr + ota_CrcAppHdr(hdr) == hdr[0x90]\n  4d64:  mov\tr0, r9\n  4d68:  bl\t0x1760 <ota_ntoh_AppHdr@plt>\n  4d6c:  mov\tr0, r9\n  4d70:  bl\t0x1670 <ota_CrcAppHdr@plt>\n  4d74:  ldr\tr1, [r9, #0x90]\n  4d78:  cmp\tr0, r1\n  4d7c:  beq\t0x4d94\n  4d80:  ldr\tr0, [pc, #0x230]        @ 0x4fb8\n  4d84:  add\tr0, r4, r0\n  4d88:  blx\tr6\n; ---- libota.so 0x1f48-0x1f58\n;      ota_CrcAppHdr = bcm_crc32_noinv(0xffffffff, hdr, 0x90)   (CRC-32, no key)\n  1f48:  mov\tr1, r0\n  1f4c:  mov\tr2, #144\n  1f50:  mvn\tr0, #0\n  1f54:  b\t0x1754 <bcm_crc32_noinv@plt>\n; ---- libota.so 0x2174-0x2184\n;      ota_CrcTypeHdr = bcm_crc32_noinv(0xffffffff, hdr, 8)\n  2174:  mov\tr1, r0\n  2178:  mov\tr2, #8\n  217c:  mvn\tr0, #0\n  2180:  b\t0x1754 <bcm_crc32_noinv@plt>\n; ---- libota.so 0x3d90-0x3dd8\n;      ota_isValidAppCrcs: kcrc / fcrc compare -> the only payload integrity gate\n  3d90:  push\t{r4, r5, r6, lr}\n  3d94:  mov\tr4, r1\n  3d98:  ldr\tr1, [r0]\n  3d9c:  ldr\tr12, [pc, #0x48]        @ 0x3dec\n  3da0:  cmp\tr1, r4\n  3da4:  add\tr12, pc, r12\n  3da8:  mov\tr5, r3\n  3dac:  beq\t0x3dc8\n  3db0:  ldr\tr0, [pc, #0x38]         @ 0x3df0\n  3db4:  mov\tr2, r4\n  3db8:  add\tr0, r12, r0\n  3dbc:  blx\tr5\n  3dc0:  mov\tr0, #0\n  3dc4:  pop\t{r4, r5, r6, pc}\n  3dc8:  ldr\tr1, [r0, #0x8]\n  3dcc:  cmp\tr1, r2\n  3dd0:  moveq\tr0, #1\n  3dd4:  popeq\t{r4, r5, r6, pc}",
+ "hl_lines": [
+  3,
+  4,
+  11,
+  19,
+  25,
+  48,
+  52,
+  53,
+  54,
+  64,
+  66,
+  89,
+  100,
+  101
+ ]
+}

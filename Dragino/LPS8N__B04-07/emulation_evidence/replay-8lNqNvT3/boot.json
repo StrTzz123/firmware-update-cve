@@ -1,0 +1,69 @@
+{
+  "source": "summarize.py, QEMU full-system fallback, not output of emu_boot_probe.py",
+  "selected": "04-final",
+  "arch": "mipseb",
+  "web_daemon": "uhttpd",
+  "stock_probe": {
+    "exit": 1,
+    "log": "boot.log",
+    "json_by_probe": false,
+    "last_line": [
+      "ValueError: UCI package name 'http.conf' is not addressable on the uci bus"
+    ]
+  },
+  "kernel": "4.19.0-21-4kc-malta",
+  "rootfs": "sample.fw SquashFS @ 0x160000",
+  "outcome": "InitCompleteHTTP200",
+  "evidence": {
+    "init_complete": true,
+    "rc_end": true,
+    "procd_pid1": true,
+    "uhttpd_listens": true,
+    "root_http_200": true,
+    "repeat_http_200": true
+  },
+  "host_port": 48743,
+  "guest": "10.130.1.1",
+  "guest_port": 80,
+  "port_forwards": {
+    "80": 48743
+  },
+  "probes": [
+    {
+      "time": "2026-12-28T23:25:31+08:00",
+      "command": "curl -q --noproxy '*' -sS -v -i --raw --http1.1 --connect-timeout 3 --max-time 10 -H 'Connection: close' http://127.0.0.1:48743/",
+      "exit": 0,
+      "status": "HTTP/1.1 200 OK",
+      "bytes": 771,
+      "file": "04-final/root.http"
+    },
+    {
+      "time": "2026-12-28T23:25:31+08:00",
+      "command": "curl -q --noproxy '*' -sS -v -i --raw --http1.1 --connect-timeout 3 --max-time 10 -H 'Connection: close' http://127.0.0.1:48743/home.html",
+      "exit": 0,
+      "status": "HTTP/1.1 200 OK",
+      "bytes": 785,
+      "file": "04-final/home.http"
+    },
+    {
+      "time": "2026-12-28T23:25:31+08:00",
+      "command": "curl -q --noproxy '*' -sS -v -i --raw --http1.1 --connect-timeout 3 --max-time 10 -H 'Connection: close' http://127.0.0.1:48743/cgi-bin/home.has",
+      "exit": 0,
+      "status": "HTTP/1.1 401 Authorization Required",
+      "bytes": 188,
+      "file": "04-final/home-cgi.http"
+    },
+    {
+      "time": "2026-12-28T23:25:47+08:00",
+      "command": "curl -q --noproxy '*' -sS -v -i --raw --http1.1 --connect-timeout 3 --max-time 10 -H 'Connection: close' http://127.0.0.1:48743/",
+      "exit": 0,
+      "status": "HTTP/1.1 200 OK",
+      "bytes": 771,
+      "file": "04-final/root-repeat.http"
+    }
+  ],
+  "vm_log": "04-final/vm.json",
+  "recorded_runs": {
+    "04-final": "HTTP200"
+  }
+}

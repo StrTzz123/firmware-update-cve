@@ -1,0 +1,125 @@
+### building initramfs + booting QEMU ... (17:25:29)
+### BOOT_DONE {"boot_outcome": "BootFail", "arch": "armel", "bus_mode": "cfm", "boot_s": 83.521, "qemu_boot_s": 23.3095087017864, "error_code": "E_BOOT_READINESS_FAILED", "readiness": {"ready": false, "tcp_listening": false, "http_status": null, "body_bytes": 0, "hollow": true, "reason": "no TCP listener on guest port 80"}}
+### QEMU /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024 -nographic -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /tmp/b0713vm/r5/boot_profile.cpio.gz -append console=ttyAMA0 rdinit=/init -netdev user,id=n0,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:55903-192.168.0.1:80,hostfwd=tcp:127.0.0.1:60845-192.168.0.1:443,hostfwd=tcp:127.0.0.1:50051-192.168.0.1:8080,restrict=on -device virtio-net-device,netdev=n0 -drive file=/tmp/b0713vm/r5/vmstate.qcow2,format=qcow2,if=none,id=hd0 -device virtio-blk-device,drive=hd0 -serial unix:/tmp/b0713vm/r5/ttyS0.sock,server,nowait -qmp unix:/tmp/b0713vm/r5/qmp.sock,server,nowait -monitor none -no-reboot -pidfile /tmp/b0713vm/r5/qemu.pid -drive file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BrightSign/BOS_8.2.75_impala_platform__B07-13/_work/emu/poc_disk.img,format=raw,if=none,id=poc0,read-only=on -device virtio-blk-device,drive=poc0
+### STEP 'setup' rc=0 (1.84s)
+$ sh /var/tmp/guest_emu.sh setup
+--- insmod nandsim.ko id_bytes=0x98,0xda,0x90,0x15,0x76 (2 KiB page, 128 KiB erase block)
+[   27.316738] [nandsim] warning: read_byte: unexpected data output cycle, state is STATE_READY return 0x0
+[   27.317103] [nandsim] warning: read_byte: unexpected data output cycle, state is STATE_READY return 0x0
+[   27.317708] [nandsim] warning: write_byte: command (0x90) wasn't expected, expected state is STATE_READY, ignore previous states
+[   27.318458] ------------[ cut here ]------------
+[   27.318680] WARNING: CPU: 0 PID: 195 at drivers/mtd/nand/raw/nand_toshiba.c:192 toshiba_nand_decode_id+0x134/0x178
+[   27.319601] Could not get ECC info
+[   27.319645] Modules linked in: nandsim(+) virtio_blk virtio_net net_failover failover virtio_mmio
+[   27.320516] CPU: 0 PID: 195 Comm: insmod Not tainted 6.1.0-50-armmp #1  Debian 6.1.176-1
+[   27.320798] Hardware name: Generic DT based system
+[   27.321703]  unwind_backtrace from show_stack+0x18/0x1c
+[   27.322018]  show_stack from dump_stack_lvl+0x40/0x4c
+[   27.322172]  dump_stack_lvl from __warn+0x80/0x11c
+[   27.322337]  __warn from warn_slowpath_fmt+0x128/0x198
+[   27.322557]  warn_slowpath_fmt from toshiba_nand_decode_id+0x134/0x178
+[   27.322731]  toshiba_nand_decode_id from nand_scan_with_ids+0xb44/0x1948
+[   27.322900]  nand_scan_with_ids from ns_init_module+0x464/0x1000 [nandsim]
+[   27.323681]  ns_init_module [nandsim] from do_one_initcall+0x50/0x214
+[   27.323875]  do_one_initcall from do_init_module+0x4c/0x1fc
+[   27.324035]  do_init_module from sys_finit_module+0xcc/0x13c
+[   27.324195]  sys_finit_module from __sys_trace_return+0x0/0x10
+[   27.324431] Exception stack(0xf0955fa8 to 0xf0955ff0)
+[   27.324661] 5fa0:                   009ab190 00000000 00000003 009ab190 00000000 be8a5f6a
+[   27.324856] 5fc0: 009ab190 00000000 be8a5f6a 0000017b 00000000 00000000 b6f7efa4 00000000
+[   27.325049] 5fe0: be8a5cd8 be8a5cc8 00018255 b6ee4652
+[   27.325424] ---[ end trace 0000000000000000 ]---
+[   27.326078] nand: device found, Manufacturer ID: 0x98, Chip ID: 0xda
+[   27.326291] nand: Toshiba NAND 256MiB 3,3V 8-bit
+[   27.326440] nand: 256 MiB, SLC, erase size: 128 KiB, page size: 2048, OOB size: 64
+[   27.328430] flash size: 256 MiB
+[   27.328547] page size: 2048 bytes
+[   27.328641] OOB area size: 64 bytes
+[   27.328745] sector size: 128 KiB
+[   27.328836] pages number: 131072
+[   27.328922] pages per sector: 64
+[   27.329019] bus width: 8
+[   27.329093] bits in sector size: 17
+[   27.329181] bits in page size: 11
+[   27.329275] bits in OOB size: 6
+[   27.329361] flash size with OOB: 270336 KiB
+[   27.329468] page address bytes: 5
+[   27.329554] sector address bytes: 3
+[   27.329647] options: 0x8
+[   27.331440] Scanning device for bad blocks
+[   27.332852] [nandsim] warning: write_byte: command (0x0) wasn't expected, expected state is STATE_READY, ignore previous states
+[   27.375528] Creating 1 MTD partitions on "NAND 256MiB 3,3V 8-bit":
+[   27.376054] 0x000000000000-0x000010000000 : "NAND simulator partition 0"
+[   27.393668] [nandsim] warning: CONFIG_MTD_PARTITIONED_MASTER must be enabled to expose debugfs stuff
+--- real MTD (nandsim):
+dev:    size   erasesize  name
+mtd0: 10000000 00020000 "NAND simulator partition 0"
+--- /dev/mtd0:
+crw-------    1 root     root       90,   0 Dec 28 09:26 /dev/mtd0
+--- SETUP-DONE
+
+### STEP 'S0' rc=0 (49.55s)
+$ sh /var/tmp/guest_emu.sh case S0 0 stripped
+__=$?
+=== CASE S0: Secure-keys=0 package=stripped
+--- emulated /proc/boardid:
+Family: impala
+ID: QEMUEMUL001
+BOLT-version: 7.0.16
+Bootloader-version: 8.2.75
+Secure-boot: 0
+Secure-keys: 0
+--- /proc/mtd:
+dev:    size   erasesize  name
+mtd0: 10000000 00020000 "flash0.devid"
+--- package disk: /dev/vda (534730 sectors)
+--- update file in scan dir:
+-rw-r--r--    1 root     root     136888590 Dec 28 09:27 impala-8.2.75-update.bsfw
+136888590 /var/tmp/case/impala-8.2.75-update.bsfw
+e6a01ebee19a8e49a6c46817042fc7df64711e77ea4a3bf536f4777df3eb52bc  -
+--- $ check-for-update --ignore-version --scan /var/tmp/case
+BOOTLOADER ENVIRONMENT CORRUPT. PLEASE RUN MANUFACTURING TEST
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+Allowing unsigned firmware update since this device is insecure.
+Applying update via fork+exec
+[   68.842893] 
+[   68.847918] 
+[   68.848425] 
+[   68.848871] 
+[   68.849300] 
+[   68.849721] 
+[   68.850307] 
+[   68.850805] 
+[   68.851515] 
+[   68.852468] 
+[   73.526450] printk: apply-firmware-: 67 output lines suppressed due to ratelimiting
+Execute firmware update returned 1
+
+Unexpected exception during update: Failed to execute firmware updater
+scan_rc=3
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:27 /var/run/apply-firmware-update.sh
+--- files left in scan dir:
+drwxr-xr-x    2 root     root            60 Dec 28 09:27 .
+drwxr-xr-x    6 root     root           140 Dec 28 09:26 ..
+-rw-r--r--    1 root     root     136888590 Dec 28 09:27 impala-8.2.75-update.bsfw_incompatible
+=== END S0
+
+### STEP 'dmesg' rc=0 (0.08s)
+$ dmesg | grep -a -A70 'applyfw.sh archive=' | cut -c1-200 | head -90
+# dmesg | grep -a -A70 'applyfw.sh archive=' | cut -c1-200 | head -90
+
+### STEP 'inst' rc=0 (0.08s)
+$ ls -l /var/run/apply-firmware-update.sh; sha256sum /var/run/apply-firmware-update.sh; head -5 /var/run/apply-firmware-update.sh
+# ls -l /var/run/apply-firmware-update.sh; sha256sum /var/run/apply-firmware-upd
+ate.sh; head -5 /var/run/apply-firmware-update.sh
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:27 /var/run/apply-firmware-update.sh
+7ac93dc831972dc57149f31c03dbabc66757c562f7123424e9eb94faf8c1962a  /var/run/apply-firmware-update.sh
+#!/bin/sh
+set -e
+set -x
+
+archive="$1"
+
+### DRIVER_EXIT (17:27:44)

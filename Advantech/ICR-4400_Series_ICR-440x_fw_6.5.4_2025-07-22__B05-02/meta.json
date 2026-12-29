@@ -1,0 +1,30 @@
+{
+  "id": "B05-02",
+  "vendor": "Advantech",
+  "product": "ICR-4400 Series (ICR-440x, firmware 6.5.4 2025-07-22)",
+  "title": "ICR-440x firmware signature check bypassed through a symlink left in /tmp: /usr/bin/abox (fwupdate -i) extracts the package as root with 'tar -xzf <pkg> -C /tmp/' BEFORE any check and, on failure, removes only /tmp/rootfs*; a first package plants 'x -> /etc/ssl', a second package's member 'x/pubkey.pem' is written by BusyBox tar through that link onto the trust anchor /etc/ssl/pubkey.pem, so the attacker-signed image passes 'openssl dgst -sha512 -verify' and is flashed",
+  "cwe": "CWE-59 (Improper Link Resolution Before File Access); secondary CWE-347",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation_control.png",
+    "image/5_syscall_trace.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "aarch64",
+    "command": "sh poc/emulate_fwupdate.sh <extracted_rootfs> <workdir> attacker_pub.pem stageA.bin stageB.bin   # per package, inside a bubblewrap sandbox (/ = rootfs 6.5.4, uid 0, tmpfs /tmp /etc/ssl /var): qemu-aarch64 -L / /usr/sbin/fwupdate -i /tmp/pkgN.bin",
+    "observed": "pkg1: 'Checking firmware validity... invalid image', exit code 4; abox ran 'tar -xzf /tmp/pkg1.bin -C /tmp/' and '/bin/rm -f /tmp/rootfs*'; /tmp/x -> ../etc/ssl remains. pkg2: 'Checking firmware validity... ok'; abox ran 'openssl dgst -sha512 -verify /etc/ssl/pubkey.pem -signature /tmp/rootfs.sig </tmp/rootfs >/dev/null 2>&1' and continued to 'Backing up configuration... internal error' (exit code 2, no eMMC/MTD layout in the sandbox; flash step not reached). sha256(/etc/ssl/pubkey.pem): 9c964c77fca3b2a8... (shipped) -> c16e203db82f6f10... (attacker key). Controls: single-archive layout -> 'tar: can't create symlink' + 'invalid image'; attacker-signed package with anchor untouched -> 'invalid image'; vendor openssl: 'Verified OK' with swapped key, 'Verification failure' with shipped key.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation_control.png",
+      "image/5_syscall_trace.png"
+    ],
+    "reason": "Level 1 full-system boot not offered for aarch64 (emu_boot_probe.py returned outcome UnsupportedArch, poc/logs/level1_harness_probe.json). Vendor binaries (abox, busybox, openssl) run unmodified under qemu-aarch64 10.2.1 user mode; this qemu-user build cannot re-exec guest ELFs (no binfmt_misc), so /bin/sh, /bin/rm and PATH look-ups are bridged by a static launcher (poc/xl.c) that calls qemu for the vendor binary. The backup/flash stage needs the device partitions and is not emulated (analysis of 0x8f20 is static)."
+  },
+  "notes": "Re-verified from downloads/batch_05/advantech/icr-440x.zip (sha256 a314704f... matches; zip -> gzip -> tar -> rootfs ext4 73482240 B sha256 1a9c8f32..., rootfs.sig 512 B, ICR-440x.ver '6.5.4 (2025-07-22)'; shipped image verifies 'Verified OK' against /etc/ssl/pubkey.pem, RSA-4096). abox evidence confirmed: 'tar -xzf %s -C /tmp/' @0xff70 (snprintf 0x9160, system 0x9178), 'openssl dgst -sha512 -verify /etc/ssl/pubkey.pem -signature %s.sig <%s >/dev/null 2>&1' @0xfff0 (system 0x9244), '/bin/rm -f /tmp/rootfs*' @0x10510 (0x9bc0-0x9bdc), main 0x9970 bl 0x90e0 / 0x99b4 cbnz 0x9bc0; /bin/tar -> busybox v1.36.0; /etc/ssl/pubkey.pem on a writable overlay (rc.preinit lines 43/48/61); /tmp tmpfs 1777 (rc.sysinit 13-15). CORRECTIONS to analysis_batch_05/runs/B05-02: (1) the claimed single-archive bypass (symlink member + file through it in the SAME archive) does NOT work: dynamically verified that BusyBox 1.36.0 pre-creates the parent 'x' as a directory ('can't create symlink') and strips '../' / interior '..' members ('removing leading ...'); the bypass is real but needs TWO packages (symlink persists in /tmp after the first failing run) - medium-confidence claim upgraded to dynamically confirmed with a corrected PoC. (2) 0x912c/0x9144 (helper 0x8c60) are not 'must not exist' checks: they re-create empty /tmp/rootfs and /tmp/rootfs.sig (openat O_WRONLY|O_CREAT|O_TRUNC in the guest trace), rc 2 only on failure; 0x9208-0x9214 is file_size()==0, not stat(). (3) fwupdate/umupdate/update_exec.cgi are symlinks to /usr/bin/abox or cbox, not '13-byte wrapper files' (7-Zip ext4 extraction artifact); that extraction broke every symlink (libpam.so.0 'file too short') and is the real reason earlier runs judged qemu-user unusable - qemu-aarch64 works with a symlink-preserving extraction (debugfs rdump). (4) /var is empty in the image; /var/run is created at boot. Not re-verified line by line: cbox/autoupd internals (strings + /etc/defaults/settings.autoup checked: AUTOUP_FIRMWARE=0, AUTOUP_SKIP_TLS=1), flash routine 0x8f20, umupdate and anti-rollback findings of the first pass. Previous interrupted run left only _work/ (no README/meta/image); nothing of it was reused."
+}

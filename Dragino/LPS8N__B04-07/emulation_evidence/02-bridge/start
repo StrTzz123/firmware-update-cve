@@ -1,0 +1,16 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+echo "[lab] rdinit PID $$, preparing Malta NIC and ttyS1 observer"
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+for driver in mii pcnet32 llc stp bridge; do
+    /sbin/insmod "/lib/modules/$(uname -r)/$driver.ko"
+    echo "[lab] insmod $driver rc=$?"
+done
+cat /proc/modules
+umount /sys
+umount /proc
+stty -opost < /dev/ttyS1
+/bin/sh /lab/observe </dev/null >/dev/ttyS1 2>&1 &
+echo '[lab] exec firmware /sbin/init'
+exec /sbin/init

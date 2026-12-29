@@ -1,0 +1,837 @@
+=== OBSERVE compat ===
+=== SNAP first ===
+14.52 11.40
+    1 root      1876 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW<  [slub_flushwq]
+    6 root         0 IW<  [netns]
+    7 root         0 IW   [kworker/0:0-eve]
+    8 root         0 IW<  [kworker/0:0H-ev]
+    9 root         0 IW   [kworker/u4:0-ev]
+   10 root         0 IW<  [mm_percpu_wq]
+   11 root         0 IW   [rcu_tasks_rude_]
+   12 root         0 IW   [rcu_tasks_trace]
+   13 root         0 SW   [ksoftirqd/0]
+   14 root         0 IW   [rcu_sched]
+   15 root         0 SW   [migration/0]
+   16 root         0 IW   [kworker/0:1-eve]
+   17 root         0 SW   [cpuhp/0]
+   18 root         0 SW   [cpuhp/1]
+   19 root         0 SW   [migration/1]
+   20 root         0 SW   [ksoftirqd/1]
+   21 root         0 IW   [kworker/1:0-rcu]
+   22 root         0 IW<  [kworker/1:0H-ev]
+   23 root         0 SW   [kdevtmpfs]
+   24 root         0 IW<  [inet_frag_wq]
+   25 root         0 SW   [kauditd]
+   26 root         0 IW   [kworker/1:1-dev]
+   27 root         0 SW   [khungtaskd]
+   28 root         0 IW   [kworker/u4:1-ev]
+   29 root         0 SW   [oom_reaper]
+   30 root         0 IW<  [writeback]
+   31 root         0 SW   [kcompactd0]
+   32 root         0 SWN  [ksmd]
+   33 root         0 IW<  [kintegrityd]
+   34 root         0 IW<  [kblockd]
+   35 root         0 IW<  [blkcg_punt_bio]
+   36 root         0 IW<  [tpm_dev_wq]
+   37 root         0 IW<  [devfreq_wq]
+   38 root         0 SW   [watchdogd]
+   39 root         0 IW<  [kworker/1:1H]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW   [kworker/u4:2]
+   47 root         0 IW<  [kthrotld]
+   49 root         0 SW   [kapmd]
+   50 root         0 IW<  [mld]
+   51 root         0 IW<  [ipv6_addrconf]
+   56 root         0 IW<  [kstrp]
+   61 root         0 IW<  [zswap-shrink]
+   62 root         0 IW<  [kworker/u5:0]
+   78 root         0 IW   [kworker/1:2-eve]
+   85 root         0 IW   [kworker/0:2-eve]
+   89 root         0 SW   [hwrng]
+   98 root      1876 S    sh /lab/observe
+  121 root      1876 S    /sbin/klogd -n
+  131 root         0 IW<  [kworker/0:1H]
+  299 root     24088 S    /app/bin/broadcastwatch -i eth0 -m
+  309 root      1876 S    {S81phone} /bin/sh /etc/init.d/S81phone start
+  310 root      1876 S    -/bin/sh
+  314 root      1876 S    sh /app/scripts/app.sh
+  315 root      1876 S    {tools.sh} /bin/sh /app/scripts/tools.sh
+  326 root      1876 S    {back_log.sh} /bin/sh /app/scripts/back_log.sh 60
+  334 root      9240 S    /app/bin/cfgactive
+  335 root      1876 S    syslogd -O /tmp/Messages -s 100 -b 5 -l 4
+  367 root         0 Z    [rm]
+  370 root      1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT first ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+=== ENDNET first ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/121/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10493]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10508]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1293]
+/proc/334/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[1548]
+/proc/335/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[10514]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /config tmpfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /etc tmpfs rw,relatime 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+ls: /dev/configdata: No such file or directory
+-rw-------    1 root     root          2788 Oct 22 01:58 /config/Web/lighttp/custom_new.conf
+-rwx------    1 root     root           731 Jul  8 08:03 /etc/init.d/S40_network_init
+-rwx------    1 root     root           144 Jul  8 08:03 /etc/init.d/S81phone
+--- /tmp/Messages
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: init devinfo rwmutex success
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: load licnese file /dev/configdata fail, try to load /flash/apps/license
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: fopen /flash/apps/license fail:No such file or directory, offset:256
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: load licnese file /flash/apps/license fail, try to create default license
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: open /dev/ds2411 fail,:No such file or directory
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: open /dev/spiS0 fail:No such file or directory
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: open /proc/flash_uniqid fail:No such file or directory
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: read hardwareid fail, please check driver
+Dec 28 19:12:25 dphone syslog.err cfgactive[334]: create default license /dev/configdata fail
+Dec 28 19:12:25 dphone user.err cfgactive[334]: [334 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:25 dphone user.err cfgactive[334]: [334 <Error >]  open qca8334 device failed.
+Dec 28 19:12:25 dphone user.err cfgactive[334]: [334 <Error >]  devctrl_get_gateway_alt ip -4 route show dev eth0 | grep default | cut -d ' ' -f 3 fgets failed.
+Dec 28 19:12:25 dphone user.err cfgactive[334]: [334 <Error >]  devctrl_get_gateway_alt failed.
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: init devinfo rwmutex
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: init devinfo rwmutex success
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: load licnese file /dev/configdata fail, try to load /flash/apps/license
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /flash/apps/license fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: load licnese file /flash/apps/license fail, try to create default license
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: open /dev/ds2411 fail,:No such file or directory
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: open /dev/spiS0 fail:No such file or directory
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: open /proc/flash_uniqid fail:No such file or directory
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: read hardwareid fail, please check driver
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: create default license /dev/configdata fail
+Dec 28 19:12:26 dphone user.err cfgactive[334]: [334 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: init devinfo rwmutex
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: init devinfo rwmutex success
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: load licnese file /dev/configdata fail, try to load /flash/apps/license
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: fopen /flash/apps/license fail:No such file or directory, offset:256
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: load licnese file /flash/apps/license fail, try to create default license
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: open /dev/ds2411 fail,:No such file or directory
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: open /dev/spiS0 fail:No such file or directory
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: open /proc/flash_uniqid fail:No such file or directory
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: read hardwareid fail, please check driver
+Dec 28 19:12:26 dphone syslog.err cfgactive[334]: create default license /dev/configdata fail
+Dec 28 19:12:26 dphone user.err cfgactive[334]: [334 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:26 dphone user.err cfgactive[334]: [334 <Error >]  cfg_set_string, cfg_id:15, key_id:505, val:2.2.
+=== ENDSNAP first ===
+=== SNAP auto ===
+27.03 25.45
+    1 root      1876 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW<  [slub_flushwq]
+    6 root         0 IW<  [netns]
+    7 root         0 IW   [kworker/0:0-eve]
+    8 root         0 IW<  [kworker/0:0H-ev]
+    9 root         0 IW   [kworker/u4:0-ev]
+   10 root         0 IW<  [mm_percpu_wq]
+   11 root         0 IW   [rcu_tasks_rude_]
+   12 root         0 IW   [rcu_tasks_trace]
+   13 root         0 SW   [ksoftirqd/0]
+   14 root         0 IW   [rcu_sched]
+   15 root         0 SW   [migration/0]
+   16 root         0 IW   [kworker/0:1-mm_]
+   17 root         0 SW   [cpuhp/0]
+   18 root         0 SW   [cpuhp/1]
+   19 root         0 SW   [migration/1]
+   20 root         0 SW   [ksoftirqd/1]
+   21 root         0 IW   [kworker/1:0-rcu]
+   22 root         0 IW<  [kworker/1:0H-ev]
+   23 root         0 SW   [kdevtmpfs]
+   24 root         0 IW<  [inet_frag_wq]
+   25 root         0 SW   [kauditd]
+   26 root         0 IW   [kworker/1:1-dev]
+   27 root         0 SW   [khungtaskd]
+   28 root         0 IW   [kworker/u4:1-ev]
+   29 root         0 SW   [oom_reaper]
+   30 root         0 IW<  [writeback]
+   31 root         0 SW   [kcompactd0]
+   32 root         0 SWN  [ksmd]
+   33 root         0 IW<  [kintegrityd]
+   34 root         0 IW<  [kblockd]
+   35 root         0 IW<  [blkcg_punt_bio]
+   36 root         0 IW<  [tpm_dev_wq]
+   37 root         0 IW<  [devfreq_wq]
+   38 root         0 SW   [watchdogd]
+   39 root         0 IW<  [kworker/1:1H]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW   [kworker/u4:2]
+   47 root         0 IW<  [kthrotld]
+   49 root         0 SW   [kapmd]
+   50 root         0 IW<  [mld]
+   51 root         0 IW<  [ipv6_addrconf]
+   56 root         0 IW<  [kstrp]
+   61 root         0 IW<  [zswap-shrink]
+   62 root         0 IW<  [kworker/u5:0]
+   78 root         0 IW   [kworker/1:2-mm_]
+   85 root         0 IW   [kworker/0:2-eve]
+   89 root         0 SW   [hwrng]
+   98 root      1876 S    sh /lab/observe
+  121 root      1876 S    /sbin/klogd -n
+  131 root         0 IW<  [kworker/0:1H]
+  299 root     24088 S    /app/bin/broadcastwatch -i eth0 -m
+  310 root      1876 S    -/bin/sh
+  326 root      1876 S    {back_log.sh} /bin/sh /app/scripts/back_log.sh 60
+  335 root      1876 S    syslogd -O /tmp/Messages -s 100 -b 5 -l 4
+  411 root     17280 S    /app/bin/lldpd
+  622 root      1876 S    sh /app/scripts/pmonitor.sh
+  624 root     26564 S    /app/bin/pmonitor
+  635 root      1876 S    /usr/sbin/telnetd -F -b 127.0.0.1 -l /app/scripts/lo
+  640 root     42072 S    /app/bin/netconfig
+  649 root      4320 S    /app/bin/lighttpd -D -f /app/config/web/lighttpd.con
+  650 root     37120 S    /app/bin/fcgiserver.fcgi
+  657 root     12948 S    /app/bin/vaMain
+  681 root         0 Z    [sh]
+  682 root     10388 S    /app/bin/sip -a 20
+  684 root      1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP200> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT auto ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:23            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:80            0.0.0.0:*               LISTEN      
+tcp        0      0 :::443                  :::*                    LISTEN      
+udp        0      0 127.0.0.1:30000         0.0.0.0:*                           
+udp        0      0 127.0.0.1:8082          0.0.0.0:*                           
+udp        0      0 127.0.0.1:8085          0.0.0.0:*                           
+udp        0      0 127.0.0.1:8092          0.0.0.0:*                           
+=== ENDNET auto ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:2328 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11290 1 747030b2 100 0 0 10 0                             
+   1: 00000000:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11285 1 efe350e1 100 0 0 10 0                             
+   2: 0100007F:0017 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11282 1 b0425f6a 100 0 0 10 0                             
+   3: 0100007F:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11287 1 bfc8915c 100 0 0 10 0                             
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:01BB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11286 1 c8d897fa 100 0 0 10 0
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+   86: 0100007F:7530 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 10686 2 34f7d399 0                 
+  184: 0100007F:1F92 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 10683 2 a483b3cc 0                 
+  187: 0100007F:1F95 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 10684 2 b569ab76 0                 
+  194: 0100007F:1F9C 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 10685 2 652fdb99 0                 
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/121/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11293]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10508]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1293]
+/proc/335/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[10514]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[1719]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1720]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[1725]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[1977]
+/proc/624/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11280]
+/proc/624/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/635/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11282]
+/proc/635/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11283]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11284]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10672]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11285]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11286]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[11287]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 7 -> socket:[11288]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[11290]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10678]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[10679]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10680]
+/proc/657/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10682]
+/proc/657/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/657/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[10683]
+/proc/657/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10684]
+/proc/657/fd/: lrwx------    1 root     root            64 Dec 28 19:12 7 -> socket:[10685]
+/proc/657/fd/: lrwx------    1 root     root            64 Dec 28 19:12 8 -> socket:[10686]
+/proc/682/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10768]
+/proc/682/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /config tmpfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /etc tmpfs rw,relatime 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+ls: /dev/configdata: No such file or directory
+-rw-------    1 root     root          2788 Oct 22 01:58 /config/Web/lighttp/custom_new.conf
+-rwx------    1 root     root           731 Jul  8 08:03 /etc/init.d/S40_network_init
+-rwx------    1 root     root           144 Jul  8 08:03 /etc/init.d/S81phone
+--- /tmp/Messages
+Dec 28 19:12:36 dphone syslog.err fcgiserver.fcgi[650]: open /dev/ds2411 fail,:No such file or directory
+Dec 28 19:12:36 dphone syslog.err fcgiserver.fcgi[650]: open /dev/spiS0 fail:No such file or directory
+Dec 28 19:12:36 dphone syslog.err fcgiserver.fcgi[650]: open /proc/flash_uniqid fail:No such file or directory
+Dec 28 19:12:36 dphone syslog.err fcgiserver.fcgi[650]: read hardwareid fail, please check driver
+Dec 28 19:12:36 dphone syslog.err fcgiserver.fcgi[650]: create default license /dev/configdata fail
+Dec 28 19:12:36 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: init devinfo rwmutex
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: init devinfo rwmutex success
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: load licnese file /dev/configdata fail, try to load /flash/apps/license
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /flash/apps/license fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: load licnese file /flash/apps/license fail, try to create default license
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: open /dev/ds2411 fail,:No such file or directory
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: open /dev/spiS0 fail:No such file or directory
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: open /proc/flash_uniqid fail:No such file or directory
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: read hardwareid fail, please check driver
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: create default license /dev/configdata fail
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneDssKeyView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneVideoView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyModel
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneVideoModel
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyModel
+Dec 28 19:12:37 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/lighttpd -D -f /app/config/web/lighttpd.conf -m /app/lib/& success, processList[2].nPid = 0
+Dec 28 19:12:37 dphone user.alert libdsp[657]: ^M dsp enable  rtp recv^M
+Dec 28 19:12:37 dphone user.alert libdsp[657]: ^M dsp utrace recv handle mode:1^M
+Dec 28 19:12:37 dphone user.alert libdsp[657]: ^M dsp ind msg report mode0 ^M
+Dec 28 19:12:37 dphone user.emerg libdsp[657]: dsp_resource_init total chan:6 DspCap:1090
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create dsp and tick task sucess
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create diag recv task sucess
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create rtp recv task sucess
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create all task sucess
+Dec 28 19:12:37 dphone user.alert libdsp[657]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:37 dphone user.err libdsp[657]: [657 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:37 dphone user.err libdsp[657]: [657 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:37 dphone user.err libdsp[657]: [657 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:37 dphone user.err libdsp[657]: dsp_set_trace_pcap size:65536
+Dec 28 19:12:37 dphone user.alert libdsp[657]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:38 dphone user.alert libdsp[657]: start_dsp CmdStr:/usr/bin/dsp.start start 1 6 &
+Dec 28 19:12:38 dphone user.alert libdsp[657]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:38 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/vaMain& success, processList[3].nPid = 0
+=== ENDSNAP auto ===
+=== PROBE auto ===
+649
+[lab] lighttpd already running
+=== SNAP web ===
+39.58 47.81
+    1 root      1876 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW<  [slub_flushwq]
+    6 root         0 IW<  [netns]
+    7 root         0 IW   [kworker/0:0-eve]
+    8 root         0 IW<  [kworker/0:0H-ev]
+    9 root         0 IW   [kworker/u4:0-ev]
+   10 root         0 IW<  [mm_percpu_wq]
+   11 root         0 IW   [rcu_tasks_rude_]
+   12 root         0 IW   [rcu_tasks_trace]
+   13 root         0 SW   [ksoftirqd/0]
+   14 root         0 IW   [rcu_sched]
+   15 root         0 SW   [migration/0]
+   16 root         0 IW   [kworker/0:1-eve]
+   17 root         0 SW   [cpuhp/0]
+   18 root         0 SW   [cpuhp/1]
+   19 root         0 SW   [migration/1]
+   20 root         0 SW   [ksoftirqd/1]
+   21 root         0 IW   [kworker/1:0-rcu]
+   22 root         0 IW<  [kworker/1:0H-ev]
+   23 root         0 SW   [kdevtmpfs]
+   24 root         0 IW<  [inet_frag_wq]
+   25 root         0 SW   [kauditd]
+   26 root         0 IW   [kworker/1:1-dev]
+   27 root         0 SW   [khungtaskd]
+   28 root         0 IW   [kworker/u4:1-ev]
+   29 root         0 SW   [oom_reaper]
+   30 root         0 IW<  [writeback]
+   31 root         0 SW   [kcompactd0]
+   32 root         0 SWN  [ksmd]
+   33 root         0 IW<  [kintegrityd]
+   34 root         0 IW<  [kblockd]
+   35 root         0 IW<  [blkcg_punt_bio]
+   36 root         0 IW<  [tpm_dev_wq]
+   37 root         0 IW<  [devfreq_wq]
+   38 root         0 SW   [watchdogd]
+   39 root         0 IW<  [kworker/1:1H]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW   [kworker/u4:2]
+   47 root         0 IW<  [kthrotld]
+   49 root         0 SW   [kapmd]
+   50 root         0 IW<  [mld]
+   51 root         0 IW<  [ipv6_addrconf]
+   56 root         0 IW<  [kstrp]
+   61 root         0 IW<  [zswap-shrink]
+   62 root         0 IW<  [kworker/u5:0]
+   78 root         0 IW   [kworker/1:2-eve]
+   85 root         0 IW   [kworker/0:2-eve]
+   89 root         0 SW   [hwrng]
+   98 root      1876 S    sh /lab/observe
+  121 root      1876 S    /sbin/klogd -n
+  131 root         0 IW<  [kworker/0:1H]
+  299 root     24088 S    /app/bin/broadcastwatch -i eth0 -m
+  310 root      1876 S    -/bin/sh
+  326 root      1876 S    {back_log.sh} /bin/sh /app/scripts/back_log.sh 60
+  335 root      1876 S    syslogd -O /tmp/Messages -s 100 -b 5 -l 4
+  411 root     17280 S    /app/bin/lldpd
+  622 root      1876 S    sh /app/scripts/pmonitor.sh
+  624 root     26564 S    /app/bin/pmonitor
+  635 root      1876 S    /usr/sbin/telnetd -F -b 127.0.0.1 -l /app/scripts/lo
+  640 root     42072 S    /app/bin/netconfig
+  649 root      4320 S    /app/bin/lighttpd -D -f /app/config/web/lighttpd.con
+  650 root     37120 S    /app/bin/fcgiserver.fcgi
+  682 root     10388 S    /app/bin/sip -a 20
+  699 root     18356 S    /app/bin/autop
+  705 root      9172 S    /app/bin/netcast
+  707 root     10408 S    /app/bin/dma
+  714 root      1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP200> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT web ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:23            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:80            0.0.0.0:*               LISTEN      
+tcp        0      0 :::443                  :::*                    LISTEN      
+=== ENDNET web ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:2328 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11290 1 747030b2 100 0 0 10 0                             
+   1: 00000000:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11285 1 efe350e1 100 0 0 10 0                             
+   2: 0100007F:0017 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11282 1 b0425f6a 100 0 0 10 0                             
+   3: 0100007F:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11287 1 bfc8915c 100 0 0 10 0                             
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:01BB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11286 1 c8d897fa 100 0 0 10 0
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/121/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11293]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10508]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1293]
+/proc/335/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[10514]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[1719]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1720]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[1725]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[1977]
+/proc/624/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11280]
+/proc/624/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/635/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11282]
+/proc/635/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11283]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11284]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10672]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11285]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11286]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[11287]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 7 -> socket:[11288]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[11290]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10678]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[10679]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10680]
+/proc/682/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10768]
+/proc/682/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/699/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11402]
+/proc/699/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/699/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11403]
+/proc/705/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11404]
+/proc/705/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/707/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10782]
+/proc/707/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /config tmpfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /etc tmpfs rw,relatime 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+ls: /dev/configdata: No such file or directory
+-rw-------    1 root     root          2788 Oct 22 01:58 /config/Web/lighttp/custom_new.conf
+-rwx------    1 root     root           731 Jul  8 08:03 /etc/init.d/S40_network_init
+-rwx------    1 root     root           144 Jul  8 08:03 /etc/init.d/S81phone
+--- /tmp/Messages
+Dec 28 19:12:36 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: init devinfo rwmutex
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: init devinfo rwmutex success
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /dev/configdata fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: load licnese file /dev/configdata fail, try to load /flash/apps/license
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: fopen /flash/apps/license fail:No such file or directory, offset:256
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: load licnese file /flash/apps/license fail, try to create default license
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: open /dev/ds2411 fail,:No such file or directory
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: open /dev/spiS0 fail:No such file or directory
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: open /proc/flash_uniqid fail:No such file or directory
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: read hardwareid fail, please check driver
+Dec 28 19:12:37 dphone syslog.err fcgiserver.fcgi[650]: create default license /dev/configdata fail
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  aos_devinfo_init failed!
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneDssKeyView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneVideoView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyView
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyModel
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneVideoModel
+Dec 28 19:12:37 dphone user.err fcgiserver.fcgi[650]: [650 <Error >]  load servlet: dll sym load failed! reason=/app/lib/libservlets.so: undefined symbol: createPhoneExtKeyModel
+Dec 28 19:12:37 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/lighttpd -D -f /app/config/web/lighttpd.conf -m /app/lib/& success, processList[2].nPid = 0
+Dec 28 19:12:37 dphone user.alert libdsp[657]: ^M dsp enable  rtp recv^M
+Dec 28 19:12:37 dphone user.alert libdsp[657]: ^M dsp utrace recv handle mode:1^M
+Dec 28 19:12:37 dphone user.alert libdsp[657]: ^M dsp ind msg report mode0 ^M
+Dec 28 19:12:37 dphone user.emerg libdsp[657]: dsp_resource_init total chan:6 DspCap:1090
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create dsp and tick task sucess
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create diag recv task sucess
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create rtp recv task sucess
+Dec 28 19:12:37 dphone user.crit libdsp[657]: pthread create all task sucess
+Dec 28 19:12:37 dphone user.alert libdsp[657]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:37 dphone user.err libdsp[657]: [657 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:37 dphone user.err libdsp[657]: [657 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:37 dphone user.err libdsp[657]: [657 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:37 dphone user.err libdsp[657]: dsp_set_trace_pcap size:65536
+Dec 28 19:12:37 dphone user.alert libdsp[657]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:38 dphone user.alert libdsp[657]: start_dsp CmdStr:/usr/bin/dsp.start start 1 6 &
+Dec 28 19:12:38 dphone user.alert libdsp[657]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:38 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/vaMain& success, processList[3].nPid = 0
+Dec 28 19:12:39 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/sip -a 20& success, processList[6].nPid = 0
+Dec 28 19:12:40 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/autop& success, processList[7].nPid = 0
+Dec 28 19:12:41 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /usr/sbin/telnetd -F -b 127.0.0.1 -l /app/scripts/login.sh& success, processList[11].nPid = 0
+Dec 28 19:12:42 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/netcast& success, processList[13].nPid = 0
+Dec 28 19:12:43 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/dma& success, processList[14].nPid = 0
+=== ENDSNAP web ===
+=== PROBE web ===
+=== GUEST LOOPBACK GET / ===
+Connecting to 127.0.0.1 (127.0.0.1:80)
+  HTTP/1.1 200 OK
+  Content-Type: text/html
+  ETag: "2845131472"
+  Last-Modified: Thu, 22 Oct 2026 01:58:19 GMT
+  Content-Length: 570
+  X-Frame-Options: SAMEORIGIN
+  Accept-Ranges: bytes
+  Connection: close
+  Date: Mon, 28 Dec 2026 19:13:04 GMT
+  
+writing to stdout
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">	
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title></title>
+<script type="text/javascript" src="js/common.js"> </script>
+<script type="text/javascript" src="css/description.js"></script>
+<script>
+// document.title=TitleDesc;
+function IndexLoading()
+{	
+	setTimeout("location.replace('" + "fcgi/do?id=1&id=1" + "')", 500);
+}
+</script>
+</head>
+<body onload="IndexLoading()">
+</body>
+</html>
+-                    100% |********************************|   570  0:00:00 ETA
+written to stdout
+wget exit=0
+=== END GUEST LOOPBACK ===
+=== SNAP last ===
+52.11 68.62
+    1 root      1876 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW<  [slub_flushwq]
+    6 root         0 IW<  [netns]
+    7 root         0 IW   [kworker/0:0-eve]
+    8 root         0 IW<  [kworker/0:0H-ev]
+    9 root         0 IW   [kworker/u4:0-ev]
+   10 root         0 IW<  [mm_percpu_wq]
+   11 root         0 IW   [rcu_tasks_rude_]
+   12 root         0 IW   [rcu_tasks_trace]
+   13 root         0 SW   [ksoftirqd/0]
+   14 root         0 IW   [rcu_sched]
+   15 root         0 SW   [migration/0]
+   16 root         0 IW   [kworker/0:1-eve]
+   17 root         0 SW   [cpuhp/0]
+   18 root         0 SW   [cpuhp/1]
+   19 root         0 SW   [migration/1]
+   20 root         0 SW   [ksoftirqd/1]
+   21 root         0 IW   [kworker/1:0-rcu]
+   22 root         0 IW<  [kworker/1:0H-ev]
+   23 root         0 SW   [kdevtmpfs]
+   24 root         0 IW<  [inet_frag_wq]
+   25 root         0 SW   [kauditd]
+   26 root         0 IW   [kworker/1:1-dev]
+   27 root         0 SW   [khungtaskd]
+   28 root         0 IW   [kworker/u4:1-ev]
+   29 root         0 SW   [oom_reaper]
+   30 root         0 IW<  [writeback]
+   31 root         0 SW   [kcompactd0]
+   32 root         0 SWN  [ksmd]
+   33 root         0 IW<  [kintegrityd]
+   34 root         0 IW<  [kblockd]
+   35 root         0 IW<  [blkcg_punt_bio]
+   36 root         0 IW<  [tpm_dev_wq]
+   37 root         0 IW<  [devfreq_wq]
+   38 root         0 SW   [watchdogd]
+   39 root         0 IW<  [kworker/1:1H]
+   40 root         0 SW   [kswapd0]
+   41 root         0 IW   [kworker/u4:2]
+   47 root         0 IW<  [kthrotld]
+   49 root         0 SW   [kapmd]
+   50 root         0 IW<  [mld]
+   51 root         0 IW<  [ipv6_addrconf]
+   56 root         0 IW<  [kstrp]
+   61 root         0 IW<  [zswap-shrink]
+   62 root         0 IW<  [kworker/u5:0]
+   78 root         0 IW   [kworker/1:2-eve]
+   85 root         0 IW   [kworker/0:2-eve]
+   89 root         0 SW   [hwrng]
+   98 root      1876 S    sh /lab/observe
+  121 root      1876 S    /sbin/klogd -n
+  131 root         0 IW<  [kworker/0:1H]
+  299 root     24088 S    /app/bin/broadcastwatch -i eth0 -m
+  310 root      1876 S    -/bin/sh
+  326 root      1876 S    {back_log.sh} /bin/sh /app/scripts/back_log.sh 60
+  335 root      1876 S    syslogd -O /tmp/Messages -s 100 -b 5 -l 4
+  411 root     17280 S    /app/bin/lldpd
+  622 root      1876 S    sh /app/scripts/pmonitor.sh
+  624 root     26564 S    /app/bin/pmonitor
+  635 root      1876 S    /usr/sbin/telnetd -F -b 127.0.0.1 -l /app/scripts/lo
+  640 root     44120 S    /app/bin/netconfig
+  649 root      4320 S    /app/bin/lighttpd -D -f /app/config/web/lighttpd.con
+  650 root     37120 S    /app/bin/fcgiserver.fcgi
+  682 root     10388 S    /app/bin/sip -a 20
+  699 root     18356 S    /app/bin/autop
+  705 root      9172 S    /app/bin/netcast
+  707 root     10408 S    /app/bin/dma
+  765 root      1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP200> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT last ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:23            0.0.0.0:*               LISTEN      
+tcp        0      0 127.0.0.1:80            0.0.0.0:*               LISTEN      
+tcp        0      0 :::443                  :::*                    LISTEN      
+=== ENDNET last ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:2328 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11290 1 747030b2 100 0 0 10 0                             
+   1: 00000000:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11285 1 efe350e1 100 0 0 10 0                             
+   2: 0100007F:0017 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11282 1 b0425f6a 100 0 0 10 0                             
+   3: 0100007F:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11287 1 bfc8915c 100 0 0 10 0                             
+   4: 0100007F:0050 0100007F:DCF4 06 00000000:00000000 03:0000175D 00000000     0        0 0 3 a9496dac                                              
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:01BB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11286 1 c8d897fa 100 0 0 10 0
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/121/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11293]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10508]
+/proc/299/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1293]
+/proc/335/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[10514]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[1719]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[1720]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[1725]
+/proc/411/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[1977]
+/proc/624/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11280]
+/proc/624/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/635/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11282]
+/proc/635/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11283]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11284]
+/proc/640/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10672]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11285]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11286]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[11287]
+/proc/649/fd/: lrwx------    1 root     root            64 Dec 28 19:12 7 -> socket:[11288]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 0 -> socket:[11290]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10678]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[10679]
+/proc/650/fd/: lrwx------    1 root     root            64 Dec 28 19:12 6 -> socket:[10680]
+/proc/682/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10768]
+/proc/682/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/699/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11402]
+/proc/699/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/699/fd/: lrwx------    1 root     root            64 Dec 28 19:12 5 -> socket:[11403]
+/proc/705/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[11404]
+/proc/705/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+/proc/707/fd/: lrwx------    1 root     root            64 Dec 28 19:12 3 -> socket:[10782]
+/proc/707/fd/: lrwx------    1 root     root            64 Dec 28 19:12 4 -> socket:[11281]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /config tmpfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /etc tmpfs rw,relatime 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+tmpfs /tmp/download tmpfs rw,relatime 0 0
+ls: /dev/configdata: No such file or directory
+-rw-------    1 root     root          2788 Oct 22 01:58 /config/Web/lighttp/custom_new.conf
+-rwx------    1 root     root           731 Jul  8 08:03 /etc/init.d/S40_network_init
+-rwx------    1 root     root           144 Jul  8 08:03 /etc/init.d/S81phone
+--- /tmp/Messages
+Dec 28 19:12:41 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /usr/sbin/telnetd -F -b 127.0.0.1 -l /app/scripts/login.sh& success, processList[11].nPid = 0
+Dec 28 19:12:42 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/netcast& success, processList[13].nPid = 0
+Dec 28 19:12:43 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/dma& success, processList[14].nPid = 0
+Dec 28 19:12:54 dphone user.err phone[728]: [728 <Error >]  Error opening /dev/fb0
+Dec 28 19:12:54 dphone user.err phone[728]: [728 <Error >]  Unable to mmap framebuffer
+Dec 28 19:12:54 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:54 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[244]: Had check network down (iCurrentCount:1) !!!
+Dec 28 19:12:55 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:55 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[244]: Had check network down (iCurrentCount:2) !!!
+Dec 28 19:12:55 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/phone& success, processList[1].nPid = 0
+Dec 28 19:12:55 dphone user.alert libdsp[731]: ^M dsp enable  rtp recv^M
+Dec 28 19:12:55 dphone user.alert libdsp[731]: ^M dsp utrace recv handle mode:1^M
+Dec 28 19:12:55 dphone user.alert libdsp[731]: ^M dsp ind msg report mode0 ^M
+Dec 28 19:12:55 dphone user.emerg libdsp[731]: dsp_resource_init total chan:6 DspCap:1090
+Dec 28 19:12:55 dphone user.crit libdsp[731]: pthread create dsp and tick task sucess
+Dec 28 19:12:55 dphone user.crit libdsp[731]: pthread create diag recv task sucess
+Dec 28 19:12:55 dphone user.crit libdsp[731]: pthread create rtp recv task sucess
+Dec 28 19:12:55 dphone user.crit libdsp[731]: pthread create all task sucess
+Dec 28 19:12:55 dphone user.alert libdsp[731]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:55 dphone user.err libdsp[731]: [731 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:55 dphone user.err libdsp[731]: [731 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:55 dphone user.err libdsp[731]: [731 <Error >]  parse_tone_from_string pDspTone or str is NULL.
+Dec 28 19:12:55 dphone user.err libdsp[731]: dsp_set_trace_pcap size:65536
+Dec 28 19:12:55 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:55 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[244]: Had check network down (iCurrentCount:3) !!!
+Dec 28 19:12:55 dphone user.alert libdsp[731]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:55 dphone user.alert libdsp[731]: start_dsp CmdStr:/usr/bin/dsp.start start 1 6 &
+Dec 28 19:12:55 dphone user.alert libdsp[731]: dsp_system_startdsp_cmd vfork
+Dec 28 19:12:56 dphone user.err pmonitor[624]: [624 <Error >]  pmonitor.cpp:ProcessRun[1210]: RUN /app/bin/vaMain& success, processList[3].nPid = 0
+Dec 28 19:12:56 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:56 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[244]: Had check network down (iCurrentCount:4) !!!
+Dec 28 19:12:57 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:57 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[244]: Had check network down (iCurrentCount:5) !!!
+Dec 28 19:12:57 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:57 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[244]: Had check network down (iCurrentCount:6) !!!
+Dec 28 19:12:58 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:12:58 dphone user.err netconfig[640]: [643 <Error >]  NetStatusHandle.cpp:Run[248]: Netconfig Connect Status is Down !
+Dec 28 19:13:00 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:01 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:01 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:02 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:02 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:03 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:03 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+Dec 28 19:13:04 dphone user.err netconfig[640]: [643 <Error >]  open qca8334 device failed.
+=== ENDSNAP last ===
+=== COMPLETE ===

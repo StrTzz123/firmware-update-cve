@@ -1,0 +1,43 @@
+; lib/libota.so  (ARM, PIC; literal values resolved, strings after ';')
+; ota_CrcTypeHdr / ota_CrcAppHdr: plain CRC32 (bcm_crc32_noinv = CRC32 without final XOR)
+    2174:      	mov	r1, r0
+    2178:      	mov	r2, #8
+    217c:      	mvn	r0, #0
+    2180:      	b	0x1754 <bcm_crc32_noinv@plt>
+
+    1f48:      	mov	r1, r0
+    1f4c:      	mov	r2, #144
+    1f50:      	mvn	r0, #0
+    1f54:      	b	0x1754 <bcm_crc32_noinv@plt>
+
+
+; ota_isValidTypeHdr_fanvil: after the PID memcmp (0x52c8) the only checks are:
+    5318:      	mov	r3, r10
+    531c:      	mov	r0, r8
+    5320:      	mov	r1, #1
+    5324:      	mov	r2, #12
+    5328:      	bl	0x188c <fread@plt>
+    532c:      	cmp	r0, #12
+    5330:      	beq	0x5350
+    5334:      	mov	r2, r0
+    5338:      	ldr	r0, [pc, #0x7c]         @ 0x53bc = 0xffff7c41    ; "Software Upgrade Failed - Cannot read OTA file header...sz=%d items=%d\n"
+    533c:      	mov	r1, #12
+    5340:      	add	r0, r6, r0
+    5344:      	ldr	r12, [sp, #0xc]
+    5348:      	blx	r12
+    534c:      	b	0x539c
+    5350:      	mov	r0, r8
+    5354:      	bl	0x1898 <ota_ntoh_TypeHdr@plt>
+    5358:      	ldr	r2, [r8]
+    535c:      	ldr	r3, [pc, #0x5c]         @ 0x53c0 = 0x7d9f8001
+    5360:      	cmp	r2, r3
+    5364:      	bne	0x538c
+    5368:      	mov	r0, r8
+    536c:      	bl	0x15e0 <ota_CrcTypeHdr@plt>
+    5370:      	ldr	r3, [r8, #0x8]
+    5374:      	cmp	r0, r3
+    5378:      	bne	0x538c
+    537c:      	ldr	r3, [r8, #0x4]
+    5380:      	cmp	r3, #1
+    5384:      	movls	r0, #1
+    5388:      	bls	0x53a0

@@ -1,0 +1,270 @@
+HTTP/1.1 200 OK
+Date: Mon, 28 Dec 2026 16:36:12 GMT
+Server: Apache
+Cache-Control: no-cache
+Pragma: no-cache
+Expires: 0
+Vary: Authorization
+Content-Security-Policy:     frame-ancestors 'self' https://*.epiphan.cloud;     form-action 'self';     default-src 'self';     script-src 'self' 'unsafe-inline' 'unsafe-eval';     child-src 'self' blob:;     style-src 'self' 'unsafe-inline';     media-src 'self' blob:;     img-src * 'self' data: blob:;     font-src 'self' data:;     connect-src 'self' ws: wss:; 
+X-Content-Type-Options: nosniff
+Transfer-Encoding: chunked
+Content-Type: text/html; charset=UTF-8
+
+2edf
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+  <head>
+    <title>Reset passwords</title>
+    <link rel="stylesheet" href="/css/font-awesome.min.css">
+    <link href="/css/styles.css"  type=text/css rel=stylesheet>
+    <link rel="stylesheet" href="/css/jquery-ui.min.css" />
+    <link href="/css/font-awesome.min.css"  type=text/css rel=stylesheet>
+    <link rel="prefetch" as="font" type="font/woff2" href="/fonts/fa-solid-900.woff2" crossorigin="anonymous"/>
+    <link href="/css/epiphan video_v2u_embedded.css" type=text/css rel=stylesheet>
+    <link href="/css/pearlnano.css" type=text/css rel=stylesheet>
+    <script type="text/javascript" src="/js/jquery.js"></script>
+    <script type="text/javascript" src="/js/jquery-ui.min.js"></script>
+    <script type="text/javascript" src="/js/underscore-min.js"></script>
+    <script type="text/javascript" src="/js/rest_api_utils.js"></script>
+    <script type="text/javascript" src="/js/marked.min.js"></script>
+    <script type="text/javascript" src="/admin/js/forms.js"></script>
+    <script type="text/javascript">
+        function togglePassword(self) {
+            $(self).toggleClass("fa-eye fa-eye-slash");
+            var input = $(self).siblings('input');
+            input.attr("type", input.attr("type") === "password" ? "text" : "password");
+        }
+        function checkPasswordMatch(self) {
+            var input = $(self).parent().siblings('.password-div').find('input');
+            var errorLabel = $(self).parent().siblings('.error-label');
+            var mismatch = input.val() !== $(self).val();
+
+            errorLabel.toggle(mismatch);
+            input.toggleClass('error-input', mismatch);
+            $(self).toggleClass('error-input', mismatch);
+            $('button').prop('disabled', mismatch);
+        }
+        $(function() {
+            $('.passwords-div form').on('submit',function(event) {
+                event.preventDefault();
+                event.stopPropagation();
+
+                var formData = $(this).serializeArray();
+                var data = {}, confirmData = {};
+                var invalidMsg = '';
+                var matches = {
+                    admin:    { nameConfirm:'adminConfirm', desc: 'Administrator' },
+                    operator: { nameConfirm:'operatorConfirm', desc: 'Operator' },
+                    viewer:   { nameConfirm:'viewerConfirm', desc: 'Viewer' }
+                };
+
+                $.each(formData, function(_, val) {
+                    if (val.name in matches)
+                        data[val.name] = val.value;
+                    else
+                        confirmData[val.name] = val.value;
+                });
+                $.each(matches, function(key, val) {
+                    if (!(key in data) || !(val.nameConfirm in confirmData))
+                        return true;
+                    if (data[key] !== confirmData[val.nameConfirm]) {
+                        invalidMsg = val.desc + " passwords do not match";
+                        return false;
+                    }
+                    return true;
+                });
+                if (invalidMsg) {
+                    alert(invalidMsg);
+                    return;
+                }
+
+                // Perform several attempts to set the passwords.
+                function setPasswords() {
+                    let attempts = 0;
+                    const MAX_ATTEMPTS = 3;
+                    const RETRY_DELAY_MS = 3000;
+
+                    function sendPasswordsRequest() {
+                        rest_api("system/access/passwords", {
+                            type: "POST",
+                            timeout: 10000,
+                            contentType: "application/json",
+                            data: data,
+                            beforeSend: function () {
+                                $('button').prop('disabled', true);
+                                $('input').prop('disabled', true);
+                            },
+                            success: function(data) {
+                                window.location.href = '/';
+                                return data;
+                            },
+                            error: function(data) {
+                                if (attempts < MAX_ATTEMPTS) {
+                                    attempts++;
+                                    console.warn('Failed to set passwords, retrying...');
+                                    setTimeout(sendPasswordsRequest, RETRY_DELAY_MS);
+                                } else {
+                                    data = !_.isUndefined(data) && !_.isUndefined(data.message) ? data : {};
+                                    data.message = !_.isUndefined(data.message) ? data.message : 'No response from server';
+                                    alert(data.message);
+                                    $('button').prop('disabled', false);
+                                    $('input').prop('disabled', false);
+                                    return data;
+                                }
+                            }
+                        })
+                    }
+
+                    sendPasswordsRequest();
+                }
+
+                setPasswords();
+            });
+        });
+    </script>
+  </head>
+  <body>
+    <style type="text/css">
+        html, body {
+            height: 95%;
+        }
+
+        input {
+            width: 240px;
+            padding: 5px;
+            height: 20px;
+            outline: none;
+        }
+
+        .passwords-page {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .passwords-div {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            flex-wrap: wrap;
+        }
+
+        .password-div {
+            width: 280px;
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .password-div .icon-span {
+            position: absolute;
+            top: 50%;
+            right: 35px;
+            font-size: 13px;
+            transform: translateY(-50%);
+            color: #a1a7af;
+            cursor: pointer;
+        }
+
+        .password-confirm-div {
+            margin-bottom: 20px;
+        }
+
+        .error-input {
+            border: 1px solid red;
+        }
+
+        .error-label {
+            color: red;
+            font-size: 10px;
+            font-weight: normal;
+        }
+
+        .title1 {
+            font-size: 22px;
+            color: #8cbe3f;
+            margin-bottom: 8px;
+            min-width: 22em;
+        }
+        .title2 {
+            font-size: 16px;
+            margin-top: 0px;
+            margin-bottom: 25px;
+            min-width: 22em;
+        }
+
+    </style>
+
+    <div class="passwords-page">
+          <table width="100%" border="0" cellspacing="0" cellpadding="0" id="topbanner">
+    <tr>
+      <td valign="bottom" width="1">
+        <a href="https://www.epiphan.com/" style="outline-style: none" target="_blank">        <img src="/images/epiphan video_logo.png" alt="epiphan video " title="epiphan video main page" border="0" /></a>
+      </td>
+      <td VALIGN="center" align="center" id="systemdescr"></td>
+      <td VALIGN="center" align="right" class="productname">
+        Pearl Nano      </td>
+    </tr>
+  </table>
+
+        <div class="passwords-div">
+                            <img src="/images/product.png" alt="Pearl Nano" border="0"/>
+                        <div>
+                <label class="title1">Enjoy using your Pearl Nano</label>
+
+                <label class="title2">Please create new passwords</label>
+
+                <form action="" method="POST">
+                    <div class="password-confirm-div">
+                        <label class='large'>Administrator</label>
+                        <div class="password-div">
+                            <span class="fa fa-fw fa-eye icon-span" onclick="togglePassword(this)"></span>
+                            <input class="input-field" name="admin" type="password" maxlength=64 placeholder="Enter new password" autocomplete="off" onkeyup="checkPasswordMatch(this)"/>
+                            &nbsp;<i class="fas fa-question-circle" onclick='formsHelpPopup.show(this, "Passwords are case sensitive and can use all alphanumeric keys in the ASCII range.\n\nThe following special characters are also allowed:\n\n` ~ ! @ # $ % ^ & *\n\n( ) [ ] { } < >\n\n, . _ - + = | \/ ? ; :\n\nYour password can be up to 64 characters long, but should not include any spaces.\n\nContact your system administrator for your organization\u2019s specific password requirements.");'></i>                        </div>
+
+                        <div class="password-div">
+                            <span class="fa fa-fw fa-eye icon-span" onclick="togglePassword(this)"></span>
+                            <input class="input-field" name="adminConfirm" type="password" maxlength=64 placeholder="Re-type new password" autocomplete="off" onkeyup="checkPasswordMatch(this)"/>
+                        </div>
+                        <label class='error-label' style='display:none;'>Password mismatch</label>
+                    </div>
+
+                    <div class="password-confirm-div">
+                        <label class='large'>Operator</label>
+                        <div class="password-div">
+                            <span class="fa fa-fw fa-eye icon-span" onclick="togglePassword(this)"></span>
+                            <input class="input-field" name="operator" type="password" maxlength=64 placeholder="Enter new password" autocomplete="off" onkeyup="checkPasswordMatch(this)"/>
+                            &nbsp;<i class="fas fa-question-circle" onclick='formsHelpPopup.show(this, "Passwords are case sensitive and can use all alphanumeric keys in the ASCII range.\n\nThe following special characters are also allowed:\n\n` ~ ! @ # $ % ^ & *\n\n( ) [ ] { } < >\n\n, . _ - + = | \/ ? ; :\n\nYour password can be up to 64 characters long, but should not include any spaces.\n\nContact your system administrator for your organization\u2019s specific password requirements.");'></i>                        </div>
+
+                        <div class="password-div">
+                            <span class="fa fa-fw fa-eye icon-span" onclick="togglePassword(this)"></span>
+                            <input class="input-field" name="operatorConfirm" type="password" maxlength=64 placeholder="Re-type new password" autocomplete="off" onkeyup="checkPasswordMatch(this)"/>
+                        </div>
+                        <label class='error-label' style='display:none;'>Password mismatch</label>
+                    </div>
+
+                    <div class="password-confirm-div">
+                        <label class='large'>Viewer</label>
+                        <div class="password-div">
+                            <span class="fa fa-fw fa-eye icon-span" onclick="togglePassword(this)"></span>
+                            <input class="input-field" name="viewer" type="password" maxlength=64 placeholder="Enter new password" autocomplete="off" onkeyup="checkPasswordMatch(this)"/>
+                            &nbsp;<i class="fas fa-question-circle" onclick='formsHelpPopup.show(this, "Passwords are case sensitive and can use all alphanumeric keys in the ASCII range.\n\nThe following special characters are also allowed:\n\n` ~ ! @ # $ % ^ & *\n\n( ) [ ] { } < >\n\n, . _ - + = | \/ ? ; :\n\nYour password can be up to 64 characters long, but should not include any spaces.\n\nContact your system administrator for your organization\u2019s specific password requirements.");'></i>                        </div>
+
+                        <div class="password-div">
+                            <span class="fa fa-fw fa-eye icon-span" onclick="togglePassword(this)"></span>
+                            <input class="input-field" name=
+1e2
+"viewerConfirm" type="password" maxlength=64 placeholder="Re-type new password" autocomplete="off" onkeyup="checkPasswordMatch(this)"/>
+                        </div>
+                        <label class='error-label' style='display:none;'>Password mismatch</label>
+                    </div>
+
+                    <button type="submit" style='height: 34px; width: 66px; text-align: center;'>Apply</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</html>
+0
+

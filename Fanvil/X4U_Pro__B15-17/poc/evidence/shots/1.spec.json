@@ -1,0 +1,26 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X4U_Pro__B15-17/image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   21,
+   28
+  ],
+  [
+   29,
+   35
+  ],
+  47,
+  [
+   58,
+   61
+  ],
+  [
+   71,
+   74
+  ]
+ ],
+ "title": "lib/libota.so: ota_isValidTypeHdr (0x5283) + ota_CrcTypeHdr/ota_CrcBinHdr \u2014 the only \"authenticity\" checks are a fixed magic and a CRC32 stored in the image itself",
+ "code": "; lib/libota.so (sha256 47c2e2fd...), stripped, ARMv7 Thumb-2; addresses are ELF offsets\n; int ota_isValidTypeHdr(FILE *fp, TypeHdr *hdr, int (*log)(const char *, ...))   @ 0x5283\n    534a  ldr\tr3, [r7, #0xc]\n    534c  movs\tr2, #0xc\n    534e  movs\tr1, #0x1\n    5350  ldr\tr0, [r7, #0x8]\n    5352  bl\t0x5182 <otaGetPartMap+0x146>    ; fread(hdr, 1, 12, fp)  (robust-read wrapper 0x5183)\n    5356  mov\tr3, r0\n    5358  str.w\tr3, [r7, #0x98]\n    535c  ldr.w\tr3, [r7, #0x98]\n    5360  cmp\tr3, #0xc\n    5362  beq\t0x5376 <ota_isValidTypeHdr+0xf4>\n    5364  ldr\tr3, [r7, #0x4]\n    5366  ldr.w\tr2, [r7, #0x98]\n    536a  movs\tr1, #0xc\n    536c  ldr\tr0, [pc, #0x4c]         @ 0x53bc <ota_isValidTypeHdr+0x13a>\n    536e  add\tr0, pc    ; -> 0x8ae0 'Software Upgrade Failed - Cannot read OTA file header...sz=%d items=%d\\n'\n    5370  blx\tr3\n    5372  movs\tr3, #0x0\n    5374  b\t0x53b4 <ota_isValidTypeHdr+0x132>\n    5376  ldr\tr0, [r7, #0x8]\n    5378  blx\t0x2370 <ota_ntoh_TypeHdr@plt>    ; ntohl() the three words\n    537c  ldr\tr3, [r7, #0x8]\n    537e  ldr\tr2, [r3]\n    5380  movw\tr3, #0x8001    ; expected magic 0x7d9f8001\n    5384  movt\tr3, #0x7d9f\n    5388  cmp\tr2, r3\n    538a  bne\t0x53a4 <ota_isValidTypeHdr+0x122>\n    538c  ldr\tr0, [r7, #0x8]\n    538e  blx\t0x210c <ota_CrcTypeHdr@plt>    ; ota_CrcTypeHdr(hdr) = crc32_noinv(0xffffffff, hdr, 8)\n    5392  mov\tr2, r0\n    5394  ldr\tr3, [r7, #0x8]\n    5396  ldr\tr3, [r3, #0x8]\n    5398  cmp\tr2, r3\n    539a  bne\t0x53a4 <ota_isValidTypeHdr+0x122>\n    539c  ldr\tr3, [r7, #0x8]\n    539e  ldr\tr3, [r3, #0x4]\n    53a0  cmp\tr3, #0x0\n    53a2  beq\t0x53b2 <ota_isValidTypeHdr+0x130>\n    53a4  ldr\tr3, [r7, #0x4]\n    53a6  ldr\tr2, [pc, #0x18]         @ 0x53c0 <ota_isValidTypeHdr+0x13e>\n    53a8  add\tr2, pc    ; -> 0x8b28 'Software Upgrade Failed - Invalid OTA file header\\n'\n    53aa  mov\tr0, r2\n    53ac  blx\tr3\n    53ae  movs\tr3, #0x0\n    53b0  b\t0x53b4 <ota_isValidTypeHdr+0x132>\n    53b2  movs\tr3, #0x1    ; return 1  (header accepted)\n    53b4  mov\tr0, r3\n    53b6  adds\tr7, #0xb0\n    53b8  mov\tsp, r7\n    53ba  pop\t{r7, pc}\n\n; u32 ota_CrcTypeHdr(TypeHdr *h)   @ 0x73dd                    u32 ota_CrcBinHdr(BinHdr *h)   @ 0x73fb\n    73dc  push\t{r7, lr}\n    73de  sub\tsp, #0x8\n    73e0  add\tr7, sp, #0x0\n    73e2  str\tr0, [r7, #0x4]\n    73e4  movs\tr2, #0x8    ; len = 8  -> crc32_noinv\n    73e6  ldr\tr1, [r7, #0x4]\n    73e8  mov.w\tr0, #0xffffffff\n    73ec  blx\t0x2238 <ota_crc32_noinv@plt>\n    73f0  mov\tr3, r0\n    73f2  mov\tr0, r3\n    73f4  adds\tr7, #0x8\n    73f6  mov\tsp, r7\n    73f8  pop\t{r7, pc}\n    73fa  push\t{r7, lr}\n    73fc  sub\tsp, #0x8\n    73fe  add\tr7, sp, #0x0\n    7400  str\tr0, [r7, #0x4]\n    7402  mov.w\tr2, #0x104    ; len = 0x104 -> crc32_noinv\n    7406  ldr\tr1, [r7, #0x4]\n    7408  mov.w\tr0, #0xffffffff\n    740c  blx\t0x2238 <ota_crc32_noinv@plt>\n    7410  mov\tr3, r0\n    7412  mov\tr0, r3\n    7414  adds\tr7, #0x8\n    7416  mov\tsp, r7\n    7418  pop\t{r7, pc}\n"
+}

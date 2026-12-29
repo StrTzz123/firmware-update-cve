@@ -1,0 +1,53 @@
+
+# 2026-12-28T22:48:35+0800 http-1
+$ curl -q --noproxy '*' --connect-timeout 3 --max-time 7 --http1.1 --raw -i -sS -H 'Host: 192.168.1.2' -H 'Connection: close' http://127.0.0.1:39141/
+
+curl: (56) Recv failure: Connection reset by peer
+
+[curl exit=56, bytes=0]
+
+# 2026-12-28T22:48:35+0800 https-1
+$ curl -q --noproxy '*' --connect-timeout 3 --max-time 7 --http1.1 --raw -i -sS -H 'Host: 192.168.1.2' -H 'Connection: close' -k https://127.0.0.1:35477/
+
+curl: (35) Recv failure: Connection reset by peer
+
+[curl exit=35, bytes=0]
+
+# 2026-12-28T22:49:14+0800 http-2
+$ curl -q --noproxy '*' --connect-timeout 3 --max-time 7 --http1.1 --raw -i -sS -H 'Host: 192.168.1.2' -H 'Connection: close' http://127.0.0.1:39141/
+HTTP/1.0 302 Redirect
+Server: SMG
+Date: Mon, 28 Dec 2026 14:49:13
+Pragma: no-cache
+Cache-Control: no-cache
+Content-Type: text/html
+Location: http://192.168.1.2/login
+
+<html><head></head><body>
+		This document has moved to a new <a href="http://192.168.1.2/login">location</a>.
+		Please update your documents to reflect the new location.
+		</body></html>
+
+
+
+[curl exit=0, bytes=368]
+
+# 2026-12-28T22:49:14+0800 https-2
+$ curl -q --noproxy '*' --connect-timeout 3 --max-time 7 --http1.1 --raw -i -sS -H 'Host: 192.168.1.2' -H 'Connection: close' -k https://127.0.0.1:35477/
+HTTP/1.0 302 Redirect
+Server: SMG
+Date: Mon, 28 Dec 2026 14:49:14
+Pragma: no-cache
+Cache-Control: no-cache
+Content-Type: text/html
+Location: https://192.168.1.2/login
+
+<html><head></head><body>
+		This document has moved to a new <a href="https://192.168.1.2/login">location</a>.
+		Please update your documents to reflect the new location.
+		</body></html>
+
+
+curl: (56) OpenSSL SSL_read: OpenSSL/3.5.5: error:0A000126:SSL routines::unexpected eof while reading, errno 0
+
+[curl exit=56, bytes=370]

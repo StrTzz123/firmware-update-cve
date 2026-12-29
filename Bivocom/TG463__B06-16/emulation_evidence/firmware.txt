@@ -1,0 +1,55 @@
+== Firmware ==
+tg463
+DISTRIB_ID='OpenWrt'
+DISTRIB_RELEASE='Chaos Calmer'
+DISTRIB_REVISION='unknown'
+DISTRIB_CODENAME='chaos_calmer'
+DISTRIB_TARGET='mt762x/mt7621a'
+DISTRIB_DESCRIPTION='OpenWrt Chaos Calmer 15.05'
+DISTRIB_TAINTS='no-all busybox'
+== Startup ==
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown
+::askconsole:/bin/ash --login
+27:	[ -f /tmp/sys_booting ] && {
+28:		rm /tmp/sys_booting
+29:		echo 'System boot complete !!!' >/dev/console
+== Network selection ==
+	option ifname 'lo'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+	option ifname 'eth2.1'
+	option netmask '255.255.255.0'
+	option ipaddr '192.168.1.1'
+	option ifname 'eth2.2'
+== HTTP configuration ==
+	list listen_http	0.0.0.0:80
+	list listen_http	[::]:80
+	list listen_https	0.0.0.0:443
+	list listen_https	[::]:443
+	option home		/www
+	option cert		/etc/uhttpd.crt
+	option key		/etc/uhttpd.key
+	option cgi_prefix	/cgi-bin
+48:			-days ${days:-730} -newkey rsa:${bits:-1024} -keyout "${UHTTPD_KEY}.new" -out "${UHTTPD_CERT}.new" \
+51:		mv "${UHTTPD_KEY}.new" "${UHTTPD_KEY}"
+52:		mv "${UHTTPD_CERT}.new" "${UHTTPD_CERT}"
+58:	UHTTPD_CERT=""
+59:	UHTTPD_KEY=""
+119:	config_get UHTTPD_KEY  "$cfg" key  /etc/uhttpd.key
+120:	config_get UHTTPD_CERT "$cfg" cert /etc/uhttpd.crt
+122:	[ -f /lib/libustream-ssl.so ] && [ -n "$https" ] && {
+123:		[ -s "$UHTTPD_CERT" -a -s "$UHTTPD_KEY" ] || {
+127:		[ -f "$UHTTPD_CERT" -a -f "$UHTTPD_KEY" ] && {
+132:				procd_append_param command -s "$listen"
+lib/libustream-ssl.so absent
+etc/uhttpd.crt absent
+etc/uhttpd.key absent
+usr/sbin/px5g absent
+== Firmware web entry point ==
+#!/usr/bin/lua
+require "luci.cacheloader"
+require "luci.sgi.cgi"
+luci.dispatcher.indexcache = "/tmp/luci-indexcache"
+luci.sgi.cgi.run()
+f561c88afb0a011001fa2cfb9473b0d037ce8a4f62ec82c4d62f4af2bd40cf75  /home/tangzhizhuo/lab_runs/B06-16/_work/rootfs/www/index.html

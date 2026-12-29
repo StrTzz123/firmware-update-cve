@@ -1,0 +1,14 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/S2900-48P6X__B15-25/image/5.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "poc/evidence/static_verify.txt [2]-[4] - container TLV tail: stored CRC32 / SHA-256 field are plain digests; data inside the image",
+ "hl_lines": [
+  7,
+  8,
+  10,
+  15,
+  18
+ ],
+ "code": "[2] TLV tail from file offset 0x695db7: [u32 key BE][u32 len BE incl. header][value]\n    key= 0x1 len=  0x130 @0x695db7..0x695ee7  '!!!!!!!!!'\n    key= 0x2 len=0x349c8 @0x695ee7..0x6ca8af  '<address table>'\n    key= 0xc len=    0xc @0x6ca8af..0x6ca8bb  '\u00f8h\u00cd\u00b4'\n    key= 0xa len=   0x8b @0x6ca8bb..0x6ca946  'key=matrix-220F_3954_interAptiv'\n    key= 0xd len=  0x101 @0x6ca946..0x6caa47  '!'\n    SHA-256 field @0x6caa47 (last 64 bytes) = '57173699f1ec6f47c640fabfa998bc5cec5c4d29791936f09f6e733a2f6652c1'\n    hashlib.sha256(file[:0x6caa47])                  = '57173699f1ec6f47c640fabfa998bc5cec5c4d29791936f09f6e733a2f6652c1'  -> MATCH: plain digest, no key / signature\n[3] TLV 0xC @0x6ca8af (len 0xc): stored value f868cdb4\n    zlib.crc32(file[0:0x6ca8af]) ^ 0xffffffff = f868cdb4  -> MATCH: CRC-32 (poly 0xEDB88320, init 0xFFFFFFFF, no final xor) of everything before the TLV\n    (the original analysis could not reproduce this value; the range follows from the code at 0x8026623c)\n    range ends 0xc bytes before the end of the image part the validator accepts (0x6ca8bb); TLV 0xA, TLV 0xD and the SHA-256 field are outside the CRC range\n    signature / public key / certificate field anywhere in the container: none\n[4] data shipped inside the image (attacker-controllable once the digests are recomputed)\n    TLV 0x1 @0x695dbf: username admin password 0 admin\n    TLV 0x1 @0x695dbf: ip address 192.168.0.1 255.255.0.0\n    TLV 0x1 @0x695dbf: ip http server\n    TLV 0xd @0x6ca94e: username admin password 0 admin\n    TLV 0xd @0x6ca94e: ip address 192.168.0.1 255.255.0.0\n    TLV 0xd @0x6ca94e: ip http server\n    TLV 0xA (update metadata) @0x6ca8c3:\n        key=matrix-220F_3954_interAptiv\n        bigVer=2.2.0F\n        cmd=update switch\n        BD_3954_interAptiv_2.2.0F_103119.bin=switch.bin"
+}

@@ -1,0 +1,372 @@
+== 1. module images: header = word0@0, version(BCD minor,major)@2, type@4..5, entry IP@6, length@8 (LE32), magic@12, checksum@14
+  update_rescue/stream.rom   file=65536  sha256=4f3139ddb78eef12b0d364491a268a7bed3521a5817f88f0ff1f689604628970
+      header 00 10 22 03 32 4b 2a 00 2d 0f 00 00 62 a7 e1 ec
+      V03.22 type='2K' entry=0x2a length=3885 magic=0xa762 stored=0xece1 | word0=4096 range=16*word0=65536 vendor AX=0x0000 recomputed=0xece1 VALID
+  update_rescue/rupdate.rom  file=65536  sha256=d38cbc973f2f617ad8c344db5515ce16b09712395b534daa4fdfd26ad7e5de9b
+      header 00 10 01 01 55 50 2a 00 98 09 00 00 62 a7 18 07
+      V01.01 type='UP' entry=0x2a length=2456 magic=0xa762 stored=0x0718 | word0=4096 range=16*word0=65536 vendor AX=0x0000 recomputed=0x0718 VALID
+  update_rescue/fs.bin       file=32768  sha256=59ed003421b720abd07d5e7038e4f60b4d52f28c28edf18726490ee2422a1128
+      header 00 08 08 02 58 58 22 00 6e 05 00 00 62 a7 79 c9
+      V02.08 type='XX' entry=0x22 length=1390 magic=0xa762 stored=0xc979 | word0=2048 range=16*word0=32768 vendor AX=0x0000 recomputed=0xc979 VALID
+  update_rescue/sg.bin       file=88681  sha256=dfb5fa76e763a580a15565de7ec014cc69c6d7e832fe1204f2f56284b09b4b0a
+      header d0 0d 18 10 58 58 22 00 0a 0d 00 00 62 a7 ce c8
+      V10.18 type='XX' entry=0x22 length=3338 magic=0xa762 stored=0xc8ce | word0=3536 range=16*word0=56576 vendor AX=0x0000 recomputed=0xc8ce VALID
+  update_rescue/bclio.bin    file=51243  sha256=65d5f55c7520d6ef7eed5a6e71d266accbb82bf18d0c8f3dba46f1c609b9a0b7
+      header 00 08 06 02 58 58 22 00 0c 07 00 00 62 a7 d3 63
+      V02.06 type='XX' entry=0x22 length=1804 magic=0xa762 stored=0x63d3 | word0=2048 range=16*word0=32768 vendor AX=0x0000 recomputed=0x63d3 VALID
+  update_rescue/xt05.bin     file=23294  sha256=f5eaadbce8f47a1a14bbd89d790250b9537cea4318e9ec56b10463dbe42cc789
+      header 00 04 03 00 58 58 22 00 0a 02 00 00 62 a7 17 86
+      V00.03 type='XX' entry=0x22 length=522 magic=0xa762 stored=0x8617 | word0=1024 range=16*word0=16384 vendor AX=0x0000 recomputed=0x8617 VALID
+  update_rescue/UNIFULL.SPB  file=63488  sha256=1c589f77d4a1f7b8ff1ca646517e8e02fef740d0a0409c809ef448f4c8b2fe6e
+      header f0 0b 28 99 31 45 3d 00 d3 0a 00 00 62 a7 e7 b2
+      V99.28 type='1E' entry=0x3d length=2771 magic=0xa762 stored=0xb2e7 | word0=3056 range=16*word0=48896 vendor AX=0x0000 recomputed=0xb2e7 VALID
+
+== 1b. compound.bin: RST1 records (ASCII) followed by the module images named by gen.bat
+  000000: RST1 Seg:FFFF Off:0000 Len:00000000
+  000024: RST1 Seg:C000 Off:0000 Len:00010000
+          payload = update_rescue/stream.rom: IDENTICAL (65536 bytes)
+  010048: RST1 Seg:C100 Off:0000 Len:00008000
+          payload = update_rescue/fs.bin: IDENTICAL (32768 bytes)
+  01806c: RST1 Seg:C200 Off:0000 Len:00015A6A
+          payload = update_rescue/sg.bin: IDENTICAL (88682 bytes)
+  02dafa: RST1 Seg:C400 Off:0000 Len:0000C82C
+          payload = update_rescue/bclio.bin: IDENTICAL (51244 bytes)
+  03a34a: RST1 Seg:C500 Off:0000 Len:00031B54
+          payload = update_rescue/streamapp.cob: IDENTICAL (203604 bytes)
+  06bec2: RST1 Seg:CE00 Off:0000 Len:00010000
+          payload = update_rescue/rupdate.rom: IDENTICAL (65536 bytes)
+  07bee6: RST1 Seg:0000 Off:0000 Len:00000000
+
+== 2. UNIFULL.SPB code (file offsets == instruction pointers inside the 64 KiB module)
+  -- UNIFULL.SPB 0xae03-0xae23: the only integrity routine (same code again at 0x6f54)
+  ae03  55                 push bp
+  ae04  8b ec              mov bp, sp
+  ae06  8b 46 04           mov ax, word ptr [bp + 4]
+  ae09  8e c0              mov es, ax
+  ae0b  33 c0              xor ax, ax
+  ae0d  33 db              xor bx, bx
+  ae0f  26 8b 0f           mov cx, word ptr es:[bx]
+  ae12  03 c9              add cx, cx
+  ae14  03 c9              add cx, cx
+  ae16  26 03 07           add ax, word ptr es:[bx]
+  ae19  43                 inc bx
+  ae1a  43                 inc bx
+  ae1b  26 03 07           add ax, word ptr es:[bx]
+  ae1e  43                 inc bx
+  ae1f  43                 inc bx
+  ae20  e2 f4              loop 0xae16
+  ae22  5d                 pop bp
+  ae23  c3                 ret 
+  near calls to 0xae03: 0487h, 0f71h, 1098h, 1a64h, 2739h, 2927h, a869h
+  near calls to 0x6f54 (identical copy): 6c21h, 6f18h
+  -- UNIFULL.SPB 0x2708-0x275b: HTTP POST upload handler 0x2209..0x2944 (WEB_lStorePostFile), header test after the first block was staged in RAM
+  2708  8b 56 c6           mov dx, word ptr [bp - 0x3a]
+  270b  33 c0              xor ax, ax
+  270d  0d 04 00           or ax, 4
+  2710  89 56 c6           mov word ptr [bp - 0x3a], dx
+  2713  89 46 c4           mov word ptr [bp - 0x3c], ax
+  2716  83 3e 04 72 00     cmp word ptr [0x7204], 0
+  271b  74 19              je 0x2736
+  271d  c4 5e c4           les bx, ptr [bp - 0x3c]
+  2720  26 8b 07           mov ax, word ptr es:[bx]
+  2723  3b 46 c0           cmp ax, word ptr [bp - 0x40]
+  2726  74 0e              je 0x2736
+  2728  81 7e c0 41 55     cmp word ptr [bp - 0x40], 0x5541
+  272d  74 07              je 0x2736
+  272f  c6 46 bf 07        mov byte ptr [bp - 0x41], 7
+  2733  e9 45 01           jmp 0x287b
+  2736  ff 76 c6           push word ptr [bp - 0x3a]
+  2739  e8 c7 86           call 0xffffae03
+  273c  59                 pop cx
+  273d  0b c0              or ax, ax
+  273f  74 07              je 0x2748
+  2741  c6 46 bf 08        mov byte ptr [bp - 0x41], 8
+  2745  e9 33 01           jmp 0x287b
+  2748  8b c6              mov ax, si
+  274a  2b 46 cc           sub ax, word ptr [bp - 0x34]
+  274d  89 46 b2           mov word ptr [bp - 0x4e], ax
+  2750  99                 cdq 
+  2751  01 46 ba           add word ptr [bp - 0x46], ax
+  2754  11 56 bc           adc word ptr [bp - 0x44], dx
+  2757  c6 46 bf 00        mov byte ptr [bp - 0x41], 0
+  -- UNIFULL.SPB 0x2917-0x2944: same handler, end of upload: final checksum before call 0x4d9b
+  2917  80 7e bf 00        cmp byte ptr [bp - 0x41], 0
+  291b  75 15              jne 0x2932
+  291d  8b 56 c6           mov dx, word ptr [bp - 0x3a]
+  2920  3b 16 74 6d        cmp dx, word ptr [0x6d74]
+  2924  75 0c              jne 0x2932
+  2926  52                 push dx
+  2927  e8 d9 84           call 0xffffae03
+  292a  59                 pop cx
+  292b  0b c0              or ax, ax
+  292d  75 03              jne 0x2932
+  292f  e8 69 24           call 0x4d9b
+  2932  80 7e bf 63        cmp byte ptr [bp - 0x41], 0x63
+  2936  75 03              jne 0x293b
+  2938  e8 02 da           call 0x33d
+  293b  8b 56 bc           mov dx, word ptr [bp - 0x44]
+  293e  8b 46 ba           mov ax, word ptr [bp - 0x46]
+  2941  5f                 pop di
+  2942  5e                 pop si
+  2943  c9                 leave 
+  2944  c3                 ret 
+  -- UNIFULL.SPB 0x281d-0x2837: bootloader-page guard of the handler (error 9 for segment >= fe00h)
+  281d  81 7e c6 00 fe     cmp word ptr [bp - 0x3a], 0xfe00
+  2822  73 0e              jae 0x2832
+  2824  81 c2 00 01        add dx, 0x100
+  2828  89 56 c6           mov word ptr [bp - 0x3a], dx
+  282b  c7 46 c4 00 00     mov word ptr [bp - 0x3c], 0
+  2830  eb 06              jmp 0x2838
+  2832  c6 46 bf 09        mov byte ptr [bp - 0x41], 9
+  2836  eb 43              jmp 0x287b
+  -- UNIFULL.SPB 0x6f14-0x6f40: TFTP receive completion: checksum (copy at 0x6f54) before call 0x4d9b
+  6f14  ff 36 74 6d        push word ptr [0x6d74]
+  6f18  e8 39 00           call 0x6f54
+  6f1b  59                 pop cx
+  6f1c  0b c0              or ax, ax
+  6f1e  75 12              jne 0x6f32
+  6f20  83 3e 7e 75 00     cmp word ptr [0x757e], 0
+  6f25  74 06              je 0x6f2d
+  6f27  a1 7e 75           mov ax, word ptr [0x757e]
+  6f2a  a3 6e 6d           mov word ptr [0x6d6e], ax
+  6f2d  e8 6b de           call 0x4d9b
+  6f30  eb 0e              jmp 0x6f40
+  6f32  68 78 11           push 0x1178
+  6f35  e8 5d 3d           call 0xac95
+  6f38  59                 pop cx
+  6f39  68 e8 03           push 0x3e8
+  6f3c  e8 69 07           call 0x76a8
+  6f3f  59                 pop cx
+  -- UNIFULL.SPB 0xa80d-0xa885: Intel-HEX loader 0xa7b6..0xa885: type test and checksum before call 0x4d9b
+  a80d  c4 5e fa           les bx, ptr [bp - 6]
+  a810  26 8a 47 05        mov al, byte ptr es:[bx + 5]
+  a814  b4 00              mov ah, 0
+  a816  89 46 f8           mov word ptr [bp - 8], ax
+  a819  c1 e0 08           shl ax, 8
+  a81c  89 46 f8           mov word ptr [bp - 8], ax
+  a81f  26 8a 47 04        mov al, byte ptr es:[bx + 4]
+  a823  b4 00              mov ah, 0
+  a825  01 46 f8           add word ptr [bp - 8], ax
+  a828  83 3e 04 72 00     cmp word ptr [0x7204], 0
+  a82d  74 36              je 0xa865
+  a82f  8b 46 f8           mov ax, word ptr [bp - 8]
+  a832  c1 e8 08           shr ax, 8
+  a835  8b 56 f8           mov dx, word ptr [bp - 8]
+  a838  c1 e2 08           shl dx, 8
+  a83b  0b c2              or ax, dx
+  a83d  3b 06 04 72        cmp ax, word ptr [0x7204]
+  a841  74 22              je 0xa865
+  a843  a1 04 72           mov ax, word ptr [0x7204]
+  a846  c1 e8 08           shr ax, 8
+  a849  8b 16 04 72        mov dx, word ptr [0x7204]
+  a84d  c1 e2 08           shl dx, 8
+  a850  0b c2              or ax, dx
+  a852  89 46 f8           mov word ptr [bp - 8], ax
+  a855  8d 46 f8           lea ax, [bp - 8]
+  a858  50                 push ax
+  a859  68 2b 13           push 0x132b
+  a85c  e8 fa c9           call 0x7259
+  a85f  83 c4 04           add sp, 4
+  a862  e8 d8 5a           call 0x1033d
+  a865  ff 36 74 6d        push word ptr [0x6d74]
+  a869  e8 97 05           call 0xae03
+  a86c  59                 pop cx
+  a86d  8b f0              mov si, ax
+  a86f  0b f6              or si, si
+  a871  74 09              je 0xa87c
+  a873  68 66 13           push 0x1366
+  a876  e8 e0 c9           call 0x7259
+  a879  59                 pop cx
+  a87a  eb 03              jmp 0xa87f
+  a87c  e8 1c a5           call 0x4d9b
+  a87f  b8 01 00           mov ax, 1
+  a882  5f                 pop di
+  a883  5e                 pop si
+  a884  c9                 leave 
+  a885  c3                 ret 
+  -- string constants referenced above (data segment base = file offset 0xab86, see notes)
+  ds:1306 -> file 0xbe8c: b'error %u line %u\n\r'
+  ds:1319 -> file 0xbe9f: b'%u lines loaded\r\n'
+  ds:132b -> file 0xbeb1: b'\n\r ERROR Wrong Firmwaretype. Download failed. Valid is %2s'
+  ds:1366 -> file 0xbeec: b'CHECKSUM ERROR !!\n\r'
+
+== 2b. rupdate.rom code (in-app updater module, V01.01)
+  -- rupdate.rom 0x9952-0x9972: the same integrity routine
+  9952  55                 push bp
+  9953  8b ec              mov bp, sp
+  9955  8b 46 04           mov ax, word ptr [bp + 4]
+  9958  8e c0              mov es, ax
+  995a  33 c0              xor ax, ax
+  995c  33 db              xor bx, bx
+  995e  26 8b 0f           mov cx, word ptr es:[bx]
+  9961  03 c9              add cx, cx
+  9963  03 c9              add cx, cx
+  9965  26 03 07           add ax, word ptr es:[bx]
+  9968  43                 inc bx
+  9969  43                 inc bx
+  996a  26 03 07           add ax, word ptr es:[bx]
+  996d  43                 inc bx
+  996e  43                 inc bx
+  996f  e2 f4              loop 0x9965
+  9971  5d                 pop bp
+  9972  c3                 ret 
+  bytes identical to UNIFULL.SPB 0xae03..0xae23: True
+  -- rupdate.rom 0x2d16-0x2d4e: end of the firmware writer 0x2b58 (flash program calls 0x2abf): checksum of the written page
+  2d16  c6 06 88 4f 00     mov byte ptr [0x4f88], 0
+  2d1b  a1 c2 4f           mov ax, word ptr [0x4fc2]
+  2d1e  48                 dec ax
+  2d1f  85 06 b6 4f        test word ptr [0x4fb6], ax
+  2d23  75 10              jne 0x2d35
+  2d25  ff 36 b6 4f        push word ptr [0x4fb6]
+  2d29  e8 26 6c           call 0x9952
+  2d2c  59                 pop cx
+  2d2d  0b c0              or ax, ax
+  2d2f  74 04              je 0x2d35
+  2d31  b0 00              mov al, 0
+  2d33  eb 16              jmp 0x2d4b
+  2d35  03 3e b2 4f        add di, word ptr [0x4fb2]
+  2d39  2b 36 b2 4f        sub si, word ptr [0x4fb2]
+  2d3d  36 ff 1e 90 00     lcall ss:[0x90]
+  2d42  0b f6              or si, si
+  2d44  74 03              je 0x2d49
+  2d46  e9 2f fe           jmp 0x2b78
+  2d49  b0 01              mov al, 1
+  2d4b  5f                 pop di
+  2d4c  5e                 pop si
+  2d4d  5d                 pop bp
+  -- rupdate.rom 0x90fa-0x9115: flash page scan: type, magic 0xa762, checksum
+  90fa  26 8b 47 04        mov ax, word ptr es:[bx + 4]
+  90fe  3b 46 04           cmp ax, word ptr [bp + 4]
+  9101  75 42              jne 0x9145
+  9103  26 81 7f 0c 62 a7  cmp word ptr es:[bx + 0xc], 0xa762
+  9109  75 3a              jne 0x9145
+  910b  ff 76 fa           push word ptr [bp - 6]
+  910e  e8 41 08           call 0x9952
+  9111  59                 pop cx
+  9112  0b c0              or ax, ax
+  9114  75 2f              jne 0x9145
+  -- near calls to 0x9952: 0x2d29, 0x910e
+
+== 3. strings (file offsets)
+  -- UNIFULL.SPB 63488 bytes sha256 1c589f77d4a1f7b8ff1ca646517e8e02fef740d0a0409c809ef448f4c8b2fe6e
+  b'update.html'                           -> 0xae91, 0xb8df
+  b'rc.cgi'                                -> 0xaeab, 0xb0a8
+  b'<form enctype=multipart/form-data'     -> 0xb07e
+      0xb07e: b'<form enctype=multipart/form-data action=/rc.cgi method=POST>'
+  b'name=target'                           -> 0xb0f7
+      0xb0f7: b'name=target size=5 maxlength=5%s>'
+  b'name=file'                             -> 0xb169
+  b'Advanced'                              -> 0xb024, 0xb291
+  b'CHKSUM Error'                          -> 0xb6b7
+      0xb6b7: b'CHKSUM Error\r\n'
+  b'File to long!'                         -> 0xbd1c
+  b'FW UPLOAD CHKSUM FAILURE!'             -> 0xbd2a
+      0xbd2a: b'FW UPLOAD CHKSUM FAILURE!'
+  b'Wrong Filetype!'                       -> 0xbcec
+  b'Wrong Firmwaretype'                    -> 0xbeba
+      0xbeba: b'Wrong Firmwaretype. Download failed. Valid is %2s'
+  b'CHECKSUM ERROR'                        -> 0xbeec
+  b'Wrong destination file'                -> 0xbcba
+  b'Wrong Sourcefile'                      -> 0xbcfc
+  b'octet'                                 -> 0xbcdf
+  b'Authorization'                         -> NONE
+  b'HTTP/1.1 401'                          -> NONE
+  b'WWW-Authenticate'                      -> NONE
+  b'http://'                               -> NONE
+  b'Password'                              -> 0x2c7c, 0xbd74
+      0x2c7c: b'Password: '
+  -- update page text around the form (UNIFULL.SPB 0xb060..):
+      b'><td colspan=2><hr></td></tr>'
+      b'<form enctype=multipart/form-data action=/rc.cgi method=POST>'
+      b'<tr><td><font size=2>%s</td><td>'
+      b'<input %stype=text name=target size=5 maxlength=5%s>'
+      b'<tr><td><font size=2>Resource</td><td><input type=file name=file size=40></td></tr>'
+      b'<tr><td></td><td align=right><input type=submit value=Uplo'
+  -- stream.rom (main application) for comparison
+  b'HTTP/1.1 401'                          -> 0xf7f4
+  b'WWW-Authenticate'                      -> 0xf80f
+  b'Authorization'                         -> 0xf3a0
+  -- rupdate.rom 65536 bytes sha256 d38cbc973f2f617ad8c344db5515ce16b09712395b534daa4fdfd26ad7e5de9b
+  0x9a1b: b'Authorization: Basic '
+  0x9c1b: b'%shttp://%s:%u'
+  0x9c44: b'Host: %s:%u\r\nUser-Agent: %s\r\n'
+  0x9c62: b'Pragma: MAC=%s\r\n'
+  0x9c73: b'Barix Streaming Client'
+  0x9a72: b'[2JRemote Update\n'
+  0xa33f: b'#VERSION='
+  0xa6e4: b'VERSION'
+  0xa6ec: b'FW_VERSION'
+  0xa70a: b'Downloading update meta file.'
+  0xa728: b'ERROR: Cannot download the update meta file. Aborting the update process.'
+  0xa7a4: b'Update metafile downloaded.'
+  0xa7c0: b'Erasing the installation partition.'
+  0xa7e4: b'Erasing the running partition and rebooting into the new firmware NOW'
+  0xa853: b'Starting firmware update'
+  0xa8ee: b'Detected running firmware %04x.'
+  0xa90e: b'Firmware version %04x already installed. Performing no firmware update.'
+  0xa956: b'Downloading firmware file version %04x.'
+  0xaa1a: b'Firmware version %04x successfully installed.'
+
+== 4. crypto / TLS keyword scan over the device components
+  update_rescue/UNIFULL.SPB        63488 bytes  hits=0
+  gold_unit/FBOOT                  49152 bytes  hits=0
+  update_rescue/rupdate.rom        65536 bytes  hits=0
+  update_rescue/stream.rom         65536 bytes  hits=0
+  update_rescue/fs.bin             32768 bytes  hits=0
+  update_rescue/sg.bin             88681 bytes  hits=0
+  update_rescue/bclio.bin          51243 bytes  hits=0
+  update_rescue/blserial.bin       48928 bytes  hits=0
+  update_rescue/streamapp.cob     203604 bytes  hits=8
+  update_rescue/config.bin          1300 bytes  hits=0
+  UNIFULL.SPB      additive-sum loop "26 03 07 43 43": 4   CRC32 polynomial constants: 0   magic a762 immediate: 6
+  rupdate.rom      additive-sum loop "26 03 07 43 43": 2   CRC32 polynomial constants: 0   magic a762 immediate: 3
+  stream.rom       additive-sum loop "26 03 07 43 43": 2   CRC32 polynomial constants: 0   magic a762 immediate: 3
+
+== 5. text evidence (file:line)
+   _readme1st.txt:13: Update mod. rupdate.bin           WEB14             V01.01_20141124
+   _readme1st.txt:14: Bootloader  unifull.spb           serial only       V99.28_20160624
+   _readme1st.txt:25: C) update_rescue    update via web browser or rescue via serial cable
+   _readme1st.txt:45: C1.1) How to update your device (requires a standard web browser)
+   _readme1st.txt:55: The device will restart in a special mode called Bootloader showing a
+   _readme1st.txt:60: Update  Barix Bootloader version date               |
+   _readme1st.txt:103: The bootloader is not intended for web uploads but is included in a serial
+   update_rescue/gen.bat:1: load_win.exe -g compound.bin stream.rom 0xc000 fs.bin 0xc100 sg.bin 0xc200 bclio.bin 0xc400 streamapp.cob 0xc500 rupdate.rom 0xce00
+   webuidevkit/streamapp/update.ini:11: update_url,S1100,100
+   webuidevkit/streamapp/update.ini:12: barimon_url,S1200,100
+   webuidevkit/streamapp/update.ini:20: remote_update_period,W690
+   webuidevkit/streamapp/update.ini:34: password,P1.1
+   webuidevkit/streamapp/update.ini:39: disable_remote_update,B97b2
+   webuidevkit/streamapp/uiupdate.html:6: &LSetup(3,"%s",97,b2,1,"Firmware update disabled by security settings.<!--");
+   webuidevkit/streamapp/uiupdate.html:8: <a href=update.html target=_top>Please click here to start the update</a>
+   webuidevkit/streamapp/uihupdate.html:12: After a count-down the device will restart in a special mode called Bootloader.<br>
+   webuidevkit/streamapp/uihupdate.html:13: Please note that in this mode the standard HTTP port 80 is <b>always</b> used.<br><br>
+   webuidevkit/streamapp/uiadvanced.html:564: &LSetup(3,"%s",130,D,0,"		<td>Set Password<td><input name=P1 size=18 maxlength=25 type=password value=> ");
+   webuidevkit/streamapp/uirupdate.html:1: <html>&L(0,"*",21);
+   webuidevkit/streamapp/uirupdate.html:2: <head><meta http-equiv=refresh content="0; url=/rc.cgi?L=uifloader.html&c=100">
+   webuidevkit/streamapp/uirupdate.html:6: Please click <a href=rc.cgi?L=uifloader.html&c=100>here</a> if your browser doesn't support forwarding or refresh if there is no response.
+   webuidevkit/streamapp/cmd.js:16: req.open("GET","rc.cgi?"+cmd_str,true);
+   versionhistory/rupdate_version.txt:21: 13.12.13 PK - don't do anything if VERSION of the metafile is the same as the last version in Setup
+   versionhistory/unifull_version.txt:4: 05.00 28.10.03 RS - added tftp, web update.html, update with compound files
+   versionhistory/unifull_version.txt:11: wrong target and wrong checksum)
+   versionhistory/unifull_version.txt:14: - added compound file header to erase flash without bootloader
+   versionhistory/unifull_version.txt:64: 99.09 23.03.06 KS   021.02 Added check in Webfile::bPrgFlash for Bootloader page (0xff00) size
+   versionhistory/unifull_version.txt:65: 021.02 Added check in Webfile::bTestHeader to reduce length if Bootloader page (0xff00)
+   versionhistory/unifull_version.txt:83: 28.05.10 KS - #68.05 webfile:WEB_lStorePostFile replace mbufget with 4K static buffer, set boundary size to 80
+   versionhistory/unifull_version.txt:86: 09.06.10 KS - #68.06 webfile:WEB_lStorePostFile advanced mode: multipage COB files not loaded - 28.05.10 #68.05 err
+   versionhistory/unifull_version.txt:88: 10.06.10 KS - #68.07 webfile:WEB_lStorePostFile advanced mode: don't allow direct update to bootloader
+   versionhistory/unifull_version.txt:89: 10.06.10 KS - #21.09 webfile:WEB_lStorePostFile:WEB_bStoreCompoundFile If Cob file overlap cannot recover
+   versionhistory/unifull_version.txt:91: 11.06.10 KS - #21.09 webfile:bPrgFlash Detect no erased (protected) flash by testing for 0xFFFFFFFF
+   update_rescue/linux_mac/main.c:74: void my_tcgetattr(int port_handle, struct termios *t)
+   update_rescue/linux_mac/main.c:86: void my_usleep(unsigned long usec)
+   update_rescue/linux_mac/main.c:102: void my_tcsetattr(int port_handle, const struct termios *t)
+   update_rescue/linux_mac/main.c:132: void my_cfsetspeed(struct termios *t)
+   update_rescue/linux_mac/main.c:142: unsigned speed_t2baud(speed_t spt)
+   update_rescue/linux_mac/main.c:173: void set_speed(void)
+   update_rescue/linux_mac/main.c:209: void special_messages(void)
+   update_rescue/linux_mac/main.c:247: int my_open(const unsigned char *path, int flags,
+   update_rescue/linux_mac/main.c:292: void my_close(int fd)
+   update_rescue/linux_mac/main.c:303: void open_serial(void)
+   update_rescue/linux_mac/main.c:317: void wait_for_write_available(int fd)
+   update_rescue/linux_mac/main.c:334: void my_write(int fd, const unsigned char *buf, size_t len, unsigned char *fname)
+   update_rescue/linux_mac/main.c:401: int occurence(const unsigned char *haystack, unsigned haystacklen,
+   update_rescue/linux_mac/main.c:412: void print_block(unsigned char *c, unsigned count)

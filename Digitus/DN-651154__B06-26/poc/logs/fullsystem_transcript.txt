@@ -1,0 +1,74 @@
+$ qemu-system-mips -name B06-26-poc -no-user-config -M malta -cpu 24Kf -m 256 -accel tcg -kernel /home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd poc/logs/fullsystem/vm.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/init panic=-1 quiet loglevel=3' -display none -monitor none -serial file:poc/logs/fullsystem/fullsystem_serial.log -nic none -no-reboot -pidfile poc/logs/fullsystem/vm.pid
+start 2026-12-29T07:44:47+0800 | images: vendor.trx, attacker-image.trx, attacker-image-othermodel.trx, vendor-corrupted.trx
+qemu exit status 0 after 9 s
+--- serial console (vendor initramfs boot, PoC part) ---
+B06-26 | PoC run inside the vendor initramfs (full-system QEMU)
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+runos_upgrade sha256: 6b551e8c8fea65da5fd0cf29ab90035801a1da34e4b05041b7de5688c15259de  /runos/bin/runos_upgrade
+stand-in /proc/mtd: dev:    size   erasesize  name|mtd6: 01000000 00040000 "Image"|
+stand-in /dev/mtd6 : -rw-r--r--    1 root     root      16777216 Dec 29 07:44 /dev/mtd6
+================================================================
+image: 1-vendor.trx  7070068 bytes
+sha256: 6347679d09330e7f8ef6f9bd7dee7504cdf0f989680da301bcffba511c3348d7  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+file name=/tmp/linux.trx image_size=0x6be174 upgrade_status=0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+runos_upgrade exit status: 255
+===== runos_upgrade /tmp/linux.trx : done =====
+================================================================
+image: 2-attacker-image.trx  2097216 bytes
+sha256: fdf0a7ee5a5dfc8a04d0895a0f0b5d4dadbbeb05e6e0cc10df8e29bdae44fc98  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+file name=/tmp/linux.trx image_size=0x200040 upgrade_status=0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+runos_upgrade exit status: 255
+===== runos_upgrade /tmp/linux.trx : done =====
+================================================================
+image: 3-attacker-image-othermodel.trx  2097216 bytes
+sha256: 1f03fd9f7b0e9a1564da0facac3fc8dbc4c02df459fae1f22723e8140669f14e  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+file name=/tmp/linux.trx image_size=0x200040 upgrade_status=0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+runos_upgrade exit status: 255
+===== runos_upgrade /tmp/linux.trx : done =====
+================================================================
+image: 4-vendor-corrupted.trx  7070068 bytes
+sha256: b3b58836fbad2494984af8edd482fdee638480455fe012b4d28796052cb9ae8c  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+crc check failed.
+Segmentation fault
+runos_upgrade exit status: 139
+===== runos_upgrade /tmp/linux.trx : done =====
+B06-26 | all images done
+--- end ---

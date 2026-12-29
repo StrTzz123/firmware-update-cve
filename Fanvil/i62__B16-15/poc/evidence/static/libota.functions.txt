@@ -1,0 +1,1583 @@
+00004ccc <ota_isValidTypeHdr>:
+  4ccc  push	{r7, lr}
+  4cce  sub	sp, #0xb8
+  4cd0  add	r7, sp, #0x8
+  4cd2  str	r0, [r7, #0xc]
+  4cd4  str	r1, [r7, #0x8]
+  4cd6  str	r2, [r7, #0x4]
+  4cd8  ldr	r0, [r7, #0xc]
+  4cda  blx	0x1d1c <fileno@plt>    
+  4cde  str.w	r0, [r7, #0xa8]
+  4ce2  add.w	r3, r7, #0x10
+  4ce6  str.w	r3, [r7, #0xa4]
+  4cea  movs	r3, #0x0
+  4cec  str.w	r3, [r7, #0xac]
+  4cf0  b	0x4d0a <ota_isValidTypeHdr+0x3e>
+  4cf2  ldr.w	r3, [r7, #0xa4]
+  4cf6  ldr.w	r2, [r7, #0xac]
+  4cfa  movs	r1, #0x0
+  4cfc  str.w	r1, [r3, r2, lsl #2]
+  4d00  ldr.w	r3, [r7, #0xac]
+  4d04  adds	r3, #0x1
+  4d06  str.w	r3, [r7, #0xac]
+  4d0a  ldr.w	r3, [r7, #0xac]
+  4d0e  cmp	r3, #0x1f
+  4d10  bls	0x4cf2 <ota_isValidTypeHdr+0x26>
+  4d12  ldr.w	r3, [r7, #0xa8]
+  4d16  lsrs	r2, r3, #0x5
+  4d18  lsls	r3, r2, #0x2
+  4d1a  add.w	r1, r7, #0xb0
+  4d1e  add	r3, r1
+  4d20  ldr	r1, [r3, #-160]
+  4d24  ldr.w	r3, [r7, #0xa8]
+  4d28  and	r3, r3, #0x1f
+  4d2c  movs	r0, #0x1
+  4d2e  lsl.w	r3, r0, r3
+  4d32  orrs	r1, r3
+  4d34  lsls	r3, r2, #0x2
+  4d36  add.w	r2, r7, #0xb0
+  4d3a  add	r3, r2
+  4d3c  str	r1, [r3, #-160]
+  4d40  ldr.w	r3, [r7, #0xa8]
+  4d44  adds	r3, #0x1
+  4d46  str.w	r3, [r7, #0xa0]
+  4d4a  movs	r3, #0x4
+  4d4c  str.w	r3, [r7, #0x90]
+  4d50  movs	r3, #0x0
+  4d52  str.w	r3, [r7, #0x94]
+  4d56  add.w	r2, r7, #0x10
+  4d5a  add.w	r3, r7, #0x90
+  4d5e  str	r3, [sp]
+  4d60  ldr.w	r0, [r7, #0xa0]
+  4d64  mov	r1, r2
+  4d66  movs	r2, #0x0
+  4d68  movs	r3, #0x0
+  4d6a  blx	0x1a34 <select@plt>    
+  4d6e  str.w	r0, [r7, #0x9c]
+  4d72  ldr.w	r3, [r7, #0x9c]
+  4d76  cmp	r3, #0x0
+  4d78  bgt	0x4d7e <ota_isValidTypeHdr+0xb2>
+  4d7a  movs	r3, #0x0
+  4d7c  b	0x4dea <ota_isValidTypeHdr+0x11e>
+  4d7e  ldr	r0, [r7, #0x8]
+  4d80  movs	r1, #0x1
+  4d82  movs	r2, #0xc
+  4d84  ldr	r3, [r7, #0xc]
+  4d86  bl	0x4bd4 <ota_fread>     
+  4d8a  mov	r3, r0
+  4d8c  str.w	r3, [r7, #0x98]
+  4d90  ldr.w	r3, [r7, #0x98]
+  4d94  cmp	r3, #0xc
+  4d96  beq	0x4dac <ota_isValidTypeHdr+0xe0>
+  4d98  ldr	r3, [r7, #0x4]
+  4d9a  ldr	r2, [pc, #0x58]         @ 0x4df4 <ota_isValidTypeHdr+0x128>
+  4d9c  add	r2, pc -> 0x7814 'Software Upgrade Failed - Cannot read OTA file header...sz=%d items=%d\n'
+  4d9e  mov	r0, r2
+  4da0  movs	r1, #0xc
+  4da2  ldr.w	r2, [r7, #0x98]
+  4da6  blx	r3
+  4da8  movs	r3, #0x0
+  4daa  b	0x4dea <ota_isValidTypeHdr+0x11e>
+  4dac  ldr	r0, [r7, #0x8]
+  4dae  blx	0x1adc <ota_ntoh_TypeHdr@plt>
+  4db2  ldr	r3, [r7, #0x8]
+  4db4  ldr	r2, [r3]
+  4db6  movw	r3, #0x8001
+  4dba  movt	r3, #0x7d9f
+  4dbe  cmp	r2, r3
+  4dc0  bne	0x4dda <ota_isValidTypeHdr+0x10e>
+  4dc2  ldr	r0, [r7, #0x8]
+  4dc4  blx	0x1dac <ota_CrcTypeHdr@plt>
+  4dc8  mov	r2, r0
+  4dca  ldr	r3, [r7, #0x8]
+  4dcc  ldr	r3, [r3, #0x8]
+  4dce  cmp	r2, r3
+  4dd0  bne	0x4dda <ota_isValidTypeHdr+0x10e>
+  4dd2  ldr	r3, [r7, #0x8]
+  4dd4  ldr	r3, [r3, #0x4]
+  4dd6  cmp	r3, #0x0
+  4dd8  beq	0x4de8 <ota_isValidTypeHdr+0x11c>
+  4dda  ldr	r3, [r7, #0x4]
+  4ddc  ldr	r2, [pc, #0x18]         @ 0x4df8 <ota_isValidTypeHdr+0x12c>
+  4dde  add	r2, pc -> 0x785c 'Software Upgrade Failed - Invalid OTA file header\n'
+  4de0  mov	r0, r2
+  4de2  blx	r3
+  4de4  movs	r3, #0x0
+  4de6  b	0x4dea <ota_isValidTypeHdr+0x11e>
+  4de8  movs	r3, #0x1
+  4dea  mov	r0, r3
+  4dec  adds	r7, #0xb0
+  4dee  mov	sp, r7
+  4df0  pop	{r7, pc}
+  4df4  74 2a 00 00  	.word	0x00002a74
+  4df8  7a 2a 00 00  	.word	0x00002a7a
+
+000064cc <ota_CrcTypeHdr>:
+  64cc  push	{r7, lr}
+  64ce  sub	sp, #0x8
+  64d0  add	r7, sp, #0x0
+  64d2  str	r0, [r7, #0x4]
+  64d4  mov.w	r0, #0xffffffff
+  64d8  ldr	r1, [r7, #0x4]
+  64da  movs	r2, #0x8
+  64dc  blx	0x1cbc <ota_crc32_noinv@plt>
+  64e0  mov	r3, r0
+  64e2  mov	r0, r3
+  64e4  adds	r7, #0x8
+  64e6  mov	sp, r7
+  64e8  pop	{r7, pc}
+
+000064ec <ota_CrcBinHdr>:
+  64ec  push	{r7, lr}
+  64ee  sub	sp, #0x8
+  64f0  add	r7, sp, #0x0
+  64f2  str	r0, [r7, #0x4]
+  64f4  mov.w	r0, #0xffffffff
+  64f8  ldr	r1, [r7, #0x4]
+  64fa  mov.w	r2, #0x104
+  64fe  blx	0x1cbc <ota_crc32_noinv@plt>
+  6502  mov	r3, r0
+  6504  mov	r0, r3
+  6506  adds	r7, #0x8
+  6508  mov	sp, r7
+  650a  pop	{r7, pc}
+
+00006478 <ota_crc32_noinv>:
+  6478  push	{r7}
+  647a  sub	sp, #0x1c
+  647c  add	r7, sp, #0x0
+  647e  str	r0, [r7, #0xc]
+  6480  str	r1, [r7, #0x8]
+  6482  str	r2, [r7, #0x4]
+  6484  ldr	r3, [r7, #0xc]
+  6486  str	r3, [r7, #0x14]
+  6488  b	0x64b2 <ota_crc32_noinv+0x3a>
+  648a  ldr	r3, [r7, #0x8]
+  648c  ldrb	r3, [r3]
+  648e  mov	r2, r3
+  6490  ldr	r3, [r7, #0x14]
+  6492  eors	r3, r2
+  6496  ldr	r2, [pc, #0x30]         @ 0x64c8 <ota_crc32_noinv+0x50>
+  6498  add	r2, pc -> 0x19558
+  649a  ldr.w	r2, [r2, r3, lsl #2]
+  649e  ldr	r3, [r7, #0x14]
+  64a0  lsrs	r3, r3, #0x8
+  64a2  eors	r3, r2
+  64a4  str	r3, [r7, #0x14]
+  64a6  ldr	r3, [r7, #0x8]
+  64a8  adds	r3, #0x1
+  64aa  str	r3, [r7, #0x8]
+  64ac  ldr	r3, [r7, #0x4]
+  64ae  subs	r3, #0x1
+  64b0  str	r3, [r7, #0x4]
+  64b2  ldr	r3, [r7, #0x4]
+  64b4  cmp	r3, #0x0
+  64b6  bne	0x648a <ota_crc32_noinv+0x12>
+  64b8  ldr	r3, [r7, #0x14]
+  64ba  mov	r0, r3
+  64bc  adds	r7, #0x1c
+  64be  mov	sp, r7
+  64c0  ldr	r7, [sp], #4
+  64c4  bx	lr
+  64c8  bc 30 01 00  	.word	0x000130bc
+
+00005828 <ota_ProgramBin>:
+  5828  push	{r4, r5, r7, lr}
+  582a  sub	sp, #0xa8
+  582c  add	r7, sp, #0x10
+  582e  str	r0, [r7, #0xc]
+  5830  str	r1, [r7, #0x8]
+  5832  str	r2, [r7, #0x4]
+  5834  str	r3, [r7]
+  5836  movs	r3, #0x0
+  5838  str.w	r3, [r7, #0x94]
+  583c  movs	r3, #0x0
+  583e  str.w	r3, [r7, #0x90]
+  5842  movs	r3, #0x0
+  5844  str.w	r3, [r7, #0x8c]
+  5848  movs	r3, #0x0
+  584a  str.w	r3, [r7, #0x88]
+  584e  ldr.w	r0, [r7, #0xa8]
+  5852  movs	r1, #0x1
+  5854  mov.w	r2, #0x108
+  5858  ldr	r3, [r7, #0xc]
+  585a  bl	0x4bd4 <ota_fread>     
+  585e  mov	r3, r0
+  5860  str.w	r3, [r7, #0x84]
+  5864  ldr.w	r3, [r7, #0x84]
+  5868  cmp.w	r3, #0x108
+  586c  beq	0x5886 <ota_ProgramBin+0x5e>
+  586e  ldr	r3, [r7, #0x4]
+  5870  ldr	r2, [pc, #0x37c]        @ 0x5bf0 <ota_ProgramBin+0x3c8>
+  5872  add	r2, pc -> 0x7db8 'Software Upgrade Failed - No OTA APP file header...sz=%d items=%d\n'
+  5874  mov	r0, r2
+  5876  mov.w	r1, #0x108
+  587a  ldr.w	r2, [r7, #0x84]
+  587e  blx	r3
+  5880  mov.w	r3, #0xffffffff
+  5884  b	0x5be8 <ota_ProgramBin+0x3c0>
+  5886  ldr.w	r0, [r7, #0xa8]
+  588a  blx	0x1bc0 <ota_ntoh_BinHdr@plt>
+  588e  ldr.w	r0, [r7, #0xa8]
+  5892  blx	0x1d88 <ota_CrcBinHdr@plt>
+  5896  mov	r2, r0
+  5898  ldr.w	r3, [r7, #0xa8]
+  589c  ldr.w	r3, [r3, #0x104]
+  58a0  cmp	r2, r3
+  58a2  beq	0x58be <ota_ProgramBin+0x96>
+  58a4  ldr.w	r3, [r7, #0xa8]
+  58a8  ldr.w	r2, [r3, #0x104]
+  58ac  ldr	r3, [r7, #0x4]
+  58ae  ldr	r1, [pc, #0x344]        @ 0x5bf4 <ota_ProgramBin+0x3cc>
+  58b0  add	r1, pc -> 0x7dfc 'Software Upgrade Failed - APP file header bad crc 0x%x\n'
+  58b2  mov	r0, r1
+  58b4  mov	r1, r2
+  58b6  blx	r3
+  58b8  mov.w	r3, #0xffffffff
+  58bc  b	0x5be8 <ota_ProgramBin+0x3c0>
+  58be  blx	0x1d70 <ota_getbank@plt>
+  58c2  str.w	r0, [r7, #0x90]
+  58c6  ldr.w	r3, [r7, #0x90]
+  58ca  cmp.w	r3, #0xffffffff
+  58ce  beq	0x58e6 <ota_ProgramBin+0xbe>
+  58d0  ldr.w	r3, [r7, #0x90]
+  58d4  cmp	r3, #0x1
+  58d6  ite	ne
+  58d8  movne	r3, #0x1
+  58da  moveq	r3, #0x0
+  58de  mov	r2, r3
+  58e0  ldr.w	r3, [r7, #0xac]
+  58e4  str	r2, [r3]
+  58e6  movs	r3, #0x0
+  58e8  str.w	r3, [r7, #0x94]
+  58ec  ldr.w	r3, [r7, #0xa8]
+  58f0  str.w	r3, [r7, #0x8c]
+  58f4  add.w	r3, r7, #0x18
+  58f8  mov	r0, r3
+  58fa  movs	r1, #0xff
+  58fc  movs	r2, #0x2c
+  58fe  blx	0x1bfc <memset@plt>    
+  5902  movs	r3, #0x0
+  5904  str.w	r3, [r7, #0x94]
+  5908  b	0x5ab0 <ota_ProgramBin+0x288>
+  590a  ldr.w	r3, [r7, #0x94]
+  590e  lsls	r3, r3, #0x2
+  5910  lsls	r2, r3, #0x2
+  5912  subs	r3, r2, r3
+  5914  ldr.w	r2, [r7, #0x8c]
+  5918  add	r3, r2
+  591a  ldr	r3, [r3, #0x4]
+  591c  cmp	r3, #0x0
+  591e  bne	0x5922 <ota_ProgramBin+0xfa>
+  5920  b	0x5aa6 <ota_ProgramBin+0x27e>
+  5922  ldr.w	r3, [r7, #0x94]
+  5926  lsls	r3, r3, #0x2
+  5928  lsls	r2, r3, #0x2
+  592a  subs	r3, r2, r3
+  592c  ldr.w	r2, [r7, #0x8c]
+  5930  add	r3, r2
+  5932  ldr	r3, [r3, #0x8]
+  5934  mov	r0, r3
+  5936  blx	0x1914 <otaGetPartMap@plt>
+  593a  str.w	r0, [r7, #0x88]
+  593e  ldr.w	r3, [r7, #0x88]
+  5942  cmp	r3, #0x0
+  5944  beq	0x595c <ota_ProgramBin+0x134>
+  5946  ldr.w	r3, [r7, #0x88]
+  594a  adds	r3, #0x8
+  594c  ldrb	r3, [r3]
+  594e  cmp	r3, #0x0
+  5950  beq	0x595c <ota_ProgramBin+0x134>
+  5952  ldr.w	r3, [r7, #0x88]
+  5956  ldr	r3, [r3, #0x4]
+  5958  cmp	r3, #0x2
+  595a  bne	0x5980 <ota_ProgramBin+0x158>
+  595c  ldr.w	r3, [r7, #0x94]
+  5960  lsls	r3, r3, #0x2
+  5962  lsls	r2, r3, #0x2
+  5964  subs	r3, r2, r3
+  5966  ldr.w	r2, [r7, #0x8c]
+  596a  add	r3, r2
+  596c  ldr	r2, [r3, #0x8]
+  596e  ldr	r3, [r7, #0x4]
+  5970  ldr	r1, [pc, #0x284]        @ 0x5bf8 <ota_ProgramBin+0x3d0>
+  5972  add	r1, pc -> 0x7e34 'Software Upgrade Failed - Invalid file type %d\n'
+  5974  mov	r0, r1
+  5976  mov	r1, r2
+  5978  blx	r3
+  597a  mov.w	r3, #0xffffffff
+  597e  b	0x5be8 <ota_ProgramBin+0x3c0>
+  5980  add.w	r3, r7, #0x44
+  5984  mov	r0, r3
+  5986  movs	r1, #0x0
+  5988  movs	r2, #0x40
+  598a  blx	0x1bfc <memset@plt>    
+  598e  ldr.w	r3, [r7, #0x88]
+  5992  adds	r3, #0x8
+  5994  add.w	r2, r7, #0x44
+  5998  mov	r0, r2
+  599a  movs	r1, #0x40
+  599c  ldr	r2, [pc, #0x25c]        @ 0x5bfc <ota_ProgramBin+0x3d4>
+  599e  add	r2, pc -> 0x7e64 '%s'
+  59a0  blx	0x195c <snprintf@plt>  
+  59a4  ldr.w	r3, [r7, #0x88]
+  59a8  ldr	r3, [r3, #0x4]
+  59aa  cmp	r3, #0x1
+  59ac  bne	0x59ec <ota_ProgramBin+0x1c4>
+  59ae  ldr.w	r3, [r7, #0x90]
+  59b2  cmp.w	r3, #0xffffffff
+  59b6  beq	0x59ec <ota_ProgramBin+0x1c4>
+  59b8  add.w	r3, r7, #0x44
+  59bc  mov	r0, r3
+  59be  blx	0x1d4c <strlen@plt>    
+  59c2  mov	r2, r0
+  59c4  add.w	r3, r7, #0x44
+  59c8  adds	r4, r3, r2
+  59ca  add.w	r3, r7, #0x44
+  59ce  mov	r0, r3
+  59d0  blx	0x1d4c <strlen@plt>    
+  59d4  mov	r3, r0
+  59d6  rsb.w	r2, r3, #0x40
+  59da  ldr.w	r3, [r7, #0xac]
+  59de  ldr	r3, [r3]
+  59e0  mov	r0, r4
+  59e2  mov	r1, r2
+  59e4  ldr	r2, [pc, #0x218]        @ 0x5c00 <ota_ProgramBin+0x3d8>
+  59e6  add	r2, pc -> 0x7e68 '%d'
+  59e8  blx	0x195c <snprintf@plt>  
+  59ec  add.w	r3, r7, #0x44
+  59f0  ldr	r0, [r7]
+  59f2  mov	r1, r3
+  59f4  blx	0x1ae8 <ota_flash_partition_str_to_idx@plt>
+  59f8  mov	r2, r0
+  59fa  ldr.w	r3, [r7, #0x94]
+  59fe  lsls	r3, r3, #0x2
+  5a00  add.w	r1, r7, #0x98
+  5a04  add	r3, r1
+  5a06  str	r2, [r3, #-128]
+  5a0a  ldr.w	r3, [r7, #0x94]
+  5a0e  lsls	r3, r3, #0x2
+  5a10  add.w	r2, r7, #0x98
+  5a14  add	r3, r2
+  5a16  ldr	r3, [r3, #-128]
+  5a1a  cmp.w	r3, #0xffffffff
+  5a1e  bne	0x5a36 <ota_ProgramBin+0x20e>
+  5a20  add.w	r2, r7, #0x44
+  5a24  ldr	r3, [r7, #0x4]
+  5a26  ldr	r1, [pc, #0x1dc]        @ 0x5c04 <ota_ProgramBin+0x3dc>
+  5a28  add	r1, pc -> 0x7e6c 'Software Upgrade Failed - %s partition not found\n'
+  5a2a  mov	r0, r1
+  5a2c  mov	r1, r2
+  5a2e  blx	r3
+  5a30  mov.w	r3, #0xffffffff
+  5a34  b	0x5be8 <ota_ProgramBin+0x3c0>
+  5a36  ldr.w	r3, [r7, #0x94]
+  5a3a  lsls	r3, r3, #0x2
+  5a3c  lsls	r2, r3, #0x2
+  5a3e  subs	r3, r2, r3
+  5a40  ldr.w	r2, [r7, #0x8c]
+  5a44  add	r3, r2
+  5a46  ldr	r2, [r3, #0x4]
+  5a48  ldr.w	r3, [r7, #0x94]
+  5a4c  lsls	r3, r3, #0x2
+  5a4e  add.w	r1, r7, #0x98
+  5a52  add	r3, r1
+  5a54  ldr	r3, [r3, #-128]
+  5a58  ldr	r1, [r7]
+  5a5a  lsls	r3, r3, #0x5
+  5a5c  add	r3, r1
+  5a5e  ldr	r3, [r3, #0x8]
+  5a60  cmp	r2, r3
+  5a62  bls	0x5aa6 <ota_ProgramBin+0x27e>
+  5a64  ldr.w	r3, [r7, #0x94]
+  5a68  lsls	r3, r3, #0x2
+  5a6a  lsls	r2, r3, #0x2
+  5a6c  subs	r3, r2, r3
+  5a6e  ldr.w	r2, [r7, #0x8c]
+  5a72  add	r3, r2
+  5a74  ldr	r5, [r3, #0x4]
+  5a76  ldr.w	r3, [r7, #0x94]
+  5a7a  lsls	r3, r3, #0x2
+  5a7c  add.w	r2, r7, #0x98
+  5a80  add	r3, r2
+  5a82  ldr	r3, [r3, #-128]
+  5a86  ldr	r2, [r7]
+  5a88  lsls	r3, r3, #0x5
+  5a8a  add	r3, r2
+  5a8c  ldr	r3, [r3, #0x8]
+  5a8e  add.w	r2, r7, #0x44
+  5a92  ldr	r4, [r7, #0x4]
+  5a94  ldr	r1, [pc, #0x170]        @ 0x5c08 <ota_ProgramBin+0x3e0>
+  5a96  add	r1, pc -> 0x7ea0 'Software Upgrade Failed - %s size (0x%x) exceeds flash partition (0x%x) ...\n'
+  5a98  mov	r0, r1
+  5a9a  mov	r1, r2
+  5a9c  mov	r2, r5
+  5a9e  blx	r4
+  5aa0  mov.w	r3, #0xffffffff
+  5aa4  b	0x5be8 <ota_ProgramBin+0x3c0>
+  5aa6  ldr.w	r3, [r7, #0x94]
+  5aaa  adds	r3, #0x1
+  5aac  str.w	r3, [r7, #0x94]
+  5ab0  ldr.w	r3, [r7, #0x94]
+  5ab4  cmp	r3, #0xa
+  5ab6  ble.w	0x590a <ota_ProgramBin+0xe2>
+  5aba  ldr.w	r3, [r7, #0xa8]
+  5abe  str.w	r3, [r7, #0x8c]
+  5ac2  movs	r3, #0x0
+  5ac4  str.w	r3, [r7, #0x94]
+  5ac8  b	0x5bdc <ota_ProgramBin+0x3b4>
+  5aca  ldr.w	r3, [r7, #0x94]
+  5ace  lsls	r3, r3, #0x2
+  5ad0  lsls	r2, r3, #0x2
+  5ad2  subs	r3, r2, r3
+  5ad4  ldr.w	r2, [r7, #0x8c]
+  5ad8  add	r3, r2
+  5ada  ldr	r3, [r3, #0x4]
+  5adc  cmp	r3, #0x0
+  5ade  bne	0x5ae2 <ota_ProgramBin+0x2ba>
+  5ae0  b	0x5bd2 <ota_ProgramBin+0x3aa>
+  5ae2  mov.w	r3, #0xffffffff
+  5ae6  str	r3, [r7, #0x14]
+  5ae8  ldr.w	r3, [r7, #0x94]
+  5aec  lsls	r3, r3, #0x2
+  5aee  lsls	r2, r3, #0x2
+  5af0  subs	r3, r2, r3
+  5af2  ldr.w	r2, [r7, #0x8c]
+  5af6  add	r3, r2
+  5af8  ldr	r3, [r3, #0x8]
+  5afa  mov	r0, r3
+  5afc  blx	0x1914 <otaGetPartMap@plt>
+  5b00  str.w	r0, [r7, #0x88]
+  5b04  ldr.w	r3, [r7, #0x94]
+  5b08  lsls	r3, r3, #0x2
+  5b0a  lsls	r2, r3, #0x2
+  5b0c  subs	r3, r2, r3
+  5b0e  ldr.w	r2, [r7, #0x8c]
+  5b12  add	r3, r2
+  5b14  ldr	r1, [r3, #0x8]
+  5b16  ldr.w	r3, [r7, #0x94]
+  5b1a  lsls	r3, r3, #0x2
+  5b1c  add.w	r2, r7, #0x98
+  5b20  add	r3, r2
+  5b22  ldr	r5, [r3, #-128]
+  5b26  ldr.w	r3, [r7, #0x94]
+  5b2a  lsls	r3, r3, #0x2
+  5b2c  lsls	r2, r3, #0x2
+  5b2e  subs	r3, r2, r3
+  5b30  ldr.w	r2, [r7, #0x8c]
+  5b34  add	r3, r2
+  5b36  ldr	r4, [r3, #0x4]
+  5b38  ldr.w	r3, [r7, #0x94]
+  5b3c  lsls	r3, r3, #0x2
+  5b3e  add.w	r2, r7, #0x98
+  5b42  add	r3, r2
+  5b44  ldr	r3, [r3, #-128]
+  5b48  ldr	r2, [r7]
+  5b4a  lsls	r3, r3, #0x5
+  5b4c  add	r3, r2
+  5b4e  adds	r3, #0x8
+  5b50  ldr	r3, [r3, #0x4]
+  5b52  str	r3, [sp]
+  5b54  add.w	r3, r7, #0x14
+  5b58  str	r3, [sp, #0x4]
+  5b5a  ldr	r3, [r7, #0x8]
+  5b5c  str	r3, [sp, #0x8]
+  5b5e  ldr	r3, [r7, #0x4]
+  5b60  str	r3, [sp, #0xc]
+  5b62  ldr	r0, [r7, #0xc]
+  5b64  mov	r2, r5
+  5b66  mov	r3, r4
+  5b68  blx	0x1d04 <ota_ProgramImage@plt>
+  5b6c  mov	r3, r0
+  5b6e  cmp	r3, #0x0
+  5b70  bne	0x5b8c <ota_ProgramBin+0x364>
+  5b72  ldr.w	r3, [r7, #0x88]
+  5b76  add.w	r2, r3, #0x8
+  5b7a  ldr	r3, [r7, #0x4]
+  5b7c  ldr	r1, [pc, #0x8c]         @ 0x5c0c <ota_ProgramBin+0x3e4>
+  5b7e  add	r1, pc -> 0x7ef0 'Software Upgrade Failed. Cannot program %s...\n'
+  5b80  mov	r0, r1
+  5b82  mov	r1, r2
+  5b84  blx	r3
+  5b86  mov.w	r3, #0xffffffff
+  5b8a  b	0x5be8 <ota_ProgramBin+0x3c0>
+  5b8c  ldr.w	r3, [r7, #0x94]
+  5b90  lsls	r3, r3, #0x2
+  5b92  lsls	r2, r3, #0x2
+  5b94  subs	r3, r2, r3
+  5b96  ldr.w	r2, [r7, #0x8c]
+  5b9a  add	r3, r2
+  5b9c  ldr	r2, [r3]
+  5b9e  ldr	r3, [r7, #0x14]
+  5ba0  cmp	r2, r3
+  5ba2  beq	0x5bd2 <ota_ProgramBin+0x3aa>
+  5ba4  ldr.w	r3, [r7, #0x88]
+  5ba8  add.w	r1, r3, #0x8
+  5bac  ldr	r5, [r7, #0x14]
+  5bae  ldr.w	r3, [r7, #0x94]
+  5bb2  lsls	r3, r3, #0x2
+  5bb4  lsls	r2, r3, #0x2
+  5bb6  subs	r3, r2, r3
+  5bb8  ldr.w	r2, [r7, #0x8c]
+  5bbc  add	r3, r2
+  5bbe  ldr	r3, [r3]
+  5bc0  ldr	r4, [r7, #0x4]
+  5bc2  ldr	r2, [pc, #0x4c]         @ 0x5c10 <ota_ProgramBin+0x3e8>
+  5bc4  add	r2, pc -> 0x7f20 'Software Upgrade Failed. %s CRC 0x%x write failed, should be 0x%x...\n'
+  5bc6  mov	r0, r2
+  5bc8  mov	r2, r5
+  5bca  blx	r4
+  5bcc  mov.w	r3, #0xffffffff
+  5bd0  b	0x5be8 <ota_ProgramBin+0x3c0>
+  5bd2  ldr.w	r3, [r7, #0x94]
+  5bd6  adds	r3, #0x1
+  5bd8  str.w	r3, [r7, #0x94]
+  5bdc  ldr.w	r3, [r7, #0x94]
+  5be0  cmp	r3, #0xa
+  5be2  ble.w	0x5aca <ota_ProgramBin+0x2a2>
+  5be6  movs	r3, #0x0
+  5be8  mov	r0, r3
+  5bea  adds	r7, #0x98
+  5bec  mov	sp, r7
+  5bee  pop	{r4, r5, r7, pc}
+  5bf0  42 25 00 00  	.word	0x00002542
+  5bf4  48 25 00 00  	.word	0x00002548
+  5bf8  be 24 00 00  	.word	0x000024be
+  5bfc  c2 24 00 00  	.word	0x000024c2
+  5c00  7e 24 00 00  	.word	0x0000247e
+  5c04  40 24 00 00  	.word	0x00002440
+  5c08  06 24 00 00  	.word	0x00002406
+  5c0c  6e 23 00 00  	.word	0x0000236e
+  5c10  58 23 00 00  	.word	0x00002358
+
+00004dfc <ota_ProgramImage>:
+  4dfc  push	{r4, r5, r6, r7, lr}
+  4dfe  sub	sp, #0x19c
+  4e00  add	r7, sp, #0x10
+  4e02  add.w	r4, r7, #0xc
+  4e06  str	r0, [r4]
+  4e08  add.w	r0, r7, #0x8
+  4e0c  str	r1, [r0]
+  4e0e  adds	r1, r7, #0x4
+  4e10  str	r2, [r1]
+  4e12  mov	r2, r7
+  4e14  str	r3, [r2]
+  4e16  ldr.w	r4, [pc, #0x914]        @ 0x572c <ota_ProgramImage+0x930>
+  4e1a  add	r4, pc -> 0x19000
+  4e1c  movs	r3, #0x0
+  4e1e  str.w	r3, [r7, #0x134]
+  4e22  mov	r3, r7
+  4e24  ldr	r3, [r3]
+  4e26  str.w	r3, [r7, #0x180]
+  4e2a  ldr.w	r3, [r7, #0x1a0]
+  4e2e  str.w	r3, [r7, #0x178]
+  4e32  movs	r3, #0x0
+  4e34  str.w	r3, [r7, #0x130]
+  4e38  movs	r3, #0x0
+  4e3a  str.w	r3, [r7, #0x170]
+  4e3e  movs	r3, #0x0
+  4e40  str.w	r3, [r7, #0x16c]
+  4e44  movs	r3, #0x0
+  4e46  str.w	r3, [r7, #0x12c]
+  4e4a  movs	r3, #0x0
+  4e4c  str.w	r3, [r7, #0x168]
+  4e50  movs	r3, #0x0
+  4e52  str.w	r3, [r7, #0x160]
+  4e56  mov.w	r2, #0x0
+  4e5a  mov.w	r3, #0x0
+  4e5e  add.w	r1, r7, #0x158
+  4e62  strd	r2, r3, [r1]
+  4e66  add.w	r2, r7, #0xf0
+  4e6a  adds	r3, r7, #0x4
+  4e6c  mov	r0, r2
+  4e6e  ldr.w	r2, [pc, #0x8c0]        @ 0x5730 <ota_ProgramImage+0x934>
+  4e72  add	r2, pc -> 0x7890 '/dev/mtd%d'
+  4e74  mov	r1, r2
+  4e76  ldr	r2, [r3]
+  4e78  blx	0x1c74 <sprintf@plt>   
+  4e7c  add.w	r3, r7, #0xf0
+  4e80  mov	r0, r3
+  4e82  ldr.w	r3, [pc, #0x8b0]        @ 0x5734 <ota_ProgramImage+0x938>
+  4e86  add	r3, pc -> 0x789c 'r+'
+  4e88  mov	r1, r3
+  4e8a  blx	0x1bf0 <fopen@plt>     
+  4e8e  str.w	r0, [r7, #0x134]
+  4e92  ldr.w	r3, [r7, #0x134]
+  4e96  cmp	r3, #0x0
+  4e98  bne	0x4eb2 <ota_ProgramImage+0xb6>
+  4e9a  add.w	r2, r7, #0xf0
+  4e9e  ldr.w	r3, [r7, #0x1ac]
+  4ea2  ldr.w	r1, [pc, #0x894]        @ 0x5738 <ota_ProgramImage+0x93c>
+  4ea6  add	r1, pc -> 0x78a0 'Software Upgrade Failed -  Cannot open %s\n'
+  4ea8  mov	r0, r1
+  4eaa  mov	r1, r2
+  4eac  blx	r3
+  4eae  b.w	0x56b4 <ota_ProgramImage+0x8b8>
+  4eb2  ldr.w	r0, [r7, #0x134]
+  4eb6  blx	0x1d1c <fileno@plt>    
+  4eba  mov	r2, r0
+  4ebc  add.w	r3, r7, #0xd0
+  4ec0  mov	r0, r2
+  4ec2  movw	r1, #0x4d01
+  4ec6  movt	r1, #0x8020
+  4eca  mov	r2, r3
+  4ecc  blx	0x1920 <ioctl@plt>     
+  4ed0  mov	r3, r0
+  4ed2  cmp	r3, #0x0
+  4ed4  beq	0x4f08 <ota_ProgramImage+0x10c>
+  4ed6  blx	0x1cec <__errno_location@plt>
+  4eda  mov	r3, r0
+  4edc  ldr	r5, [r3]
+  4ede  blx	0x1cec <__errno_location@plt>
+  4ee2  mov	r3, r0
+  4ee4  ldr	r3, [r3]
+  4ee6  mov	r0, r3
+  4ee8  blx	0x1950 <strerror@plt>  
+  4eec  mov	r6, r0
+  4eee  add.w	r3, r7, #0xf0
+  4ef2  ldr.w	r4, [r7, #0x1ac]
+  4ef6  ldr.w	r2, [pc, #0x844]        @ 0x573c <ota_ProgramImage+0x940>
+  4efa  add	r2, pc -> 0x78cc "Software Upgrade Failed -  MEMGETINFO failed for %s errno=%d '%s'\n"
+  4efc  mov	r0, r2
+  4efe  mov	r1, r3
+  4f00  mov	r2, r5
+  4f02  mov	r3, r6
+  4f04  blx	r4
+  4f06  b	0x56b4 <ota_ProgramImage+0x8b8>
+  4f08  ldr.w	r3, [r7, #0xdc]
+  4f0c  str.w	r3, [r7, #0x128]
+  4f10  ldr.w	r3, [r7, #0xe0]
+  4f14  str.w	r3, [r7, #0x124]
+  4f18  ldr.w	r3, [r7, #0x128]
+  4f1c  mov	r0, r3
+  4f1e  blx	0x1a10 <malloc@plt>    
+  4f22  mov	r3, r0
+  4f24  str.w	r3, [r7, #0x168]
+  4f28  ldr.w	r3, [r7, #0x168]
+  4f2c  cmp	r3, #0x0
+  4f2e  bne	0x4f44 <ota_ProgramImage+0x148>
+  4f30  ldr.w	r3, [r7, #0x1ac]
+  4f34  ldr.w	r2, [pc, #0x808]        @ 0x5740 <ota_ProgramImage+0x944>
+  4f38  add	r2, pc -> 0x7910 'Software Upgrade Failed -  Cannot allocate buffer of size %u\n'
+  4f3a  mov	r0, r2
+  4f3c  ldr.w	r1, [r7, #0x128]
+  4f40  blx	r3
+  4f42  b	0x56b4 <ota_ProgramImage+0x8b8>
+  4f44  ldr.w	r0, [r7, #0x134]
+  4f48  movs	r1, #0x0
+  4f4a  movs	r2, #0x2
+  4f4c  movs	r3, #0x0
+  4f4e  blx	0x19c8 <setvbuf@plt>   
+  4f52  add.w	r3, r7, #0x8
+  4f56  ldr	r3, [r3]
+  4f58  cmp	r3, #0x1
+  4f5a  bne.w	0x51ca <ota_ProgramImage+0x3ce>
+  4f5e  ldr.w	r3, [r7, #0x168]
+  4f62  str.w	r3, [r7, #0x120]
+  4f66  movs	r3, #0x0
+  4f68  str.w	r3, [r7, #0x174]
+  4f6c  ldr.w	r3, [r7, #0x128]
+  4f70  ldr.w	r0, [r7, #0x1a0]
+  4f74  mov	r1, r3
+  4f76  bl	0x69d0 <__udivsi3>     
+  4f7a  mov	r3, r0
+  4f7c  lsls	r3, r3, #0x3
+  4f7e  mov	r0, r3
+  4f80  blx	0x1a10 <malloc@plt>    
+  4f84  mov	r3, r0
+  4f86  str.w	r3, [r7, #0x160]
+  4f8a  ldr.w	r3, [r7, #0x160]
+  4f8e  cmp	r3, #0x0
+  4f90  bne	0x4fb4 <ota_ProgramImage+0x1b8>
+  4f92  ldr.w	r3, [r7, #0x128]
+  4f96  ldr.w	r0, [r7, #0x1a0]
+  4f9a  mov	r1, r3
+  4f9c  bl	0x69d0 <__udivsi3>     
+  4fa0  mov	r3, r0
+  4fa2  mov	r1, r3
+  4fa4  ldr.w	r3, [r7, #0x1ac]
+  4fa8  ldr.w	r2, [pc, #0x798]        @ 0x5744 <ota_ProgramImage+0x948>
+  4fac  add	r2, pc -> 0x7950 'Software Upgrade Failed -  Cannot allocate ubi_ec_tbl with %d entries\n'
+  4fae  mov	r0, r2
+  4fb0  blx	r3
+  4fb2  b	0x56b4 <ota_ProgramImage+0x8b8>
+  4fb4  movs	r3, #0x0
+  4fb6  str.w	r3, [r7, #0x154]
+  4fba  b	0x50a2 <ota_ProgramImage+0x2a6>
+  4fbc  ldr.w	r0, [r7, #0x134]
+  4fc0  ldr.w	r1, [r7, #0x174]
+  4fc4  movs	r2, #0x0
+  4fc6  blx	0x1b30 <ota_IsBadBlock@plt>
+  4fca  mov	r3, r0
+  4fcc  cmp	r3, #0x0
+  4fce  beq	0x5000 <ota_ProgramImage+0x204>
+  4fd0  ldr.w	r3, [r7, #0x154]
+  4fd4  lsls	r3, r3, #0x2
+  4fd6  ldr.w	r2, [r7, #0x160]
+  4fda  add	r3, r2
+  4fdc  mov.w	r2, #0xffffffff
+  4fe0  str	r2, [r3]
+  4fe2  ldr.w	r2, [r7, #0x174]
+  4fe6  ldr.w	r3, [r7, #0x128]
+  4fea  add	r3, r2
+  4fec  str.w	r3, [r7, #0x174]
+  4ff0  ldr.w	r0, [r7, #0x134]
+  4ff4  ldr.w	r1, [r7, #0x128]
+  4ff8  movs	r2, #0x1
+  4ffa  blx	0x1ad0 <fseek@plt>     
+  4ffe  b	0x5098 <ota_ProgramImage+0x29c>
+  5000  ldr.w	r0, [r7, #0x120]
+  5004  movs	r1, #0x1
+  5006  movs	r2, #0x40
+  5008  ldr.w	r3, [r7, #0x134]
+  500c  bl	0x4bd4 <ota_fread>     
+  5010  mov	r3, r0
+  5012  str.w	r3, [r7, #0x184]
+  5016  ldr.w	r3, [r7, #0x184]
+  501a  cmp	r3, #0x0
+  501c  bgt	0x5032 <ota_ProgramImage+0x236>
+  501e  ldr.w	r3, [r7, #0x1ac]
+  5022  ldr.w	r2, [pc, #0x724]        @ 0x5748 <ota_ProgramImage+0x94c>
+  5026  add	r2, pc -> 0x7998 'Software Upgrade Failed -  fread failed (%d)\n'
+  5028  mov	r0, r2
+  502a  ldr.w	r1, [r7, #0x184]
+  502e  blx	r3
+  5030  b	0x56b4 <ota_ProgramImage+0x8b8>
+  5032  ldr.w	r0, [r7, #0x120]
+  5036  bl	0x4c3c <isValidUbiHdr> 
+  503a  mov	r3, r0
+  503c  cmp	r3, #0x0
+  503e  beq	0x5066 <ota_ProgramImage+0x26a>
+  5040  ldr.w	r3, [r7, #0x154]
+  5044  lsls	r3, r3, #0x2
+  5046  ldr.w	r2, [r7, #0x160]
+  504a  adds	r5, r2, r3
+  504c  ldr.w	r3, [r7, #0x120]
+  5050  ldrd	r2, r3, [r3, #8]
+  5054  mov	r0, r2
+  5056  mov	r1, r3
+  5058  bl	0x4b50 <ntohll>        
+  505c  mov	r2, r0
+  505e  mov	r3, r1
+  5060  mov	r3, r2
+  5062  str	r3, [r5]
+  5064  b	0x5078 <ota_ProgramImage+0x27c>
+  5066  ldr.w	r3, [r7, #0x154]
+  506a  lsls	r3, r3, #0x2
+  506c  ldr.w	r2, [r7, #0x160]
+  5070  add	r3, r2
+  5072  mov.w	r2, #0xffffffff
+  5076  str	r2, [r3]
+  5078  ldr.w	r3, [r7, #0x128]
+  507c  subs	r3, #0x40
+  507e  ldr.w	r0, [r7, #0x134]
+  5082  mov	r1, r3
+  5084  movs	r2, #0x1
+  5086  blx	0x1ad0 <fseek@plt>     
+  508a  ldr.w	r2, [r7, #0x174]
+  508e  ldr.w	r3, [r7, #0x128]
+  5092  add	r3, r2
+  5094  str.w	r3, [r7, #0x174]
+  5098  ldr.w	r3, [r7, #0x154]
+  509c  adds	r3, #0x1
+  509e  str.w	r3, [r7, #0x154]
+  50a2  ldr.w	r3, [r7, #0x128]
+  50a6  ldr.w	r0, [r7, #0x1a0]
+  50aa  mov	r1, r3
+  50ac  bl	0x69d0 <__udivsi3>     
+  50b0  mov	r3, r0
+  50b2  mov	r2, r3
+  50b4  ldr.w	r3, [r7, #0x154]
+  50b8  cmp	r2, r3
+  50ba  bhi.w	0x4fbc <ota_ProgramImage+0x1c0>
+  50be  mov.w	r2, #0x0
+  50c2  mov.w	r3, #0x0
+  50c6  add.w	r1, r7, #0x148
+  50ca  strd	r2, r3, [r1]
+  50ce  movs	r3, #0x0
+  50d0  str.w	r3, [r7, #0x144]
+  50d4  movs	r3, #0x0
+  50d6  str.w	r3, [r7, #0x154]
+  50da  b	0x512e <ota_ProgramImage+0x332>
+  50dc  ldr.w	r3, [r7, #0x154]
+  50e0  lsls	r3, r3, #0x2
+  50e2  ldr.w	r2, [r7, #0x160]
+  50e6  add	r3, r2
+  50e8  ldr	r3, [r3]
+  50ea  cmp.w	r3, #0xffffffff
+  50ee  beq	0x5124 <ota_ProgramImage+0x328>
+  50f0  ldr.w	r3, [r7, #0x154]
+  50f4  lsls	r3, r3, #0x2
+  50f6  ldr.w	r2, [r7, #0x160]
+  50fa  add	r3, r2
+  50fc  ldr	r3, [r3]
+  50fe  mov	r2, r3
+  5100  asr.w	r3, r2, #0x1f
+  5104  add.w	r1, r7, #0x148
+  5108  ldrd	r0, r1, [r1]
+  510c  adds	r2, r2, r0
+  510e  adc.w	r3, r3, r1
+  5112  add.w	r1, r7, #0x148
+  5116  strd	r2, r3, [r1]
+  511a  ldr.w	r3, [r7, #0x144]
+  511e  adds	r3, #0x1
+  5120  str.w	r3, [r7, #0x144]
+  5124  ldr.w	r3, [r7, #0x154]
+  5128  adds	r3, #0x1
+  512a  str.w	r3, [r7, #0x154]
+  512e  ldr.w	r3, [r7, #0x128]
+  5132  ldr.w	r0, [r7, #0x1a0]
+  5136  mov	r1, r3
+  5138  bl	0x69d0 <__udivsi3>     
+  513c  mov	r3, r0
+  513e  mov	r2, r3
+  5140  ldr.w	r3, [r7, #0x154]
+  5144  cmp	r2, r3
+  5146  bhi	0x50dc <ota_ProgramImage+0x2e0>
+  5148  ldr.w	r3, [r7, #0x144]
+  514c  cmp	r3, #0x0
+  514e  beq	0x51ca <ota_ProgramImage+0x3ce>
+  5150  ldr.w	r3, [r7, #0x144]
+  5154  mov	r2, r3
+  5156  asr.w	r3, r2, #0x1f
+  515a  add.w	r1, r7, #0x148
+  515e  ldrd	r0, r1, [r1]
+  5162  bl	0x6b5c <__aeabi_uldivmod>
+  5166  mov	r2, r0
+  5168  mov	r3, r1
+  516a  add.w	r1, r7, #0x158
+  516e  strd	r2, r3, [r1]
+  5172  ldr.w	r3, [r7, #0x144]
+  5176  mov	r2, r3
+  5178  asr.w	r3, r2, #0x1f
+  517c  add.w	r1, r7, #0x148
+  5180  ldrd	r0, r1, [r1]
+  5184  bl	0x6b5c <__aeabi_uldivmod>
+  5188  orrs	r3, r2
+  518a  beq	0x51a2 <ota_ProgramImage+0x3a6>
+  518c  add.w	r3, r7, #0x158
+  5190  ldrd	r2, r3, [r3]
+  5194  adds	r2, #0x1
+  5196  adc	r3, r3, #0x0
+  519a  add.w	r1, r7, #0x158
+  519e  strd	r2, r3, [r1]
+  51a2  add.w	r3, r7, #0x148
+  51a6  ldrd	r2, r3, [r3]
+  51aa  strd	r2, r3, [sp]
+  51ae  ldr.w	r3, [r7, #0x144]
+  51b2  str	r3, [sp, #0x8]
+  51b4  ldr.w	r1, [r7, #0x1a8]
+  51b8  ldr.w	r3, [pc, #0x590]        @ 0x574c <ota_ProgramImage+0x950>
+  51bc  add	r3, pc -> 0x79c8 'ec_avg=%lld, ec_total=%lld, ec_count=%d\n'
+  51be  mov	r0, r3
+  51c0  add.w	r3, r7, #0x158
+  51c4  ldrd	r2, r3, [r3]
+  51c8  blx	r1
+  51ca  ldr.w	r3, [pc, #0x584]        @ 0x5750 <ota_ProgramImage+0x954>
+  51ce  ldr	r3, [r4, r3]
+  51d0  ldr.w	r3, [r3, #0x358]
+  51d4  cmp	r3, #0x0
+  51d6  beq	0x521e <ota_ProgramImage+0x422>
+  51d8  add.w	r2, r7, #0xc0
+  51dc  adds	r3, r7, #0x4
+  51de  mov	r0, r2
+  51e0  ldr.w	r2, [pc, #0x570]        @ 0x5754 <ota_ProgramImage+0x958>
+  51e4  add	r2, pc -> 0x79f4 '/dev/mtd%u'
+  51e6  mov	r1, r2
+  51e8  ldr	r2, [r3]
+  51ea  blx	0x1c74 <sprintf@plt>   
+  51ee  ldr.w	r3, [pc, #0x560]        @ 0x5750 <ota_ProgramImage+0x954>
+  51f2  ldr	r3, [r4, r3]
+  51f4  ldr.w	r3, [r3, #0x358]
+  51f8  add.w	r2, r7, #0xc0
+  51fc  mov	r0, r2
+  51fe  blx	r3
+  5200  mov	r3, r0
+  5202  cmp	r3, #0x0
+  5204  bne	0x521c <ota_ProgramImage+0x420>
+  5206  add.w	r2, r7, #0xc0
+  520a  ldr.w	r3, [r7, #0x1ac]
+  520e  ldr.w	r1, [pc, #0x548]        @ 0x5758 <ota_ProgramImage+0x95c>
+  5212  add	r1, pc -> 0x7a00 '##Error: %s erase error\n'
+  5214  mov	r0, r1
+  5216  mov	r1, r2
+  5218  blx	r3
+  521a  b	0x56b4 <ota_ProgramImage+0x8b8>
+  521c  b	0x52d6 <ota_ProgramImage+0x4da>
+  521e  add.w	r2, r7, #0xb0
+  5222  adds	r3, r7, #0x4
+  5224  mov	r0, r2
+  5226  ldr.w	r2, [pc, #0x534]        @ 0x575c <ota_ProgramImage+0x960>
+  522a  add	r2, pc -> 0x79f4 '/dev/mtd%u'
+  522c  mov	r1, r2
+  522e  ldr	r2, [r3]
+  5230  blx	0x1c74 <sprintf@plt>   
+  5234  add.w	r2, r7, #0xb0
+  5238  ldr.w	r3, [r7, #0x1a8]
+  523c  ldr.w	r1, [pc, #0x520]        @ 0x5760 <ota_ProgramImage+0x964>
+  5240  add	r1, pc -> 0x7a1c 'Erase flash_eraseall started for %s\n'
+  5242  mov	r0, r1
+  5244  mov	r1, r2
+  5246  blx	r3
+  5248  add.w	r2, r7, #0x10
+  524c  add.w	r3, r7, #0xb0
+  5250  mov	r0, r2
+  5252  movs	r1, #0xa0
+  5254  ldr.w	r2, [pc, #0x50c]        @ 0x5764 <ota_ProgramImage+0x968>
+  5258  add	r2, pc -> 0x7a44 'flash_eraseall -q %s'
+  525a  blx	0x195c <snprintf@plt>  
+  525e  movs	r3, #0x0
+  5260  str.w	r3, [r7, #0x140]
+  5264  b	0x52b0 <ota_ProgramImage+0x4b4>
+  5266  add.w	r3, r7, #0x10
+  526a  mov	r0, r3
+  526c  blx	0x1bb4 <oSystem@plt>   
+  5270  mov	r3, r0
+  5272  cmp	r3, #0x0
+  5274  bne	0x528a <ota_ProgramImage+0x48e>
+  5276  add.w	r3, r7, #0xb0
+  527a  ldr.w	r2, [pc, #0x4ec]        @ 0x5768 <ota_ProgramImage+0x96c>
+  527e  add	r2, pc -> 0x7a5c 'Erase flash_eraseall done for %s\n'
+  5280  mov	r0, r2
+  5282  mov	r1, r3
+  5284  blx	0x1938 <printf@plt>    
+  5288  b	0x52b8 <ota_ProgramImage+0x4bc>
+  528a  ldr.w	r3, [pc, #0x4e0]        @ 0x576c <ota_ProgramImage+0x970>
+  528e  add	r3, pc -> 0x7a80 'Erase flash_eraseall retry %d...\n'
+  5290  mov	r0, r3
+  5292  ldr.w	r1, [r7, #0x140]
+  5296  blx	0x1938 <printf@plt>    
+  529a  movw	r0, #0x86a0
+  529e  movt	r0, #0x1
+  52a2  blx	0x198c <usleep@plt>    
+  52a6  ldr.w	r3, [r7, #0x140]
+  52aa  adds	r3, #0x1
+  52ac  str.w	r3, [r7, #0x140]
+  52b0  ldr.w	r3, [r7, #0x140]
+  52b4  cmp	r3, #0x2
+  52b6  ble	0x5266 <ota_ProgramImage+0x46a>
+  52b8  ldr.w	r3, [r7, #0x140]
+  52bc  cmp	r3, #0x2
+  52be  ble	0x52d6 <ota_ProgramImage+0x4da>
+  52c0  add.w	r2, r7, #0xb0
+  52c4  ldr.w	r3, [r7, #0x1ac]
+  52c8  ldr.w	r1, [pc, #0x4a4]        @ 0x5770 <ota_ProgramImage+0x974>
+  52cc  add	r1, pc -> 0x7a00 '##Error: %s erase error\n'
+  52ce  mov	r0, r1
+  52d0  mov	r1, r2
+  52d2  blx	r3
+  52d4  b	0x56b4 <ota_ProgramImage+0x8b8>
+  52d6  mov.w	r3, #0xffffffff
+  52da  str.w	r3, [r7, #0x17c]
+  52de  movs	r3, #0x0
+  52e0  str.w	r3, [r7, #0x174]
+  52e4  b	0x569a <ota_ProgramImage+0x89e>
+  52e6  ldr.w	r2, [r7, #0x180]
+  52ea  ldr.w	r3, [r7, #0x128]
+  52ee  cmp	r3, r2
+  52f0  it	ge
+  52f2  movge	r3, r2
+  52f4  str.w	r3, [r7, #0x11c]
+  52f8  ldr.w	r3, [r7, #0x128]
+  52fc  ldr.w	r0, [r7, #0x168]
+  5300  movs	r1, #0xff
+  5302  mov	r2, r3
+  5304  blx	0x1bfc <memset@plt>    
+  5308  add.w	r3, r7, #0xc
+  530c  ldr.w	r0, [r7, #0x168]
+  5310  movs	r1, #0x1
+  5312  ldr.w	r2, [r7, #0x11c]
+  5316  ldr	r3, [r3]
+  5318  bl	0x4bd4 <ota_fread>     
+  531c  mov	r3, r0
+  531e  str.w	r3, [r7, #0x184]
+  5322  ldr.w	r3, [r7, #0x184]
+  5326  cmp	r3, #0x0
+  5328  ble	0x53fa <ota_ProgramImage+0x5fe>
+  532a  ldr.w	r2, [r7, #0x184]
+  532e  ldr.w	r3, [r7, #0x11c]
+  5332  cmp	r2, r3
+  5334  bhs	0x53fa <ota_ProgramImage+0x5fe>
+  5336  ldr.w	r3, [r7, #0x1ac]
+  533a  ldr.w	r2, [pc, #0x438]        @ 0x5774 <ota_ProgramImage+0x978>
+  533e  add	r2, pc -> 0x7aa4 'Software Upgrade meet a problem, need read [%d] bytes, but only read [%d] bytes\n'
+  5340  mov	r0, r2
+  5342  ldr.w	r1, [r7, #0x11c]
+  5346  ldr.w	r2, [r7, #0x184]
+  534a  blx	r3
+  534c  ldr.w	r3, [r7, #0x1ac]
+  5350  ldr.w	r2, [pc, #0x424]        @ 0x5778 <ota_ProgramImage+0x97c>
+  5354  add	r2, pc -> 0x7af8 'Program will try to read again [%d] times!\n'
+  5356  mov	r0, r2
+  5358  movs	r1, #0x3
+  535a  blx	r3
+  535c  movs	r3, #0x0
+  535e  str.w	r3, [r7, #0x16c]
+  5362  b	0x53d0 <ota_ProgramImage+0x5d4>
+  5364  ldr.w	r3, [r7, #0x184]
+  5368  ldr.w	r2, [r7, #0x168]
+  536c  adds	r1, r2, r3
+  536e  ldr.w	r3, [r7, #0x184]
+  5372  ldr.w	r2, [r7, #0x11c]
+  5376  subs	r2, r2, r3
+  5378  add.w	r3, r7, #0xc
+  537c  mov	r0, r1
+  537e  movs	r1, #0x1
+  5380  ldr	r3, [r3]
+  5382  bl	0x4bd4 <ota_fread>     
+  5386  mov	r3, r0
+  5388  str.w	r3, [r7, #0x12c]
+  538c  ldr.w	r2, [r7, #0x184]
+  5390  ldr.w	r3, [r7, #0x12c]
+  5394  add	r3, r2
+  5396  str.w	r3, [r7, #0x184]
+  539a  ldr.w	r3, [r7, #0x184]
+  539e  ldr.w	r2, [r7, #0x11c]
+  53a2  subs	r3, r2, r3
+  53a4  ldr.w	r4, [r7, #0x1ac]
+  53a8  ldr	r2, [pc, #0x3d0]        @ 0x577c <ota_ProgramImage+0x980>
+  53aa  add	r2, pc -> 0x7b24 'current is [%d] time, already read [%d] bytes, left [%d] bytes to read\n'
+  53ac  mov	r0, r2
+  53ae  ldr.w	r1, [r7, #0x16c]
+  53b2  ldr.w	r2, [r7, #0x184]
+  53b6  blx	r4
+  53b8  ldr.w	r2, [r7, #0x184]
+  53bc  ldr.w	r3, [r7, #0x11c]
+  53c0  cmp	r2, r3
+  53c2  bne	0x53c6 <ota_ProgramImage+0x5ca>
+  53c4  b	0x53d8 <ota_ProgramImage+0x5dc>
+  53c6  ldr.w	r3, [r7, #0x16c]
+  53ca  adds	r3, #0x1
+  53cc  str.w	r3, [r7, #0x16c]
+  53d0  ldr.w	r3, [r7, #0x16c]
+  53d4  cmp	r3, #0x2
+  53d6  ble	0x5364 <ota_ProgramImage+0x568>
+  53d8  ldr.w	r2, [r7, #0x184]
+  53dc  ldr.w	r3, [r7, #0x11c]
+  53e0  cmp	r2, r3
+  53e2  bhs	0x53fa <ota_ProgramImage+0x5fe>
+  53e4  ldr.w	r3, [r7, #0x1ac]
+  53e8  ldr	r2, [pc, #0x394]        @ 0x5780 <ota_ProgramImage+0x984>
+  53ea  add	r2, pc -> 0x7b6c 'Software Upgrade Failed - program already try [%d] times for fread error, only read [%d] bytes, please check your network !\n'
+  53ec  mov	r0, r2
+  53ee  ldr.w	r1, [r7, #0x16c]
+  53f2  ldr.w	r2, [r7, #0x184]
+  53f6  blx	r3
+  53f8  b	0x56b4 <ota_ProgramImage+0x8b8>
+  53fa  ldr.w	r2, [r7, #0x180]
+  53fe  ldr.w	r3, [r7, #0x184]
+  5402  subs	r3, r2, r3
+  5404  str.w	r3, [r7, #0x180]
+  5408  ldr.w	r3, [r7, #0x184]
+  540c  cmp	r3, #0x0
+  540e  bgt	0x5448 <ota_ProgramImage+0x64c>
+  5410  ldr.w	r3, [r7, #0x180]
+  5414  cmp	r3, #0x0
+  5416  ble	0x5448 <ota_ProgramImage+0x64c>
+  5418  add.w	r3, r7, #0x8
+  541c  ldr	r3, [r3]
+  541e  cmp	r3, #0x0
+  5420  beq	0x542a <ota_ProgramImage+0x62e>
+  5422  ldr	r3, [pc, #0x360]        @ 0x5784 <ota_ProgramImage+0x988>
+  5424  add	r3, pc -> 0x7bec 'kernel'
+  5426  mov	r1, r3
+  5428  b	0x5430 <ota_ProgramImage+0x634>
+  542a  ldr	r3, [pc, #0x35c]        @ 0x5788 <ota_ProgramImage+0x98c>
+  542c  add	r3, pc -> 0x7bf4 'fs'
+  542e  mov	r1, r3
+  5430  add.w	r3, r7, #0x8
+  5434  ldr.w	r4, [r7, #0x1ac]
+  5438  ldr	r2, [pc, #0x350]        @ 0x578c <ota_ProgramImage+0x990>
+  543a  add	r2, pc -> 0x7bf8 'Software Upgrade Failed -  Insufficient %s data, isKernel=%u, bytesLeft=%u\n'
+  543c  mov	r0, r2
+  543e  ldr	r2, [r3]
+  5440  ldr.w	r3, [r7, #0x180]
+  5444  blx	r4
+  5446  b	0x56b4 <ota_ProgramImage+0x8b8>
+  5448  ldr.w	r3, [r7, #0x184]
+  544c  ldr.w	r0, [r7, #0x17c]
+  5450  ldr.w	r1, [r7, #0x168]
+  5454  mov	r2, r3
+  5456  blx	0x1cbc <ota_crc32_noinv@plt>
+  545a  str.w	r0, [r7, #0x17c]
+  545e  add.w	r3, r7, #0x8
+  5462  ldr	r3, [r3]
+  5464  cmp	r3, #0x1
+  5466  bne	0x54f8 <ota_ProgramImage+0x6fc>
+  5468  ldr.w	r3, [r7, #0x168]
+  546c  str.w	r3, [r7, #0x118]
+  5470  ldr.w	r0, [r7, #0x118]
+  5474  bl	0x4c3c <isValidUbiHdr> 
+  5478  mov	r3, r0
+  547a  cmp	r3, #0x0
+  547c  beq	0x54f8 <ota_ProgramImage+0x6fc>
+  547e  ldr.w	r0, [r7, #0x174]
+  5482  ldr.w	r1, [r7, #0x128]
+  5486  bl	0x6a7c <__divsi3>      
+  548a  mov	r3, r0
+  548c  lsls	r3, r3, #0x2
+  548e  ldr.w	r2, [r7, #0x160]
+  5492  add	r3, r2
+  5494  ldr	r3, [r3]
+  5496  cmp.w	r3, #0xffffffff
+  549a  beq	0x54c2 <ota_ProgramImage+0x6c6>
+  549c  ldr.w	r0, [r7, #0x174]
+  54a0  ldr.w	r1, [r7, #0x128]
+  54a4  bl	0x6a7c <__divsi3>      
+  54a8  mov	r3, r0
+  54aa  lsls	r3, r3, #0x2
+  54ac  ldr.w	r2, [r7, #0x160]
+  54b0  add	r3, r2
+  54b2  ldr	r3, [r3]
+  54b4  asr.w	r4, r3, #0x1f
+  54b8  add.w	r2, r7, #0x138
+  54bc  strd	r3, r4, [r2]
+  54c0  b	0x54d2 <ota_ProgramImage+0x6d6>
+  54c2  add.w	r3, r7, #0x158
+  54c6  ldrd	r3, r4, [r3]
+  54ca  add.w	r2, r7, #0x138
+  54ce  strd	r3, r4, [r2]
+  54d2  add.w	r3, r7, #0x138
+  54d6  ldrd	r3, r4, [r3]
+  54da  adds	r3, #0x1
+  54dc  adc	r4, r4, #0x0
+  54e0  add.w	r2, r7, #0x138
+  54e4  strd	r3, r4, [r2]
+  54e8  ldr.w	r0, [r7, #0x118]
+  54ec  add.w	r3, r7, #0x138
+  54f0  ldrd	r2, r3, [r3]
+  54f4  bl	0x4c8c <changeUbiEc>   
+  54f8  ldr.w	r3, [r7, #0x128]
+  54fc  str.w	r3, [r7, #0x164]
+  5500  b	0x5560 <ota_ProgramImage+0x764>
+  5502  ldr.w	r3, [r7, #0x130]
+  5506  cmp	r3, #0x0
+  5508  beq	0x551a <ota_ProgramImage+0x71e>
+  550a  ldr.w	r3, [r7, #0x1a8]
+  550e  ldr	r2, [pc, #0x280]        @ 0x5790 <ota_ProgramImage+0x994>
+  5510  add	r2, pc -> 0x7c44 'Skipping bad block at offset 0x%x\n'
+  5512  mov	r0, r2
+  5514  ldr.w	r1, [r7, #0x174]
+  5518  blx	r3
+  551a  ldr.w	r2, [r7, #0x174]
+  551e  ldr.w	r3, [r7, #0x128]
+  5522  add	r3, r2
+  5524  str.w	r3, [r7, #0x174]
+  5528  ldr.w	r0, [r7, #0x134]
+  552c  ldr.w	r1, [r7, #0x128]
+  5530  movs	r2, #0x1
+  5532  blx	0x1ad0 <fseek@plt>     
+  5536  ldr.w	r2, [r7, #0x178]
+  553a  ldr.w	r3, [r7, #0x128]
+  553e  subs	r3, r2, r3
+  5540  str.w	r3, [r7, #0x178]
+  5544  ldr.w	r3, [r7, #0x178]
+  5548  cmp	r3, #0x0
+  554a  bgt	0x5560 <ota_ProgramImage+0x764>
+  554c  add.w	r2, r7, #0xf0
+  5550  ldr.w	r3, [r7, #0x1ac]
+  5554  ldr	r1, [pc, #0x23c]        @ 0x5794 <ota_ProgramImage+0x998>
+  5556  add	r1, pc -> 0x7c68 'Software Upgrade Failed - Exhausted partition %s looking for good blocks\n'
+  5558  mov	r0, r1
+  555a  mov	r1, r2
+  555c  blx	r3
+  555e  b	0x56b4 <ota_ProgramImage+0x8b8>
+  5560  ldr.w	r0, [r7, #0x134]
+  5564  ldr.w	r1, [r7, #0x174]
+  5568  movs	r2, #0x0
+  556a  blx	0x1b30 <ota_IsBadBlock@plt>
+  556e  mov	r3, r0
+  5570  cmp	r3, #0x0
+  5572  bne	0x5502 <ota_ProgramImage+0x706>
+  5574  ldr.w	r0, [r7, #0x168]
+  5578  ldr.w	r1, [r7, #0x184]
+  557c  bl	0x4b0c <trailingFFs>   
+  5580  mov	r2, r0
+  5582  ldr.w	r3, [r7, #0x184]
+  5586  subs	r3, r3, r2
+  5588  str.w	r3, [r7, #0x184]
+  558c  ldr.w	r2, [r7, #0x184]
+  5590  ldr.w	r3, [r7, #0x128]
+  5594  cmp	r2, r3
+  5596  bge	0x55a0 <ota_ProgramImage+0x7a4>
+  5598  ldr.w	r3, [r7, #0x184]
+  559c  str.w	r3, [r7, #0x164]
+  55a0  ldr.w	r3, [r7, #0x164]
+  55a4  mov	r0, r3
+  55a6  ldr.w	r1, [r7, #0x124]
+  55aa  bl	0x6b40 <__aeabi_idivmod>
+  55ae  mov	r3, r1
+  55b0  cmp	r3, #0x0
+  55b2  beq	0x55d8 <ota_ProgramImage+0x7dc>
+  55b4  ldr.w	r0, [r7, #0x164]
+  55b8  ldr.w	r1, [r7, #0x124]
+  55bc  bl	0x6a7c <__divsi3>      
+  55c0  mov	r3, r0
+  55c2  adds	r3, #0x1
+  55c4  str.w	r3, [r7, #0x114]
+  55c8  ldr.w	r3, [r7, #0x114]
+  55cc  ldr.w	r2, [r7, #0x124]
+  55d0  mul	r3, r2, r3
+  55d4  str.w	r3, [r7, #0x164]
+  55d8  ldr.w	r0, [r7, #0x134]
+  55dc  blx	0x1d1c <fileno@plt>    
+  55e0  mov	r2, r0
+  55e2  ldr.w	r3, [r7, #0x164]
+  55e6  mov	r0, r2
+  55e8  ldr.w	r1, [r7, #0x168]
+  55ec  mov	r2, r3
+  55ee  ldr.w	r3, [r7, #0x174]
+  55f2  blx	0x1db8 <pwrite@plt>    
+  55f6  str.w	r0, [r7, #0x110]
+  55fa  ldr.w	r2, [r7, #0x110]
+  55fe  ldr.w	r3, [r7, #0x164]
+  5602  cmp	r2, r3
+  5604  beq	0x5628 <ota_ProgramImage+0x82c>
+  5606  ldr.w	r4, [r7, #0x1ac]
+  560a  ldr	r3, [pc, #0x18c]        @ 0x5798 <ota_ProgramImage+0x99c>
+  560c  add	r3, pc -> 0x7cb4 'pwrite failed offs=0x%x written=0x%x writesize=0x%x\n'
+  560e  mov	r0, r3
+  5610  ldr.w	r1, [r7, #0x174]
+  5614  ldr.w	r2, [r7, #0x110]
+  5618  ldr.w	r3, [r7, #0x164]
+  561c  blx	r4
+  561e  ldr	r3, [pc, #0x17c]        @ 0x579c <ota_ProgramImage+0x9a0>
+  5620  add	r3, pc -> 0x7cec 'pwrite'
+  5622  mov	r0, r3
+  5624  blx	0x19d4 <perror@plt>    
+  5628  ldr.w	r2, [r7, #0x178]
+  562c  ldr.w	r3, [r7, #0x128]
+  5630  subs	r3, r2, r3
+  5632  str.w	r3, [r7, #0x178]
+  5636  ldr.w	r2, [r7, #0x110]
+  563a  ldr.w	r3, [r7, #0x164]
+  563e  cmp	r2, r3
+  5640  beq	0x5686 <ota_ProgramImage+0x88a>
+  5642  add.w	r2, r7, #0xf0
+  5646  ldr.w	r3, [r7, #0x1ac]
+  564a  ldr	r1, [pc, #0x154]        @ 0x57a0 <ota_ProgramImage+0x9a4>
+  564c  add	r1, pc -> 0x7cf4 'Software Upgrade Failed - Marking block bad in %s at offset 0x%x\n'
+  564e  mov	r0, r1
+  5650  mov	r1, r2
+  5652  ldr.w	r2, [r7, #0x174]
+  5656  blx	r3
+  5658  ldr.w	r0, [r7, #0x134]
+  565c  ldr.w	r1, [r7, #0x174]
+  5660  movs	r2, #0x0
+  5662  blx	0x1cd4 <ota_SetBadBlock@plt>
+  5666  mov	r3, r0
+  5668  cmp	r3, #0x0
+  566a  bne	0x5684 <ota_ProgramImage+0x888>
+  566c  add.w	r2, r7, #0xf0
+  5670  ldr.w	r3, [r7, #0x1ac]
+  5674  ldr	r1, [pc, #0x12c]        @ 0x57a4 <ota_ProgramImage+0x9a8>
+  5676  add	r1, pc -> 0x7d38 'Software Upgrade Failed - Cannot mark block bad on %s at offset 0x%x\n'
+  5678  mov	r0, r1
+  567a  mov	r1, r2
+  567c  ldr.w	r2, [r7, #0x174]
+  5680  blx	r3
+  5682  b	0x56b4 <ota_ProgramImage+0x8b8>
+  5684  b	0x56b4 <ota_ProgramImage+0x8b8>
+  5686  ldr.w	r2, [r7, #0x174]
+  568a  ldr.w	r3, [r7, #0x128]
+  568e  add	r3, r2
+  5690  str.w	r3, [r7, #0x174]
+  5694  movs	r0, #0x1
+  5696  blx	0x198c <usleep@plt>    
+  569a  ldr.w	r3, [r7, #0x180]
+  569e  cmp	r3, #0x0
+  56a0  bgt.w	0x52e6 <ota_ProgramImage+0x4ea>
+  56a4  ldr.w	r3, [r7, #0x1a4]
+  56a8  ldr.w	r2, [r7, #0x17c]
+  56ac  str	r2, [r3]
+  56ae  movs	r3, #0x1
+  56b0  str.w	r3, [r7, #0x170]
+  56b4  ldr.w	r3, [r7, #0x160]
+  56b8  cmp	r3, #0x0
+  56ba  beq	0x56ca <ota_ProgramImage+0x8ce>
+  56bc  ldr.w	r0, [r7, #0x160]
+  56c0  blx	0x1df4 <free@plt>      
+  56c4  movs	r3, #0x0
+  56c6  str.w	r3, [r7, #0x160]
+  56ca  ldr.w	r0, [r7, #0x134]
+  56ce  blx	0x1c2c <fclose@plt>    
+  56d2  mov	r3, r0
+  56d4  cmp	r3, #0x0
+  56d6  beq	0x5706 <ota_ProgramImage+0x90a>
+  56d8  blx	0x1cec <__errno_location@plt>
+  56dc  mov	r3, r0
+  56de  ldr	r4, [r3]
+  56e0  blx	0x1cec <__errno_location@plt>
+  56e4  mov	r3, r0
+  56e6  ldr	r3, [r3]
+  56e8  mov	r0, r3
+  56ea  blx	0x1950 <strerror@plt>  
+  56ee  mov	r5, r0
+  56f0  ldr.w	r3, [r7, #0x1ac]
+  56f4  ldr	r2, [pc, #0xb0]         @ 0x57a8 <ota_ProgramImage+0x9ac>
+  56f6  add	r2, pc -> 0x7d80 'Software Upgrade Failed - fclose failed with err=%d %s\n'
+  56f8  mov	r0, r2
+  56fa  mov	r1, r4
+  56fc  mov	r2, r5
+  56fe  blx	r3
+  5700  movs	r3, #0x0
+  5702  str.w	r3, [r7, #0x170]
+  5706  ldr.w	r3, [r7, #0x168]
+  570a  cmp	r3, #0x0
+  570c  beq	0x571c <ota_ProgramImage+0x920>
+  570e  ldr.w	r0, [r7, #0x168]
+  5712  blx	0x1df4 <free@plt>      
+  5716  movs	r3, #0x0
+  5718  str.w	r3, [r7, #0x168]
+  571c  ldr.w	r3, [r7, #0x170]
+  5720  mov	r0, r3
+  5722  add.w	r7, r7, #0x18c
+  5726  mov	sp, r7
+  5728  pop	{r4, r5, r6, r7, pc}
+  572c  e2 41 01 00  	.word	0x000141e2
+  5730  1a 2a 00 00  	.word	0x00002a1a
+  5734  12 2a 00 00  	.word	0x00002a12
+  5738  f6 29 00 00  	.word	0x000029f6
+  573c  ce 29 00 00  	.word	0x000029ce
+  5740  d4 29 00 00  	.word	0x000029d4
+  5744  a0 29 00 00  	.word	0x000029a0
+  5748  6e 29 00 00  	.word	0x0000296e
+  574c  08 28 00 00  	.word	0x00002808
+  5750  cc 01 00 00  	.word	0x000001cc
+  5754  0c 28 00 00  	.word	0x0000280c
+  5758  ea 27 00 00  	.word	0x000027ea
+  575c  c6 27 00 00  	.word	0x000027c6
+  5760  d8 27 00 00  	.word	0x000027d8
+  5764  e8 27 00 00  	.word	0x000027e8
+  5768  da 27 00 00  	.word	0x000027da
+  576c  ee 27 00 00  	.word	0x000027ee
+  5770  30 27 00 00  	.word	0x00002730
+  5774  62 27 00 00  	.word	0x00002762
+  5778  a0 27 00 00  	.word	0x000027a0
+  577c  76 27 00 00  	.word	0x00002776
+  5780  7e 27 00 00  	.word	0x0000277e
+  5784  c4 27 00 00  	.word	0x000027c4
+  5788  c4 27 00 00  	.word	0x000027c4
+  578c  ba 27 00 00  	.word	0x000027ba
+  5790  30 27 00 00  	.word	0x00002730
+  5794  0e 27 00 00  	.word	0x0000270e
+  5798  a4 26 00 00  	.word	0x000026a4
+  579c  c8 26 00 00  	.word	0x000026c8
+  57a0  a4 26 00 00  	.word	0x000026a4
+  57a4  be 26 00 00  	.word	0x000026be
+  57a8  86 26 00 00  	.word	0x00002686
+
+00005c90 <ota_file_upgrade_from_fp>:
+  5c90  push	{r4, r7, lr}
+  5c92  sub.w	sp, sp, #0x3b4
+  5c96  add	r7, sp, #0x8
+  5c98  adds	r3, r7, #0x4
+  5c9a  str	r0, [r3]
+  5c9c  mov	r3, r7
+  5c9e  str	r1, [r3]
+  5ca0  ldr	r2, [pc, #0x10c]        @ 0x5db0 <ota_file_upgrade_from_fp+0x120>
+  5ca2  add	r2, pc -> 0x19000
+  5ca4  mov.w	r3, #0xffffffff
+  5ca8  str.w	r3, [r7, #0x3a4]
+  5cac  ldr	r3, [pc, #0x104]        @ 0x5db4 <ota_file_upgrade_from_fp+0x124>
+  5cae  ldr	r3, [r2, r3]
+  5cb0  mov	r2, r3
+  5cb2  mov	r3, r7
+  5cb4  ldr	r3, [r3]
+  5cb6  str	r3, [r2]
+  5cb8  adds	r3, r7, #0x4
+  5cba  add.w	r2, r7, #0x398
+  5cbe  ldr	r0, [r3]
+  5cc0  mov	r1, r2
+  5cc2  ldr	r3, [pc, #0xf4]         @ 0x5db8 <ota_file_upgrade_from_fp+0x128>
+  5cc4  add	r3, pc -> 0x5c59
+  5cc6  mov	r2, r3
+  5cc8  blx	0x1c08 <ota_isValidTypeHdr@plt>
+  5ccc  mov	r3, r0
+  5cce  cmp	r3, #0x0
+  5cd0  bne	0x5ce2 <ota_file_upgrade_from_fp+0x52>
+  5cd2  ldr	r3, [pc, #0xe8]         @ 0x5dbc <ota_file_upgrade_from_fp+0x12c>
+  5cd4  add	r3, pc -> 0x7f68 'Software Upgrade Failed - ota type hdr is valid...'
+  5cd6  mov	r0, r3
+  5cd8  blx	0x19e0 <puts@plt>      
+  5cdc  mov.w	r3, #0xffffffff
+  5ce0  b	0x5da6 <ota_file_upgrade_from_fp+0x116>
+  5ce2  add.w	r3, r7, #0x114
+  5ce6  mov	r0, r3
+  5ce8  blx	0x1cf8 <ota_flash_partition_get_table@plt>
+  5cec  mov	r3, r0
+  5cee  cmp	r3, #0x0
+  5cf0  beq	0x5d02 <ota_file_upgrade_from_fp+0x72>
+  5cf2  ldr	r3, [pc, #0xcc]         @ 0x5dc0 <ota_file_upgrade_from_fp+0x130>
+  5cf4  add	r3, pc -> 0x7f9c 'Software Upgrade Failed - cannot read partition table...'
+  5cf6  mov	r0, r3
+  5cf8  blx	0x19e0 <puts@plt>      
+  5cfc  mov.w	r3, #0xffffffff
+  5d00  b	0x5da6 <ota_file_upgrade_from_fp+0x116>
+  5d02  ldr.w	r3, [r7, #0x39c]
+  5d06  cmp	r3, #0x0
+  5d08  bne	0x5d9c <ota_file_upgrade_from_fp+0x10c>
+  5d0a  adds	r3, r7, #0x4
+  5d0c  add.w	r4, r7, #0x114
+  5d10  add.w	r2, r7, #0x8
+  5d14  str	r2, [sp]
+  5d16  add.w	r2, r7, #0x110
+  5d1a  str	r2, [sp, #0x4]
+  5d1c  ldr	r0, [r3]
+  5d1e  ldr	r3, [pc, #0xa4]         @ 0x5dc4 <ota_file_upgrade_from_fp+0x134>
+  5d20  add	r3, pc -> 0x5c15
+  5d22  mov	r1, r3
+  5d24  ldr	r3, [pc, #0xa0]         @ 0x5dc8 <ota_file_upgrade_from_fp+0x138>
+  5d26  add	r3, pc -> 0x5c59
+  5d28  mov	r2, r3
+  5d2a  mov	r3, r4
+  5d2c  blx	0x1974 <ota_ProgramBin@plt>
+  5d30  mov	r3, r0
+  5d32  cmp	r3, #0x0
+  5d34  beq	0x5d46 <ota_file_upgrade_from_fp+0xb6>
+  5d36  ldr	r3, [pc, #0x94]         @ 0x5dcc <ota_file_upgrade_from_fp+0x13c>
+  5d38  add	r3, pc -> 0x7fd8 'Software Upgrade Failed - ota program bin error...'
+  5d3a  mov	r0, r3
+  5d3c  blx	0x19e0 <puts@plt>      
+  5d40  mov.w	r3, #0xffffffff
+  5d44  b	0x5da6 <ota_file_upgrade_from_fp+0x116>
+  5d46  add.w	r3, r7, #0x110
+  5d4a  ldr	r2, [r3]
+  5d4c  add.w	r3, r7, #0x8
+  5d50  mov	r0, r2
+  5d52  mov	r1, r3
+  5d54  blx	0x1968 <ota_switchSides@plt>
+  5d58  mov	r3, r0
+  5d5a  cmp	r3, #0x0
+  5d5c  beq	0x5d6e <ota_file_upgrade_from_fp+0xde>
+  5d5e  ldr	r3, [pc, #0x70]         @ 0x5dd0 <ota_file_upgrade_from_fp+0x140>
+  5d60  add	r3, pc -> 0x800c 'Software Upgrade Failed - ota switch sides error...'
+  5d62  mov	r0, r3
+  5d64  blx	0x19e0 <puts@plt>      
+  5d68  mov.w	r3, #0xffffffff
+  5d6c  b	0x5da6 <ota_file_upgrade_from_fp+0x116>
+  5d6e  movs	r0, #0x1
+  5d70  blx	0x1c50 <ota_setUpgraded@plt>
+  5d74  mov	r3, r0
+  5d76  cmp	r3, #0x0
+  5d78  beq	0x5d8a <ota_file_upgrade_from_fp+0xfa>
+  5d7a  ldr	r3, [pc, #0x58]         @ 0x5dd4 <ota_file_upgrade_from_fp+0x144>
+  5d7c  add	r3, pc -> 0x8040 'Software Upgrade Failed - set upgraded error...'
+  5d7e  mov	r0, r3
+  5d80  blx	0x19e0 <puts@plt>      
+  5d84  mov.w	r3, #0xffffffff
+  5d88  b	0x5da6 <ota_file_upgrade_from_fp+0x116>
+  5d8a  mov	r3, r7
+  5d8c  ldr	r3, [r3]
+  5d8e  cmp	r3, #0x0
+  5d90  beq	0x5d9c <ota_file_upgrade_from_fp+0x10c>
+  5d92  ldr	r3, [pc, #0x44]         @ 0x5dd8 <ota_file_upgrade_from_fp+0x148>
+  5d94  add	r3, pc -> 0x8070 'Software Upgrade Successful. Please Reboot to Activate...'
+  5d96  mov	r0, r3
+  5d98  blx	0x19e0 <puts@plt>      
+  5d9c  movs	r3, #0x0
+  5d9e  str.w	r3, [r7, #0x3a4]
+  5da2  ldr.w	r3, [r7, #0x3a4]
+  5da6  mov	r0, r3
+  5da8  add.w	r7, r7, #0x3ac
+  5dac  mov	sp, r7
+  5dae  pop	{r4, r7, pc}
+  5db0  5a 33 01 00  	.word	0x0001335a
+  5db4  d0 01 00 00  	.word	0x000001d0
+  5db8  91 ff ff ff  	.word	0xffffff91
+  5dbc  90 22 00 00  	.word	0x00002290
+  5dc0  a4 22 00 00  	.word	0x000022a4
+  5dc4  f1 fe ff ff  	.word	0xfffffef1
+  5dc8  2f ff ff ff  	.word	0xffffff2f
+  5dcc  9c 22 00 00  	.word	0x0000229c
+  5dd0  a8 22 00 00  	.word	0x000022a8
+  5dd4  c0 22 00 00  	.word	0x000022c0
+  5dd8  d8 22 00 00  	.word	0x000022d8
+
+000057ac <ota_switchSides>:
+  57ac  push	{r7, lr}
+  57ae  sub	sp, #0x8
+  57b0  add	r7, sp, #0x0
+  57b2  str	r0, [r7, #0x4]
+  57b4  str	r1, [r7]
+  57b6  ldr	r3, [pc, #0x2c]         @ 0x57e4 <ota_switchSides+0x38>
+  57b8  add	r3, pc -> 0x19000
+  57ba  ldr	r2, [pc, #0x2c]         @ 0x57e8 <ota_switchSides+0x3c>
+  57bc  ldr	r2, [r3, r2]
+  57be  ldr.w	r2, [r2, #0x350]
+  57c2  cmp	r2, #0x0
+  57c4  beq	0x57d8 <ota_switchSides+0x2c>
+  57c6  ldr	r2, [pc, #0x20]         @ 0x57e8 <ota_switchSides+0x3c>
+  57c8  ldr	r3, [r3, r2]
+  57ca  ldr.w	r3, [r3, #0x350]
+  57ce  ldr	r0, [r7, #0x4]
+  57d0  ldr	r1, [r7]
+  57d2  blx	r3
+  57d4  mov	r3, r0
+  57d6  b	0x57dc <ota_switchSides+0x30>
+  57d8  mov.w	r3, #0xffffffff
+  57dc  mov	r0, r3
+  57de  adds	r7, #0x8
+  57e0  mov	sp, r7
+  57e2  pop	{r7, pc}
+  57e4  44 38 01 00  	.word	0x00013844
+  57e8  cc 01 00 00  	.word	0x000001cc
+
+00004a98 <otaGetPartMap>:
+  4a98  push	{r4, r7}
+  4a9a  sub	sp, #0x10
+  4a9c  add	r7, sp, #0x0
+  4a9e  str	r0, [r7, #0x4]
+  4aa0  ldr	r2, [pc, #0x60]         @ 0x4b04 <otaGetPartMap+0x6c>
+  4aa2  add	r2, pc -> 0x19000
+  4aa4  movs	r3, #0x0
+  4aa6  str	r3, [r7, #0xc]
+  4aa8  ldr	r3, [r7, #0x4]
+  4aaa  cmp	r3, #0xa
+  4aac  bls	0x4ab2 <otaGetPartMap+0x1a>
+  4aae  movs	r3, #0x0
+  4ab0  b	0x4afa <otaGetPartMap+0x62>
+  4ab2  movs	r3, #0x0
+  4ab4  str	r3, [r7, #0xc]
+  4ab6  b	0x4af2 <otaGetPartMap+0x5a>
+  4ab8  ldr	r3, [pc, #0x4c]         @ 0x4b08 <otaGetPartMap+0x70>
+  4aba  ldr	r3, [r2, r3]
+  4abc  mov	r4, r3
+  4abe  ldr	r1, [r7, #0xc]
+  4ac0  mov	r3, r1
+  4ac2  lsls	r3, r3, #0x2
+  4ac4  lsls	r0, r3, #0x2
+  4ac6  add	r3, r0
+  4ac8  subs	r3, r3, r1
+  4aca  lsls	r3, r3, #0x2
+  4acc  add	r3, r4
+  4ace  ldr	r1, [r3]
+  4ad0  ldr	r3, [r7, #0x4]
+  4ad2  cmp	r1, r3
+  4ad4  bne	0x4aec <otaGetPartMap+0x54>
+  4ad6  ldr	r1, [r7, #0xc]
+  4ad8  mov	r3, r1
+  4ada  lsls	r3, r3, #0x2
+  4adc  lsls	r0, r3, #0x2
+  4ade  add	r3, r0
+  4ae0  subs	r3, r3, r1
+  4ae2  lsls	r3, r3, #0x2
+  4ae4  ldr	r1, [pc, #0x20]         @ 0x4b08 <otaGetPartMap+0x70>
+  4ae6  ldr	r2, [r2, r1]
+  4ae8  add	r3, r2
+  4aea  b	0x4afa <otaGetPartMap+0x62>
+  4aec  ldr	r3, [r7, #0xc]
+  4aee  adds	r3, #0x1
+  4af0  str	r3, [r7, #0xc]
+  4af2  ldr	r3, [r7, #0xc]
+  4af4  cmp	r3, #0xa
+  4af6  ble	0x4ab8 <otaGetPartMap+0x20>
+  4af8  movs	r3, #0x0
+  4afa  mov	r0, r3
+  4afc  adds	r7, #0x10
+  4afe  mov	sp, r7
+  4b00  pop	{r4, r7}
+  4b02  bx	lr
+  4b04  5a 45 01 00  	.word	0x0001455a
+  4b08  cc 01 00 00  	.word	0x000001cc
+

@@ -1,0 +1,28 @@
+{
+  "id": "B12-04",
+  "vendor": "D-Link",
+  "product": "DIR-842 (DIR_842S_RT8197G, D-Link Russia build)",
+  "title": "Firmware image 'signature' is MD5 with a hardcoded symmetric key embedded in the public firmware - signatures are forgeable, image authentication is ineffective",
+  "cwe": "CWE-321 (Use of Hard-coded Cryptographic Key); also CWE-328 (Use of Weak Hash), CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "8.8 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel (MIPS32r2 little-endian, uClibc; qemu-system-mipsel -M malta -cpu 24Kf, Debian 4.19 malta kernel)",
+    "command": "cd <report_dir>/_work/vm && ~/.conda/envs/iotverify/bin/python ../vm_run.py ../emu_guest.sh ../emu_final.out   # qemu argv: /usr/bin/qemu-system-mipsel -M malta -cpu 24Kf -m 256 -nographic -kernel /home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd boot_profile.cpio.gz -drive file=vmstate.qcow2,format=qcow2,if=ide -append 'console=ttyS0 rdinit=/init rootfstype=ramfs' -nic user,model=pcnet,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:53635-192.168.0.1:80 -serial unix:ttyS0.sock,server,nowait -qmp unix:qmp.sock,server,nowait -monitor none -no-reboot -pidfile qemu.pid   # in the guest, per image: cp /_emu/<image>.bin /tmp/fw_test.bin; echo /tmp/fw_test.bin > /tmp/fwverify_target; LD_PRELOAD=/_emu/fwverify_shim.so /usr/bin/dmsc",
+    "observed": "Boot of the unmodified rootfs: ok, 9.18 s. Vendor d_firmware_open() (libglobal.so 0x2f19c, after d_arch_init(\"libarch.so\")) on /tmp/fw_test.bin: official.bin -> 'firmware_check_signature: Signature OK!', returned 1; tampered.bin (17 bytes of rootfs payload changed, old digest) -> 'firmware_check_signature: Wrong signature!', returned 0; forged.bin (same change, digest recomputed with the public key) -> 'firmware_check_signature: Signature OK!', returned 1. Control run with the real d_mtd_get_size(): 'firmware_check_size: mtdsize <= 0', returned 0 for the official image.",
+    "screenshots": [
+      "image/5_emulation.png"
+    ],
+    "reason": "Full-system level reached with the IotAgentQemu MicroVmSubstrate (emu_boot_probe.py itself reports NoWebDaemon for this firmware because the web server is usr/sbin/anweb). The verification function was driven by poc/fwverify_shim.c, a freestanding LD_PRELOAD shim in the vendor CLI /usr/bin/dmsc that calls the vendor's own d_arch_init() and d_firmware_open(); d_mtd_get_size() is interposed to 16 MiB because the emulated Malta board has no MTD flash (size gate only; the control run shows its effect). Not emulated: the MTD write, and the web / TR-069 front ends (deuteron/dmsd aborts at start-up because its default configuration lives in a flash partition). The same shim also reproduces the result under qemu-mipsel user mode."
+  },
+  "notes": "Re-verified against downloads/batch_12/dlink/2022.02.15-19.17_DIR_842S_RT8197G_4.0.1_release.bin (sha256 c544a901...5515; cr6b header; SquashFS rootfs at 0x280000, 6358610 bytes; /VERSION = DIR_842S_RT8197G 4.0.1, D-Link Russia). Confirmed: key string 'bceef35b76dc4721bcce04d6d735b8b9' at libglobal.so .rodata 0x94e7c; signature check 0x2f4f8-0x2f5c0 = MD5(key16 || image[0:size-20]) compared with image[size-20:size-4]; trailer 00 c0 ff ee; official digest reproduced; failure branch 0x462f0 -> 0x4677c; flashing call 0x46754; fw_upgrade links only libmtd.so/libc.so.0; 'http://' prefix at 0x2e3c4; SkipVerification parsed at 0x45d4c but never consumed (only read of ctx+0x1e is 0x77178). CORRECTIONS to analysis_batch_12/runs/B12-04/report.md: (1) the hex-to-bytes helper is d_hex_hex2bin (0x35dac), not md5_from_strn; (2) libglobal.so does link libssl.so.1.0.0/libcrypto.so.1.0.0 (not only libmd5-rfc.so) but imports no signature-verification symbol; (3) the failure path returns error code 20002 via rpc_download.c:464 and does not log 'Authentication/authorization failure' (that string is d_error_str(10001)); (4) the key string also occurs in libdlink_modules.so as the device-description field uuid=; (5) /tmp/fw_upgrade_layout is written by the chunk-table parser before the signature check (seen in emulation for rejected images too); (6) dynamic evidence added (the earlier report had none). Not re-verified: absence of a version/anti-rollback gate in update_firmware (GOT scan in the earlier report), web-session requirement of /fwupload, TR-069/CLI front-end details, bootloader, factory default of Device.Services.Autoupdate.Enable (default configuration is in a flash partition not present in the image). Emulation scratch (_work/) and the HTML files written by shot.py were removed; no QEMU process left."
+}

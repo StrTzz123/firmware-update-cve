@@ -1,0 +1,44 @@
+##### 002_mitm  2026-12-29T01:58:39+0800  rc=0  (17.5s)
+lab> T="/lab/busybox timeout"
+lab> D() { printf '%s\n' "$*" > /tmp/dmsc.s; $T 40 dmsc -s /tmp/dmsc.s </dev/null 2>&1; echo "dmsc rc=$?"; }
+lab> echo "== step 1: how the router resolves its update server (vendor dnsmasq) =="
+lab> /lab/busybox nslookup fwupdate.dlink.ru 2>&1 | grep -a -E 'Name|Address'
+lab> echo "== step 2: on-path attacker owning 192.0.2.1:80. Only a route is added in the lab; no device setting and no vendor file is changed. =="
+lab> /lab/busybox ip route add 192.0.2.1/32 dev br0
+lab> /lab/busybox ip route
+lab> echo "== step 3: the router performs its update check (the wizard sets exactly this parameter) =="
+lab> D "set Device.Services.Autoupdate.Check.=true"
+lab> sleep 12
+lab> echo "== step 4: router state after the check (every value is taken from the attacker's answers) =="
+lab> D "get Device.Services.Autoupdate."
+lab> echo "== vendor log (AUTOUPDATE) =="
+lab> logread | grep -a -E 'AUTOUPDATE|Autoupdate' | tail -12
+== step 1: how the router resolves its update server (vendor dnsmasq) ==
+Address:	127.0.0.1:53
+Name:	fwupdate.dlink.ru
+Address: 192.0.2.1
+== step 2: on-path attacker owning 192.0.2.1:80. Only a route is added in the lab; no device setting and no vendor file is changed. ==
+192.0.2.1 dev br0 scope link 
+192.168.0.0/24 dev br0 scope link  src 192.168.0.1 
+== step 3: the router performs its update check (the wizard sets exactly this parameter) ==
+key = Device.Services.Autoupdate.Check., value = true
+Status: OK
+dmsc rc=0
+== step 4: router state after the check (every value is taken from the attacker's answers) ==
+ChangeLog.max_instance = 0
+Check                  = false
+Enable                 = true
+FirmwareMD5            = ''
+FirmwareStatus         = 'Failure'
+FirmwareURL            = ''
+FirmwareVersion        = ''
+Period                 = 43200
+Server.max_instance    = 1
+Server.order           = ["1"]
+Server.1.Address       = 'fwupdate.dlink.ru'
+Server.1.index         = 0
+Status                 = 'Enabled'
+dmsc rc=0
+== vendor log (AUTOUPDATE) ==
+#00310 Jun 19 16:06:58 [ ERR] AUTOUPDATE[874]: Cannot fetch info from server 'http://fwupdate.dlink.ru'
+@@RC=0@@

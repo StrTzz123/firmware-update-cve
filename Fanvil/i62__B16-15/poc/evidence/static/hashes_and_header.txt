@@ -1,0 +1,68 @@
+# sha256 of the firmware files quoted in the report
+c0c548131ea9ec97687bf8e3a22d84e07dab6c895d06ba06f1a86b7a7d69f9ed  fs2296860/lib/libota.so
+d38d71d06f76038d55daa75c2a365db6b5aa3cc3213fb14439a78069c054f827  fs2296860/webroot/cgi-bin/ota-upgrade-cgi
+b24b95516f6363d59356c6b9d26a2bf4c01d913768d40b2d075fc9cacb4ca552  fs2296860/webroot/cgi-bin/webconfig
+6ec976c7a8c419ad6c3a80b72b6a49ba8108ab981e424343011965259ed96c31  fs9976860/demo.sh
+72ff3471413293415fae637a34e89f907f109548ca7287a63faa5be6c39249c3  fs2296860/etc/init.d/rcS
+158141189b878ee60b90c7fba06ec5f66bc4081e4d59c48121119105aad2ac58  fs2296860/etc/init.d/sigmastar_init.sh
+0df2a39d090392b7c97364173fa0da0cc033c51c94f3318088c932422f19489d  fs2296860/etc/inittab
+ae1cb23b434049a379f5a5b3416424f3373a724728f7bceb23a330f78e9b3d3f  fs2296860/etc/product
+097ff71cf03243cf4bb76ff8edb543c74b61bded6777adedf1c26a079514022b  fs2296860/etc/material.conf
+56638e44e251126f12135ff75c4cfedef1c0f890b251c0a68704b5a3d62d1198  fs2296860/bin/busybox
+4fdc8ccdb4ad0ddd5688e5228562f75056b888cc3f5ae734345e2d19f758874d  fs9976860/bin/I10V
+
+# test images
+f23a348f3d87965446afc3380b696591128c1a1432736091316f1dc1c480ef49  img/t0_garbage.z
+5f5353e6836ef906aac36cb3118f4f4e5f33a5c97f11714c287da5424d41179e  img/t1_vendor.z
+74387a82dc5840feb54ffd05dbc1f2bc67110261d6ba70ed8d8333df4af5e9bd  img/t2_tampered_stale_crc.z
+044afcccd2c7b734f97f45447fa249cdddb442b7c35ddf346a0a1840890ccd69  img/t3_tampered_restamped.z
+7eade3920fadb590f28722aa5208ef4aacdacafc6d7829b38a55de96b00c1c5a  rootfs_poc.sqfs
+
+# flash header dump (xxd-style, first 0x174 bytes)
+len 20450332 0x1380c1c
+000  2b 3c 5f 3e 29 3c 28 3e 2a 3c 26 3e 5e 3c 25 3e  +<_>)<(>*<&>^<%>
+010  91 1a 03 e2 0b 7f f9 e8 65 99 8d 3f d1 9b 84 58  ........e..?...X
+020  7d 3e 5b 2c 5d 2e 77 69 6e 6c 69 6e 65 01 38 0b  }>[,].winline.8.
+030  dc 5f 50 48 4f 4e 30 31 49 4d 41 47 33 39 34 31  ._PHON01IMAG3941
+040  42 49 4e 4e 3d 20 20 20 20 20 20 20 20 20 20 20  BINN=           
+050  01 38 0b bc 01 00 00 00 20 20 20 20 20 20 20 20  .8......        
+060  7d 9f 80 01 00 00 00 00 33 13 4a 12 21 25 32 24  }.......3.J.!%2$
+070  00 23 0a a8 00 00 00 01 a7 8c 9b aa 00 75 30 00  .#...........u0.
+080  00 00 00 03 66 b2 5a 3b 00 71 a0 00 00 00 00 05  ....f.Z;.q......
+090  a9 85 19 70 00 2e 30 00 00 00 00 06 ff ff ff ff  ...p..0.........
+0a0  00 00 00 00 00 00 00 0b 00 00 00 00 00 00 00 00  ................
+0b0  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+0c0  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+0d0  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+0e0  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+0f0  54 75 65 20 4e 6f 76 20 20 33 20 30 39 3a 32 33  Tue Nov  3 09:23
+100  3a 31 30 20 32 30 32 36 00 00 00 00 00 00 00 00  :10 2026........
+110  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+120  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+130  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+140  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+150  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+160  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+170  c5 2e 95 15 27 05 19 56 fa f1 db 46 6a e9 37 5e  ....'..V...Fj.7^
+
+== 0x060 TypeHdr (raw BE words) ==
+  +060 7d9f8001
+  +064 00000000
+  +068 33134a12
+  crc32_noinv(first 8 B)             = 97d89f6a
+  crc32_noinv(bswap(first 8 B))      = 33134a12
+  zlib.crc32(first 8 B)              = 68276095
+
+== 0x06c BinHdr (0x108 = 11 x 12 B + 0x3c + 4) ==
+  entry  0: crc=21253224 size=00230aa8 (  2296488) id=00000001  data@0x00000174 first=b"'\x05\x19V"  calc=21253224
+  entry  1: crc=a78c9baa size=00753000 (  7680000) id=00000003  data@0x00230c1c first=b'hsqs'  calc=a78c9baa
+  entry  2: crc=66b25a3b size=0071a000 (  7446528) id=00000005  data@0x00983c1c first=b'hsqs'  calc=66b25a3b
+  entry  3: crc=a9851970 size=002e3000 (  3026944) id=00000006  data@0x0109dc1c first=b'hsqs'  calc=a9851970
+  entry  4: crc=ffffffff size=00000000 (        0) id=0000000b  data@0x01380c1c first=b''  calc=-
+  payload end 0x1380c1c (file len 0x1380c1c, remainder 0)
+  BinHdr tail @+0x84: b'Tue Nov  3 09:23:10 2026\x00\x00\x00\x00'
+  BinHdr hdr-crc field @+0x104 = c52e9515
+  ota_CrcBinHdr candidates:
+    noinv(bswap(first 0x104 B))       = 2c228996
+    noinv(first 0x104 B, raw BE)      = ec715c14
+    noinv(bswap(11*12 B)+rest)        = c52e9515

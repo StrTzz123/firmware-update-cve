@@ -1,0 +1,32 @@
+$ python -I poc/keycheck.py fw/pkg/update/ISP/Bin/thanos
+thanos .data @0x41a1b0 (obfuscated) : 541212111212110f0f554741434c0113
+XOR 0x22 -> AES-128 key             : b'v003003--wecan#1' 763030333030332d2d776563616e2331
+thanos .data @0x41a1c0 (ciphertext) : 3f3be8505bb05146ae6ac4376bd79655
+AES-128-ECB decrypt (raw 16 bytes)  : 41566572333636390808080808080808
+  as bytes                          : b'AVer3669\x08\x08\x08\x08\x08\x08\x08\x08'
+after zeroing bytes 8..15           : b'AVer3669\x00\x00\x00\x00\x00\x00\x00\x00'
+=> password (C string at .bss 0x41a238): 'AVer3669'
+
+$ 7z t -pAVer3669 update/ISP/Kernel/<x>.dat   # all seven shipped containers
+fdt.dat  Everything is Ok 
+atf.dat  Everything is Ok 
+uboot.dat Everything is Ok 
+kernel.dat Everything is Ok 
+ramdisk.dat Everything is Ok 
+rootfs.dat Everything is Ok 
+appfs.dat Everything is Ok 
+
+$ md5sum of the decrypted image vs the plaintext <x>.md5 shipped next to it
+nvt-evb.bin                  cfd7a12948388ba4448cea365d750bad  cfd7a12948388ba4448cea365d750bad  MATCH
+atf.bin                      1f7c6b753b9fc23768ac62adcd744e99  1f7c6b753b9fc23768ac62adcd744e99  MATCH
+u-boot.bin                   6d6df40f5be91dea377bababd4d4a7de  6d6df40f5be91dea377bababd4d4a7de  MATCH
+Image.bin                    24aa0bf6f96c65f17a3e74bf7135323d  24aa0bf6f96c65f17a3e74bf7135323d  MATCH
+rootfs.ramdisk.bin.raw       66c5b68a028c9359b7e429f3f83c2def  66c5b68a028c9359b7e429f3f83c2def  MATCH
+rootfs.rw.ext4.bin.raw       ed2fc3e01554ef5e9e5f43915d90f35c  ed2fc3e01554ef5e9e5f43915d90f35c  MATCH
+appfs.ext4.emmc.bin.raw      92f1721f157f6501206cb21b9932c47e  92f1721f157f6501206cb21b9932c47e  MATCH
+
+$ cat update/ISP/Bin/version.txt ; strings thanos | grep -c -E 'RSA|EVP_|Verify|sign' (imports below)
+0.0.0000.78
+
+abort access AES_decrypt AES_set_decrypt_key __assert_fail atoi cfmakeraw cfsetispeed cfsetospeed close __errno_location fclose fcntl fflush fgets fopen fprintf fread free fwrite __fxstat gettimeofday __gmon_start__ __libc_start_main malloc MD5 memset mmap munmap open pclose poll popen printf pthread_create pthread_join read sleep snprintf sprintf strcmp strerror strlen syslog tcdrain tcflush tcgetattr tcsetattr usleep write __xstat 
+crypto-related imports: 3  (MD5, AES_decrypt, AES_set_decrypt_key); RSA/EVP/verify: 0

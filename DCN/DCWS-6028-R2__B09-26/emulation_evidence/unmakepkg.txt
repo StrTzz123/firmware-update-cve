@@ -1,0 +1,32 @@
+#!/bin/sh
+
+exe_file="/bin/unmakepkg"
+imgs_path="/imgs"
+boot_img=`cat /proc/cmdline | egrep -i -o "run_l_file=/mnt/[^ ]+\.img" | egrep -i -o "/mnt/[^ ]+\.img"`
+
+if [ ! -x $exe_file ]; then
+    exit 1
+fi
+
+if [ -z "$boot_img" ]; then
+    boot_img=`cat /proc/cmdline | egrep -i -o "img=[^ ]+\.img" | egrep -i -o "[^/ ]+\.img"`
+    if [ -z "$boot_img" ]; then
+        boot_img="/mnt/nandflash/nos.img"
+    else
+        boot_img=/mnt/nandflash/$boot_img
+    fi
+fi
+
+mkdir $imgs_path
+cd $imgs_path
+ln -s $boot_img nos.img
+
+if $exe_file $boot_img > $imgs_path/log
+then
+    echo "1" > $imgs_path/status
+    exit 0
+else
+    echo "0" > $imgs_path/status
+    exit 255
+fi
+

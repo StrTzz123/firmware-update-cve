@@ -1,0 +1,23 @@
+#!/bin/sh
+snapshot() {
+ echo "=== BEGIN $1 ==="
+ cat /proc/uptime
+ cat /proc/1/comm
+ ls -l /tmp/boot_finished /tmp/system_ready /usr/local/tmp/image.cfs /dev/console /dev/ttyAMA0
+ cat /proc/mounts
+ ifconfig -a
+ ps
+ echo "=== NETSTAT $1 ==="
+ /usr/local/modules/bin/netstat -lntup
+ echo "=== ENDNET $1 ==="
+ cat /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6
+ echo "=== END $1 ==="
+}
+sleep 9
+snapshot early
+for i in $(seq 1 45); do
+ if [ -e /tmp/boot_finished ]; then break; fi
+ sleep 1
+done
+sleep 4
+snapshot final

@@ -1,0 +1,74 @@
+[1] files
+    vendor BD_3314_10.1.0B_63244_05052_2019.bin: 5818827 bytes, sha256 ee38ce80ad30e1c5e995982c5464d4d36d557ea75938b6843fcaf95b960e4ef8
+    bootstrap.bin (Boot ROM application, link base 0x84000000): 1019264 bytes, sha256 d646ccecf7baa9897ef3bce0946662dc414c500a6e0f61586b9674237899bdff
+    system.bin (runtime VxWorks image, base 0x80008000): 16683232 bytes, sha256 1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23
+    rom.bin (Boot ROM module): 524288 bytes, sha256 d9e499a70c9175380de83efb3fd0968a78aebac7616589e625ab32587dfabdc9
+
+[2] BDCO header (all big-endian)
+    0x00 magic b'BDCO' | 0x04 type 3 | 0x08 load 0x80008000 | 0x0C entry 0x80008000 | 0x10 compressed length 0x50a983 | 0x14 header size 0x2040
+    0x18 version bytes 0a010042 (major.minor.patch + suffix letter: 10.1.0B) | 0x1C date 07e30005 (0x07E3 = 2019, month 5) | 0x20 15112c23 | 0x24 file CRC ce0d7aec | 0x28 checksum-method flag 00000000 | 0x2C compression method 00000001
+    raw CRC-32 over header[0x2040] (0x24 zeroed) + compressed stream [0x2040,0x50c9c3) = ce0d7aec -> equals header 0x24
+    block length table 0x30 (510 of 512 entries used, max 0x7031 <= loader buffer malloc(0x8400)); block CRC table 0x1030; no field in the 0x2040-byte header holds a signature, key or certificate
+    header gap 0x0430..0x1030: 0 non-zero bytes of 3072; 0x1430..0x2030: 0 of 3072; 0x2030..0x2040 (image name): b'SYS\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+
+[3] CRC tables inside bootstrap.bin are the public reference tables
+    0x840ECBA0: 256/256 words equal the CRC-32 (poly 0xEDB88320) table (first 00000000 77073096 ee0e612c)
+    0x840ECFA0: 256/256 half-words equal the CRC-16/CCITT (poly 0x1021) table
+
+[4] call sites in the Boot ROM (jal)
+    jal -> 0x8400ab60: 3  0x8401e95c 0x84025bb8 0x84025c80   (load_image: 3 callers (boot command / auto-boot paths))
+    jal -> 0x8402ce30: 6  0x8400acfc 0x8400ad74 0x8400ae6c 0x8400ae9c 0x8402c7e8 0x8402caac   (crc32: 4 inside load_image + 2 elsewhere)
+    jal -> 0x8402ce7c: 0     (crc16)
+    jal -> 0x8402ced0: 0     (crc16 variant: not used by the image check)
+    jal -> 0x8400d0d4: 1  0x8400aef4   (block decoder: only caller is load_image)
+    jal -> 0x8401f4e0: 1  0x84021918   (rom_update_check: only caller is the bootrom update flow 0x84021910)
+    jal -> 0x84021910: 0     (not a function entry: basic block of the bootrom update path (reached by branches))
+    32-bit pointers to load_image: [] (callers 0x8401E95C / 0x84025BB8 / 0x84025C80 = boot command and auto-boot paths)
+
+[5] cryptographic primitives / authenticity keywords
+    bootstrap.bin: rsa=0; sha=0; md5=0; aes=0; hmac=0; ecdsa/dsa=0; signature=0; public key=0; certificate=0; private key=0
+        constants: CRC-32 table (expected: integrity only) x2; AES S-box x0; AES inverse S-box x0; DES S-box S1 row 0 x0; Blowfish P-array x0; MD5/SHA-1 init 0x67452301 (BE, LE) x0; SHA-256 init 0x6A09E667 (BE) x0; SHA-256 K[0] 0x428A2F98 (BE) x0; SHA-512 K[0] x0
+    system.bin: rsa=198; sha=48; md5=28; aes=76; hmac=16; ecdsa/dsa=25; signature=39; public key=39; certificate=156; private key=22
+        constants: CRC-32 table (expected: integrity only) x2; AES S-box x0; AES inverse S-box x0; DES S-box S1 row 0 x0; Blowfish P-array x1; MD5/SHA-1 init 0x67452301 (BE, LE) x0; SHA-256 init 0x6A09E667 (BE) x0; SHA-256 K[0] 0x428A2F98 (BE) x0; SHA-512 K[0] x0
+
+[6] Boot ROM strings (VA = bootstrap.bin offset + 0x84000000)
+    0x840dcfd8  'Loading %s...'
+    0x840e14e6  'Error: Unknown intel flash device id 0x%x\n'
+    0x840dd1b8  'after decompessing,stop it\n'
+    0x840de67c  'Old switch type is 0x%x, new switch type is 0x%x\n'
+    0x840de6b0  'Switch type is mismatch, do you want to continue(y/n)?'
+    0x840de6e8  'Old hardware version is 0x%x, new hardware version is 0x%x\n'
+    0x840de724  'Hardware version is mismatch, do you want to continue(y/n)?'
+    0x840de944  'Please wait for update Bootrom...\n'
+    0x840de8c8  'Update bootrom is dangerous,do you want to continue(y/n)?'
+    0x840de9cc  'Successfully update Bootrom\n'
+    0x840de97c  'TFTP: bootrom erase fail\n'
+    0x840de9b0  'verify not OK,offset:%d\n'
+    0x840dbbb2  '0x80  - use tftp to get boot image'
+    0x840dbc1a  '0x20  - disable login security'
+    0x840ddc1c  'copy    -- Copy file into the switch'
+    0x840de550  'rom:             -- Copy file to system bootrom.'
+    0x840de3e4  'flash:              -- Copy file from system flash memory.'
+    0x840de5b8  'flash:             -- Copy file to system flash memory.'
+    0x840dbcec  '$dev(0,procnum)host:/file h=# e=# b=# g=# u=usr [pw=passwd] f=#'
+    0x840de1f8  'tftp:              -- Copy file from tftp server'
+    0x840de454  'tftp:           -- Copy file to tftp server'
+
+[7] runtime image (system.bin, VA = offset + 0x80008000)
+    /goform/UpdateFirmware                                  x2   offsets ['0xa1d98f', '0xaa37f2']
+    /goform/UartUpdate                                      x1   offsets ['0xb0c1e5']
+    /goform/BackupFirmware                                  x2   offsets ['0xa1da54', '0xaa31f3']
+    <form name=\"UpdateFirmware\"[^\r\n]*                   x1   offsets ['0xaa37a2']
+    <form method=post action=/goform/UpdateFirmware[^\r\n>]* x1   offsets ['0xa1d976']
+    um_authen_cmd\.c                                        x1   offsets ['0xd3c4cc']
+    User Access Verification                                x2   offsets ['0xd393fc', '0xd3c3f0']
+    Password:                                               x4   offsets ['0xb828e4', '0xd394b0', '0xd3c464', '0xfe70d1']
+    'Password: ' prompt at offset 0xd394b0 (VA 0x80d414b0, block 423) referenced by code (lui/addiu pairs) at ['0x8092d018/0x8092d01c', '0x8092e79c/0x8092e7a0', '0x8092e7c0/0x8092e7c4']
+    decompressed image: 16683232 bytes; raw CRC-32 9aaefe51 (header field 0x20 = 15112c23: not compared by load_image)
+
+[8] CVSS 3.1
+    AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H = 7.1 (Exploitability 1.2, Impact 5.9)
+    AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H = 8.0 (Exploitability 2.1, Impact 5.9)
+    AV:L/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H = 6.7 (Exploitability 0.8, Impact 5.9)
+
+wrote /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/3310B_EPON_ONU_BD_3314__B10-25/poc/evidence/bootrom_disasm.txt

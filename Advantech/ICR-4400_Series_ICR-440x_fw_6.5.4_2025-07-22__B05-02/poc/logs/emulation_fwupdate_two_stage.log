@@ -1,0 +1,33 @@
+## [0] /etc/ssl/pubkey.pem (trust anchor) initialised with the SHIPPED vendor key
+SHA2-256(/etc/ssl/pubkey.pem)= 9c964c77fca3b2a8f39cea099e4c448c2ae387aa68390640c952f5e50f28a070
+SHA2-256(/host/attacker_pub.pem)= c16e203db82f6f10c8b431b007dd9751d7d7ad05e46df6635bc27aca14b08f5b
+
+## [1] # /usr/sbin/fwupdate -i /tmp/pkg1.bin
+Checking firmware validity... invalid image
+   (exit code 4)
+   commands abox executed:
+XL /bin/busybox -c tar -xzf /tmp/pkg1.bin -C /tmp/
+XL /bin/busybox -c /bin/rm -f /tmp/rootfs*
+XL /bin/busybox  -c 
+   /tmp after the run:
+lrwxrwxrwx    1 0        root            10 Dec 28 08:27 x -> ../etc/ssl
+   trust anchor now:
+SHA2-256(/etc/ssl/pubkey.pem)= 9c964c77fca3b2a8f39cea099e4c448c2ae387aa68390640c952f5e50f28a070
+
+## [2] # /usr/sbin/fwupdate -i /tmp/pkg2.bin
+Checking firmware validity... ok
+Backing up configuration... internal error
+   (exit code 2)
+   commands abox executed:
+XL /bin/busybox -c tar -xzf /tmp/pkg1.bin -C /tmp/
+XL /bin/busybox -c /bin/rm -f /tmp/rootfs*
+XL /bin/busybox  -c 
+XL /bin/busybox -c tar -xzf /tmp/pkg2.bin -C /tmp/
+XL /bin/busybox -c openssl dgst -sha512 -verify /etc/ssl/pubkey.pem -signature /tmp/rootfs.sig </tmp/rootfs >/dev/null 2>&1
+XL /bin/busybox  -c 
+   /tmp after the run:
+-rw-r--r--    1 0        root         65536 Jan  1  1970 rootfs
+-rw-r--r--    1 0        root           512 Jan  1  1970 rootfs.sig
+lrwxrwxrwx    1 0        root            10 Dec 28 08:27 x -> ../etc/ssl
+   trust anchor now:
+SHA2-256(/etc/ssl/pubkey.pem)= c16e203db82f6f10c8b431b007dd9751d7d7ad05e46df6635bc27aca14b08f5b

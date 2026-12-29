@@ -1,0 +1,29 @@
+{
+  "id": "B03-30",
+  "vendor": "Akuvox",
+  "product": "E12S (E12 V1.0 Firmware, 12.30.2.102)",
+  "title": "Akuvox E12S 12.30.2.102 — unsigned firmware update: the vendor updater has no signature verification, an attacker-built MORR image passes with only keyless XOR checksums",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-923 (Improper Restriction of Communication Channel to Intended Endpoints) for the HTTP/TFTP update download",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel (MIPS32r2 LE, uClibc)",
+    "command": "qemu-system-mipsel -M malta -cpu 24Kf -m 384 -nodefaults -no-reboot -serial file:console.log -serial file:lab.log -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd guest.cpio(vendor rootfs + appfs as /app) -append 'console=ttyS0,115200 rdinit=/lab/start rootfstype=ramfs panic=-1 loglevel=7' -netdev user,id=lan,restrict=on,ipv6=off,net=10.0.2.0/24 -device pcnet,netdev=lan; after the vendor init brings up lighttpd: chroot /tmp/jail /app/bin/upgradetool /lab/forged.rom  (driver: poc/emu/l1_run.py). Level 2: bwrap jail with vendor rootfs as / -- qemu-mipsel -cpu 24Kf /app/bin/upgradetool /tmp/poc.rom (poc/emu/l2_run.sh)",
+    "observed": "forged.rom (appfs rebuilt with an injected start-up line, XOR values restamped; sha256 c210e0e2...962d6e7): vendor updater prints 'rom_type:0 process_type:0x1 partition_num:0x5 device_id:12', 'check device id:0', 'check sum', 'check process_type', 'partition_id:5 ... partition_size:9416704' and enters the flash stage (open /dev/mtd0/2/3/4/5 fail - no MTD emulated, then 'rebooted ..' and the guest reboots) - identical to the vendor image. tampered_body.rom (same body, stale XOR): 'nRomCheckSum:0x2eb22365 old:0x7e04c8d3' and reboot -f. tampered.rom: 'nCheckSum Fail 84EBFE1 calc:84E4FE1'. Booting the VM with the forged appfs tree as /app: lighttpd/fcgi up and console shows 'LAB-B03-30 FORGED-APPFS: line from the attacker-built partition executed (uid 0, uptime 8s)'. Same results under qemu-user (L2).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Verifier behaviour confirmed dynamically with the unmodified vendor binary in the vendor userland: an attacker-built image is accepted once the two keyless XOR values are recomputed, and rejected otherwise. Not verified: the actual NOR erase/write and boot from flashed partitions (no MTD emulation), /app/bin/upgrader in its shared-memory mode (upgradetool file mode was used), and the Web/Autoprovision/cloud delivery paths. The emulated kernel is Debian 4.19 Malta, not the vendor 3.10.14 Ingenic kernel."
+  },
+  "notes": "Analysis source: state/batch_03_reports/B03-30/report.md (verdict NO_VERIFY); queue first_hit was the plaintext download channel (issue 3), this report is centred on the missing signature verification (issue 1). Corrections to the analysis report: (1) process_type != 1 branch does NOT always return 0/flash - it returns 1 when the ROM version differs from the running version and the caller then runs system(\"reboot -f\") without flashing; only process_type == 1 (value used by the vendor image and freely chosen by an attacker) goes straight to the partition parser. (2) The 'no anti-downgrade' finding is sharper: the strcmp version comparison (0x404F34) is only reached when process_type != 1; with process_type == 1 every partition gets need_flash = 1 unconditionally (0x404F1C). (3) TAPR words +0x08/+0x24 are not CRC32 of the partition data and are never read by the updater. (4) Checksums made precise: XOR of the 32-bit LE words of header[0x0C:0x8C] and of rom[0x8C:0x8C+rom_size] (vendor values 0x084EBFE1 / 0x7E04C8D3 reproduced); header fields are obfuscated with an S-box at VA 0x49BC40 plus a rotate by header[0x7C] % 0x5C (device_id decodes to 12, process_type to 1, oem_id to 0x1F). All quoted string offsets/VAs and TAPR offsets/sizes were confirmed. Emulation evidence: emulation_evidence/glm_pass/ (this pass) and emulation_evidence/ (earlier Codex full-system boot showing the vendor web UI on :80/:443)."
+}

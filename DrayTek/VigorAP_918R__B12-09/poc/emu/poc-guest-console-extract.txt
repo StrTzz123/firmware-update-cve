@@ -1,0 +1,41 @@
+# qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512  (kernel vmlinuz-6.1.0-50-armmp; vendor SquashFS as initramfs)
+# serial console of the emulated VigorAP 918R v1.4.9, verbatim excerpts ("..." = lines omitted)
+...
+[B12] guest /data mount rc=0
+ubi0:data                16384         0     16384   0% /data
+...
+goahead: Create default certificate.
+...
+[B12] tick 1 uptime=96.54
+  br0 addr: 192.168.1.15
+  goahead wchan=do_select children=
+tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN
+...
+[B12] begin nvram      # guest command:  echo "$key=$(nvram_get $key)"   (vendor tool)
+Login=admin
+Password=admin
+lan_ipaddr=192.168.1.2
+HTTP_ServerPort=80
+HTTPS_ServerPort=443
+HostName=VigorAP
+[B12] end nvram
+...
+{
+	"kernel": "6.1.0-50-armmp",
+	"hostname": "",
+	"system": "ARMv7 Processor rev 0 (v7l)",
+	"model": "linux,dummy-virt",
+	"release": {
+		"distribution": "OpenWrt",
+		"version": "Chaos Calmer",
+		"revision": "unknown",
+		"codename": "chaos_calmer",
+		"target": "ipq806x\/generic",
+		"description": "OpenWrt Chaos Calmer 15.05.1"
+	}
+}
+...
+[B12] REBOOT INTERCEPTED by emulation harness (not executed); argv=[]
+[B12]   caller[1] pid=1825: /bin/sh -c reboot 
+[B12]   caller[2] pid=1277: dray_fwup 

@@ -1,0 +1,61 @@
+[shim] hi_get_board_info() -> board="luofu" (from DTB compatible)
+[shim] open /dev/mtd10 -> fd 3 (synthetic flash partition kernela, 6291456 bytes)
+[shim] hi_notifier_create("upgrade_firmware_notifier") stubbed
+[harness] hi_upgrade_init() = 0x4090e2b4
+[harness] >>> hi_hi_upgrade_image_write_file_ipc(file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Enfortech/Router_AX3000__B13-25/_work/poc/poc_flag0_tampered_full.bin)
+
+upgrade starting ... ac_filename=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Enfortech/Router_AX3000__B13-25/_work/poc/poc_flag0_tampered_full.bin, len=0, offset=0, flag=0
+
+--pst_header->auc_head_crc 405d4 ui_hear_crc 2d7260f4 ui_crc 2d7260f4!!!---
+
+--upgrade header crc check ok!!!---
+
+--ui_package_length = 25759948 pui_len = 25759948!!!---
+
+--board chip is luofu, firmware chip is luofu---
+
+--gui_one_track 0!!!---
+
+--esbc   len  0 offset 0---
+
+--boot   len  0 offset 0---
+
+--kernel len  5311248 offset 1464---
+
+--rootfs len  20447232 offset 5312712---
+
+--java   len  0 offset 0---
+
+--default len 0 offset 0---
+
+the web pkg doesn't contain ctfwk patition !
+
+--Start packet crc check!!!---
+
+--ui_package_crc = 0x1fa5a67d ui_package_checksum = 0x1fa5a67d---
+
+--packet crc check ok!!---
+
+bootfile = ctc
+
+--__upgrade_boot_write chip_id = luofu---
+[harness] <<< return code = 0x00000000 (0)
+[shim] ipc hi_hi_sysinfo_data_get_call -> empty sysinfo record (672 bytes)
+[shim] open /dev/mtd10 -> fd 5 (synthetic flash partition kernela, 6291456 bytes)
+[shim] MTD erase kernela start=0x0 length=0x10000
+    [... further 'MTD erase kernela' lines omitted here; see flag0_tampered_full.raw.log ...]
+[shim] open /dev/mtd12 -> fd 5 (synthetic flash partition rootfsa, 47185920 bytes)
+[shim] MTD erase rootfsa start=0x0 length=0x10000
+    [... further 'MTD erase rootfsa' lines omitted here; see flag0_tampered_full.raw.log ...]
+[shim] open /dev/mtd10 -> fd 5 (synthetic flash partition kernela, 6291456 bytes)
+[shim] MTD write kernela offset=0x0 length=65536 first="................................"
+[shim] open /dev/mtd12 -> fd 5 (synthetic flash partition rootfsa, 47185920 bytes)
+[shim] MTD write rootfsa offset=0x0 length=65536 first="................................"
+[shim] hi_sys_env_set("bootflag", "a") acknowledged
+[shim] ipc hi_hi_upgrade_flag_set_call -> hi_hi_upgrade_flag_set_ipc() rc=0x0
+sh: 1: cannot create /sys/devices/platform/sysenv/boot_reg: Directory nonexistent
+[shim] cfmSetObj("sysinfo.sdk_version", len=0) stubbed
+[shim] cfmSetObj("sysinfo.sw_version", len=0) stubbed
+sed: can't read /config/work/upgrade_state.txt: No such file or directory
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped
+[summary of raw log] MTD erase blocks: kernela=96 (64 KiB each), rootfsa=720 (64 KiB each)

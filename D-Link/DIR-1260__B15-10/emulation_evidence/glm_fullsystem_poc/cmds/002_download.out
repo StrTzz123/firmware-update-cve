@@ -1,0 +1,46 @@
+##### 002_download  2026-12-29T02:04:06+0800  rc=1  (29.9s)
+lab> H=/lab/busybox
+lab> T="$H timeout"
+lab> D() { printf '%s\n' "$*" > /tmp/dmsc.s; $T 120 dmsc -s /tmp/dmsc.s </dev/null 2>&1; echo "dmsc rc=$?"; }
+lab> L() { logread | $H grep -a -v -E 'SIGSEGV|epc =|ra  =|do_page_fault'; }
+lab> echo "== step 5: the download that the wizard's 'Yes' button requests (jRPC Download, FileType=Firmware, URL = the attacker-provided FirmwareURL) =="
+lab> D "download firmware http://fwupdate.dlink.ru/pub/router/DIR-1260/DIR_1260_MT7621D_NON4RU_9.9.9_release.bin"
+lab> sleep 25
+lab> echo "== vendor log =="
+lab> L | $H tail -22
+lab> echo "== staged files in /tmp =="; ls -la /tmp | $H grep -a -i -E 'fw|firmware|dload|download|\.bin'
+lab> echo "== MTD partitions visible to the vendor code =="; cat /proc/mtd
+== step 5: the download that the wizard's 'Yes' button requests (jRPC Download, FileType=Firmware, URL = the attacker-provided FirmwareURL) ==
+[9002] Internal error: RPC logic is incorrect, something unexpected happened (assert).
+File: "jrpc_srv/rpc/rpc_download.c"
+Function: "update_firmware"
+Line: 480
+dmsc rc=255
+== vendor log ==
+#00290 Jun 19 16:06:18 [ ERR] d_arch_mtk_mii_mgr_low[589]: ioctl error
+#00291 Jun 19 16:06:18 [ ERR] d_arch_mtk_mii_mgr_low[589]: ioctl error
+#00292 Jun 19 16:06:18 [ ERR] d_arch_mtk_mii_mgr_low[589]: ioctl error
+#00293 Jun 19 16:06:21 [WARN] search_ip_address[671]: IPv6 address is not found by interface [Device.Network.Interface.Bridge.1.] with ip range [::2 - ::64].
+#00294 Jun 19 16:06:22 [WARN] dnsmasq[679]: no servers found in /tmp/dnsmasq/resolv22.conf, will retry
+#00295 Jun 19 16:06:23 [WARN] streams_condition[671]: Not active interface -> don't started IGMPX
+#00296 Jun 19 16:06:23 [WARN] update_dhcp[690]: Start failed: Interface [Device.Network.Interface.Bridge.2.] is NULL or Not Enabled [StopOnFail: 1]
+#00297 Jun 19 16:06:24 [WARN] streams_condition[690]: Not active interface -> don't started IGMPX
+#00298 Jun 19 16:06:25 [WARN] search_ip_address[697]: IPv6 address is not found by interface [Device.Network.Interface.Bridge.1.] with ip range [::2 - ::64].
+#00299 Jun 19 16:06:25 [WARN] dnsmasq[725]: no servers found in /tmp/dnsmasq/resolv22.conf, will retry
+#00300 Jun 19 16:06:26 [INFO] anweb[722]: Starting...
+#00301 Jun 19 16:06:26 [WARN] streams_condition[697]: Not active interface -> don't started IGMPX
+#00302 Jun 19 16:06:27 [WARN] d_modules_get_ippfx_by_iface[697]: No valid IP address found.
+#00303 Jun 19 16:06:28 [WARN] d_modules_get_ippfx_by_iface[697]: No valid IP address found.
+#00304 Jun 19 16:06:28 [WARN] d_modules_resolv_hostname[697]: invalid listen_ip=(null);
+#00305 Jun 19 16:06:29 [INFO] anweb[753]: HTTP main server started on 80 port (ports).
+#00306 Jun 19 16:06:29 [INFO] anweb[753]: HTTP intercept server started on 81 port (ports).
+#00307 Jun 19 16:06:29 [INFO] anweb[753]: SafeDNS intercept server started on 5353,5454s port (ports).
+#00308 Jun 19 16:06:31 [INFO] init[103]: Boot time (phase 2): 5.79 sec (kernel), 31.36 (user)
+#00309 Jun 19 16:06:44 [NOTE] AUTOUPDATE[842]: This device DIR_1260_MT7621D_NON4RU is not supported
+#00310 Jun 19 16:06:56 [ ERR] syslog: libmtd (_mtd_get_size_ex): get info err
+#00311 Jun 19 16:06:56 [ ERR] firmware_check_size[915]: mtdsize <= 0
+== staged files in /tmp ==
+-rw-r--r--    1 root     root            17 fw_upgrade_layout
+== MTD partitions visible to the vendor code ==
+cat: can't open '/proc/mtd': No such file or directory
+@@RC=1@@

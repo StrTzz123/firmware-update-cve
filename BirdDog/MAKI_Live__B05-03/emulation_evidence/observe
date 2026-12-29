@@ -1,0 +1,18 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+for waittime in 5 10 16 12; do
+  sleep "$waittime"
+  echo "=== SAMPLE ==="
+  cat /proc/uptime
+  echo "=== NETSTAT ==="
+  netstat -lntup || netstat -lntu
+  echo "=== END NETSTAT ==="
+  echo "=== TASKS ==="
+  ps
+  echo "=== END TASKS ==="
+  ifconfig -a
+  if [ -f /dev/ttyS0 ]; then echo '=== ttyS0 ==='; tail -40 /dev/ttyS0; fi
+  for f in /log/messages.log /log/kern.log; do if [ -f "$f" ]; then echo "=== $f ==="; tail -n 18 "$f"; fi; done
+  echo "=== END SAMPLE ==="
+done
+echo "=== OBSERVATION DONE ==="

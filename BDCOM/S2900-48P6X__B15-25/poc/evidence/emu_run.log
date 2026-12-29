@@ -1,0 +1,36 @@
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python -I -u /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/S2900-48P6X__B15-25/poc/emu_check_image.py _work/repro/payload/firmware.bin _work/repro/images --json _work/evid_test/emu_results.json --full-with-prefix-len
+flash image firmware.bin: 29462720 bytes sha256=54155c1ac204828701565014bc1e84f24744e44e0ac683152e1d952bc9d35c18
+unicorn 2.1.4 MIPS32 BE: check_image=0x80266044 crc32=0x80260810 (vendor code, nothing stubbed)
+bad_magic_recrc.bin          len= 7121083 rc=  2 bad magic              [ 0.0s]
+no_crc_tlv.bin               len= 7121071 rc=  4 no CRC TLV (0xC)       [ 0.0s]
+short.bin                    len=    8255 rc=  1 len < 0x2040           [ 0.0s]
+tampered_full_resigned.bin   len= 7121543 rc= -4 CRC32 mismatch         [ 3.4s]
+                               unaligned_lw = 0x80266224: lw $v0, (0x826ca8b7)
+                               crc_range = file[0x0:0x6caa7b] (7121531 bytes)
+                               stored_crc = ed6abe94
+                               vendor_crc32 = 000942ef
+tampered_nocrc.bin           len= 7121083 rc= -4 CRC32 mismatch         [ 3.4s]
+                               unaligned_lw = 0x80266224: lw $v0, (0x826ca8b7)
+                               crc_range = file[0x0:0x6ca8af] (7121071 bytes)
+                               stored_crc = f868cdb4
+                               vendor_crc32 = ed6abe94
+tampered_recrc.bin           len= 7121083 rc=  0 accepted               [ 3.4s]
+                               unaligned_lw = 0x80266224: lw $v0, (0x826ca8b7)
+                               crc_range = file[0x0:0x6ca8af] (7121071 bytes)
+                               stored_crc = ed6abe94
+                               vendor_crc32 = ed6abe94
+vendor_full.bin              len= 7121543 rc= -4 CRC32 mismatch         [ 3.4s]
+                               unaligned_lw = 0x80266224: lw $v0, (0x826ca8b7)
+                               crc_range = file[0x0:0x6caa7b] (7121531 bytes)
+                               stored_crc = f868cdb4
+                               vendor_crc32 = 41d8a95d
+vendor_prefix.bin            len= 7121083 rc=  0 accepted               [ 3.4s]
+                               unaligned_lw = 0x80266224: lw $v0, (0x826ca8b7)
+                               crc_range = file[0x0:0x6ca8af] (7121071 bytes)
+                               stored_crc = f868cdb4
+                               vendor_crc32 = f868cdb4
+zero_version_recrc.bin       len= 7121083 rc=  3 format version 0       [ 0.0s]
+vendor_full.bin (len argument = 0x6CA8BB) len= 7121083 rc=  0 accepted               [ 3.5s]
+                               crc_range = file[0x0:0x6ca8af] (7121071 bytes)
+                               stored_crc = f868cdb4
+                               vendor_crc32 = f868cdb4

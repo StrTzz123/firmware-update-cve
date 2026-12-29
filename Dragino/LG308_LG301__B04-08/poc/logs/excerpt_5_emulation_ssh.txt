@@ -1,0 +1,50 @@
+--- console.log (ttyS0) ---
+[lab] exec original /sbin/init
+[   11.127801] procd: - init -
+--- observer.log (ttyS1, state sampler in the guest; ps columns, leading blanks removed) ---
+pid1: procd
+1211 root      1520 R    /usr/sbin/uhttpd -f -h /www -r dragino- -c /etc/config/http.conf -x /cgi-bin -u /ubus -t 120 -T 30 -k 20
+1185 root      1324 S    /bin/sh /etc/rc.common /etc/rc.d/S50dropbear boot
+1187 root      1076 R    /usr/bin/dropbearkey -t rsa -f /tmp/dropbear/dropbear_rsa_host_key
+1498 root      1056 S    /usr/sbin/dropbear -F -P /var/run/dropbear.1.pid -p 22 -K 300 -T 3
+
+# 6) dropbear/SSH as root with the factory default password "dragino" (password supplied through SSH_ASKPASS)
+[2026-12-28T19:40:38Z] $ setsid -w /usr/bin/ssh -v -p 59649 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o \
+    GlobalKnownHostsFile=/dev/null -o PubkeyAuthentication=no -o HostKeyAlgorithms=+ssh-rsa -o \
+    PubkeyAcceptedAlgorithms=+ssh-rsa -o PreferredAuthentications=password,keyboard-interactive -o \
+    NumberOfPasswordPrompts=1 -o ConnectTimeout=30 root@127.0.0.1 'echo "--- id ---"; id; echo "--- \
+    /etc/shadow (live) ---"; head -2 /etc/shadow; echo "--- listening ---"; netstat -lntp 2>/dev/null | grep \
+    -E ":(22|80) "; echo "--- release ---"; grep -E "RELEASE|ARCH" /etc/openwrt_release; uname -r'
+--- id ---
+uid=0(root) gid=0(root)
+--- /etc/shadow (live) ---
+root:$1$MAkVl34c$9eLoDsXqKYYM.jO7wlCeO.:18344:0:99999:7:::
+admin:$1$LUZRGIy6$qVT4EevBLD6tqBeuT/D4P/:18344:0:99999:7:::
+--- listening ---
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      1211/uhttpd
+tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      1498/dropbear
+tcp        0      0 :::80                   :::*                    LISTEN      1211/uhttpd
+tcp        0      0 :::22                   :::*                    LISTEN      1498/dropbear
+--- release ---
+DISTRIB_RELEASE='18.06-SNAPSHOT'
+DISTRIB_ARCH='mips_24kc'
+4.19.0-21-4kc-malta
+[stderr] debug1: Connection established.
+[stderr] debug1: Remote protocol version 2.0, remote software version dropbear
+[stderr] debug1: Authenticating to 127.0.0.1:59649 as 'root'
+[stderr] debug1: Authentications that can continue: publickey,password
+[stderr] Authenticated to 127.0.0.1 ([127.0.0.1]:59649) using "password".
+[exit 0] (1.0s)
+# 7) control: dropbear as root with a wrong password
+[2026-12-28T19:40:39Z] $ setsid -w /usr/bin/ssh -v -p 59649 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o \
+    GlobalKnownHostsFile=/dev/null -o PubkeyAuthentication=no -o HostKeyAlgorithms=+ssh-rsa -o \
+    PubkeyAcceptedAlgorithms=+ssh-rsa -o PreferredAuthentications=password,keyboard-interactive -o \
+    NumberOfPasswordPrompts=1 -o ConnectTimeout=30 root@127.0.0.1 id
+[stderr] debug1: Connection established.
+[stderr] debug1: Remote protocol version 2.0, remote software version dropbear
+[stderr] debug1: Authenticating to 127.0.0.1:59649 as 'root'
+[stderr] debug1: Authentications that can continue: publickey,password
+[stderr] debug1: Authentications that can continue: publickey,password
+[stderr] root@127.0.0.1: Permission denied (publickey,password).
+[exit 255] (0.8s)
+# end of run: {"end_utc": "2026-12-28T19:40:43Z", "qemu_exitcode": 0, "elapsed_s": 66.9}

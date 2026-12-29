@@ -1,0 +1,182 @@
+
+##### lan/early-80  2026-12-28T20:38:32+08:00  exit=28 #####
+
+--- early-80.cmd (165 bytes) ---
+curl -q --noproxy '*' -sS --verbose --include --raw --http1.1 --connect-timeout 2 --max-time 6 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45547/
+
+--- early-80.stderr (440 bytes) ---
+*   Trying 127.0.0.1:45547...
+* Established connection to 127.0.0.1 (127.0.0.1 port 45547) from 127.0.0.1 port 37318 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Operation timed out after 6002 milliseconds with 0 bytes received
+* closing connection #0
+curl: (28) Operation timed out after 6002 milliseconds with 0 bytes received
+
+--- early-80.raw (0 bytes) ---
+
+##### lan/middle-80  2026-12-28T20:38:54+08:00  exit=0 #####
+
+--- middle-80.cmd (165 bytes) ---
+curl -q --noproxy '*' -sS --verbose --include --raw --http1.1 --connect-timeout 2 --max-time 6 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45547/
+
+--- middle-80.stderr (445 bytes) ---
+*   Trying 127.0.0.1:45547...
+* Established connection to 127.0.0.1 (127.0.0.1 port 45547) from 127.0.0.1 port 50590 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 303 See other
+< Location: /wizard/index-wizard.html
+* no chunk, no close, no size. Assume close to signal end
+< 
+{ [0 bytes data]
+* shutting down connection #0
+
+--- middle-80.raw (63 bytes) ---
+HTTP/1.1 303 See other
+Location: /wizard/index-wizard.html
+
+
+##### lan/final-80  2026-12-28T20:39:15+08:00  exit=0 #####
+
+--- final-80.cmd (165 bytes) ---
+curl -q --noproxy '*' -sS --verbose --include --raw --http1.1 --connect-timeout 2 --max-time 6 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45547/
+
+--- final-80.stderr (445 bytes) ---
+*   Trying 127.0.0.1:45547...
+* Established connection to 127.0.0.1 (127.0.0.1 port 45547) from 127.0.0.1 port 37718 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 303 See other
+< Location: /wizard/index-wizard.html
+* no chunk, no close, no size. Assume close to signal end
+< 
+{ [0 bytes data]
+* shutting down connection #0
+
+--- final-80.raw (63 bytes) ---
+HTTP/1.1 303 See other
+Location: /wizard/index-wizard.html
+
+
+##### lan/final-443  2026-12-28T20:39:15+08:00  exit=35 #####
+
+--- final-443.cmd (177 bytes) ---
+curl -q --noproxy '*' -sS --verbose --include --raw --http1.1 --connect-timeout 2 --max-time 6 -H 'Host: 192.168.0.1' -H 'Connection: close' --insecure https://127.0.0.1:48215/
+
+--- final-443.stderr (436 bytes) ---
+*   Trying 127.0.0.1:48215...
+* ALPN: curl offers http/1.1
+} [5 bytes data]
+* TLSv1.3 (OUT), TLS handshake, Client hello (1):
+} [1543 bytes data]
+* SSL Trust: peer verification disabled
+} [5 bytes data]
+* Send failure: Broken pipe
+* TLSv1.3 (OUT), TLS alert, decode error (562):
+} [2 bytes data]
+* TLS connect error: error:0A000126:SSL routines::unexpected eof while reading
+* closing connection #0
+curl: (35) Send failure: Broken pipe
+
+--- final-443.raw (0 bytes) ---
+
+##### lan/final-81  2026-12-28T20:39:15+08:00  exit=0 #####
+
+--- final-81.cmd (165 bytes) ---
+curl -q --noproxy '*' -sS --verbose --include --raw --http1.1 --connect-timeout 2 --max-time 6 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:43091/
+
+--- final-81.stderr (508 bytes) ---
+*   Trying 127.0.0.1:43091...
+* Established connection to 127.0.0.1 (127.0.0.1 port 43091) from 127.0.0.1 port 56266 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 303 See other
+< Location: http://192.168.0.1/wizard/index-wizard.html?redirect_id=4bc46b4cd7f8218c2fade103760f8540
+* no chunk, no close, no size. Assume close to signal end
+< 
+{ [0 bytes data]
+* shutting down connection #0
+
+--- final-81.raw (126 bytes) ---
+HTTP/1.1 303 See other
+Location: http://192.168.0.1/wizard/index-wizard.html?redirect_id=4bc46b4cd7f8218c2fade103760f8540
+
+
+##### lan/wizard-80  2026-12-28T20:39:15+08:00  exit=0 #####
+
+--- wizard-80.cmd (189 bytes) ---
+curl -q --noproxy '*' -sS --verbose --include --raw --http1.1 --connect-timeout 2 --max-time 6 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45547/wizard/index-wizard.html
+
+--- wizard-80.stderr (927 bytes) ---
+*   Trying 127.0.0.1:45547...
+* Established connection to 127.0.0.1 (127.0.0.1 port 45547) from 127.0.0.1 port 37722 
+* using HTTP/1.x
+> GET /wizard/index-wizard.html HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Cache-Control: no-cache, no-store, must-revalidate, private, max-age=0
+< Expires: 0
+< Pragma: no-cache
+< X-Frame-Options: SAMEORIGIN
+< X-XSS-Protection: 1; mode=block
+< X-Content-Type-Options: nosniff
+< Content-Security-Policy: default-src *; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; frame-ancestors 'self'
+< Content-Type: text/html
+< Last-Modified: Thu, 01 Jan 1970 00:00:00 GMT
+< Etag: "0.1706"
+< Content-Length: 1706
+< Accept-Ranges: bytes
+< Date: Fri, 19 Jun 2026 13:06:56 GMT
+< Connection: close
+< 
+{ [1460 bytes data]
+* shutting down connection #0
+
+--- wizard-80.raw (2256 bytes) ---
+HTTP/1.1 200 OK
+Cache-Control: no-cache, no-store, must-revalidate, private, max-age=0
+Expires: 0
+Pragma: no-cache
+X-Frame-Options: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src *; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; frame-ancestors 'self'
+Content-Type: text/html
+Last-Modified: Thu, 01 Jan 1970 00:00:00 GMT
+Etag: "0.1706"
+Content-Length: 1706
+Accept-Ranges: bytes
+Date: Fri, 19 Jun 2026 13:06:56 GMT
+Connection: close
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml" ng-app="wizard" ng-controller="wizardCtrl"><head><title ng-bind="gDeviceInfo.modelName"></title><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta http-equiv="pragma" content="no-cache"><meta http-equiv="cache-control" content="no-cache"><meta http-equiv="content-style-type" content="text/css"><meta http-equiv="content-script-type" content="text/javascript"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><link type="image/x-icon" rel="shortcut icon" ng-href="{{ '../general/img/favicon.ico' | nocache }}" href><link type="text/css" rel="stylesheet" href="/wizard/css/concat?type=css&path=wizard/css_list&_=b84a6dabb30f02c123496c1cac731e21"><link type="text/css" rel="stylesheet" href="/general/css/concat?type=css&path=wizard/general_css_list&_=b84a6dabb30f02c123496c1cac731e21"><script type="text/javascript" src="/cookies"></script><script type="text/javascript" src="/autoconf.js"></script><script type="text/javascript" src="/concat?type=js&path=wizard/lib_js_list&_=b84a6dabb30f02c123496c1cac731e21"></script><script type="text/javascript" src="/concat?type=js&path=wizard/global_js_list&_=b84a6dabb30f02c123496c1cac731e21"></script><script type="text/javascript" src="/concat?type=js&path=wizard/js_list&_=b84a6dabb30f02c123496c1cac731e21"></script><script type="text/javascript" src="/apps/wizard/config.js"></script></head><body class="dcc"><div ng-include="'/wizard/templates/body-wizard.tpl.html'"></div></body></html>

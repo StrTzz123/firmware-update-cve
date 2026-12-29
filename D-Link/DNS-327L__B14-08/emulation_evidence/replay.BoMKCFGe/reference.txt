@@ -1,0 +1,50 @@
+== strings from embedded zImage gzip stream at firmware offset 17127 ==
+Linux version 3.2.40 (nelson@LinuxNas) (gcc version 4.6.4 (Linaro GCC branch-4.6.4. Marvell GCC Dev 201310-2126.3d181f66 64K MAXPAGESIZE ALIGN) ) #1 Wed Apr 22 14:57:45 CST 2015
+  Marvell Armada370 Board
+Marvell Armada-370
+== /etc/inittab ==
+2 ::sysinit:/etc/rc.sh
+10 ttyS0::askfirst:/bin/login
+== /etc/rc.sh ==
+3 MOUNT_CMD="busybox mount"
+4 UMOUNT_CMD="busybox umount"
+6 ${MOUNT_CMD} -o remount -w %root% /
+8 echo "** Mounting /etc/fstab"
+9 ${MOUNT_CMD} -a
+10 ${UMOUNT_CMD} /proc
+11 ${UMOUNT_CMD} /usr/local/modules
+12 sleep 1
+14 ${MOUNT_CMD} -t proc proc /proc
+15 ${MOUNT_CMD} -a
+17 echo /sbin/mdev > /proc/sys/kernel/hotplug
+18 mdev -s
+24 chk_image
+28 ubiattach /dev/ubi_ctrl -m 5 -O 2048
+29 sync
+30 sleep 1
+31 ${MOUNT_CMD} -t ubifs ubi0:config /usr/local/config
+33 /usr/local/modules/script/system_init
+== /usr/local/modules/script/system_init ==
+67 	ip.sh booting
+120 ln -s  /usr/local/modules/web/pages /var/www/web
+280 mtd_check
+346 cp -f /usr/local/modules/web/config/default_lighttpd.conf /etc/lighttpd/lighttpd.conf
+389 xmldb -n config &
+392 xmldb -n config -s /var/run/xmldb_sock_wto &
+396 mac_read
+439 rtc -b
+446 rtc -b
+474 hdVerify -s
+615 if [ -e /usr/local/tmp/image.cfs ]; then
+616 	crfs_image=`du /usr/local/tmp/image.cfs`
+619 		lighty_ssl	# patrick testing 2011/06/27
+621 		lighty start #jack20120924 for rescue firmware
+633 # after hard disk mount ok , system_daemon will call load_module script file
+634 system_daemon
+636 #/usr/sbin/info.sh & #move to system_daemon
+681 touch /tmp/boot_finished
+== /usr/local/modules/web/config/default_lighttpd.conf ==
+1 server.document-root = "/var/www/" 
+3 server.port = 80
+58 fastcgi.server = ( ".php" => ( "localhost" => ("host" => "127.0.0.1","port" => "5555" , "bin-path" => "/usr/bin/php-cgi" , "bin-environment" => ( "PHP_FCGI_CHILDREN" => "1" ) , "max-procs" => "2" ) ) )
+65 index-file.names = ( "web/login.html","index.php" )

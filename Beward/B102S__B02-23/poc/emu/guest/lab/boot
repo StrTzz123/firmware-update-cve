@@ -1,0 +1,62 @@
+#!/lab/busybox sh
+# Lab init script (NOT vendor software): runs as the BusyBox-init sysinit entry inside the ARM guest.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/lab/bin
+b=/lab/busybox
+$b mount -t devtmpfs devtmpfs /dev
+$b mount -t proc proc /proc
+$b mount -t sysfs sysfs /sys
+exec </dev/console >/dev/console 2>&1
+$b --install -s /lab/bin
+$b rm -f /lab/bin/reboot
+$b cp /sbin/reboot /lab/bin/reboot
+ulimit -c 0
+echo '=== LAB: kernel + modules ==='
+$b uname -a
+for m in virtio_mmio failover net_failover virtio_net virtio_console; do
+    $b insmod /lab/$m.ko
+done
+$b ip link set lo up
+$b ip link set eth0 up
+$b ip addr add 192.168.0.99/24 dev eth0
+echo '=== LAB: PID 1 ==='
+$b readlink /proc/1/exe
+$b cat /proc/1/comm
+echo '=== LAB: mount volatile config and use guest PL031 RTC ==='
+$b mount -t tmpfs -o size=16m tmpfs /config
+$b mkdir -p /config/onvif /config/param /syslog /dev/misc /var/lock /var/tmp
+$b ln -s /dev/rtc0 /dev/misc/hi_rtc
+$b ln -s /dev/rtc0 /dev/misc/hc_rtc
+echo '=== LAB: unmodified /etc/init.d/rcS with supplemental /usr/run ==='
+/etc/init.d/rcS
+echo "rcS rc=$?"
+$b sleep 2
+echo '=== LAB: after rcS ==='
+$b ps -o pid,ppid,stat,args | $b grep -v '\['
+echo '=== LAB: waiting for guest HTTP ==='
+for i in $($b seq 1 60); do
+    if $b netstat -lnt | $b grep -q ':80 .*LISTEN'; then break; fi
+    $b sleep 1
+done
+$b sleep 3
+echo '=== LAB: vendor files in the running guest (md5) ==='
+$b md5sum /myapp/ix3000 /myapp/device_service /bin/busybox /etc/init.d/rcS /sbin/miniupnpd
+$b ps -o pid,ppid,stat,args | $b grep -v '\['
+$b netstat -lntue
+echo '=== LAB: HTTP window ==='
+# Command channel: lines that the host writes to virtio-serial port 2 are run by /bin/sh,
+# their output appears on this console between "cmd#N" and "cmd#N rc=" markers.
+(
+    n=0
+    while $b true; do
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            n=$((n+1))
+            echo "=== LAB: cmd#$n: $line"
+            /bin/sh -c "$line" 2>&1
+            echo "=== LAB: cmd#$n rc=$? ==="
+        done < /dev/vport0p2
+        $b sleep 1
+    done
+) &
+echo '=== LAB: command channel ready ==='
+while $b true; do $b sleep 3600; done

@@ -1,0 +1,46 @@
+# Fanvil X210 (B10-16), full-system QEMU: qemu-system-arm -M virt -cpu cortex-a15, Linux 6.1.0-50-armmp,
+# firmware rootfs as initramfs, vendor /sbin/init. Service-mode branch of etc/init.d/onephone_apps (postdetect=1):
+    + [ -f /usr/sbin/httpd ]
+    + post -p+ echo leaving /etc/rc.d/S095onephone_apps ...
+    leaving /etc/rc.d/S095onephone_apps ...
+     x210
+    tcp        0      0 :::8080                 :::*                    LISTEN      353/httpd
+      353 root       0:00 httpd -h /webroot -p 8080
+# etc/httpd.conf of the firmware (the only access rule is a Basic-auth prefix for /html):
+    *.php:/bin/php
+    /html:root:*winline
+
+# Host -> 127.0.0.1:<hostfwd> -> phone TCP 8080. No credentials, no cookies are sent in any request:
+$ $ curl -i http://<phone>:8080/html/upgrade.html
+    HTTP/1.0 401 Unauthorized
+    [... httpd header lines omitted ...]
+    <HTML><HEAD><TITLE>401 Unauthorized</TITLE></HEAD>
+    <BODY><H1>401 Unauthorized</H1>
+    </BODY></HTML>
+$ $ curl -i --POST -F 'file=@garbage.bin' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'
+    HTTP/1.0 200 OK
+    [... httpd header lines omitted ...]
+    
+    Invalid OTA file header
+    
+$ $ curl -i --POST -F 'file=@vendor-inner.bin' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'
+    HTTP/1.0 200 OK
+    [... httpd header lines omitted ...]
+    
+    cannot read partition table...
+$ $ curl -i --POST -F 'file=@forged-inner.bin' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'
+    HTTP/1.0 200 OK
+    [... httpd header lines omitted ...]
+    
+    cannot read partition table...
+$ $ curl -i --POST -F 'file=@forged.z' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match'
+    HTTP/1.0 200 OK
+    [... httpd header lines omitted ...]
+    
+    cannot read partition table...
+$ $ curl -i --POST -F 'file=@forged-wrongpid.z' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match'
+    HTTP/1.0 200 OK
+    [... httpd header lines omitted ...]
+    
+    Software Upgrade Failed -PID not match (57575757)...
+    

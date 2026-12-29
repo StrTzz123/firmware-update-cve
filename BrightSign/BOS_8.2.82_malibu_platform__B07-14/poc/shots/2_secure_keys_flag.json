@@ -1,0 +1,17 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BrightSign/BOS_8.2.82_malibu_platform__B07-14/image/2_secure_keys_flag.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   26,
+   30
+  ],
+  [
+   32,
+   38
+  ]
+ ],
+ "title": "usr/bin/check-for-update: HardwareConfig constructor @0x41c3e8 -- VA 0x41c3ec-0x41c41c, 0x41c438-0x41c45c, 0x41c4ac-0x41c4bc, 0x41c5ac-0x41c5c8: the flag is parsed from /proc/boardid",
+ "code": "  41c3ec: mov     w3, #-1\n  41c3f0: mov     w2, #0x101                ; 0x101 -> both flags default to 1 (= secure)\n  41c3f4: mov     x29, sp\n  41c3f8: stp     x21, x22, [sp, #0x20]\n  41c3fc: mov     x21, x0                   ; x21 = this (HardwareConfig)\n  41c400: adrp    x1, #0x446000\n  41c404: adrp    x0, #0x446000\n  41c408: add     x1, x1, #0x970            ; = 0x446970 'r'\n  41c40c: str     w3, [x21]\n  41c410: add     x0, x0, #0x978            ; = 0x446978 '/proc/boardid'\n  41c414: strh    w2, [x21, #0xc4]          ; +0xC4 Secure-keys = 1, +0xC5 Secure-boot = 1\n  41c418: bl      #0x410d88                 ; fopen64\n  41c41c: cbz     x0, #0x41c544             ; -> 0x41c544  cannot open /proc/boardid -> both flags stay 1\n            ...   0x41c420-0x41c437  loop set-up (fscanf format \"%20s %64s\\n\")   ...\n  41c438: mov     x0, x19\n  41c43c: bl      #0x410d98                 ; feof\n  41c440: cbnz    w0, #0x41c538             ; -> 0x41c538\n  41c444: add     x3, sp, #0x48\n  41c448: add     x2, sp, #0x30\n  41c44c: mov     x1, x20\n  41c450: mov     x0, x19\n  41c454: bl      #0x410da8                 ; __isoc99_fscanf  reads \"<key> <value>\" lines\n  41c458: cmp     w0, #2\n  41c45c: b.ne    #0x41c438                 ; -> 0x41c438\n            ...   0x41c460-0x41c4ab  strcmp \"Family:\" / \"ID:\" / \"BOLT-version:\" / \"Bootloader-version:\"   ...\n  41c4ac: adrp    x1, #0x446000\n  41c4b0: add     x0, sp, #0x30\n  41c4b4: add     x1, x1, #0x9d0            ; = 0x4469d0 'Secure-keys:'  \"Secure-keys:\" line?\n  41c4b8: bl      #0x410ac8                 ; strcmp\n  41c4bc: cbz     w0, #0x41c5ac             ; -> 0x41c5ac  yes -> 0x41c5ac\n            ...   0x41c4c0-0x41c5ab  strcmp \"Secure-boot:\" / \"Secure-ID:\" and their handlers   ...\n  41c5ac: mov     w2, #0\n  41c5b0: mov     x1, #0\n  41c5b4: add     x0, sp, #0x48\n  41c5b8: bl      #0x410dc8                 ; strtoul  strtoul(value)\n  41c5bc: cmp     x0, #0\n  41c5c0: cset    w0, ne\n  41c5c4: strb    w0, [x21, #0xc4]          ; secure-keys flag = (value != 0)\n  41c5c8: b       #0x41c438                 ; -> 0x41c438\n"
+}

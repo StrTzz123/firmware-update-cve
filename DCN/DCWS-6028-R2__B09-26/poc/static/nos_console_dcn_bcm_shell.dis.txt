@@ -1,0 +1,115 @@
+dcn_bcm_shell:  (vaddr 0x94f4, 452 bytes, file offset 0x14f4)
+  094f4: e1a0c00d  mov      ip, sp                                
+  094f8: e92dd8f0  push     {r4, r5, r6, r7, fp, ip, lr, pc}      
+  094fc: e24cb004  sub      fp, ip, #4                            
+  09500: e24dd020  sub      sp, sp, #0x20                         
+  09504: e309c708  movw     ip, #0x9708                           
+  09508: e340c000  movt     ip, #0                                
+  0950c: e59c0000  ldr      r0, [ip]                              
+  09510: e3a06000  mov      r6, #0                                
+  09514: e59c1004  ldr      r1, [ip, #4]                          
+  09518: e24b3038  sub      r3, fp, #0x38                         
+  0951c: e59c2008  ldr      r2, [ip, #8]                          
+  09520: e54b6039  strb     r6, [fp, #-0x39]                      
+  09524: e8a30007  stm      r3!, {r0, r1, r2}                     
+  09528: e1a02006  mov      r2, r6                                
+  0952c: e3a00002  mov      r0, #2                                
+  09530: e3a01001  mov      r1, #1                                
+  09534: ebfffdd4  bl       #0x8c8c                               ; -> socket@plt
+  09538: e2505000  subs     r5, r0, #0                            
+  0953c: ba000058  blt      #0x96a4                               
+  09540: e3a03001  mov      r3, #1                                
+  09544: e3a04007  mov      r4, #7                                
+  09548: e3473f00  movt     r3, #0x7f00                           
+  0954c: e3a01002  mov      r1, #2                                
+  09550: e302231d  movw     r2, #0x231d                           
+  09554: e50b6024  str      r6, [fp, #-0x24]                      
+  09558: e50b6020  str      r6, [fp, #-0x20]                      
+  0955c: e50b3028  str      r3, [fp, #-0x28]                      
+  09560: e14b12bc  strh     r1, [fp, #-0x2c]                      
+  09564: e14b22ba  strh     r2, [fp, #-0x2a]                      
+  09568: e1a00005  mov      r0, r5                                
+  0956c: e24b102c  sub      r1, fp, #0x2c                         
+  09570: e3a02010  mov      r2, #0x10                             
+  09574: ebfffdd0  bl       #0x8cbc                               ; -> connect@plt
+  09578: e3500000  cmp      r0, #0                                
+  0957c: e3040240  movw     r0, #0x4240                           
+  09580: e340000f  movt     r0, #0xf                              
+  09584: aa000005  bge      #0x95a0                               
+  09588: ebfffd8f  bl       #0x8bcc                               ; -> usleep@plt
+  0958c: e2544001  subs     r4, r4, #1                            
+  09590: 1afffff4  bne      #0x9568                               
+  09594: e1a00004  mov      r0, r4                                
+  09598: e24bd01c  sub      sp, fp, #0x1c                         
+  0959c: e89da8f0  ldm      sp, {r4, r5, r6, r7, fp, sp, pc}      
+  095a0: e3a0300a  mov      r3, #0xa                              
+  095a4: e24b701c  sub      r7, fp, #0x1c                         
+  095a8: e3a06000  mov      r6, #0                                
+  095ac: e567301d  strb     r3, [r7, #-0x1d]!                     
+  095b0: e1a00005  mov      r0, r5                                
+  095b4: e1a01007  mov      r1, r7                                
+  095b8: e3a02001  mov      r2, #1                                
+  095bc: e1a03006  mov      r3, r6                                
+  095c0: ebfffdba  bl       #0x8cb0                               ; -> send@plt
+  095c4: e3a00000  mov      r0, #0                                
+  095c8: e1a01007  mov      r1, r7                                
+  095cc: e3a02001  mov      r2, #1                                
+  095d0: ebfffd6e  bl       #0x8b90                               ; -> read@plt
+  095d4: e3500001  cmp      r0, #1                                
+  095d8: 0a000003  beq      #0x95ec                               
+  095dc: e3040240  movw     r0, #0x4240                           
+  095e0: e340000f  movt     r0, #0xf                              
+  095e4: ebfffd78  bl       #0x8bcc                               ; -> usleep@plt
+  095e8: eafffff5  b        #0x95c4                               
+  095ec: e24b101c  sub      r1, fp, #0x1c                         
+  095f0: e55b3039  ldrb     r3, [fp, #-0x39]                      
+  095f4: e0812006  add      r2, r1, r6                            
+  095f8: e552201c  ldrb     r2, [r2, #-0x1c]                      
+  095fc: e1520003  cmp      r2, r3                                
+  09600: 0a000015  beq      #0x965c                               
+  09604: e3560001  cmp      r6, #1                                
+  09608: c24b3038  subgt    r3, fp, #0x38                         
+  0960c: c24b4037  subgt    r4, fp, #0x37                         
+  09610: c0836006  addgt    r6, r3, r6                            
+  09614: da000007  ble      #0x9638                               
+  09618: e3a02001  mov      r2, #1                                
+  0961c: e1a01004  mov      r1, r4                                
+  09620: e1a00005  mov      r0, r5                                
+  09624: e0844002  add      r4, r4, r2                            
+  09628: e3a03000  mov      r3, #0                                
+  0962c: ebfffd9f  bl       #0x8cb0                               ; -> send@plt
+  09630: e1540006  cmp      r4, r6                                
+  09634: 1afffff7  bne      #0x9618                               
+  09638: e1a00005  mov      r0, r5                                
+  0963c: e1a01007  mov      r1, r7                                
+  09640: e3a02001  mov      r2, #1                                
+  09644: e3a03901  mov      r3, #0x4000                           
+  09648: ebfffd98  bl       #0x8cb0                               ; -> send@plt
+  0964c: e3500000  cmp      r0, #0                                
+  09650: ba00000e  blt      #0x9690                               
+  09654: e3a06000  mov      r6, #0                                
+  09658: eaffffd9  b        #0x95c4                               
+  0965c: e2866001  add      r6, r6, #1                            
+  09660: e3560005  cmp      r6, #5                                
+  09664: 1affffd6  bne      #0x95c4                               
+  09668: e1a02000  mov      r2, r0                                
+  0966c: e1a01007  mov      r1, r7                                
+  09670: e3a03000  mov      r3, #0                                
+  09674: e1a00005  mov      r0, r5                                
+  09678: ebfffd8c  bl       #0x8cb0                               ; -> send@plt
+  0967c: e1a00005  mov      r0, r5                                
+  09680: ebfffd87  bl       #0x8ca4                               ; -> close@plt
+  09684: e3a00000  mov      r0, #0                                
+  09688: e24bd01c  sub      sp, fp, #0x1c                         
+  0968c: e89da8f0  ldm      sp, {r4, r5, r6, r7, fp, sp, pc}      
+  09690: e1a00005  mov      r0, r5                                
+  09694: ebfffd82  bl       #0x8ca4                               ; -> close@plt
+  09698: e3a00005  mov      r0, #5                                
+  0969c: e24bd01c  sub      sp, fp, #0x1c                         
+  096a0: e89da8f0  ldm      sp, {r4, r5, r6, r7, fp, sp, pc}      
+  096a4: e3090754  movw     r0, #0x9754                           
+  096a8: e3400000  movt     r0, #0                                
+  096ac: ebfffd52  bl       #0x8bfc                               ; -> puts@plt
+  096b0: e3e00000  mvn      r0, #0                                
+  096b4: eaffffb7  b        #0x9598                               
+

@@ -1,0 +1,92 @@
+=== LAB B03-30 start; kernel 4.19.0-21-4kc-malta; TEST=/lab/tampered_body.rom ===
+=== LAB vendor userland up after 9s wait; uptime=20.40s ===
+    tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      243/lighttpd
+    tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      269/fcgiserver.fcgi
+    tcp        0      0 127.0.0.1:9001          0.0.0.0:*               LISTEN      270/onvif.fcgi
+    tcp        0      0 127.0.0.1:9002          0.0.0.0:*               LISTEN      328/api.fcgi
+    tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      243/lighttpd
+=== LAB image under test (md5 / size) ===
+ce1aeda0f07ee21652dc02631ebd5163  /lab/tampered_body.rom
+    bytes: 13860980
+=== LAB flash devices: the emulated kernel has no MTD at all ===
+    ls: /proc/mtd: No such file or directory
+    ls: /dev/mtd*: No such file or directory
+--- /proc/mtd stand-in: vendor partition table from the u-boot mtdparts string ---
+    mtd0: 00040000 00010000 "uboot"
+    mtd1: 00010000 00010000 "env"
+    mtd2: 00060000 00010000 "logo"
+    mtd3: 00200000 00010000 "kernel"
+    mtd4: 00200000 00010000 "rootfs"
+    mtd5: 00900000 00010000 "appfs"
+    mtd6: 03f00000 00010000 "datafs"
+    chroot /tmp/jail = bind of the guest / (+ /app, /dev); its /proc is a private tmpfs holding only: cpuinfo meminfo mtd stat uptime 
+=== LAB RUN (in chroot): /app/bin/upgradetool /lab/tampered_body.rom   (unmodified vendor ELF, md5 below) ===
+    d16eab3427116c9871cee91317bd146e  /app/bin/upgradetool
+=== LAB BEGIN vendor output ===
+open /proc/misc0/led_R fail..
+open /proc/misc0/led_B fail..
+open /proc/misc0/led_R fail..
+open /proc/misc0/led_B fail..
+open /sys/devices/platform/jz-fb.0/debug/test_suspend fail..
+open /proc/misc0/rfid_led fail..
+ pid0,tid400,l3: Parse Partition:0 Name:uboot EraseSize:10000 PartitionSize:40000
+ 
+ pid0,tid400,l3: Parse Partition:1 Name:env EraseSize:10000 PartitionSize:10000
+ 
+ pid0,tid400,l3: Parse Partition:2 Name:logo EraseSize:10000 PartitionSize:60000
+ 
+ pid0,tid400,l3: Parse Partition:3 Name:kernel EraseSize:10000 PartitionSize:200000
+ 
+ pid0,tid400,l3: Parse Partition:4 Name:rootfs EraseSize:10000 PartitionSize:200000
+ 
+ pid0,tid400,l3: Parse Partition:5 Name:appfs EraseSize:10000 PartitionSize:900000
+ 
+ pid0,tid400,l3: Parse Partition:6 Name:datafs EraseSize:10000 PartitionSize:3f00000
+ 
+ pid0,tid400,l3: 
+ 
+ pid0,tid400,l3: System Uboot Version:12.0.0.1
+ 
+ pid0,tid400,l3: System Kernel Version:227.0.0.8
+ 
+ pid0,tid400,l3: System Rootfs Version:12.0.1.3
+ 
+ pid0,tid400,l3: System Appfs Version:255.255.255.255
+ 
+ pid0,tid400,l3: System Rom Version:12.30.2.102
+ 
+ pid0,tid400,l3: UPGRADER Version:2.0.0.1
+ 
+ pid0,tid400,l3: wait lock upgrader_process
+ 
+ pid0,tid400,l3: locked upgrader_process
+ 
+ pid0,tid400,l3: rom_type:0 process_type:0x1 partition_num:0x5 device_id:12 oem_id:0x1f rom_version:12.30.2.102
+
+ 
+ pid0,tid400,l3: rom_size:13860840
+ 
+ pid0,tid400,l3: check device id:0
+ 
+ pid0,tid400,l3: check sum
+ 
+ pid0,tid400,l3: nRomCheckSum:0x2eb22365 old:0x7e04c8d3 
+ 
+ pid0,tid400,l7: connect 1 failed: No such file or directory 
+ pid0,tid400,l7: connect 2 failed: No such file or directory 
+ pid0,tid400,l7: connect 3 failed: No such file or directory 
+ pid0,tid400,l7: connect 4 failed: No such file or directory 
+ pid0,tid400,l7: connect 5 failed: No such file or directory 
+ pid0,tid400,l7: connect 6 failed: No such file or directory 
+ pid0,tid400,l7: connect 7 failed: No such file or directory 
+ pid0,tid400,l7: connect 8 failed: No such file or directory 
+ pid0,tid400,l7: connect 9 failed: No such file or directory 
+ pid0,tid400,l7: connect 10 failed: No such file or directory 
+ pid0,tid400,l7: connect 11 failed: No such file or directory 
+ pid0,tid400,l7: connect 12 failed: No such file or directory 
+ pid0,tid400,l7: connect 13 failed: No such file or directory 
+ pid0,tid400,l7: connect 14 failed: No such file or directory 
+ pid0,tid400,l7: connect 15 failed: No such file or directory 
+ pid0,tid400,l7: connect 16 failed: No such file or directory 
+ pid0,tid400,l7: connect 17 failed: No such file or directory 
+ pid0,tid400,l7: connect 18 failed: No such file or directory 

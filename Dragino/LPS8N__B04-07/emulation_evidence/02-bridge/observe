@@ -1,0 +1,57 @@
+#!/bin/sh
+echo '@@ observer-start'
+capture() {
+    local label="$1" rc
+    shift
+    echo "@@ begin $label"
+    "$@"
+    rc=$?
+    echo "@@ end $label rc=$rc"
+}
+processes() {
+    local item dir pname
+    for item in /proc/[0-9]*/comm; do
+        dir=${item%/comm}
+        if read -r pname < "$item"; then echo "${dir##*/} $pname"; fi
+    done
+}
+snapshot() {
+    capture uptime cat /proc/uptime
+    capture processes processes
+    capture ip ip addr show
+    capture routes ip route show
+    capture netstat netstat -lntup
+}
+context() {
+    ls -ld /var /var/run /var/run/ubus* /tmp/run/ubus* /dev/ttyS1
+    grep ubus /proc/net/unix
+    cat /proc/mounts
+    cat /proc/1/comm
+    ls -l /lab/rc-done
+    brctl show
+    uci -q get network.lan.type
+    uci -q get network.lan.ifname
+    uci -q get network.lan.ipaddr
+}
+sleep 13
+snapshot
+sleep 15
+snapshot
+for t in $(seq 1 50); do
+    [ -e /lab/rc-done ] && break
+    sleep 1
+done
+sleep 3
+snapshot
+capture context context
+capture modules cat /proc/modules
+capture board ubus -t 3 call system board
+capture lan ifstatus lan
+capture wan ifstatus wan
+capture logread logread
+capture dmesg dmesg
+echo '@@ collected'
+sleep 16
+snapshot
+capture logread logread
+echo '@@ finished'

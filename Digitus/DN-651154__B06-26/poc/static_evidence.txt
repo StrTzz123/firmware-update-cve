@@ -1,0 +1,181 @@
+# B06-26 Digitus DN-651154 V3.0.6.1 - static evidence (commands run on the server, 2026-12-29)
+# rootfs extracted from the vendor .trx by poc/unpack.py (read-only)
+
+$ sha256sum runos/bin/runos_upgrade runos/bin/httpd runos/bin/mono runos/bin/vtysh
+6b551e8c8fea65da5fd0cf29ab90035801a1da34e4b05041b7de5688c15259de  runos/bin/runos_upgrade
+47f27f6aff45226f04331472c2e9633338ce27cbea69a6c5ff9ac1258f623f73  runos/bin/httpd
+e3cb99d33eaec0388b6fdef185aeffb2e79338817d39b2f5c74918a034a98b74  runos/bin/mono
+34ba9838b1c94ee0c51bf2ec42f8d5d177eff5c59929e8430b6cd93e8e06e695  runos/bin/vtysh
+
+$ file runos/bin/runos_upgrade
+_work/rootfs/runos/bin/runos_upgrade: ELF 32-bit MSB executable, MIPS, MIPS32 rel2 version 1 (SYSV), statically linked, BuildID[sha1]=9981b597870a8cb971ae12133967556a94edc326, stripped
+
+$ strings -a _work/kernel.bin | grep "Linux version"
+Linux version 3.18.24 (root@PC-20231002ZGJR) (gcc version 4.8.5 20150209 (prerelease) (Realtek MSDK-4.8.5p1 Build 2220) ) #7451 Mon Jan 12 10:39:54 CST 2026
+
+$ strings -a -t x kernel.bin | grep -E " (Loader|BDInfo|SYSINFO|Factory|Config|Storage|Image2?)$"
+ 320d54 Loader
+ 320d5c BDInfo
+ 320d64 SYSINFO
+ 320d6c Factory
+ 320d74 Config
+ 320d7c Storage
+ 320d84 Image
+ 320d8c Image2
+
+$ cat etc/shadow ; cat etc/passwd
+root::10933:0:99999:7:::
+admin:T7zGEc4PIaOYk:0:0:99999:7:::
+nobody:*:10933:0:99999:7:::root:x:0:0:root:/root:/bin/sh
+admin:x:0:0:root:/root:/bin/sh
+nobody:x:99:99:nobody:/home:/bin/sh
+
+$ conda python: crypt.crypt("admin","T7")
+T7zGEc4PIaOYk True
+
+$ grep -v "^#" etc/storage/openssh/sshd_config | grep -v "^$"
+Port 22;HostKey /etc/storage/openssh/ssh_host_rsa_key;HostKey /etc/storage/openssh/ssh_host_dsa_key;LoginGraceTime 600;PermitRootLogin yes;IgnoreRhosts yes;IgnoreUserKnownHosts yes;StrictModes yes;X11Forwarding no;PrintMotd yes;SyslogFacility AUTH;LogLevel INFO;PasswordAuthentication yes;PermitEmptyPasswords yes;AllowUsers admin;
+
+$ strings -a -t x runos_upgrade | grep -E "<key messages>"
+  19440 header & length check failed.
+  19460 crc check failed.
+  19480 file %s too large.
+  19494 upgrade_status
+  194a4 file name=%s image_size=0x%x upgrade_status=%d
+  194d4 upgrade_percent=%d%% offset=0x%x
+  194f8 ioctl erase flash: %s
+  19510 [%s][%d]Erase flash fail! offset=0x%x
+  195f0 [%s][%d]Check flash fail! offset=0x%x
+  19618 Flash write and check success! offset=0x%x
+  19650 /dev/nvram
+  19670 %s: Incorrect %s header!
+  196a4 product_model_check
+  196c0 S2100_4GP_2F
+  196d4 %s: Incorrect image ProductID: %s! Expected is %s.
+  19728 Firmware update: Firmware image size is invalid!
+  1978c Firmware image header has invalid CRC!
+  197b4 Firmware update: Firmware image is corrupted! Please check free space in /tmp!
+  19804 Firmware update: Firmware image body has invalid CRC!
+  1983c upgrade_status
+  1984c upgrade_percent
+  19d28 /tmp/tmpchpw
+  19d4c chpasswd -m < %s > /dev/null
+  19d9c runos_username
+  19e88 runos_password
+  19e98 duleking
+  19f98 S2100_4GP_2F
+  1a150 /proc/mtd
+  1a178 /dev/mtd%d
+  1a684 /proc/mtd
+  1b4d8 File too large
+  1b88a Value too large for defined data type
+
+$ strings -a runos_upgrade | grep -ciE "rsa|sha[0-9]|md5|sign|cert|hmac"   (0 = no cryptographic primitive)
+1
+
+$ strings -a -t x httpd | grep -E "upgrade|linux\.trx|runos_upgrade|Unauthorized|Set-Cookie"
+   1d43 sys_upgrade_state_set
+  156ec sz_upgrade.cgi*
+  15878 upgrade.cgi*
+  164f0 Unauthorized
+  16730 Set-Cookie: token=%s; HttpOnly;
+  16950 URL was Unauthorized.
+  16c94 /tmp/linux.trx
+  16cac cp -fpR /runos/bin/runos_upgrade /tmp
+  16cd4 /tmp/runos_upgrade /tmp/linux.trx&
+  16d08 upgrade_error.asp
+
+$ strings -a mono | grep -n -iE "upgrade|linux\.trx|tftp_upgrade|ftp_upgrade"
+sys_upgrade_state_get
+sys_upgrade_state_set
+mono_upgrade_timer
+/sbin/tftp_upgrade.sh
+/sbin/ftp_upgrade.sh
+/tmp/linux.trx
+cp -fpR /runos/bin/runos_upgrade /tmp
+/tmp/runos_upgrade /tmp/linux.trx&
+firmware upgrade ftp FILENAME HOST PORT USERNAME PASSWORD
+Upgrade the firmware
+firmware upgrade ftp FILENAME HOST PORT
+Upgrade the firmware
+firmware upgrade tftp FILENAME HOST
+Upgrade the firmware
+
+$ strings -a vtysh | grep -i "firmware upgrade"
+firmware upgrade ftp FILENAME HOST PORT
+firmware upgrade ftp FILENAME HOST PORT USERNAME PASSWORD
+firmware upgrade tftp FILENAME HOST
+
+$ grep -rn "upgrade\.sh\|linux\.trx\|runos_upgrade" etc sbin runos/ros www --include=* (text files)
+sbin/upgrade.sh:9:UPGRADE_NAME="linux.trx"
+sbin/upgrade.sh:40:		/runos/bin/runos_upgrade  /tmp/${UPGRADE_NAME}					        
+
+$ ls sbin | grep -i -E "upgrade|tftp|ftp"
+upgrade.sh
+
+$ cat -n sbin/upgrade.sh
+     1	#!/bin/sh
+     2	
+     3	# 目标服务器的IP地址
+     4	SERVER_DEF_IP="192.168.10.22"
+     5	SERVER_IP="$(nvram get tftp_server_ip)"
+     6	# 要下载的文件名
+     7	DOWNLOAD_NAME="vmlinux.bix"
+     8	# upgrade file name
+     9	UPGRADE_NAME="linux.trx"
+    10	
+    11	if [ -z "$SERVER_IP" ]; then
+    12		echo "IP为空用默认值$SERVER_DEF_IP"
+    13		SERVER_IP=$SERVER_DEF_IP
+    14	else
+    15		echo "Server IP:$SERVER_IP"
+    16	fi
+    17	
+    18	# 检测服务器是否在线
+    19	ping -c 1 ${SERVER_IP} &> /dev/null
+    20	
+    21	if [ $? -ne 0 ]; then
+    22		echo "服务器 ${SERVER_IP} 不在线，脚本退出。"
+    23		nvram set upgrade_status=0
+    24		exit 1
+    25	else
+    26		rm -rf /tmp/${DOWNLOAD_NAME}
+    27		echo "服务器 ${SERVER_IP} 在线，开始下载文件。"        
+    28		# 通过tftp从服务器下载文件
+    29		tftp -g -r ${DOWNLOAD_NAME} -l /tmp/${DOWNLOAD_NAME} ${SERVER_IP}
+    30			    
+    31		 # 检查文件是否下载成功
+    32		if [ $? -ne 0 ]; then
+    33			echo "文件下载失败，脚本退出。"
+    34			nvram set upgrade_status=0
+    35			exit 1
+    36		else
+    37			echo "文件下载成功，开始升级分区 ${TARGET_PARTITION}。"
+    38			# 通过flashcp升级分区
+    39			mv /tmp/${DOWNLOAD_NAME} /tmp/${UPGRADE_NAME}
+    40			/runos/bin/runos_upgrade  /tmp/${UPGRADE_NAME}					        
+    41			# 检查升级是否成功
+    42			if [ $? -ne 0 ]; then
+    43				echo "分区升级失败。"
+    44				nvram set upgrade_status=0
+    45				exit 1
+    46			else
+    47				echo "分区升级成功。"
+    48			fi
+    49		fi
+    50	fi
+    51	
+    52	
+    53	
+    54	
+
+$ sed -n 36p www/firmware_upgrade.html
+                <form method="post" action="/upgrade.cgi"  name="form" target="hidden_frame" enctype="multipart/form-data" autocomplete="off">
+
+$ find . -name "*.pem" -o -name "*.crt" -o -name "*.key" -o -name "*.pub"   (only HTTPS / SSH material)
+./etc/storage/https/backup/server.crt
+./etc/storage/https/backup/server.key
+./etc/storage/https/server.crt
+./etc/storage/https/server.key
+./etc/storage/openssh/ssh_host_dsa_key.pub
+./etc/storage/openssh/ssh_host_rsa_key.pub

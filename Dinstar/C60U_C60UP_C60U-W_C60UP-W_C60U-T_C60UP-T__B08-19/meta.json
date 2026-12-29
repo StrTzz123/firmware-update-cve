@@ -1,0 +1,45 @@
+{
+  "id": "B08-19",
+  "vendor": "Dinstar",
+  "product": "C60U/C60UP/C60U-W/C60UP-W/C60U-T/C60UP-T",
+  "title": "Dinstar C60U series firmware update packages are protected only by keyless XOR-32 checksums (no signature verification)",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature; secondary CWE-345 Insufficient Verification of Data Authenticity",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "analysis_verdict": "NO_VERIFY",
+  "firmware": {
+    "file": "2.60.11.13.4_1797915206.rom",
+    "version": "2.60.11.13.4 (RomVersion 2.60.11.13.4, upgrader 1.0.0.62)",
+    "sha256": "f1b10f8f61180875b02ebb3d6b660225987d51cfe2f3292d9565beca9591fa6e",
+    "upgrader_sha256": "30d0b73d865458a5f4e27881a3e8b9cb63454c48a4238abbcd573b5b2f5e67a6"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (qemu-system-arm 10.2.1 -M virt -cpu cortex-a15, Debian vmlinuz-6.1.0-50-armmp, firmware rootfs as initramfs, vendor BusyBox init)",
+    "command": "in guest: /basic/bin/upgrader /lab/roms/<image>   (poc/emu/run.sh <name> <images...> on the host)",
+    "observed": "unmodified vendor upgrader: 1_pristine.rom accepted -> upgrader_burn_flash -> '/dev/mtd0 open failed!' (no NAND in VM); 4_name_xor_collision.rom (kernel uImage name changed, stored XOR-32 values identical to vendor image) accepted -> 'need upgrade kernel partition' -> upgrader_burn_flash; 5_name_restamp_xor32.rom (three XOR-32 values recomputed) accepted -> upgrader_burn_flash; 2_name_only_nofix.rom rejected 'partition_checksum_cal:9a07b4b0 checksum:f66ac884' UPD_MSG_PART_CHECKSUM_ERR ID -91; 3_name_fix_tapr.rom rejected UPD_MSG_PART_HEADER_CHECKSUM_ERR ID -92",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": "emulation_evidence/upgrader_runs/{r3-tests,r4-final}/console.txt, emulation_evidence/ (Codex boot: HTTPS GET / 200)",
+    "reason": "Hardware stand-ins only (regular file /dev/configdata, /proc symlink farm with /proc/flash_uniqid, vendor devinfo -s deviceid); no vendor file modified; real flash write, bootloader checks and the Web/autop/TR-069 upload path not exercised. qemu-user (qemu-arm) was tried first and is unusable for this binary: fstat64 returns a zero st_size for its glibc under qemu-user 10.2.1 -> 'memory map failed!' before the check."
+  },
+  "notes": [
+    "Original analysis verdict NO_VERIFY (no signature anywhere; only keyless XOR-32) re-confirmed against the real file and dynamically in a full-system VM.",
+    "Correction: first TAPR entry (0x8C) has partition_id 0, not 1 (ids 0,2,3,4,6,255).",
+    "Correction: ROM header oem_id of this image is 2; the 'oem = 61' of the original report is the /app/version.conf entry. SHA-256 branch (oem_id==8) not taken, as concluded before.",
+    "Addition: each TAPR entry carries its own checksum field (+0x08, failure ID -92) besides the payload checksum (+0x24, ID -91); header+0x28 equals the XOR of the stored partition checksums. Enforcement of header+0x28 alone was not isolated.",
+    "The header checksum loop at 0x15E42-0x15E5A is confirmed but is not a plain XOR over raw header words; not re-derived, no header field forged. 'rom force upgrader!' (process_type==1) gate is static evidence only.",
+    "Entry-point authentication (Web/autop/TR-069) not re-verified; primary CVSS 7.2 (CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H) scores administrator Web UI upload, while conditional cleartext provisioning interception scores 7.5 (AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) on adjacent LAN or 8.1 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) for routed on-path MITM.",
+    "Report addresses are ELF virtual addresses (image base 0x10000) of basic/bin/upgrader."
+  ]
+}

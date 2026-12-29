@@ -1,0 +1,48 @@
+--- R1-unsigned_on_insecure_device.txt
+Secure-keys=0, archive unsigned-poc.bsfw (1516 bytes)
+Allowing unsigned firmware update since this device is insecure.
+Execute firmware update returned 0
+### /run after: apply-firmware-update.sh pwned_marker 
+###   > PWNED: applyfw.sh from an UNSIGNED .bsfw was executed
+###   > argv: /var/run/apply-firmware-update.sh /storage/usb/unsigned-poc.bsfw
+###   > uid=0 machine=aarch64
+--- R2-unsigned_on_secure_device.txt
+Secure-keys=1, archive unsigned-poc.bsfw (1516 bytes)
+Firmware update lacks valid signature
+### /run after: 
+### /var/run/pwned_marker: not created
+--- R3-badhash_on_insecure_device.txt
+Secure-keys=0, archive badhash-poc.bsfw (1516 bytes)
+Firmware calculated hash: 7797e3034e8cb7d61c452c7097cd16eea124fe7cf395f39fb8d243c9629d6f1b
+Firmware expected hash: 0000000000000000000000000000000000000000000000000000000000000000
+Firmware hash mismatch
+### /run after: 
+### /var/run/pwned_marker: not created
+--- R4-fakesig_on_insecure_device.txt
+Secure-keys=0, archive fakesig-poc.bsfw (1832 bytes)
+Firmware update lacks valid signature
+### /run after: 
+### /var/run/pwned_marker: not created
+--- R5-tampered_on_insecure_device.txt
+Secure-keys=0, archive tampered-original.bsfw (183602006 bytes)
+Firmware calculated hash: 4e47f6957a1267ac397ad82cb370f8ffceed7191526a3def44c74a43539a0b1e
+Firmware expected hash: bea9d0a945655b869cb30614b81a45e8be85c786dec9680a9ea46ad44be82c2a
+Firmware hash mismatch
+### /run after: 
+### /var/run/pwned_marker: not created
+--- R6-genuine_on_secure_device.txt
+Secure-keys=1, archive malibu-8.2.82-update.bsfw (183602006 bytes)
+Execute firmware update returned 126
+### /run after: apply-firmware-update.sh 
+### /var/run/pwned_marker: not created
+--- R7-patched_nosig_on_insecure.txt
+Secure-keys=0, archive patched-official-nosig.bsfw (183601374 bytes)
+Allowing unsigned firmware update since this device is insecure.
+Execute firmware update returned 126
+### /run after: apply-firmware-update.sh 
+### /var/run/pwned_marker: not created
+--- R8-patched_stalesig_on_secure.txt
+Secure-keys=1, archive patched-official-stalesig.bsfw (183602006 bytes)
+Firmware update lacks valid signature
+### /run after: 
+### /var/run/pwned_marker: not created

@@ -1,0 +1,300 @@
+@@OBSERVER
+mii insmod rc=0
+pcnet32 insmod rc=0
+@@MODULES
+pcnet32 49152 0 - Live 0xc006d000
+mii 20480 1 pcnet32, Live 0xc0053000
+@@EARLY
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          LOOPBACK  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID USER       VSZ STAT COMMAND
+    1 admin     1240 S    /sbin/init
+    2 admin        0 SW   [kthreadd]
+    3 admin        0 IW<  [rcu_gp]
+    4 admin        0 IW<  [rcu_par_gp]
+    5 admin        0 IW   [kworker/0:0-eve]
+    6 admin        0 IW<  [kworker/0:0H-ev]
+    7 admin        0 IW   [kworker/u2:0-ev]
+    8 admin        0 IW<  [mm_percpu_wq]
+    9 admin        0 SW   [ksoftirqd/0]
+   10 admin        0 IW   [rcu_sched]
+   11 admin        0 IW   [rcu_bh]
+   12 admin        0 SW   [migration/0]
+   13 admin        0 IW   [kworker/0:1-eve]
+   14 admin        0 SW   [cpuhp/0]
+   15 admin        0 SW   [kdevtmpfs]
+   16 admin        0 IW<  [netns]
+   17 admin        0 SW   [kauditd]
+   18 admin        0 SW   [khungtaskd]
+   19 admin        0 SW   [oom_reaper]
+   20 admin        0 IW<  [writeback]
+   21 admin        0 SW   [kcompactd0]
+   22 admin        0 SWN  [ksmd]
+   23 admin        0 IW<  [crypto]
+   24 admin        0 IW<  [kintegrityd]
+   25 admin        0 IW<  [kblockd]
+   26 admin        0 IW<  [ata_sff]
+   27 admin        0 IW<  [devfreq_wq]
+   28 admin        0 SW   [watchdogd]
+   29 admin        0 IW<  [kworker/0:1H-ev]
+   30 admin        0 SW   [kswapd0]
+   45 admin        0 IW<  [kthrotld]
+   46 admin        0 IW<  [ipv6_addrconf]
+   47 admin        0 IW   [kworker/u2:1]
+   49 admin        0 IW   [kworker/u2:2-ev]
+   57 admin        0 IW<  [kstrp]
+   60 admin     1512 S    /bin/sh /lab/observe
+   63 admin     1280 S    /sbin/procd -h /etc/hotplug-preinit.json
+   64 admin     1596 S    /bin/sh /etc/preinit
+   77 admin        0 Z    [rm]
+   93 admin     1512 R    ps
+tick 1 pid1=procd
+sys_booting present
+tick 2 pid1=procd
+sys_booting present
+tick 3 pid1=procd
+sys_booting present
+tick 4 pid1=procd
+sys_booting present
+tick 5 pid1=procd
+sys_booting present
+tick 6 pid1=procd
+sys_booting present
+tick 7 pid1=procd
+sys_booting present
+tick 8 pid1=procd
+sys_booting present
+tick 9 pid1=procd
+sys_booting absent
+@@BEFORE_LAN
+28.08 4.04
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:12 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:12 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:726 (726.0 B)  TX bytes:726 (726.0 B)
+
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      
+tcp        0      0 :::80                   :::*                    LISTEN      
+tcp        0      0 :::53                   :::*                    LISTEN      
+tcp        0      0 :::23                   :::*                    LISTEN      
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           
+udp        0      0 :::53                   :::*                                
+@@LAN
+setting PCnet eth0 to 192.168.1.1/24
+@@IFCONFIG
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:192.168.1.1  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:7 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:826 (826.0 B)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:18 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:18 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:1086 (1.0 KiB)  TX bytes:1086 (1.0 KiB)
+
+@@ROUTE
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+@@PS
+  PID USER       VSZ STAT COMMAND
+    1 admin     1460 S    /sbin/procd
+    2 admin        0 SW   [kthreadd]
+    3 admin        0 IW<  [rcu_gp]
+    4 admin        0 IW<  [rcu_par_gp]
+    5 admin        0 IW   [kworker/0:0-eve]
+    6 admin        0 IW<  [kworker/0:0H-ev]
+    7 admin        0 IW   [kworker/u2:0-ev]
+    8 admin        0 IW<  [mm_percpu_wq]
+    9 admin        0 SW   [ksoftirqd/0]
+   10 admin        0 IW   [rcu_sched]
+   11 admin        0 IW   [rcu_bh]
+   12 admin        0 SW   [migration/0]
+   13 admin        0 IW   [kworker/0:1-eve]
+   14 admin        0 SW   [cpuhp/0]
+   15 admin        0 SW   [kdevtmpfs]
+   16 admin        0 IW<  [netns]
+   17 admin        0 SW   [kauditd]
+   18 admin        0 SW   [khungtaskd]
+   19 admin        0 SW   [oom_reaper]
+   20 admin        0 IW<  [writeback]
+   21 admin        0 SW   [kcompactd0]
+   22 admin        0 SWN  [ksmd]
+   23 admin        0 IW<  [crypto]
+   24 admin        0 IW<  [kintegrityd]
+   25 admin        0 IW<  [kblockd]
+   26 admin        0 IW<  [ata_sff]
+   27 admin        0 IW<  [devfreq_wq]
+   28 admin        0 SW   [watchdogd]
+   29 admin        0 IW<  [kworker/0:1H-ev]
+   30 admin        0 SW   [kswapd0]
+   45 admin        0 IW<  [kthrotld]
+   46 admin        0 IW<  [ipv6_addrconf]
+   47 admin        0 IW   [kworker/u2:1]
+   49 admin        0 IW   [kworker/u2:2-ev]
+   57 admin        0 IW<  [kstrp]
+   60 admin     1512 S    /bin/sh /lab/observe
+  103 admin     3536 S    /sbin/systemd
+  125 admin      904 S    /sbin/ubusd
+  167 admin      776 S    /sbin/askfirst /bin/ash --login
+  424 admin     1508 S    /sbin/syslogd -s 512 -l 8 -O /var/log/messages -S
+  427 admin     1512 S    /sbin/klogd -c 8
+  606 admin     1552 S    /sbin/netifd
+  627 admin     2240 S    /usr/sbin/confd2
+  645 admin     1600 S    /usr/sbin/confd
+  751 admin     1508 S    /usr/sbin/telnetd -F -l /bin/login.sh
+  776 admin     1632 S    /usr/sbin/uhttpd -f -h /www -r router -x /cgi-bin -u
+  795 admin     3908 S    /usr/sbin/remote_configured2
+  798 nobody     996 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf -k
+  885 admin     1364 S    /usr/sbin/monitord -p 8.8.8.8 -s 114.114.114.114 -m
+  997 admin     1512 R    ps
+@@NETSTAT
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      776/uhttpd
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      798/dnsmasq
+tcp        0      0 :::80                   :::*                    LISTEN      776/uhttpd
+tcp        0      0 :::53                   :::*                    LISTEN      798/dnsmasq
+tcp        0      0 :::23                   :::*                    LISTEN      751/telnetd
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           798/dnsmasq
+udp        0      0 :::53                   :::*                                798/dnsmasq
+@@SOCKETS
+/proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9779 1 (ptrval) 100 0 0 10 0                              
+   1: 00000000:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9808 1 (ptrval) 100 0 0 10 0                              
+/proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9780 1 (ptrval) 100 0 0 10 0
+   1: 00000000000000000000000000000000:0035 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9810 1 (ptrval) 100 0 0 10 0
+   2: 00000000000000000000000000000000:0017 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 9712 1 (ptrval) 100 0 0 10 0
+/proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  146: 00000000:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 9807 2 (ptrval) 0                  
+/proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+  146: 00000000000000000000000000000000:0035 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 9809 2 (ptrval) 0
+@@STATE
+procd
+31.36 6.97
+ls: /tmp/sys_booting: No such file or directory
+ls: /dev/mtdblock6: No such file or directory
+ls: /proc/mtd: No such file or directory
+ls: /dev/watchdog: No such file or directory
+drwxr-xr-x    4 admin    root             0 Jan  1  1970 [1;34m/www[0m
+-rwxr-xr-x    1 admin    root           135 Jan  1  1970 [1;32m/www/cgi-bin/luci[0m
+-rw-r--r--    1 admin    root           419 Jan  1  1970 [0;0m/www/index.html[0m
+rootfs / rootfs rw,noatime 0 0
+proc /proc proc rw,nosuid,nodev,noexec,noatime 0 0
+sysfs /sys sysfs rw,nosuid,nodev,noexec,noatime 0 0
+cgroup /sys/fs/cgroup cgroup rw,nosuid,nodev,noexec,relatime,cpuset,cpu,cpuacct,blkio,memory,devices,freezer,net_cls,perf_event,net_prio,pids,rdma 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,noatime 0 0
+tmpfs /dev tmpfs rw,nosuid,relatime,size=512k,mode=755 0 0
+devpts /dev/pts devpts rw,nosuid,noexec,relatime,mode=600,ptmxmode=000 0 0
+debugfs /sys/kernel/debug debugfs rw,noatime 0 0
+@@CURL
+@@AFTER
+  PID USER       VSZ STAT COMMAND
+    1 admin     1460 S    /sbin/procd
+    2 admin        0 SW   [kthreadd]
+    3 admin        0 IW<  [rcu_gp]
+    4 admin        0 IW<  [rcu_par_gp]
+    5 admin        0 IW   [kworker/0:0-eve]
+    6 admin        0 IW<  [kworker/0:0H-ev]
+    7 admin        0 IW   [kworker/u2:0-ev]
+    8 admin        0 IW<  [mm_percpu_wq]
+    9 admin        0 SW   [ksoftirqd/0]
+   10 admin        0 IW   [rcu_sched]
+   11 admin        0 IW   [rcu_bh]
+   12 admin        0 SW   [migration/0]
+   13 admin        0 IW   [kworker/0:1-eve]
+   14 admin        0 SW   [cpuhp/0]
+   15 admin        0 SW   [kdevtmpfs]
+   16 admin        0 IW<  [netns]
+   17 admin        0 SW   [kauditd]
+   18 admin        0 SW   [khungtaskd]
+   19 admin        0 SW   [oom_reaper]
+   20 admin        0 IW<  [writeback]
+   21 admin        0 SW   [kcompactd0]
+   22 admin        0 SWN  [ksmd]
+   23 admin        0 IW<  [crypto]
+   24 admin        0 IW<  [kintegrityd]
+   25 admin        0 IW<  [kblockd]
+   26 admin        0 IW<  [ata_sff]
+   27 admin        0 IW<  [devfreq_wq]
+   28 admin        0 SW   [watchdogd]
+   29 admin        0 IW<  [kworker/0:1H-ev]
+   30 admin        0 SW   [kswapd0]
+   45 admin        0 IW<  [kthrotld]
+   46 admin        0 IW<  [ipv6_addrconf]
+   47 admin        0 IW   [kworker/u2:1]
+   49 admin        0 IW   [kworker/u2:2-ev]
+   57 admin        0 IW<  [kstrp]
+   60 admin     1512 S    /bin/sh /lab/observe
+  103 admin     3536 S    /sbin/systemd
+  125 admin      904 S    /sbin/ubusd
+  167 admin      776 S    /sbin/askfirst /bin/ash --login
+  424 admin     1508 S    /sbin/syslogd -s 512 -l 8 -O /var/log/messages -S
+  427 admin     1512 S    /sbin/klogd -c 8
+  606 admin     1552 S    /sbin/netifd
+  627 admin     2240 S    /usr/sbin/confd2
+  645 admin     1600 S    /usr/sbin/confd
+  751 admin     1508 S    /usr/sbin/telnetd -F -l /bin/login.sh
+  776 admin     1644 S    /usr/sbin/uhttpd -f -h /www -r router -x /cgi-bin -u
+  795 admin     3908 S    /usr/sbin/remote_configured2
+  798 nobody     996 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf -k
+  885 admin     1364 S    /usr/sbin/monitord -p 8.8.8.8 -s 114.114.114.114 -m
+ 1044 admin     1512 R    ps
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      776/uhttpd
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      798/dnsmasq
+tcp        0      0 :::80                   :::*                    LISTEN      776/uhttpd
+tcp        0      0 :::53                   :::*                    LISTEN      798/dnsmasq
+tcp        0      0 :::23                   :::*                    LISTEN      751/telnetd
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           798/dnsmasq
+udp        0      0 :::53                   :::*                                798/dnsmasq
+@@SYSLOG
+Failed to find log object: Not found
+Failed to find log object: Not found
+Failed to find log object: Not found
+Failed to find log object: Not found
+Failed to find log object: Not found
+Failed to find log object: Not found
+@@DONE

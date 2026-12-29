@@ -1,0 +1,82 @@
+boot starts at 1 MiB
+mke2fs 1.47.2 (1-Jan-2025)
+Creating filesystem with 131072 4k blocks and 32768 inodes
+Filesystem UUID: e9b574ab-c305-4d61-b0ea-b0ab81ec4176
+Superblock backups stored on blocks: 
+	32768, 98304
+
+Allocating group tables: 0/4   done                            
+Writing inode tables: 0/4   done                            
+Creating journal (4096 blocks): done
+Copying files into the device: done
+Writing superblocks and filesystem accounting information: 0/4   done
+
+fs starts at 513 MiB
+mke2fs 1.47.2 (1-Jan-2025)
+Creating filesystem with 131072 4k blocks and 32768 inodes
+Filesystem UUID: 2d56414d-b0ce-4edb-a626-1032c0c85112
+Superblock backups stored on blocks: 
+	32768, 98304
+
+Allocating group tables: 0/4   done                            
+Writing inode tables: 0/4   done                            
+Creating journal (4096 blocks): done
+Copying files into the device: done
+Writing superblocks and filesystem accounting information: 0/4   done
+
+fs_upd starts at 1025 MiB
+mke2fs 1.47.2 (1-Jan-2025)
+Creating filesystem with 131072 4k blocks and 32768 inodes
+Filesystem UUID: 1b26aa8c-5ed4-441c-a09a-a299dc19c544
+Superblock backups stored on blocks: 
+	32768, 98304
+
+Allocating group tables: 0/4   done                            
+Writing inode tables: 0/4   done                            
+Creating journal (4096 blocks): done
+Copying files into the device: done
+Writing superblocks and filesystem accounting information: 0/4   done
+
+disk starts at 1537 MiB
+mke2fs 1.47.2 (1-Jan-2025)
+Creating filesystem with 131072 4k blocks and 32768 inodes
+Filesystem UUID: a4343cdc-44da-4d18-9b87-c2fe49d5576d
+Superblock backups stored on blocks: 
+	32768, 98304
+
+Allocating group tables: 0/4   done                            
+Writing inode tables: 0/4   done                            
+Creating journal (4096 blocks): done
+Copying files into the device: done
+Writing superblocks and filesystem accounting information: 0/4   done
+
+media.raw: DOS/MBR boot sector; partition 1 : ID=0x83, start-CHS (0x3ff,254,63), end-CHS (0x3ff,254,63), startsector 2048, 1048576 sectors; partition 2 : ID=0x83, start-CHS (0x3ff,254,63), end-CHS (0x3ff,254,63), startsector 1050624, 1048576 sectors; partition 3 : ID=0x83, start-CHS (0x3ff,254,63), end-CHS (0x3ff,254,63), startsector 2099200, 1048576 sectors; partition 4 : ID=0x83, start-CHS (0x3ff,254,63), end-CHS (0x3ff,254,63), startsector 3147776, 1048576 sectors
+=== Firmware mount and startup references ===
+device="/dev/mmcblk0"
++512M
++512M
++512M
++512M
+mkfs.ext4 /dev/mmcblk0p1 ;
+mkfs.ext4 /dev/mmcblk0p2 ;
+mkfs.ext4 /dev/mmcblk0p3 ;
+mkfs.ext4 /dev/mmcblk0p4 ;
+[ ! \( -e /dev/mmcblk0p1 -o -e /dev/mmcblk0p2 -o -e /dev/mmcblk0p3 -o -e /dev/mmcblk0p4 \) ] && make_emmc_partitions ;
+mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p1 /boot ;
+mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p2 /tmp/fs ;
+mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p3 /tmp/fs_upd ;
+mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p4 /tmp/disk ;
+if [ -e /tmp/fs/install ];
+    ./install
+if [ -e /tmp/fs_upd/install ];
+    ./install
+::sysinit:/etc/init.d/rcS
+::respawn:/usr/bin/smg/cfgmngr
+::respawn:/usr/bin/smg/mgapp.sh
+::respawn:/usr/bin/smg/webspp
+::respawn:/usr/bin/smg/networkd
+::respawn:/usr/bin/smg/sysmon
+      Web_port: 80
+      Label: eth0
+      IPv4_addr: 192.168.1.2
+      IPv4_gateway: 192.168.1.1

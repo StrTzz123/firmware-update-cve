@@ -1,0 +1,18 @@
+$ # image.cfs that the VENDOR updater staged in /usr/local/upload for 'nandwrite --markbad -p /dev/mtd3' (captured in the jail),
+$ # compared with the segment the image header describes: off=0x48b9a8 len=0x267e800
+$ tail -c +$((0x48b9a8+1)) tampered_fixed.bin | head -c $((0x267e800)) > seg3_tampered.bin
+$ tail -c +$((0x48b9a8+1)) 'DLINK_DNS327L.1.10b02(3.13.0319.2018)' | head -c $((0x267e800)) > seg3_official.bin
+$ sha256sum seg3_official.bin orig2/ev/after/image.cfs seg3_tampered.bin fixed3/ev/after/image.cfs
+7b298e665865c59c6bce3b8e1c1b0b5b306dbf33cfabba649fd14885bc184e9b  seg3_official.bin
+7b298e665865c59c6bce3b8e1c1b0b5b306dbf33cfabba649fd14885bc184e9b  orig2/ev/after/image.cfs
+58e6da61f91ffa977d2e75f6e9ad1a1bc9622261e84c15970617a2e2d113ecd5  seg3_tampered.bin
+58e6da61f91ffa977d2e75f6e9ad1a1bc9622261e84c15970617a2e2d113ecd5  fixed3/ev/after/image.cfs
+$ cmp fixed3/ev/after/image.cfs seg3_tampered.bin && echo 'fixed3: staged file IDENTICAL to the tampered segment'
+fixed3: staged file IDENTICAL to the tampered segment
+$ cmp orig2/ev/after/image.cfs seg3_official.bin && echo 'orig2 (official image): staged file IDENTICAL to the official segment'
+orig2 (official image): staged file IDENTICAL to the official segment
+$ cmp -l seg3_official.bin seg3_tampered.bin        # what differs: one byte, 1-based offset (octal values)
+  476761  54 323
+$ xxd -s $((0x500000-0x48b9a8)) -l 8 seg3_official.bin ; xxd -s $((0x500000-0x48b9a8)) -l 8 seg3_tampered.bin
+00074658: 2cfb 518a 2b4c d338                      ,.Q.+L.8
+00074658: d3fb 518a 2b4c d338                      ..Q.+L.8

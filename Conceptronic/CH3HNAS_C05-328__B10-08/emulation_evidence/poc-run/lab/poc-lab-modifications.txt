@@ -1,0 +1,68 @@
+# lab modifications of the guest tree (B10-08 PoC stage)
+--- /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/rootfs/etc/sysconfig/libexec/modules/service/service_mount_system	2011-09-17 11:59:46.000000000 +0800
++++ /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/guest-poc/etc/sysconfig/libexec/modules/service/service_mount_system	2026-12-29 11:33:39.824459416 +0800
+@@ -1,13 +1,13 @@
+ service_mount_system(){
+-/bin/dd if=/dev/mtdblock3 of=/dev/ram1 > /dev/null 2>&1
+-/bin/mount -t squashfs /dev/ram1 /usr
++echo "[lab] using extracted SquashFS and volatile config"
++/lab/early bind /lab/payload /usr
+ [ $? -eq 0 ] || {
+  echo "sys_led clear" > /proc/mp_leds
+  echo "error_led set" > /proc/mp_leds
+  exit
+  }
+ 
+-/bin/mount -t jffs2 /dev/mtdblock4 /mnt
++/lab/early bind /lab/cfg /mnt
+ [ $? -eq 0 ] || {
+  echo "sys_led clear" > /proc/mp_leds
+  echo "error_led set" > /proc/mp_leds
+@@ -45,7 +45,7 @@
+ service_modify_system_config >/dev/null 2>&1
+ 
+ /bin/umount /mnt
+-/bin/mount -t jffs2 /dev/mtdblock4 /etc/sysconfig/config
++/lab/early bind /lab/cfg /etc/sysconfig/config
+ /bin/rm -f /etc/sysconfig/config/touch
+ 
+ scsi_list=/etc/sysconfig/config/scsi.list
+--- /dev/fd/63	2026-12-29 11:33:39.864459221 +0800
++++ /dev/fd/62	2026-12-29 11:33:39.865459216 +0800
+@@ -1,2 +1,3 @@
+--rwxr-xr-x 1 tangzhizhuo users 7248 Sep 17  2011 /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/rootfs/bin/flashcp
+-lrwxrwxrwx 1 tangzhizhuo users    7 Dec 29 11:33 /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/rootfs/bin/mount -> busybox
++-rwxr-xr-x 1 tangzhizhuo users 1023 Dec 29 11:33 /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/guest-poc/lab/payload/bin/flashcp
++-rwxr-xr-x 1 tangzhizhuo users 7248 Sep 17  2011 /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/guest-poc/lab/payload/bin/flashcp.real
++-rwxr-xr-x 1 tangzhizhuo users  858 Dec 29 11:33 /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/guest-poc/lab/payload/bin/mount
+#!/bin/sh
+# B10-08 lab stand-in for the vendor flash writer (/bin/flashcp), used only inside the emulated guest.
+# The QEMU virt machine has no NOR flash mapped as MTD, so the vendor binary cannot open /dev/mtdN here.
+# The vendor binary is still executed first (kept as flashcp.real) and its exit status is reported;
+# only when it fails is a successful write emulated, so that setup.cgi reaches its "-finish-" branch.
+echo "[lab flashcp stand-in] called as: $0 $*"
+echo "[lab flashcp stand-in] caller identity: $(/bin/grep -E '^(Uid|Gid):' /proc/self/status | /bin/tr '\n' ' ')"
+echo "[lab flashcp stand-in] source file md5: $(/bin/md5sum "$1" 2>&1)"
+echo "[lab flashcp stand-in] source size: $(/bin/ls -l "$1" | /bin/awk '{print $5}') bytes; target $2: $(/bin/ls "$2" 2>&1)"
+/lab/payload/bin/flashcp.real "$@" 2>&1
+rc=$?
+echo "[lab flashcp stand-in] vendor flashcp exit status: $rc"
+if [ $rc -eq 0 ]; then
+	exit 0
+fi
+echo "[lab flashcp stand-in] emulating a successful write (lab only: no MTD device in this VM)"
+exit 0
+#!/bin/sh
+# B10-08 lab shim for /bin/mount, used only inside the emulated guest.
+# The substitute kernel (Debian 6.1.0-50-armmp) has CONFIG_BLK_DEV_LOOP=m and no loop.ko is available,
+# so `mount -o loop <ext2 image> <dir>` (setup.cgi:520) cannot work in the VM. For exactly that call the
+# shim exports <dir>/etc/model from the ext2 image with /lab/ext2cat, so that the vendor comparison in
+# setup.cgi:522-526 reads the real value from the uploaded bootfs.bin. Every other call goes to busybox.
+if [ "$1" = "-o" ] && [ "$2" = "loop" ] && [ $# -eq 4 ]; then
+	/bin/mkdir -p "$4/etc" 2>/dev/null
+	/lab/ext2cat "$3" etc/model > "$4/etc/model" 2>/tmp/.lab_ext2cat.err
+	rc=$?
+	echo "[lab mount shim] ext2 export of etc/model from $3 rc=$rc: $(/bin/cat "$4/etc/model" 2>&1) $(/bin/cat /tmp/.lab_ext2cat.err 2>/dev/null)"
+	exit $rc
+fi
+exec /bin/busybox mount "$@"

@@ -1,0 +1,22 @@
+#!/camera_bin/bin/busybox ash
+B=/camera_bin/bin/busybox
+$B sleep 5
+if [ -c /dev/vport0p1 ]; then
+  exec >/dev/vport0p1 2>&1
+fi
+for delta in 0 7 12 16 15; do
+  $B sleep "$delta"
+  echo "=== B06 guest snapshot ==="
+  $B cat /proc/uptime
+  $B ps
+  $B ifconfig -a
+  echo '--- netstat ---'
+  $B netstat -lntup || $B netstat -lntu
+  echo '--- proc ---'
+  for tab in tcp tcp6 udp udp6; do
+    if [ -f /proc/net/$tab ]; then echo "$tab"; $B cat /proc/net/$tab; fi
+  done
+  echo '--- storage ---'
+  $B ls -la /mnt/mtd
+  echo '=== end snapshot ==='
+done

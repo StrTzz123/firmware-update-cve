@@ -1,0 +1,24 @@
+#!/bin/sh
+echo "==LAB_BEGIN_$1=="
+uname -a
+cat /proc/uptime
+cat /proc/1/cmdline | tr '\000' ' '
+echo
+echo "=== postdetect ==="
+cat /var/run/postdetect
+echo "=== mtd ==="
+cat /proc/mtd
+echo "=== mounts ==="
+mount
+echo "=== processes ==="
+ps
+echo "=== modules ==="
+lsmod
+echo "=== network ==="
+ifconfig -a
+route -n
+echo "==NET_BEGIN_$1=="
+netstat -lntup || netstat -ln
+echo "==NET_END_$1=="
+for net in tcp tcp6 udp udp6; do echo "/proc/net/$net"; cat /proc/net/$net; done
+echo "==LAB_END_$1=="

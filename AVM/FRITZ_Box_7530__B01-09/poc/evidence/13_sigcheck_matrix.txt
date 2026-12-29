@@ -1,0 +1,84 @@
+== B01-09 vendor signature_check() under qemu-arm (bwrap jail, read-only vendor rootfs) ==
+rootfs lib: 56fc63d21af5b1b51279af231916ab9d973ead257123ccd20423bf95cf5a1ebd  lib/libfwupdate.so.0.0.0
+harness    : 95d7f1a77c1dd4e1605edb95b6d931d948e15cee847bed7ed6136d3136728557  sigcheck_harness (poc/sigcheck_harness.c)
+genuine sig: abd8b80a1c3821a36c44e5d165a0deb128dbe82d2b55ab5842ea05c437093a8b  var/signature (128 bytes)
+
+--- A  genuine image: fwstream sigcrc + vendor signature
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 540cda0fae5791801857aaf84fbc86ee /mnt/var/signature
+signature_set_crc("")  -> digest in effect = 540cda0fae5791801857aaf84fbc86ee
+signature_check("/mnt/var/signature") = 00000001  [SIGNATURE VALID]
+    exit=0
+--- B  1 byte of ./var/install changed, vendor signature kept
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 24e99a5a982f7c61e410847be191c337 /mnt/var/signature
+signature_set_crc("")  -> digest in effect = 24e99a5a982f7c61e410847be191c337
+signature_check("/mnt/var/signature") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- C  1 byte of filesystem.image changed, vendor signature kept
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 39924ca583c83a8c78a01302b7273933 /mnt/var/signature
+signature_set_crc("")  -> digest in effect = 39924ca583c83a8c78a01302b7273933
+signature_check("/mnt/var/signature") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- D  1 byte of kernel.image changed, vendor signature kept
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness f0da21aaab20846c4ee3c46268287c82 /mnt/var/signature
+signature_set_crc("")  -> digest in effect = f0da21aaab20846c4ee3c46268287c82
+signature_check("/mnt/var/signature") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- E  31-char (malformed) sigcrc: digest not updated
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 540cda0fae5791801857aaf84fbc86e /mnt/var/signature
+signature_set_crc("540cda0fae5791801857aaf84fbc86e")  -> digest in effect = 00000000000000000000000000000000
+signature_check("/mnt/var/signature") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- F  genuine sigcrc, signature file truncated to 127 bytes
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 540cda0fae5791801857aaf84fbc86ee /mnt/sig_127.bin
+signature_set_crc("")  -> digest in effect = 540cda0fae5791801857aaf84fbc86ee
+signature_check("/mnt/sig_127.bin") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- G  genuine sigcrc, signature file with 1 extra byte (129)
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 540cda0fae5791801857aaf84fbc86ee /mnt/sig_129.bin
+signature_set_crc("")  -> digest in effect = 540cda0fae5791801857aaf84fbc86ee
+signature_check("/mnt/sig_129.bin") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- H  genuine sigcrc, 1 byte of the signature flipped
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 540cda0fae5791801857aaf84fbc86ee /mnt/sig_flip.bin
+signature_set_crc("")  -> digest in effect = 540cda0fae5791801857aaf84fbc86ee
+signature_check("/mnt/sig_flip.bin") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- I  genuine sigcrc+signature, but key1 hidden (empty file): keys 2/3 do not match
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt --ro-bind /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/AVM/FRITZ_Box_7530__B01-09/_work/lab/empty.bin /etc/avm_firmware_public_key1 -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 540cda0fae5791801857aaf84fbc86ee /mnt/var/signature
+signature_set_crc("")  -> digest in effect = 540cda0fae5791801857aaf84fbc86ee
+signature_check("/mnt/var/signature") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- J  TEST-key signed image (forged signature), genuine device keys
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt  -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 24e99a5a982f7c61e410847be191c337 /mnt/sig_forged.bin
+signature_set_crc("")  -> digest in effect = 24e99a5a982f7c61e410847be191c337
+signature_check("/mnt/sig_forged.bin") = 00000000  [SIGNATURE REJECTED]
+    exit=1
+--- K  TEST-key signed image, key1 REPLACED by the test public key (trust-anchor demo)
+$ bwrap --unshare-all --ro-bind <rootfs> / --dev /dev --bind <lab> /mnt --ro-bind /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/AVM/FRITZ_Box_7530__B01-09/_work/lab/test_key.pub /etc/avm_firmware_public_key1 -- \
+      /mnt/qemu-arm -L / /mnt/sigcheck_harness 24e99a5a982f7c61e410847be191c337 /mnt/sig_forged.bin
+signature_set_crc("")  -> digest in effect = 24e99a5a982f7c61e410847be191c337
+signature_check("/mnt/sig_forged.bin") = 00000001  [SIGNATURE VALID]
+    exit=0
+
+== summary: case -> exit status (0 = signature valid, 1 = rejected) ==
+--- A  genuine image: fwstream sigcrc + vendor signature      exit=0
+--- B  1 byte of ./var/install changed, vendor signature kept      exit=1
+--- C  1 byte of filesystem.image changed, vendor signature kept      exit=1
+--- D  1 byte of kernel.image changed, vendor signature kept      exit=1
+--- E  31-char (malformed) sigcrc: digest not updated      exit=1
+--- F  genuine sigcrc, signature file truncated to 127 bytes      exit=1
+--- G  genuine sigcrc, signature file with 1 extra byte (129)      exit=1
+--- H  genuine sigcrc, 1 byte of the signature flipped      exit=1
+--- I  genuine sigcrc+signature, but key1 hidden (empty file): keys 2/3 do not match      exit=1
+--- J  TEST-key signed image (forged signature), genuine device keys      exit=1
+--- K  TEST-key signed image, key1 REPLACED by the test public key (trust-anchor demo)      exit=0

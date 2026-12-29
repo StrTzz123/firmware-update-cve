@@ -1,0 +1,31 @@
+# libglobal.so — d_firmware_autoupdate_check @0x2a364: server string without '://' gets a plaintext http:// prefix
+02a3c4: lw $a1, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02a3c8: lw $t9, -0x7588($gp) ; GOT[0xb2858] -> strstr
+02a3cc: jalr $t9 ; call strstr
+02a3d0: addiu $a1, $a1, 0x42d0 ; 0x942d0 "://"
+02a3d4: bnez $v0, 0x2a3f4
+02a3d8: lw $gp, 0x18($sp)
+02a3dc: lw $a1, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02a3e0: move $a0, $s1
+02a3e4: lw $t9, -0x6f84($gp) ; GOT[0xb2e5c] -> d_str_add
+02a3e8: jalr $t9 ; call d_str_add
+02a3ec: addiu $a1, $a1, 0x42cc ; 0x942cc "http://"
+02a3f0: lw $gp, 0x18($sp)
+
+# libglobal.so — d_netutils_download_by_url @0x60398 (also d_netutils_upload_by_url @0x54a5c): TLS verification switched off
+060780: addiu $a1, $zero, 0x29
+060784: lw $t9, -0x6944($gp) ; GOT[0xb349c] -> curl_easy_setopt
+060788: jalr $t9 ; call curl_easy_setopt
+06078c: move $a0, $s0
+060790: move $a2, $zero
+060794: lw $gp, 0x18($sp)
+060798: addiu $a1, $zero, 0x40
+06079c: lw $t9, -0x6944($gp) ; GOT[0xb349c] -> curl_easy_setopt
+0607a0: jalr $t9 ; call curl_easy_setopt
+0607a4: move $a0, $s0
+0607a8: move $a2, $zero
+0607ac: lw $gp, 0x18($sp)
+0607b0: addiu $a1, $zero, 0x51
+0607b4: lw $t9, -0x6944($gp) ; GOT[0xb349c] -> curl_easy_setopt
+0607b8: jalr $t9 ; call curl_easy_setopt
+0607bc: move $a0, $s0

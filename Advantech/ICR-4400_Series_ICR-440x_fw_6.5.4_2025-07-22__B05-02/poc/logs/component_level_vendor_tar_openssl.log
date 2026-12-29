@@ -1,0 +1,44 @@
+## vendor binaries under BusyBox v1.36.0 multi-call binary., emulated by: qemu-aarch64 version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+## [0] trust anchor /etc/ssl/pubkey.pem initialised with the SHIPPED vendor key
+SHA2-256(/etc/ssl/pubkey.pem)= 9c964c77fca3b2a8f39cea099e4c448c2ae387aa68390640c952f5e50f28a070
+SHA2-256(/host/pubkey.vendor.pem)= 9c964c77fca3b2a8f39cea099e4c448c2ae387aa68390640c952f5e50f28a070
+SHA2-256(/host/attacker_pub.pem)= c16e203db82f6f10c8b431b007dd9751d7d7ad05e46df6635bc27aca14b08f5b
+## [1] fwupdate -i <pkg1>: abox 0x9160-0x9178  system("tar -xzf %s -C /tmp/")
+   tar exit=0
+   ls -la /tmp:
+drwxr-xr-x    2 1000     100            100 Dec 28 08:20 .
+drwxr-xr-x   19 1000     100             18 Dec 28 08:19 ..
+-rw-r--r--    1 1000     100            104 Dec 28 08:16 pkg1.bin
+-rw-r--r--    1 1000     100           1671 Dec 28 08:16 pkg2.bin
+lrwxrwxrwx    1 1000     100             10 Dec 28 08:20 x -> ../etc/ssl
+   ls -la /etc/ssl:
+drwxr-xr-x    2 1000     100             60 Dec 28 08:20 .
+drwxr-xr-x   12 1000     100             39 Jul 22  2025 ..
+-rw-r--r--    1 1000     100            800 Dec 28 08:20 pubkey.pem
+   sha256 of the live trust anchor /etc/ssl/pubkey.pem:
+SHA2-256(/etc/ssl/pubkey.pem)= 9c964c77fca3b2a8f39cea099e4c448c2ae387aa68390640c952f5e50f28a070
+## [2] fwupdate -i <pkg2>: abox 0x9160-0x9178  system("tar -xzf %s -C /tmp/")
+   tar exit=0
+   ls -la /tmp:
+drwxr-xr-x    2 1000     100            140 Dec 28 08:20 .
+drwxr-xr-x   19 1000     100             18 Dec 28 08:19 ..
+-rw-r--r--    1 1000     100            104 Dec 28 08:16 pkg1.bin
+-rw-r--r--    1 1000     100           1671 Dec 28 08:16 pkg2.bin
+-rw-r--r--    1 1000     100          65536 Jan  1  1970 rootfs
+-rw-r--r--    1 1000     100            512 Jan  1  1970 rootfs.sig
+lrwxrwxrwx    1 1000     100             10 Dec 28 08:20 x -> ../etc/ssl
+   ls -la /etc/ssl:
+drwxr-xr-x    2 1000     100             60 Dec 28 08:20 .
+drwxr-xr-x   12 1000     100             39 Jul 22  2025 ..
+-rw-r--r--    1 1000     100            800 Jan  1  1970 pubkey.pem
+   sha256 of the live trust anchor /etc/ssl/pubkey.pem:
+SHA2-256(/etc/ssl/pubkey.pem)= c16e203db82f6f10c8b431b007dd9751d7d7ad05e46df6635bc27aca14b08f5b
+## [3] abox 0x9230-0x9244  system("openssl dgst -sha512 -verify /etc/ssl/pubkey.pem -signature /tmp/rootfs.sig /tmp/rootfs")
+Verified OK
+   openssl exit=0
+## [4] control: the SAME attacker signature checked against the SHIPPED vendor key
+C0366480EB700000:error:0200008A:rsa routines:RSA_padding_check_PKCS1_type_1:invalid padding:crypto/rsa/rsa_pk1.c:75:
+C0366480EB700000:error:02000072:rsa routines:rsa_ossl_public_decrypt:padding check failed:crypto/rsa/rsa_ossl.c:598:
+C0366480EB700000:error:1C880004:Provider routines:rsa_verify:RSA lib:providers/implementations/signature/rsa_sig.c:774:
+Verification failure
+   openssl exit=1

@@ -1,0 +1,32 @@
+#!/bin/sh
+# B03-16 lab command runner inside the emulated device. Waits until the vendor userland
+# is up (ubus object 'fwupdate' registered by /sbin/fwupdated, board name detected), then
+# runs numbered command files fetched from the lab HTTP server (plain HTTP, 192.168.1.2),
+# in order, logging everything to the diagnostics virtconsole.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+sleep 2
+if [ -c /dev/hvc0 ]; then exec >/dev/hvc0 2>&1; fi
+echo "=== B03-16 lab runner ==="
+i=0
+while [ $i -lt 90 ]; do
+    if ubus list 2>/dev/null | grep -qx fwupdate && [ -s /tmp/sysinfo/board_name ]; then
+        break
+    fi
+    sleep 2
+    i=$((i+1))
+done
+echo "readiness: board_name=$(cat /tmp/sysinfo/board_name 2>/dev/null | tr -d '\r\n') ubus objects: $(ubus list 2>/dev/null | tr '\n' ' ')"
+ubus call system board
+echo "fwupdate methods:"; ubus -v list fwupdate
+n=1
+while [ $n -le 60 ]; do
+    code=$(curl -s -o /tmp/lab.cmd -w '%{http_code}' --connect-timeout 2 --max-time 20 "http://192.168.1.2:8000/cmd/$n" 2>/dev/null)
+    if [ "$code" = "200" ]; then
+        echo "### lab cmd $n  [uptime $(cut -d' ' -f1 /proc/uptime)]"
+        sh /tmp/lab.cmd
+        echo "### lab cmd $n exit $?"
+        n=$((n+1))
+    fi
+    sleep 1
+done
+echo "=== B03-16 lab runner done ==="

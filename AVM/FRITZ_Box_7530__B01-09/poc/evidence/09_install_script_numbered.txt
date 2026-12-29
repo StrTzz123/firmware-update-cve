@@ -1,0 +1,409 @@
+   1  #! /bin/sh
+   2  ##################################################################################
+   3  ##################################################################################
+   4  # install results:
+   5  ##################################################################################
+   6  export INSTALL_SUCCESS_NO_REBOOT=0
+   7  export INSTALL_SUCCESS_REBOOT=1
+   8  export INSTALL_WRONG_HARDWARE=2
+   9  export INSTALL_KERNEL_CHECKSUM=3
+  10  export INSTALL_FILESYSTEM_CHECKSUM=4
+  11  export INSTALL_URLADER_CHECKSUM=5
+  12  export INSTALL_OTHER_ERROR=6
+  13  export INSTALL_FIRMWARE_VERSION=7
+  14  export INSTALL_DOWNGRADE_NEEDED=8
+  15  force_update=n
+  16  force_down=n
+  17  for i in "$@" ; do
+  18      case $i in
+  19          -f)
+  20              force_update=y
+  21          ;;
+  22          -d)
+  23              force_down=y
+  24          ;;
+  25      esac
+  26  done
+  27  ##################################################################################
+  28  # get Kernelversion for further handling (deny update <= 3.x)
+  29  ##################################################################################
+  30  currKver="$(uname -r)"
+  31  kversion=""
+  32  case ${currKver} in
+  33      [3-9].* )
+  34          kversion="${currKver%%-*}"; kversion="${kversion%.*}";
+  35          echo "install: have Kernel ${currKver} - set kversion '${kversion}'";
+  36          ;;
+  37      *)
+  38          echo "install: updating Kernel '${currKver}' is not supported";
+  39          exit "${INSTALL_FIRMWARE_VERSION}"
+  40          ;;
+  41  esac
+  42  ##################################################################################
+  43  echo "install: check and install new firmware ..."
+  44  ##################################################################################
+  45  need_reboot="${INSTALL_SUCCESS_NO_REBOOT}"
+  46  ##################################################################################
+  47  # Power LED blinken lassen
+  48  ##################################################################################
+  49  /bin/update_led_on
+  50  # AVM watchdog compatibility blurb
+  51  if [ -x /sbin/avm_watchdog ]; then
+  52      have_avm_watchdog() { /sbin/avm_watchdog --detect >/dev/null; }
+  53      avm_watchdog() { /sbin/avm_watchdog "$@"; }
+  54      echo_avm_watchdog_cmd() { echo "/sbin/avm_watchdog $*"; }
+  55  else
+  56      # Old libwdt, /dev/watchdog is AVM device
+  57      have_avm_watchdog() { test -c /dev/watchdog; }
+  58      avm_watchdog() { echo "$*" > /dev/watchdog; }
+  59      echo_avm_watchdog_cmd() { echo "echo $* > /dev/watchdog"; }
+  60  fi
+  61  ##################################################################################
+  62  # install support functions
+  63  ##################################################################################
+  64  abort_update() {
+  65      local code="$1" reason="${2-}"
+  66      echo "${reason:+$reason: }abort update -- set INFO led to off (modul=7, state=1)"
+  67      /bin/update_led_off
+  68      exit "${code}"
+  69  }
+  70  ################################
+  71  # accepted list of OEMs:
+  72  ################################
+  73  echo OEM="${OEM}"
+  74  # Fritz_Box_HW236
+  75  echo testing acceptance for device Fritz_Box_HW236 ...
+  76      if [ ! -z "${OEM}" ] ; then
+  77          oem_found=0
+  78          for i in  avm 1und1 avme ; do
+  79              if [ "$i" = "${OEM}" ] ; then
+  80                  echo "OK - OEM ${OEM} is supported"
+  81                  oem_found=1
+  82                  break
+  83              fi
+  84          done
+  85          if [ "$oem_found" = "0" ] ; then 
+  86              abort_update "${INSTALL_WRONG_HARDWARE}" "OEM ${OEM} not supported"
+  87          fi
+  88      fi
+  89  echo "testing acceptance for device Fritz_Box_HW236 done"
+  90  kernel_start=0x00b00000
+  91  kernel_size=4194304
+  92  filesystem_start=0x00000000
+  93  filesystem_size=46137344
+  94  newFWver=08.26
+  95  # Versioninfo:	164.08.26
+  96  # Buildnummer:	r138690
+  97  # Checkpoint:	0bb7a71815bcc2b3bc1518e7dfbde9bad18c4285
+  98  # Boxinfo:	HWID=236;OEM=avm,1und1,avme;
+  99  #! /bin/sh
+ 100  ##################################################################################
+ 101  #
+ 102  # FW Version Pattern: major.middle.minor -- compare middle and minor
+ 103  #
+ 104  ##################################################################################
+ 105  versioncmp() {
+ 106    local a="$1.0" cmp=$2 b="$3.0";
+ 107    while test "${a%%.*}" -eq "${b%%.*}" -a "${a}" != 0 -a "${b}" != 0; do
+ 108      a="${a#*.}" b="${b#*.}";
+ 109    done
+ 110    test "${a%%.*}" "$cmp" "${b%%.*}"
+ 111  }
+ 112  ##################################################################################
+ 113  # ascertain update requirements
+ 114  ##################################################################################
+ 115  currFWver=$(/etc/version -v)
+ 116  case "$currFWver" in
+ 117      [0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]) ;;
+ 118      [0-9][0-9][0-9].[0-9][0-9].[0-9][0-9][0-9]) ;;
+ 119      *)
+ 120      abort_update "${INSTALL_FIRMWARE_VERSION}" "error parsing firmware version"
+ 121      ;;
+ 122  esac
+ 123  currFWver="${currFWver#*.}" # strip major-part (xx.)
+ 124  echo "curr: xx.${currFWver}  new: xx.${newFWver}"
+ 125  ##################################################################################
+ 126  # Downgrade with or w/o factorysettings or normal update ?
+ 127  ##################################################################################
+ 128  if [ "${force_update}" = "y" ] ; then
+ 129      echo "Force: Accept Firmware Version: xx.${newFWver} "
+ 130      echo "Force: Downgrade with factorysettings ..."
+ 131      /bin/setfactorydefaults
+ 132      echo "Force: factorysettings done."
+ 133  else
+ 134      ##################################################################################
+ 135      #    (newFW) -lt (currFW) :   trigger update interaction
+ 136      ##################################################################################
+ 137      if versioncmp "${newFWver}" -lt "${currFWver}" ; then
+ 138          echo "warning: Firmware downgrade detected"
+ 139          # behaviour for devices which basically are downgradable
+ 140          if [ "${force_down}" = "y" ] ; then
+ 141              echo "Force: Downgrade w/o factorysettings ..."
+ 142              # proceed (ignore downgrade, do not trigger interaction) 
+ 143          else
+ 144              abort_update "${INSTALL_DOWNGRADE_NEEDED}"
+ 145          fi
+ 146      fi
+ 147      echo "Accept Firmware Version: xx.${newFWver}"
+ 148  fi
+ 149  # next: prepare_update
+ 150  #! /bin/sh
+ 151  ##################################################################################
+ 152  # prepare install
+ 153  ##################################################################################
+ 154  # do no longer overwrite/remove /var/post_install
+ 155  if [ ! -f /var/post_install ] ; then
+ 156  # create, if not present
+ 157    echo "#! /bin/sh" >/var/post_install
+ 158  fi
+ 159  # append sequence to /var/post_install
+ 160  # stop Deamons:
+ 161  #   - LED- and Operating hours counter
+ 162  #   - telefon, telnetd
+ 163  {
+ 164  echo 'echo $0: start'
+ 165  echo "sleep 1"
+ 166  echo "killall run_clock"
+ 167  echo "if pidof telefon &>/dev/null ; then killall telefon ; fi"
+ 168  echo "if pidof telnetd &>/dev/null ; then killall telnetd ; fi"
+ 169  echo "echo MODE=update > /dev/avm_power"
+ 170  } >>/var/post_install
+ 171  # disable Watchdog immediately before flashing
+ 172  if have_avm_watchdog; then
+ 173    echo_avm_watchdog_cmd disable >> /var/post_install
+ 174  fi
+ 175  # still running ?
+ 176  {
+ 177  echo "echo still running:"
+ 178  echo "ps"
+ 179  echo "lsmod"
+ 180  echo "sleep 1"
+ 181  } >>/var/post_install
+ 182  # next: prepare_update_flash
+ 183  #! /bin/sh
+ 184  ##################################################################################
+ 185  # setting files to install
+ 186  ##################################################################################
+ 187  ###########################################
+ 188  echo "install: ${kversion} getting mtds to install..."
+ 189  echo install: --mtd------------------------------------------------
+ 190  var_kernel_mtdnr=$(sed -nr 's/^mtd([[:digit:]]+)[:].*\"reserved-kernel\"$/\1/p' "/proc/mtd")
+ 191  var_non_res_kernel_mtdnr=$(sed -nr 's/^mtd([[:digit:]]+)[:].*\"kernel\"$/\1/p' "/proc/mtd")
+ 192  var_fs_mtdnr=$(sed -nr 's/^mtd([[:digit:]]+)[:].*\"reserved-filesystem\"$/\1/p' "/proc/mtd")
+ 193  # get linux_fs_start
+ 194  linux_fs_start=$(sed -nr 's/^linux_fs_start[[:space:]]([01])$/\1/p' "${CONFIG_ENVIRONMENT_PATH}/environment")
+ 195  # get fallbackdefault, if linux_fs_start from env is nonexistent
+ 196  if [ -z "$linux_fs_start" ] ; then
+ 197     echo "linux_fs_start nonexistent - fallback"
+ 198     if [ "$var_kernel_mtdnr" -gt "$var_non_res_kernel_mtdnr" ] ; then
+ 199        linux_fs_start=0
+ 200     else
+ 201        linux_fs_start=1
+ 202     fi
+ 203  fi
+ 204  # toggle slot (once only until reboot)
+ 205  CURRENTLY_BOOTED_SLOT_FILE="/var/bootedslot"
+ 206  if ! [ -e "${CURRENTLY_BOOTED_SLOT_FILE}" ] ; then
+ 207      echo "${linux_fs_start}" > ${CURRENTLY_BOOTED_SLOT_FILE}
+ 208  fi
+ 209  booted_slot=$(cat ${CURRENTLY_BOOTED_SLOT_FILE})
+ 210  other_slot=$(( 1 - booted_slot ))
+ 211  # exit on invalid slot info
+ 212  [ "${other_slot}" -eq "0" ] || [ "${other_slot}" -eq "1" ] \
+ 213  || abort_update "${INSTALL_OTHER_ERROR}" "invalid other_slot '${other_slot}'"
+ 214  [ "${booted_slot}" -eq "0" ] || [ "${booted_slot}" -eq "1" ] \
+ 215  || abort_update "${INSTALL_OTHER_ERROR}" "invalid booted_slot '${booted_slot}'"
+ 216  # check
+ 217  var_mount_mtd=$(mount | grep "/dev/mtdblock$var_fs_mtdnr")
+ 218  var_mount_mtd_kernel=$(mount | grep "/dev/mtdblock$var_kernel_mtdnr")
+ 219  if test -z "$var_kernel_mtdnr" || test -z "$var_non_res_kernel_mtdnr" ; then
+ 220      abort_update "${INSTALL_KERNEL_CHECKSUM}" "Kernel mtdblock not found."
+ 221  elif test -z "$var_fs_mtdnr" ; then
+ 222      abort_update "${INSTALL_FILESYSTEM_CHECKSUM}" "Filesystem mtdblock not found."
+ 223  elif test -n "$var_mount_mtd_kernel" ; then
+ 224      abort_update "${INSTALL_KERNEL_CHECKSUM}" "Kernel mtdblock is already in use."
+ 225  elif test -n "$var_mount_mtd" ; then
+ 226      abort_update "${INSTALL_FILESYSTEM_CHECKSUM}" "Filesystem mtdblock is already in use."
+ 227  fi
+ 228  echo install: --assert---------------------------------------------
+ 229  if ! test -d "/var/tmp" ; then
+ 230      abort_update "${INSTALL_OTHER_ERROR}" "Directory '/var/tmp' doesn't exist."
+ 231  elif ! test -f "/var/tmp/kernel.image" ; then
+ 232      abort_update "${INSTALL_KERNEL_CHECKSUM}" "File 'kernel.image' doesn't exist."
+ 233  elif ! test -f "/var/tmp/filesystem.image" ; then
+ 234      abort_update "${INSTALL_FILESYSTEM_CHECKSUM}" "File 'filesystem.image' doesn't exist."
+ 235  elif test -d "/var/tmp/fs" ; then
+ 236      abort_update "${INSTALL_FILESYSTEM_CHECKSUM}" "Directory '/var/tmp/fs' already exist."
+ 237  elif test -d "/var/tmp/fs_mtd" ; then
+ 238      abort_update "${INSTALL_FILESYSTEM_CHECKSUM}" "Directory '/var/tmp/fs_mtd' already exist."
+ 239  fi
+ 240  echo install: --addr+size------------------------------------------
+ 241      kernel_image_size="$(stat -c %s /var/tmp/kernel.image)"
+ 242      filesystem_image_size="$(stat -c %s /var/tmp/filesystem.image)"
+ 243      echo "install: kernel_start=${kernel_start}"
+ 244      echo "install: kernel_size=${kernel_size}"
+ 245      echo "install: kernel_image_size=${kernel_image_size}"
+ 246      echo "install: filesystem_start=${filesystem_start}"
+ 247      echo "install: filesystem_size=${filesystem_size}"
+ 248      echo "install: filesystem_image_size=${filesystem_image_size}"
+ 249      if [ -z "${kernel_image_size}" ] || [ "${kernel_image_size}" = "0" ]  ; then
+ 250          abort_update "${INSTALL_KERNEL_CHECKSUM}" "Kernel Adress or Size error!"
+ 251      fi
+ 252      if [ -z "${filesystem_image_size}" ] || [ "${filesystem_image_size}" = "0" ]  ; then
+ 253          abort_update "${INSTALL_FILESYSTEM_CHECKSUM}" "Filesystem Adress or Size error!"
+ 254      fi
+ 255  ###########################################
+ 256  need_reboot="${INSTALL_SUCCESS_REBOOT}"
+ 257  ###########################################
+ 258  echo "install: ${kversion} writing commands to install..."
+ 259  #### DEBUG-EXIT ####
+ 260  # echo "#### DEBUG-EXIT ####" >>/var/post_install
+ 261  # echo "exit 0" >>/var/post_install
+ 262  # echo "####################" >>/var/post_install
+ 263  ####################
+ 264  # Handle normal update (flash later)
+ 265  update_flash_cmd_dest=/var/post_install
+ 266  # jz148681: prevent deletion of needed files
+ 267  update_lock_needed_files=".bak"
+ 268  {
+ 269  # watch update process state
+ 270      echo "update_state=good"
+ 271      echo "sync"
+ 272  # ---
+ 273  # prevent leaving corrupt activated slot: 
+ 274  # reset linux_fs_start to booted_slot (otherslot will be activated later again on success).
+ 275      echo "echo reset linux_fs_start to booted_slot '${booted_slot}' before modifying other_slot '${other_slot}'..."
+ 276      echo "echo linux_fs_start ${booted_slot} > $CONFIG_ENVIRONMENT_PATH/environment"
+ 277  # ---
+ 278  # Delete mtds
+ 279      echo "echo Erase mtd partitions '$var_kernel_mtdnr' and '$var_fs_mtdnr' ..."
+ 280  } >> ${update_flash_cmd_dest}
+ 281  if [ -x "/sbin/update_kernel" ] && [ -e "/dev/mtd$var_kernel_mtdnr" ] ; then
+ 282  {
+ 283      echo "/sbin/update_kernel -o /dev/mtd$var_kernel_mtdnr"
+ 284      echo "/sbin/update_kernel -o /dev/mtd$var_fs_mtdnr"
+ 285  } >> ${update_flash_cmd_dest}
+ 286  else
+ 287  {
+ 288      echo "echo mtd $var_kernel_mtdnr erase all > /proc/mtd"
+ 289      echo "echo mtd $var_fs_mtdnr erase all > /proc/mtd"
+ 290  } >> ${update_flash_cmd_dest}
+ 291  fi
+ 292  # ---
+ 293  # Copy kernel image
+ 294  echo 'echo Copy kernel image...' >>${update_flash_cmd_dest}
+ 295  [ -n "${update_lock_needed_files}" ] && mv /var/tmp/kernel.image "/var/tmp/kernel.image${update_lock_needed_files}"
+ 296  if [ -x "/sbin/update_kernel" ] && [ -e "/dev/mtd$var_kernel_mtdnr" ] ; then
+ 297      echo "/sbin/update_kernel -i /var/tmp/kernel.image${update_lock_needed_files}  -o /dev/mtd$var_kernel_mtdnr" >>${update_flash_cmd_dest}
+ 298  else
+ 299      echo "cp /var/tmp/kernel.image${update_lock_needed_files} /dev/mtdblock$var_kernel_mtdnr" >>${update_flash_cmd_dest}
+ 300  fi
+ 301  {
+ 302      echo '[ $? -ne 0 ] && echo failed with error "$?" && update_state=bad'
+ 303      echo 'echo Clean up kernel image'
+ 304      echo "rm -f /var/tmp/kernel.image${update_lock_needed_files}"
+ 305  } >>${update_flash_cmd_dest}
+ 306  # ---
+ 307  # Copy filesystem image
+ 308  #### no wrapper
+ 309  echo 'echo Copy filesystem image ...' >>${update_flash_cmd_dest}
+ 310  [ -n "${update_lock_needed_files}" ] && mv /var/tmp/filesystem.image "/var/tmp/filesystem.image${update_lock_needed_files}"
+ 311  if [ -x "/sbin/update_kernel" ] && [ -e "/dev/mtd$var_fs_mtdnr" ] ; then
+ 312      echo "/sbin/update_kernel -i /var/tmp/filesystem.image${update_lock_needed_files}  -o /dev/mtd$var_fs_mtdnr" >>${update_flash_cmd_dest}
+ 313  else
+ 314      echo "cp /var/tmp/filesystem.image${update_lock_needed_files} /dev/mtdblock$var_fs_mtdnr" >>${update_flash_cmd_dest}
+ 315  fi
+ 316  {
+ 317      echo '[ $? -ne 0 ] && echo failed with error "$?" && update_state=bad'
+ 318      echo 'echo ... Copy filesystem done'
+ 319  } >>${update_flash_cmd_dest}
+ 320  # ---
+ 321      ##################################################################################
+ 322      # urlader?
+ 323      # only if firmwareupdate was good
+ 324  if [ -x /var/urladerupdate ] ; then
+ 325  echo "install: /var/urladerupdate..."
+ 326  [ -n "${update_lock_needed_files}" ] && mv /var/urladerupdate "/var/urladerupdate${update_lock_needed_files}"
+ 327  {
+ 328      echo 'if [ "$update_state" = "good" ] ; then'
+ 329      echo '    echo calling /var/urladerupdate...'
+ 330      echo "    /var/urladerupdate${update_lock_needed_files}"
+ 331      echo 'else'
+ 332      echo '    echo calling /var/urladerupdate skipped due to errors...'
+ 333      echo 'fi'
+ 334  } >>${update_flash_cmd_dest}
+ 335  fi
+ 336  # ---
+ 337      ##################################################################################
+ 338      # sbl?
+ 339      # 1) do it after a possible Bootloader-update
+ 340      # 2) only if firmwareupdate was good
+ 341  if [ -x /var/sblupdate ] ; then
+ 342  echo "install: /var/sblupdate..."
+ 343  [ -n "${update_lock_needed_files}" ] && mv /var/sblupdate "/var/sblupdate${update_lock_needed_files}"
+ 344  {
+ 345      echo 'if [ "$update_state" = "good" ] ; then'
+ 346      echo '    echo calling /var/sblupdate...'
+ 347      echo "    /var/sblupdate${update_lock_needed_files}"
+ 348      echo 'else'
+ 349      echo '    echo calling /var/sblupdate skipped due to errors...'
+ 350      echo 'fi'
+ 351  } >>${update_flash_cmd_dest}
+ 352  fi
+ 353  # ---
+ 354  ##### TZ_UPDATE
+ 355      ##################################################################################
+ 356      # trustzone? 
+ 357      # 1) do it after a possible Bootloader/SBL-update
+ 358      # 2) only if firmwareupdate was good it will be activated (tz may dep. to fw)
+ 359  if [ -x /var/tzupdate ] ; then
+ 360  echo "install: /var/tzupdate..."
+ 361  [ -n "${update_lock_needed_files}" ] && mv /var/tzupdate "/var/tzupdate${update_lock_needed_files}"
+ 362  {
+ 363      echo 'if [ "$update_state" = "good" ] ; then'
+ 364      echo '    echo calling /var/tzupdate'
+ 365      echo "    /var/tzupdate${update_lock_needed_files} -w"
+ 366      echo 'else'
+ 367      echo '    echo calling /var/tzupdate skipped due to errors...'
+ 368      echo 'fi'
+ 369  } >>${update_flash_cmd_dest}
+ 370  fi
+ 371  ##### TZ_UPDATE
+ 372  # ---
+ 373  # set urlader field 'linux_fs_start'
+ 374  {
+ 375      echo 'if [ "$update_state" = "good" ] ; then'
+ 376      echo '    echo Setting linux_fs_start mirror...'
+ 377      echo "    echo linux_fs_start ${other_slot} > $CONFIG_ENVIRONMENT_PATH/environment"
+ 378      echo "    echo Setting linux_fs_start mirror '${other_slot}' activated"
+ 379      echo 'else'
+ 380      echo '    echo Setting linux_fs_start skipped due to errors...'
+ 381      echo 'fi'
+ 382  } >>${update_flash_cmd_dest}
+ 383  # ---
+ 384  # nop for Handle normal update (flash later)
+ 385  # ---
+ 386  # Configrescue
+ 387  echo "echo -n >/var/tmp/config_write_forbidden" >>/var/post_install
+ 388  # due to append sequence add exit to prevent accidently second run.
+ 389  echo "exit 0" >>/var/post_install
+ 390  chmod +x /var/post_install
+ 391  # next: tail
+ 392  #! /bin/sh
+ 393  ##################################################################################
+ 394  # Special actions - only if everything is fine here!
+ 395  ##################################################################################
+ 396  ##################################################################################
+ 397  if [ "${need_reboot}" -eq "${INSTALL_SUCCESS_REBOOT}" ] ; then
+ 398      echo "set INFO led to blink (modul=7, state=4)"
+ 399      /bin/update_led_on
+ 400  else
+ 401      echo "set INFO led to off (modul=7, state=1)"
+ 402      /bin/update_led_off
+ 403  fi
+ 404  ##################################################################################
+ 405  #  returnvalues:  0: no reboot,  1: do reboot
+ 406  ##################################################################################
+ 407  exit "${need_reboot}"
+ 408  ##################################################################################
+ 409  

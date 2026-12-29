@@ -1,0 +1,19 @@
+#!/bin/sh
+# Lab init for the B03-16 QEMU guest: load virtio/net drivers, then hand PID 1 to the
+# vendor /sbin/init (procd). Nothing of the vendor tree is modified.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+for m in virtio_mmio virtio_console virtio-rng failover net_failover virtio_net llc stp bridge; do
+    insmod "/lib/modules/$(uname -r)/$m.ko"
+    echo "[lab] insmod $m status=$?"
+done
+# keep the diagnostics console open across the vendor init remounts
+exec 3>/dev/hvc0
+/lab/poc-runner 3>/dev/hvc0 </dev/null >/dev/null 2>&1 &
+umount /dev
+umount /sys
+umount /proc
+echo "[lab] exec firmware /sbin/init"
+exec /sbin/init

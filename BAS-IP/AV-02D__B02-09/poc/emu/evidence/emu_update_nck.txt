@@ -1,0 +1,40 @@
+
+===== 02_nck [2026-12-29T03:12:34+08:00] =====
+$ export PATH=/tmp/shim:/var/bin:/dnake/bin:$PATH
+export LD_LIBRARY_PATH=/dnake/lib:/system/lib
+cd /dnake/data
+mkdir -p /tmp/shim; printf '#!/bin/sh\necho "[lab] reboot intercepted: $*"\n' > /tmp/shim/reboot; chmod 755 /tmp/shim/reboot
+[ -e /dev/block/nande ] || { dd if=/dev/zero of=/dev/shm/nande.img bs=1024 count=40960 2>/dev/null; ln -s /dev/shm/nande.img /dev/block/nande; }
+for f in vendor-ota.img poc-ota.img; do
+  mkdir -p /dnake/data/update; rm -f /dnake/data/update/*
+  cp /lab/$f /dnake/data/update/$f
+  dd if=/dev/zero of=/dev/shm/nande.img bs=1024 count=40960 2>/dev/null
+  echo "=== [bas_upd update-nck] $f ($(stat -c %s /lab/$f) bytes)"
+  bas_upd update-nck > /tmp/o.txt 2>&1; echo "[rc=$?]"; grep -v "^$" /tmp/o.txt | tail -6
+  echo "nande sha256(first 24891596 B)=$(dd if=/dev/block/nande bs=24891596 count=1 2>/dev/null | sha256sum | cut -c1-64)"
+  echo "nande magic: $(dd if=/dev/block/nande bs=4 count=1 2>/dev/null | od -An -tx1)"
+  ls -l /dnake/data/update/
+done
+=== [bas_upd update-nck] vendor-ota.img (24781000 bytes)
+[rc=2]
+killall: sddpd: no process killed
+killall: dnake_talk: no process killed
+killall: logwrapper: no process killed
+killall: dnake_media: no process killed
+killall: wx_access: no process killed
+[lab] reboot intercepted: 
+nande sha256(first 24891596 B)=c0c8bd7f1c3ae37659c6d40e65891e2e67a35e6117d78688291c5a96ae582cfa
+nande magic:  00 00 00 00
+total 0
+=== [bas_upd update-nck] poc-ota.img (16600615 bytes)
+[rc=2]
+killall: dnake_talk: no process killed
+killall: logwrapper: no process killed
+killall: dnake_media: no process killed
+killall: wx_access: no process killed
+killall: dnake_nvs: no process killed
+[lab] reboot intercepted: 
+nande sha256(first 24891596 B)=c0c8bd7f1c3ae37659c6d40e65891e2e67a35e6117d78688291c5a96ae582cfa
+nande magic:  00 00 00 00
+total 0
+@@END_1798485154344@@

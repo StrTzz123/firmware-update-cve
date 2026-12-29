@@ -1,0 +1,88 @@
+### romtool.py parse  (vendor 12.30.2.102.rom)
+magic            = 52524F4D (b'MORR')
+hdr_size  @0x04  = 0x80   hdr_sum @0x08 = 084EBFE1
+rom_size  @0x24  = 0xd38fe8 (13864936)   file size = 13865076
+body_sum  @0x28  = 7E04C8D3
+calc hdr_sum     = 084EBFE1 -> MATCH
+calc body_sum    = 7E04C8D3 -> MATCH
+TAPR table @0x8C (44 bytes per entry; fields the updater reads: +0x18 id, +0x1C key, +0x20 size, +0x28 offset):
+  [0] @0x08C  id=0 key=01000010 size=0x33d6c   offset=0x168     (unused by updater: +0x08=075AF850 +0x24=0659C444)
+  [1] @0x0B8  id=2 key=0C000100 size=0x5fa38   offset=0x33ed4   (unused by updater: +0x08=B355B5DE +0x24=BF537030)
+  [2] @0x0E4  id=3 key=01000008 size=0x1d0768  offset=0x9390c   (unused by updater: +0x08=A6B17E7C +0x24=A7A54013)
+  [3] @0x110  id=4 key=0C000100 size=0x1d9000  offset=0x264074  (unused by updater: +0x08=A2A634CC +0x24=AE9DE5BC)
+  [4] @0x13C  id=5 key=01000000 size=0x8fc000  offset=0x43d074  (unused by updater: +0x08=9DAA880C +0x24=9C66987C)
+  5 entries, first payload at 0x168
+
+### romtool.py parse  (forged.rom)
+magic            = 52524F4D (b'MORR')
+hdr_size  @0x04  = 0x80   hdr_sum @0x08 = 58F8A457
+rom_size  @0x24  = 0xd37fe8 (13860840)   file size = 13860980
+body_sum  @0x28  = 2EB22365
+calc hdr_sum     = 58F8A457 -> MATCH
+calc body_sum    = 2EB22365 -> MATCH
+TAPR table @0x8C (44 bytes per entry; fields the updater reads: +0x18 id, +0x1C key, +0x20 size, +0x28 offset):
+  [0] @0x08C  id=0 key=01000010 size=0x33d6c   offset=0x168     (unused by updater: +0x08=075AF850 +0x24=0659C444)
+  [1] @0x0B8  id=2 key=0C000100 size=0x5fa38   offset=0x33ed4   (unused by updater: +0x08=B355B5DE +0x24=BF537030)
+  [2] @0x0E4  id=3 key=01000008 size=0x1d0768  offset=0x9390c   (unused by updater: +0x08=A6B17E7C +0x24=A7A54013)
+  [3] @0x110  id=4 key=0C000100 size=0x1d9000  offset=0x264074  (unused by updater: +0x08=A2A634CC +0x24=AE9DE5BC)
+  [4] @0x13C  id=5 key=01000000 size=0x8fb000  offset=0x43d074  (unused by updater: +0x08=9DAA880C +0x24=9C66987C)
+  5 entries, first payload at 0x168
+
+### romtool.py parse  (tampered_body.rom)
+magic            = 52524F4D (b'MORR')
+hdr_size  @0x04  = 0x80   hdr_sum @0x08 = 084E4FE1
+rom_size  @0x24  = 0xd37fe8 (13860840)   file size = 13860980
+body_sum  @0x28  = 7E04C8D3
+calc hdr_sum     = 084E4FE1 -> MATCH
+calc body_sum    = 2EB22365 -> MISMATCH
+TAPR table @0x8C (44 bytes per entry; fields the updater reads: +0x18 id, +0x1C key, +0x20 size, +0x28 offset):
+  [0] @0x08C  id=0 key=01000010 size=0x33d6c   offset=0x168     (unused by updater: +0x08=075AF850 +0x24=0659C444)
+  [1] @0x0B8  id=2 key=0C000100 size=0x5fa38   offset=0x33ed4   (unused by updater: +0x08=B355B5DE +0x24=BF537030)
+  [2] @0x0E4  id=3 key=01000008 size=0x1d0768  offset=0x9390c   (unused by updater: +0x08=A6B17E7C +0x24=A7A54013)
+  [3] @0x110  id=4 key=0C000100 size=0x1d9000  offset=0x264074  (unused by updater: +0x08=A2A634CC +0x24=AE9DE5BC)
+  [4] @0x13C  id=5 key=01000000 size=0x8fb000  offset=0x43d074  (unused by updater: +0x08=9DAA880C +0x24=9C66987C)
+  5 entries, first payload at 0x168
+
+### sha256 / md5 of the test images and binaries
+c210e0e2c816448571aba7fffa22366fda9ea9c3d2e8aa3adc8d7432c962d6e7  roms/forged.rom
+c49d69cd8036c2b320d936e19b4fd1e109557843d3fc6e3f771acfa9591f55c8  roms/orig.rom
+f06ad9ce38a0294fadc2393a8771fb9b48d637c051c95ee73991c5a401e0717a  roms/tampered_body.rom
+80fc38332ab264f5d6627c892839966ce37e78b82d1023d5ec1909f8797971af  roms/tampered.rom
+fe877c6915fca26168acbb312b5d1a01a7ef7465ced7b3016e18f23fecf7fc55  app/bin/upgradetool
+6b30f447223ce7425736fcf4da7c13a267fa63ba732a17f51edf230f16fa392d  app/bin/upgrader
+83972966bb71d90ae11a2485e654fe7971acd43f83160c30a0dd3acf84f7af21  app/scripts/app.sh
+fa4e2d6e3e7a708b7f82c3207baca0a5411c647d13816d7e8a103d3ae83db001  roms/app_forged/scripts/app.sh
+2d309552f184a81fb65f358d47eb2c1f  roms/forged.rom
+c96e96c2877cce6af1c012490b426768  roms/orig.rom
+ce1aeda0f07ee21652dc02631ebd5163  roms/tampered_body.rom
+fb44fab74c7269e772971ec06eefe65c  roms/tampered.rom
+d16eab3427116c9871cee91317bd146e  app/bin/upgradetool
+a90b4a0594d0bf9f5e881cd3d8fee66d  roms/app_forged/scripts/app.sh
+
+### injected lines (diff vendor app.sh vs forged)
+1a2,5
+> # LAB-B03-30: lines injected by the forge script (not present in the vendor appfs)
+> echo "LAB-B03-30 FORGED-APPFS: line from the attacker-built partition executed (uid $(id -u), uptime $(cut -d. -f1 /proc/uptime)s)" > /dev/console
+> echo "LAB-B03-30 FORGED-APPFS ran" > /tmp/lab_forged_appfs
+> 
+
+### strings -a -t x /app/bin/upgradetool | key patterns
+  404dc /dev/mtd%d
+  404f9 Erase [mtd%d], %d/%d 
+  40511 Write [mtd%d]
+  406f0 Wrong Magic:%x
+  40700 nCheckSum Fail %X calc:%X
+  40788 check device id:%d
+  4079c device id error:%d
+  407b0 check sum
+  407bc nRomCheckSum:%#x old:%#x 
+  407d8 check process_type
+  409b0 /proc/mtd
+  40a18 reboot -f
+  40ba0 Upgraded count:%d
+
+### upgradetool: no signature / hash primitives
+0
+
+There is no dynamic section in this file.
+ 0x00000001 (NEEDED) Shared library: [libipc.so]; 0x00000001 (NEEDED) Shared library: [librllog.so]; 0x00000001 (NEEDED) Shared library: [libbasicUI.so]; 0x00000001 (NEEDED) Shared library: [libsemctrl.so]; 0x00000001 (NEEDED) Shared library: [libupgrader.so]; 0x00000001 (NEEDED) Shared library: [libpthread.so.0]; 0x00000001 (NEEDED) Shared library: [libdevctrl.so]; 0x00000001 (NEEDED) Shared library: [librllib.so]; 0x00000001 (NEEDED) Shared library: [libstdc++.so.6]; 0x00000001 (NEEDED) Shared library: [libm.so.0]; 0x00000001 (NEEDED) Shared library: [libgcc_s.so.1]; 0x00000001 (NEEDED) Shared library: [libc.so.0];

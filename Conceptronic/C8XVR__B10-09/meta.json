@@ -1,0 +1,55 @@
+{
+  "id": "B10-09",
+  "vendor": "Conceptronic",
+  "product": "C8XVR (Hikvision OEM NVR, Hi3521A) V3.4.88 build 20180801",
+  "title": "Conceptronic C8XVR V3.4.88: digicap.dav container uses fixed-key XOR metadata + unkeyed checksums (16-bit byte sum and CramFS CRC-32) with no signature field, and boot-time initramfs activation runs ded -d + start.sh as root without signature verification, while the encrypted user-space web/upgrade receivers (sys_app/webs) remain unpacked/unaudited",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature; secondary CWE-321 Hard-coded Cryptographic Key, CWE-798 Hard-coded Credentials",
+  "cvss31": "6.6 CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_note": "AC:H because forging a package needs the hikded workkey/algorithm from a device; 7.2 with AC:L, 8.2 if the upgrade handler is reachable without login (PR:N - not verifiable, the handler is inside the encrypted application layer)",
+  "status": "needs_review",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_titles": [
+    "kernel-embedded initramfs #1: etc/rcS.d/S90start_cramfs:1-29 - mount flash CramFS, ded -d, execute start.sh; no verification",
+    "etc/rcS.d/S90start_yaffs2:28-67 - ded exit status is the only gate (reboot to backup partition on failure), then start.sh&",
+    "poc/davtool.py info: package layout, clear descriptor fields, fixed XOR key recovered from the file",
+    "full-system QEMU: vendor initramfs booted, console root shell (uid=0, no login), vendor activation chain traced, ded -> Open hikded fail. errno[2]",
+    "level-2 qemu-user run of vendor /bin/ded (encrypt/decrypt only) + hik_ded driver strings of kernel #1"
+  ],
+  "sha256": "10e6651190e56ee5a5987abefbd8f7d0c601916e1b94dbecc6107bbf2dce8bba",
+  "sha256_inner": "e8a044fc3234dd3d7aaabcd26ce3b15c9e033054b04d4e67dc8b4d52a150bfc6",
+  "file_url": "http://download.conceptronic.net/firmware/C8XVR_V3.4.88_20180801.zip",
+  "report_date": "2026-12-29",
+  "analysis_verdict": "NO_VERIFY",
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv7 little-endian, uClibc); vendor Linux 3.10.0 Hi3521A kernel produces no serial output in QEMU, so the unmodified vendor initramfs #1 is booted with Debian vmlinuz-6.1.0-50-armmp on qemu-system-arm virt",
+    "command": "python3 -I poc/emu/run_vm.py _work ~/datasets/kernels/arm_virt _work/emu 1   # qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M -kernel <armmp> -initrd <vendor initramfs CPIO #1> -append 'console=ttyAMA0,115200 rdinit=/lab/early panic=-1'; plus qemu-arm -L _work/rootfs1 _work/rootfs1/bin/ded -d _work/part1/start.sh out",
+    "observed": "emu_boot_probe.py: outcome NoWebDaemon (armel/uClibc, both rootfs). Full system: 'id' -> uid=0(root) on the console shell with no login; inittab:3 ::respawn:-/bin/sh; normal boot exits S90start_cramfs early (no /proc/hkvs/ability); lab observer poc/emu/observe.sh invokes BOOTMODE=cramfs sh -x S90start_cramfs (with /home/hik/start.sh pre-staged in lab initramfs), running mount -t cramfs /dev/mtdblock1 /home/hik (fails: No such device), /bin/ded -d /home/hik/start.sh /home/start.sh -> 'Open hikded fail. errno[2]', exit 255, then /home/start.sh -> not found; no verification command in between. Codex run: GET / -> TCP reset, no TCP/UDP listener. User mode: vendor ded prints only -e/-d/-h and 'Open hikded fail. errno[2]'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "emulation_evidence/README_run.md",
+      "emulation_evidence/report_agent_20261229/console.log",
+      "emulation_evidence/report_agent_20261229/run.json",
+      "emulation_evidence/report_agent_20261229/qemu_user_ded.log"
+    ],
+    "reason": "Confirmed dynamically: unauthenticated root console and the activation chain (mount -> ded -d -> exec) with no verification step, and that the only user-space crypto tool is encrypt/decrypt. Not verified: the application layer (web upgrade handler, inside archives that are not LZMA and are decrypted by /dev/hikded) never starts in QEMU, /dev/hikded and the Hi3521A devices do not exist there, so acceptance of a forged digicap.dav by a device was not demonstrated."
+  },
+  "poc": [
+    "poc/unpack.py",
+    "poc/davtool.py",
+    "poc/reproduce.sh",
+    "poc/emu/run_vm.py",
+    "poc/make_shots.py"
+  ],
+  "notes": "Re-verified 2026-12-29 on the real firmware (read-only) with an independent stdlib unpacker (kernel/initramfs offsets identical to the Codex run), strings, qemu-arm and qemu-system-arm. CONFIRMED: digicap.dav layout 108 + 14,995,456 + 512 + 14,573,568 + 404 = 29,570,048 bytes with no signature block; descriptors 'new_20.bin' with clear name/offset/length and a checksum that is the 16-bit byte sum of the 360-byte body; new_20.bin (360 B) and new_10.bin (744 B in each CramFS) XORed with the fixed key 86 d5 28 92 76 c2 77 c6, recoverable from the file itself; initramfs S90start_cramfs:17/23-25, S90start_yaffs2:28-67, S90start_ubifs:44-83; inittab:3 ::respawn:-/bin/sh; /bin/ded usage (-e/-d/-h only, /dev/hikded); kernel strings hik-bsp/misc/hik_ded.c @Image+0x46185c, 'Hik-vision digicap encrypt/decrypt sub system' @0x4618c4, HIKDED_WORKKEY:* @0x461a08-0x461b01, hkabi_decrypt_digicap @0x4aac8d, hkabi_set_workkey @0x4ab251. NEW: etc/shadow:1 root hash $1$5WxtPNMX$vsdvmM0NegqGN30M4sXa41 is MD5-crypt of '12345' (Python crypt); initramfs #1 keeps the console as root (#su guest), #2 drops to guest. CORRECTIONS to state/batch_10_reports/B10-09/report.md: (1) each CramFS holds 8 regular files, not 9 (9 is 7z's entry count incl. root); (2) the two 108-byte headers differ in 9 bytes (0x04-0x05, 0x14, 0x65-0x66, 0x68-0x6b), not 2 fields; (3) the tail descriptor offset 0xde6098 is relative to the second 108-byte header (0xe4d200), not an absolute file offset; (4) the descriptor checksum field is identified as a plain 16-bit byte sum; (5) name/offset/length are stored in clear - only the 360/744-byte blobs are XORed, and that these blobs are a 'partition table' is NOT confirmed (opaque 8/16-byte values); (6) 'no RSA/signature strings' holds for kernel code only - /bin/psh in the initramfs statically links OpenSSL 1.0.1c for the protected shell, outside the activation chain. UNRESOLVED: the application layer (upgrade handler and its authentication, hikded algorithm and workkey) is inside non-LZMA encrypted archives; the workkey-readable-from-user-space claim rests on driver strings, not disassembly; forged-package acceptance not shown dynamically. Job deviation: the work ran directly on the Tsinghua server (ssh alias not available there); Codex emulation evidence in emulation_evidence/ was reused and reproduced. [Peer-review triage: downgraded status to needs_review pending real-hardware verification of shipping configuration / unextracted device-side updater components.]"
+}

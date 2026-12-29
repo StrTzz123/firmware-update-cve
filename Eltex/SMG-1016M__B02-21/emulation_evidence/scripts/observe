@@ -1,0 +1,22 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo 'LAB_START'
+for delay in 5 10 15 20 25 30 30; do
+  sleep "$delay"
+  echo '--- SNAPSHOT ---'
+  cat /proc/uptime
+  uname -a
+  ls -l /proc/1/exe
+  /sbin/runlevel
+  ifconfig -a
+  echo '--- NETSTAT ---'
+  netstat -lntup || netstat -lntu
+  echo '--- END NETSTAT ---'
+  echo '--- PROCESSES ---'
+  ps w
+  echo '--- END PROCESSES ---'
+  ls -l /dev/smg1016m /usr/bin/smg/webspp /home/web/index.html
+  sha256sum /usr/bin/smg/webspp /home/web/index.html
+  cat /proc/mounts
+  echo '--- END SNAPSHOT ---'
+done

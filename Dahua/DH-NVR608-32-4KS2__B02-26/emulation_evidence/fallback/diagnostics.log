@@ -1,0 +1,1282 @@
+=== B02-26 guest observations (graphics fallback test) ===
+Guest only: using a null output in place of the missing /dev/dri/card0
+Linux (none) 4.2.0 #-svn6882 SMP Thu Jul 14 08:51:08 CST 2016 x86_64 GNU/Linux
+console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 root=/dev/ram0 rw ramdisk_size=327680 loglevel=7 panic=-1 init=/labinit
+major minor  #blocks  name
+
+   1        0     327680 ram0
+   8        0     525312 sda
+   8        1     262144 sda1
+   8        2     262144 sda2
+=== snapshot ===
+16.95 57.73
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:1 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:110 (110.0 B)  TX bytes:796 (796.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:1 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:110 (110.0 B)  TX bytes:646 (646.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         00:16 init
+    2     0 S          00:16 kthreadd
+ 1172     1 S          00:09 labinit
+ 1857     1 Sl         00:02 pppd
+ 1893     1 Ss         00:02 cron
+ 1912     1 Sl         00:02 hotspare
+ 1936     1 Ss         00:02 iscsid
+ 1938     1 S<Ls       00:02 iscsid
+ 1942     1 Ss         00:02 portmap
+ 1972     1 Ss         00:01 syslogd
+ 1974     1 Ss         00:01 klogd
+ 1988     1 Ss         00:01 mdadm
+ 2003     1 S          00:01 Challenge
+ 2019     1 S          00:01 sonia_dog.sh
+ 2046  2003 S          00:00 iscsi-target
+ 2072  2046 S          00:00 sleep
+ 2079  2019 S          00:00 sleep
+ 2118     1 Sl         00:00 ClusterDCS
+ 2137     1 S          00:00 dcs_dog.sh
+ 2167  2137 S          00:00 sleep
+ 2187     1 Ss+        00:00 getty
+ 2188     1 Ss+        00:00 getty
+ 2189     1 Ss+        00:00 getty
+ 2190     1 Ss+        00:00 getty
+ 2191     1 Ss+        00:00 getty
+ 2192     1 Ss+        00:00 getty
+ 2193     1 Ss+        00:00 getty
+ 2214  1172 R          00:00 ps
+ 2215  1172 S          00:00 awk
+=== end snapshot ===
+=== snapshot ===
+22.98 80.11
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1016 (1016.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         00:23 init
+    2     0 S          00:23 kthreadd
+ 1172     1 S          00:16 labinit
+ 1857     1 Sl         00:09 pppd
+ 1893     1 Ss         00:09 cron
+ 1912     1 Sl         00:09 hotspare
+ 1942     1 Ss         00:09 portmap
+ 1972     1 Ss         00:08 syslogd
+ 1974     1 Ss         00:08 klogd
+ 1988     1 Ss         00:08 mdadm
+ 2019     1 S          00:08 sonia_dog.sh
+ 2118     1 Sl         00:07 ClusterDCS
+ 2137     1 S          00:07 dcs_dog.sh
+ 2187     1 Ss+        00:07 getty
+ 2188     1 Ss+        00:07 getty
+ 2189     1 Ss+        00:07 getty
+ 2190     1 Ss+        00:07 getty
+ 2191     1 Ss+        00:07 getty
+ 2192     1 Ss+        00:07 getty
+ 2193     1 Ss+        00:07 getty
+ 2500  2019 S          00:04 sleep
+ 2712     1 Ss         00:02 iscsid
+ 2713     1 S<Ls       00:02 iscsid
+ 2778  2137 S          00:01 sleep
+ 2785  1172 R          00:00 ps
+ 2786  1172 R          00:00 labinit
+=== hardware, mounts ===
+/dev/root / ext2 rw,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=1453768k,nr_inodes=363442,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+/dev/sda1 /mnt/dom_bin ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+/dev/sda2 /mnt/dom_data ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+tmpfs /opt/upgrade tmpfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620 0 0
+avs 6123 0 - Live 0xffffffffa0145000 (O)
+driverbox 257688 1 avs, Live 0xffffffffa00ba000 (O)
+rt5370sta 670908 0 - Live 0xffffffffa0000000 (O)
+00:00.0 0600: 8086:29c0
+00:02.0 0300: 1234:1111 (rev 02)
+00:03.0 0604: 1b36:000c
+00:04.0 0604: 1b36:000c
+00:1b.0 0403: 8086:2668 (rev 01)
+00:1f.0 0601: 8086:2918 (rev 02)
+00:1f.2 0106: 8086:2922 (rev 02)
+00:1f.3 0c05: 8086:2930 (rev 02)
+01:00.0 0200: 8086:10c9 (rev 01)
+02:00.0 0200: 8086:10c9 (rev 01)
+=== guest sockets ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:138D 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6880 1 ffff880059fb0800 100 0 0 10 0                      
+   1: 00000000:006F 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6830 1 ffff880059fb0000 100 0 0 10 0                      
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops             
+ 1222: 00000000:006F 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 6829 2 ffff880059f9c000 0          
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== end snapshot ===
+=== snapshot ===
+29.07 103.56
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1016 (1016.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         00:29 init
+    2     0 S          00:29 kthreadd
+ 1172     1 S          00:22 labinit
+ 1857     1 Sl         00:15 pppd
+ 1893     1 Ss         00:15 cron
+ 1912     1 Sl         00:15 hotspare
+ 1942     1 Ss         00:15 portmap
+ 1972     1 Ss         00:14 syslogd
+ 1974     1 Ss         00:14 klogd
+ 1988     1 Ss         00:14 mdadm
+ 2019     1 S          00:14 sonia_dog.sh
+ 2118     1 Sl         00:13 ClusterDCS
+ 2137     1 S          00:13 dcs_dog.sh
+ 2187     1 Ss+        00:13 getty
+ 2188     1 Ss+        00:13 getty
+ 2189     1 Ss+        00:13 getty
+ 2190     1 Ss+        00:13 getty
+ 2191     1 Ss+        00:13 getty
+ 2192     1 Ss+        00:13 getty
+ 2193     1 Ss+        00:13 getty
+ 2824  2019 S          00:05 sleep
+ 3039     1 Ss         00:03 iscsid
+ 3041     1 S<Ls       00:03 iscsid
+ 3112  2137 S          00:01 sleep
+ 3119  1172 R          00:00 ps
+ 3120  1172 S          00:00 awk
+=== hardware, mounts ===
+/dev/root / ext2 rw,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=1453768k,nr_inodes=363442,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+/dev/sda1 /mnt/dom_bin ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+/dev/sda2 /mnt/dom_data ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+tmpfs /opt/upgrade tmpfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620 0 0
+avs 6123 0 - Live 0xffffffffa0145000 (O)
+driverbox 257688 1 avs, Live 0xffffffffa00ba000 (O)
+rt5370sta 670908 0 - Live 0xffffffffa0000000 (O)
+00:00.0 0600: 8086:29c0
+00:02.0 0300: 1234:1111 (rev 02)
+00:03.0 0604: 1b36:000c
+00:04.0 0604: 1b36:000c
+00:1b.0 0403: 8086:2668 (rev 01)
+00:1f.0 0601: 8086:2918 (rev 02)
+00:1f.2 0106: 8086:2922 (rev 02)
+00:1f.3 0c05: 8086:2930 (rev 02)
+01:00.0 0200: 8086:10c9 (rev 01)
+02:00.0 0200: 8086:10c9 (rev 01)
+=== guest sockets ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:138D 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6880 1 ffff880059fb0800 100 0 0 10 0                      
+   1: 00000000:006F 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6830 1 ffff880059fb0000 100 0 0 10 0                      
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops             
+ 1222: 00000000:006F 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 6829 2 ffff880059f9c000 0          
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== end snapshot ===
+=== snapshot ===
+41.13 150.83
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1016 (1016.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         00:41 init
+    2     0 S          00:41 kthreadd
+ 1172     1 S          00:34 labinit
+ 1857     1 Sl         00:27 pppd
+ 1893     1 Ss         00:27 cron
+ 1912     1 Sl         00:27 hotspare
+ 1942     1 Ss         00:27 portmap
+ 1972     1 Ss         00:26 syslogd
+ 1974     1 Ss         00:26 klogd
+ 1988     1 Ss         00:26 mdadm
+ 2019     1 S          00:26 sonia_dog.sh
+ 2118     1 Sl         00:25 ClusterDCS
+ 2137     1 S          00:25 dcs_dog.sh
+ 2187     1 Ss+        00:25 getty
+ 2188     1 Ss+        00:25 getty
+ 2189     1 Ss+        00:25 getty
+ 2190     1 Ss+        00:25 getty
+ 2191     1 Ss+        00:25 getty
+ 2192     1 Ss+        00:25 getty
+ 2193     1 Ss+        00:25 getty
+ 3771     1 S          00:02 Challenge
+ 3781  2019 S          00:02 sleep
+ 3957  2137 S          00:00 sleep
+ 3961  3771 S          00:00 iscsi-target
+ 3969  3961 R          00:00 iscsi-target
+ 3973  1172 R          00:00 ps
+ 3974  1172 S          00:00 awk
+=== end snapshot ===
+=== snapshot ===
+55.16 206.42
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1016 (1016.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         00:55 init
+    2     0 S          00:55 kthreadd
+ 1172     1 S          00:48 labinit
+ 1857     1 Sl         00:41 pppd
+ 1893     1 Ss         00:41 cron
+ 1912     1 Sl         00:41 hotspare
+ 1942     1 Ss         00:41 portmap
+ 1972     1 Ss         00:40 syslogd
+ 1974     1 Ss         00:40 klogd
+ 1988     1 Ss         00:40 mdadm
+ 2118     1 Sl         00:39 ClusterDCS
+ 2137     1 S          00:39 dcs_dog.sh
+ 2187     1 Ss+        00:39 getty
+ 2188     1 Ss+        00:39 getty
+ 2189     1 Ss+        00:39 getty
+ 2190     1 Ss+        00:39 getty
+ 2191     1 Ss+        00:39 getty
+ 2192     1 Ss+        00:39 getty
+ 2193     1 Ss+        00:39 getty
+ 4005     1 Ss         00:14 iscsid
+ 4006     1 S<Ls       00:14 iscsid
+ 4170  2137 S          00:00 sleep
+ 4177  1172 R          00:00 ps
+ 4178  1172 S          00:00 awk
+=== end snapshot ===
+=== snapshot ===
+71.21 270.49
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1016 (1016.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         01:11 init
+    2     0 S          01:11 kthreadd
+ 1172     1 S          01:04 labinit
+ 1857     1 Sl         00:57 pppd
+ 1893     1 Ss         00:57 cron
+ 1912     1 Sl         00:57 hotspare
+ 1942     1 Ss         00:57 portmap
+ 1972     1 Ss         00:56 syslogd
+ 1974     1 Ss         00:56 klogd
+ 1988     1 Ss         00:56 mdadm
+ 2118     1 Sl         00:55 ClusterDCS
+ 2137     1 S          00:55 dcs_dog.sh
+ 2187     1 Ss+        00:55 getty
+ 2188     1 Ss+        00:55 getty
+ 2189     1 Ss+        00:55 getty
+ 2190     1 Ss+        00:55 getty
+ 2191     1 Ss+        00:55 getty
+ 2192     1 Ss+        00:55 getty
+ 2193     1 Ss+        00:55 getty
+ 4005     1 Ss         00:30 iscsid
+ 4006     1 S<Ls       00:30 iscsid
+ 4291  2137 S          00:00 sleep
+ 4298  1172 R          00:00 ps
+ 4299  1172 S          00:00 awk
+=== hardware, mounts ===
+/dev/root / ext2 rw,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=1453768k,nr_inodes=363442,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+/dev/sda1 /mnt/dom_bin ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+/dev/sda2 /mnt/dom_data ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+tmpfs /opt/upgrade tmpfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620 0 0
+avs 6123 0 - Live 0xffffffffa0145000 (O)
+driverbox 257688 1 avs, Live 0xffffffffa00ba000 (O)
+rt5370sta 670908 0 - Live 0xffffffffa0000000 (O)
+00:00.0 0600: 8086:29c0
+00:02.0 0300: 1234:1111 (rev 02)
+00:03.0 0604: 1b36:000c
+00:04.0 0604: 1b36:000c
+00:1b.0 0403: 8086:2668 (rev 01)
+00:1f.0 0601: 8086:2918 (rev 02)
+00:1f.2 0106: 8086:2922 (rev 02)
+00:1f.3 0c05: 8086:2930 (rev 02)
+01:00.0 0200: 8086:10c9 (rev 01)
+02:00.0 0200: 8086:10c9 (rev 01)
+=== guest sockets ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:138D 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6880 1 ffff880059fb0800 100 0 0 10 0                      
+   1: 00000000:006F 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6830 1 ffff880059fb0000 100 0 0 10 0                      
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops             
+ 1222: 00000000:006F 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 6829 2 ffff880059f9c000 0          
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== end snapshot ===
+=== snapshot ===
+91.29 350.53
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1016 (1016.0 B)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         01:31 init
+    2     0 S          01:31 kthreadd
+ 1172     1 S          01:24 labinit
+ 1857     1 Sl         01:17 pppd
+ 1893     1 Ss         01:17 cron
+ 1912     1 Sl         01:17 hotspare
+ 1942     1 Ss         01:17 portmap
+ 1972     1 Ss         01:16 syslogd
+ 1974     1 Ss         01:16 klogd
+ 1988     1 Ss         01:16 mdadm
+ 2118     1 Sl         01:15 ClusterDCS
+ 2137     1 S          01:15 dcs_dog.sh
+ 2187     1 Ss+        01:15 getty
+ 2188     1 Ss+        01:15 getty
+ 2189     1 Ss+        01:15 getty
+ 2190     1 Ss+        01:15 getty
+ 2191     1 Ss+        01:15 getty
+ 2192     1 Ss+        01:15 getty
+ 2193     1 Ss+        01:15 getty
+ 4005     1 Ss         00:50 iscsid
+ 4006     1 S<Ls       00:50 iscsid
+ 4449  1172 R          00:00 ps
+ 4450  1172 S          00:00 awk
+ 4451  2137 S          00:00 sleep
+=== end snapshot ===
+=== snapshot ===
+107.34 414.72
+=== netstat -lntup ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:5005            0.0.0.0:*               LISTEN      2118/ClusterDCS
+tcp        0      0 0.0.0.0:111             0.0.0.0:*               LISTEN      1942/portmap
+udp        0      0 0.0.0.0:111             0.0.0.0:*                           1942/portmap
+=== end netstat ===
+ls: /dev/fb*: No such file or directory
+/dev/dri:
+total 0
+lrwxrwxrwx    1 root     root             9 Dec 28 15:07 [1;36mcard0[0m -> [1;35m/dev/null[0m
+
+/dev/snd:
+total 0
+crw-------    1 root     root      116,   0 Dec 28 15:07 [1;35mcontrolC0[0m
+crw-------    1 root     root      116,   4 Dec 28 15:07 [1;35mhwC0D0[0m
+crw-------    1 root     root      116,  24 Dec 28 15:07 [1;35mpcmC0D0c[0m
+crw-------    1 root     root      116,  16 Dec 28 15:07 [1;35mpcmC0D0p[0m
+crw-------    1 root     root      116,   1 Dec 28 15:07 [1;35mseq[0m
+crw-------    1 root     root      116,  33 Dec 28 15:07 [1;35mtimer[0m
+
+/sys/class/drm:
+total 0
+-r--r--r--    1 root     root          4096 Dec 28 15:07 [0;0mversion[0m
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+bond0     Link encap:Ethernet  HWaddr 2E:33:4B:87:39:FD  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond1     Link encap:Ethernet  HWaddr 7E:68:EE:E7:AC:B0  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond2     Link encap:Ethernet  HWaddr 22:47:79:A6:3F:B8  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+bond3     Link encap:Ethernet  HWaddr 1A:1F:F8:F0:98:2D  
+          BROADCAST MASTER MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+eth0      Link encap:Ethernet  HWaddr 52:54:00:02:26:01  
+          inet addr:192.168.1.108  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2601/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2601/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:8 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:17 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:588 (588.0 B)  TX bytes:1166 (1.1 KiB)
+          Memory:fe800000-fe81ffff 
+
+eth1      Link encap:Ethernet  HWaddr 52:54:00:02:26:02  
+          inet addr:192.168.1.106  Bcast:192.168.1.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe02:2602/64 Scope:Link
+          inet6 addr: fec0::5054:ff:fe02:2602/64 Scope:Site
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:806 (806.0 B)
+          Memory:fe600000-fe61ffff 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+sit0      Link encap:IPv6-in-IPv4  
+          NOARP  MTU:1480  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:0 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+eth0	00000000	0101A8C0	0003	0	0	0	00000000	0	0	0                                                                               
+eth0	0001A8C0	00000000	0001	0	0	0	00FFFFFF	0	0	0                                                                               
+  PID  PPID STAT     ELAPSED COMMAND
+    1     0 Ss         01:47 init
+    2     0 S          01:47 kthreadd
+ 1172     1 S          01:40 labinit
+ 1857     1 Sl         01:33 pppd
+ 1893     1 Ss         01:33 cron
+ 1912     1 Sl         01:33 hotspare
+ 1942     1 Ss         01:33 portmap
+ 1972     1 Ss         01:32 syslogd
+ 1974     1 Ss         01:32 klogd
+ 1988     1 Ss         01:32 mdadm
+ 2118     1 Sl         01:31 ClusterDCS
+ 2137     1 S          01:31 dcs_dog.sh
+ 2187     1 Ss+        01:31 getty
+ 2188     1 Ss+        01:31 getty
+ 2189     1 Ss+        01:31 getty
+ 2190     1 Ss+        01:31 getty
+ 2191     1 Ss+        01:31 getty
+ 2192     1 Ss+        01:31 getty
+ 2193     1 Ss+        01:31 getty
+ 4005     1 Ss         01:06 iscsid
+ 4006     1 S<Ls       01:06 iscsid
+ 4557  2137 S          00:01 sleep
+ 4564  1172 R          00:00 ps
+ 4565  1172 S          00:00 awk
+=== hardware, mounts ===
+/dev/root / ext2 rw,relatime 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=1453768k,nr_inodes=363442,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+/dev/sda1 /mnt/dom_bin ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+/dev/sda2 /mnt/dom_data ext3 rw,relatime,errors=continue,user_xattr,commit=1,barrier=1,data=journal 0 0
+tmpfs /opt/upgrade tmpfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,gid=5,mode=620 0 0
+avs 6123 0 - Live 0xffffffffa0145000 (O)
+driverbox 257688 1 avs, Live 0xffffffffa00ba000 (O)
+rt5370sta 670908 0 - Live 0xffffffffa0000000 (O)
+00:00.0 0600: 8086:29c0
+00:02.0 0300: 1234:1111 (rev 02)
+00:03.0 0604: 1b36:000c
+00:04.0 0604: 1b36:000c
+00:1b.0 0403: 8086:2668 (rev 01)
+00:1f.0 0601: 8086:2918 (rev 02)
+00:1f.2 0106: 8086:2922 (rev 02)
+00:1f.3 0c05: 8086:2930 (rev 02)
+01:00.0 0200: 8086:10c9 (rev 01)
+02:00.0 0200: 8086:10c9 (rev 01)
+=== guest sockets ===
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:138D 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6880 1 ffff880059fb0800 100 0 0 10 0                      
+   1: 00000000:006F 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 6830 1 ffff880059fb0000 100 0 0 10 0                      
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops             
+ 1222: 00000000:006F 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 6829 2 ffff880059f9c000 0          
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+=== end snapshot ===

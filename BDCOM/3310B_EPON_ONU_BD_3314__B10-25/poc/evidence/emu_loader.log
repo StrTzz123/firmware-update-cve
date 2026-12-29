@@ -1,0 +1,67 @@
+bootstrap.bin 1019264 bytes sha256=d646ccecf7baa9897ef3bce0946662dc414c500a6e0f61586b9674237899bdff -> mapped at 0x84000000; unicorn 2.1.4 MIPS32 BE
+vendor code under test: load_image() 0x8400ab60, crc32() 0x8402ce30, block decoder 0x8400d0d4
+stand-ins (environment only):
+  0x84042c54  open(name, mode) -> fd 1 (file = image passed on the command line)
+  0x84040a98  read(fd, buf, len) -> bytes copied from the in-memory file
+  0x84040c4c  seek -> 0
+  0x840a20f4  malloc(size) -> free-list pool
+  0x840a2104  free -> 0
+  0x84029e0c  printf -> captured
+  0x840527f4  printf (0x840527F4) -> captured
+  0x8404ea70  putchar -> captured
+  0x8402f7a0  BSP hook wrapper -> 0
+  0x840255b0  ssp hook wrapper -> 0
+  0x840b237c  board init -> 0
+  0x84028bc8  -> 0
+
+=== vendor_image.bin (5294531 bytes, sha256 dcfb1742794191d0...)
+guest file name : flash:vendor_image.bin
+console (head)  : 'Loading flash:vendor_image.bin......\n\rStart Decompress flash:vendor_image.bin\n\r#################'
+stub calls      : 0x840255B0=1, 0x84028BC8=1, 0x84029E0C=533, 0x8402F7A0=513, 0x84040A98=511, 0x84040C4C=1, 0x84042C54=1, 0x840A20F4=511, 0x840A2104=511, 0x840B237C=1
+events          : [{'handoff_jalr': '80008000'}]
+image-info struct filled: load address 80008000, version '\n\x01\x00B', header-0x20 bytes 15112c23
+memory @0x80008000 (16683232 bytes): sha256=1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23
+  expected sha256 (decompressed image): 1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23  -> equal: True
+  bytes at patch VA 0x80d414b0: 'Password: '
+console (tail)  : '#\n\rDecompress 5286275 byte. Please wait system up...\n\r'
+VERDICT: ACCEPTED - reached hand-off `jalr $a0` (0x8400B168) with $a0 = 0x80008000   [25.4 s]
+
+=== tampered_stale.bin (5315685 bytes, sha256 14db02b97d21f4fc...)
+guest file name : flash:tampered_stale.bin
+console (head)  : 'Loading flash:tampered_stale.bin......\n\rStart Decompress flash:tampered_stale.bin\n\r#############'
+stub calls      : 0x840255B0=2, 0x84029E0C=444, 0x8402F7A0=425, 0x84040A98=425, 0x84040C4C=1, 0x84042C54=1, 0x840A20F4=424, 0x840A2104=424
+events          : [{'block_checksum_error': 423}]
+console error   : Error: Block checksum error.
+image-info struct filled: load address 00000000, version '\x00\x00\x00\x00', header-0x20 bytes 00000000
+memory @0x80008000 (16683232 bytes): sha256=1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23
+  expected sha256 (decompressed image): df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b  -> equal: False
+  bytes at patch VA 0x80d414b0: 'Password: '
+console (tail)  : 'Error: Block checksum error.\n\r'
+VERDICT: REJECTED - Error: Block checksum error.   [20.4 s]
+
+=== tampered_blockcrc.bin (5315685 bytes, sha256 0f83df885c1e7de2...)
+guest file name : flash:tampered_blockcrc.bin
+console (head)  : 'Loading flash:tampered_blockcrc.bin......\n\rStart Decompress flash:tampered_blockcrc.bin\n\r#######'
+stub calls      : 0x840255B0=2, 0x84029E0C=533, 0x8402F7A0=511, 0x84040A98=511, 0x84040C4C=1, 0x84042C54=1, 0x840A20F4=510, 0x840A2104=510
+events          : [{'file_checksum_error': {'calculated': '845c4d6c', 'file': 'ce0d7aec'}}]
+console error   : Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.
+image-info struct filled: load address 00000000, version '\x00\x00\x00\x00', header-0x20 bytes 00000000
+memory @0x80008000 (16683232 bytes): sha256=df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b
+  expected sha256 (decompressed image): df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b  -> equal: True
+  bytes at patch VA 0x80d414b0: 'Pwn3d!!!: '
+console (tail)  : 'Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.\n\r'
+VERDICT: REJECTED - Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.   [24.7 s]
+
+=== tampered_recrc.bin (5315685 bytes, sha256 7d6fc64fac5dad1f...)
+guest file name : flash:tampered_recrc.bin
+console (head)  : 'Loading flash:tampered_recrc.bin......\n\rStart Decompress flash:tampered_recrc.bin\n\r#############'
+stub calls      : 0x840255B0=1, 0x84028BC8=1, 0x84029E0C=533, 0x8402F7A0=513, 0x84040A98=511, 0x84040C4C=1, 0x84042C54=1, 0x840A20F4=510, 0x840A2104=510, 0x840B237C=1
+events          : [{'handoff_jalr': '80008000'}]
+image-info struct filled: load address 80008000, version '\n\x01\x00B', header-0x20 bytes 15112c23
+memory @0x80008000 (16683232 bytes): sha256=df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b
+  expected sha256 (decompressed image): df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b  -> equal: True
+  bytes at patch VA 0x80d414b0: 'Pwn3d!!!: '
+console (tail)  : '#\n\rDecompress 5307429 byte. Please wait system up...\n\r'
+VERDICT: ACCEPTED - reached hand-off `jalr $a0` (0x8400B168) with $a0 = 0x80008000   [24.6 s]
+
+wrote /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/3310B_EPON_ONU_BD_3314__B10-25/poc/evidence/emu_loader.json

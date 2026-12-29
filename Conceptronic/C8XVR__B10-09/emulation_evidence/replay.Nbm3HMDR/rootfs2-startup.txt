@@ -1,0 +1,272 @@
+===== _work/rootfs2/etc/fstab
+# <file system> <mount point>   <type>  <options>    <dump> <pass>
+
+# The syntax of busybox's fstab entry's a little different than traditional
+# mount, and doesn't work with the usual 'rootfs / rootfs rw 0 0' entry.
+# Actually, it's not needed unless you're mounting from a non-nfs device,
+# like a hard disk.  In that case, you probably need something like the 
+# following:
+
+# /dev/hda1       /               ext3    rw           1      1
+
+proc            /proc           proc    defaults     0      0
+sysfs           /sys            sysfs   defaults     0      0
+
+# usbfs isn't mounted by default as either USB needs to be statically linked
+# into the kernel, or the usbcore kernel module needs to be loaded
+# none          /proc/bus/usb   usbfs   defaults     0      0
+
+# tmpfs isn't mounted on /tmp by default for two reasons:
+#  a) it increases the memory footprint
+#  b) files there will disappear on reboot
+# none          /tmp            tmpfs   size=32M     0      0
+===== _work/rootfs2/etc/inittab
+::sysinit:/etc/init.d/rcS
+
+::respawn:-/bin/sh
+
+# Stuff to do when restarting the init process
+::restart:/sbin/init
+
+# Stuff to do before rebooting
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
+::shutdown:/sbin/swapoff -a
+
+===== _work/rootfs2/etc/init.d/rcS
+#!/bin/sh
+# This is a minmal rcS file for target startup
+# Make sure that /proc is mounted.
+## Modify by Coordinates for Hi3531 platform @2012-5-15
+
+
+# Mount device or filesystem listed in /etc/fstab.
+/bin/mount -a
+
+ifconfig lo 127.0.0.1 up
+
+# Make /mnt/sd[a-h][1-4] directories if they doesn't exist.
+# 
+# Support 8 disks and each 4 partitions
+disk_id="a b c d e f g h i"
+partition_id="1 2 3 4"
+# First, make /mnt directory if it doesn't exist.
+[ -e /mnt ] || /bin/mkdir -p /mnt
+# Main loop for making dirs.
+
+for i in $disk_id
+do
+	for j in $partition_id
+	do
+		# Making /mnt/sd* dirs...
+		#[ -e /mnt/sd"$i""$j" ] || /bin/mkdir -p /mnt/sd"$i""$j"
+		# Making /mnt/esd* dirs...
+		if [ "x$i" = "xa" -o "x$i" = "xb" ];then
+			[ -e /mnt/esd"$i""$j" ] || /bin/mkdir -p /mnt/esd"$i""$j"
+		fi
+	done
+done
+
+# Application start below.
+#
+# Show current date.
+/bin/date
+
+# Start telnet server if it exists.
+#[ -e /usr/sbin/telnetd ] && /usr/sbin/telnetd 32
+
+# set hostname of our device
+[ -e /bin/hostname ] && /bin/hostname dvrdvs
+
+# Startup any daemon scripts in /etc/rcS.d/
+# S_udev starts here.
+for e in `ls /etc/rcS.d/S* 2> /dev/null`; do
+	$e
+done
+
+# Change the permission of files in /home/hik.
+/bin/chmod 755 /home/hik/start.sh 2>/dev/null
+# If /home/app directory exists, change the
+# permission of it and all its files.
+#[ -e /home/app ] && /bin/chmod -R 777 /home/app
+# Runing start.sh script to launch hicore.
+# Search start.sh preferred in /home/hik,
+# if it doesn't exist, then in /home/app.
+
+
+#Hi3531 Hi3521 platform TOE engine Support
+#[ -e /proc/sys/vm/min_free_kbytes ] && echo 8192 > /proc/sys/vm/min_free_kbytes
+#[ -e /proc/sys/vm/vfs_cache_pressure ] && echo 200 > /proc/sys/vm/vfs_cache_pressure
+
+
+[ -e /proc/hik_debug ] && HIKDEBUG=$(awk -F:0x "/debug/ {print \$2}" /proc/hik_debug)
+if [ "$HIKDEBUG" == "1" ]; then
+	exit;
+fi
+
+if true;then
+if [ -e /home/hik/start.sh ];then
+	if [ -e /dev/hikded ];then
+		/bin/ded -d /home/hik/start.sh /home/start.sh
+		/home/start.sh
+	else
+		/home/hik/start.sh
+	fi
+elif [ -e /home/app/start.sh ];then
+	/home/app/start.sh
+fi
+fi
+
+
+exit 0
+===== _work/rootfs2/etc/rcS.d/S_udev
+#!/bin/sh
+## This is a rcS file for udev startup,dev nodes making,and other init.
+## Modify by Coordinates for Hi3531 platform@2012-5-15
+
+# If /sbin/udevstart and /sbin/udev both exist,
+# using udev and our rules to create device nodes.
+if [ -e /sbin/udevstart -a -e /sbin/udevd ] ; then
+	
+	# Mount tmpfs on /dev, so device nodes created
+	# by udev should exist in ram.(tmpfs based on ram)
+	/bin/mount -t tmpfs udev /dev >/dev/null 2>&1
+	# Error check.
+	if [ $? -ne 0 ]; then
+		echo "Mounting udev failed"
+	fi
+
+	# If /dev/pts directory doesn't exist,
+	# we create it.
+	if [ ! -e /dev/pts ]; then
+		/bin/mkdir -p /dev/pts
+	fi
+	
+	# Mount devpts on /dev/pts, used for
+	# pseudo terminal, such as telnet.
+	/bin/mount -t devpts devpts /dev/pts >/dev/null 2>&1
+	# Error check
+	if [ $? -ne 0 ]; then
+		echo "Mounting devpts failed"
+	fi
+
+	# The core of udev startup.
+	echo -n "Starting udev:      "
+	# Runing udevd daemon, the return of this command
+	# saved in variable $ret.
+	[ -e /dev/hikio ] || /bin/mknod -m 660 /dev/hikio c 10 62	
+	/sbin/udevd -d >/dev/null 2>&1; ret=$?
+	# Running udevstart, the return saved in $?.
+	/sbin/udevstart >/dev/null 2>&1
+	# If udevstart and udevd both return 0,
+	# udev starts ok, otherwise failed.
+	if [ $? -eq 0 -a $ret -eq 0 ]; then
+   		echo "[ OK ]"
+	else
+   		echo "[ FAILED ]"
+	fi
+
+# If /sbin/udevstart or /sbin/udev doesn't exist,
+# using default device nodes created by wrlinux workbench.
+else
+	 echo "No udev support, use default devfs"
+fi
+
+# Make device nodes if they doesn't exist,
+# these nodes can't be created by udev.
+[ -e /dev/watchdog ] || /bin/mknod -m 660 /dev/watchdog c 10 130
+[ -e /dev/msmouse ] || /bin/mknod -m 660 /dev/msmouse c 10 2
+[ -e /dev/ppp ] || /bin/mknod -m 660 /dev/ppp c 16 13
+
+
+
+
+# Create /dev/mtdblock0 node if it doesn't exist.
+[ -e /dev/mtdblock1 ] || /bin/mknod -m 660 /dev/mtdblock1 b 31 1
+# Mount /dev/mtdblock0 on /home/hik.
+[ -e /home/hik ] && /bin/mount -t cramfs /dev/mtdblock1 /home/hik
+
+[ -e /home/app ] || /bin/mkdir -p /home/app
+# Mount tmpfs on /home/app, so the uncompressed files
+# should exist in ram, we can also specify the size of tmpfs.
+#/bin/mount -t tmpfs tmpfs /home/app # -o size=10M
+chmod a+s /bin/*
+
+
+if false;then
+if [ -e /home/hik/logo.422 ] && [ -e /home/hik/cvbs.422 ];then
+/bin/tar zxvf /home/hik/logo.422 -C /home/app > /dev/null 2>&1;ret=$?
+/bin/tar zxvf /home/hik/cvbs.422 -C /home/app > /dev/null 2>&1
+	if [ $? -eq 0 -a $ret -eq 0 ]; then
+	    echo -n "Logo show:          "
+	    [ -e /usr/bin/dvrtools/logo ] && /usr/bin/dvrtools/logo;retval=$?
+	    [ -e /proc/hkvs/logo ] && cat /proc/hkvs/logo
+	    if [ $? -eq 0 -a $retval -eq 0 ]; then
+	       		echo "[ OK ]"
+	    else
+   		          echo "[ FAILED ]"
+	    fi
+	else
+	    echo -n "Tar logo show file failed!"    
+	    
+	fi    
+else
+echo -n "No boot logo file in flash!"
+fi
+fi
+
+
+[ -e /home/app/logo.422 ] && /bin/mv /home/app/logo.422 /dev/null
+[ -e /home/app/cvbs.422 ] && /bin/mv /home/app/cvbs.422 /dev/null
+
+if false;then
+# Uncompress archive(app.tar.gz) to ram if it exists.
+if [ -e /home/hik/app.tar.gz ]; then
+	# Create /home/app directory if it doesn't exist.
+	[ -e /home/app ] || /bin/mkdir -p /home/app
+	# Mount tmpfs on /home/app, so the uncompressed files
+	# should exist in ram, we can also specify the size of tmpfs.
+  	/bin/mount -t tmpfs tmpfs /home/app # -o size=10M
+
+	echo -n "Uncompressing data: "
+	# Uncompress app.tar.gz to /home/app,
+
+  	/bin/tar zxvf /home/hik/app.tar.gz -C /home/app > /dev/null 2>&1
+	# If the command above return 0, uncompress ok, or failed.
+  	if [ $? -eq 0 ]; then
+    		echo "[ OK ]"
+		break
+		# If uncompress ok, make sure 'hicore' in /home/app directory.
+    		#[ -e /home/hik/hicore -a ! -e /home/app/hicore ] && /bin/cp -f /home/hik/hicore /home/app/
+  	else
+    		echo "[ Failed ]"
+  	fi
+fi
+fi
+
+
+
+
+
+===== _work/rootfs2/etc/profile
+# /etc/profile: system-wide .profile file for the Bourne shell (sh(1))
+# and Bourne compatible shells (bash(1), ksh(1), ash(1), ...).
+
+## Created by hyyeah@3.12.2009
+export PATH=$PATH:/usr/bin/dvrCmd:/home/app
+alias ll="ls -l --color=auto"
+alias l.="ls -d .* --color=auto"
+
+# Set prompt color
+if [ "$TERM" = "linux" ];then
+ 	# We're on the system console or maybe telnetting in
+	export PS1="\[\e[35;1m\][\u@\[\e[32;1m\]\h \W] \\$ \[\e[0m\]"
+else
+	# we're not on the console, assume an xterm
+	export PS1="\[\e[32m\][\u\[\e[0m\]@\[\e[31m\]\h\[\e[0m\] \[\e[32m\]\W] \[\e[35m\]\\$ \[\e[0m\]"
+ fi
+
+ umask 022
+
+su guest
+

@@ -1,0 +1,75 @@
+HTTP/1.1 200 OK
+Connection: Keep-Alive
+Transfer-Encoding: chunked
+Keep-Alive: timeout=20
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache
+Expires: 0
+
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8">
+  <title> Router</title>
+  <!--[if lt IE 9]><script src="/luci-static/top-iot/html5.js"></script><![endif]-->
+  <meta name="viewport" content="initial-scale=1.0">
+  <link rel="stylesheet" href="/luci-static/top-iot/cascade.css">
+  <link rel="stylesheet" href="/luci-static/resources/jquery-ui.min.css">
+  <link rel="stylesheet" media="only screen and (max-device-width: 854px)" href="/luci-static/top-iot/mobile.css" type="text/css" />
+  <link rel="shortcut icon" href="/luci-static/top-iot/favicon.ico">
+  <script src="/luci-static/resources/xhr.js"></script>
+  <script src="/luci-static/resources/jquery-1.11.1.min.js"></script>
+  <script src="/luci-static/resources/jquery-ui.min.js"></script>
+ </head>
+
+ <body class="lang_en">
+
+
+
+<script language="javascript" type="text/javascript">
+function showUploadProcess(){
+	var ul1 = document.getElementById("animation");
+	var ul2 = document.getElementById("upload");
+	if (ul1.style.display == "block") {
+		ul1.style.display = "none";
+	}else {
+		ul1.style.display = "block";
+		ul2.style.display = "none";
+	}
+}
+</script>
+<h2><a id="content" name="content">Flash operations</a></h2>
+
+<fieldset class="cbi-section">
+
+	<fieldset class="cbi-section">
+		<legend>Flash new firmware image</legend>
+		
+			<form method="post" action="/cgi-bin/luci/;stok=<token>/admin/administrate/router_upgrade" enctype="multipart/form-data">
+				<div class="cbi-section-descr">Upload a sysupgrade-compatible image here to replace the running firmware. Check &#34;Keep settings&#34; to retain the current configuration (requires an OpenWrt compatible firmware image).</div>
+				<div class="cbi-section-node">
+					<div class="cbi-value cbi-value-last">
+						<label class="cbi-value-title" for="image">Image:</label>
+						<div class="cbi-value-field">
+							<input type="file" name="image" id="image" />
+							<input type="submit" class="cbi-button cbi-input-apply" value="Flash image..." id="upload" onclick="showUploadProcess()" />
+							<td colspan="2" >
+							<div align="left" id="animation" style="position:relative;top:0;left:0;display:none">
+							<br><img src="/luci-static/top-iot/upload.gif" width="290" height="82" alt="" border="0"></div>
+							</td>
+						</div>
+					</div>
+				</div>
+				
+				
+				
+			</form>
+		
+	</fieldset>
+
+</fieldset>
+
+</body>
+</html>
+
+

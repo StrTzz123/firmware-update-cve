@@ -1,0 +1,98 @@
+# libglobal.so (= usr/lib/libd_firmware.so, symlink) — d_firmware_open @0x2b058, inlined 'firmware_check_signature'
+# MIPS32r2 LE, vaddr == file offset for the first LOAD segment; annotations from GOT/symbol resolution
+
+02b4d0: addiu $a0, $zero, 6
+02b4d4: lw $gp, 0x18($sp)
+02b4d8: lw $s6, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b4dc: lw $a2, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b4e0: lw $t9, -0x75d0($gp) ; GOT[0xb2810] -> d_log
+02b4e4: addiu $a1, $s6, 0x4c2c ; 0x94c2c "firmware_check_signature"
+02b4e8: addiu $a2, $a2, 0x4794 ; 0x94794 "Check signature in the firmware"
+02b4ec: jalr $t9 ; call d_log
+02b4f0: move $s7, $s6
+02b4f4: sltiu $v0, $s0, 0x80
+02b4f8: beqz $v0, 0x2b53c
+02b4fc: lw $gp, 0x18($sp)
+02b500: lw $a2, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b504: addiu $a1, $s6, 0x4c2c ; 0x94c2c "firmware_check_signature"
+02b508: b 0x2b2e8 02b50c: addiu $a2, $a2, 0x47b4 ; 0x947b4 "Too small fw"
+02b510: lbu $a2, ($v0)
+02b514: lbu $a1, 1($v0)
+02b518: bne $a2, $a0, 0x2b480
+02b51c: addu $v0, $a1, $v1
+02b520: sltu $v0, $s7, $v0
+02b524: bnez $v0, 0x2b494
+02b528: move $a3, $zero
+02b52c: bne $a1, $a0, 0x2b494
+02b530: addu $s5, $s5, $v1
+02b534: b 0x2b494 02b538: lbu $a3, ($s5)
+02b53c: addiu $a1, $s0, -4
+02b540: lw $t9, -0x697c($gp) ; GOT[0xb3464] -> memcpy
+02b544: addiu $s5, $sp, 0x20
+02b548: addiu $a2, $zero, 4
+02b54c: addu $a1, $s2, $a1
+02b550: jalr $t9 ; call memcpy
+02b554: move $a0, $s5
+02b558: lui $v1, 0xc0
+02b55c: lw $v0, 0x20($sp)
+02b560: ori $v1, $v1, 0xffee
+02b564: wsbh $v0, $v0
+02b568: rotr $v0, $v0, 0x10
+02b56c: ext $a0, $v0, 0, 0x18
+02b570: bne $a0, $v1, 0x2b584
+02b574: lw $gp, 0x18($sp)
+02b578: srl $v0, $v0, 0x18
+02b57c: beqz $v0, 0x2b594
+02b580: lw $t9, -0x6e2c($gp) ; GOT[0xb2fb4] -> d_hex_hex2bin
+02b584: lw $a2, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b588: addiu $a1, $s7, 0x4c2c ; 0x94c2c "firmware_check_signature"
+02b58c: b 0x2b2e8 02b590: addiu $a2, $a2, 0x47c4 ; 0x947c4 "Wrong magic or version"
+02b594: lw $a1, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b598: addiu $s7, $sp, 0x88
+02b59c: addiu $a2, $zero, 0x10
+02b5a0: move $a0, $s7
+02b5a4: addiu $a1, $a1, 0x47dc ; 0x947dc "feb007bdabac4b40bff2b216aa23e597"
+02b5a8: jalr $t9 ; call d_hex_hex2bin
+02b5ac: addiu $s0, $s0, -0x14
+02b5b0: lw $gp, 0x18($sp)
+02b5b4: lw $t9, -0x7700($gp) ; GOT[0xb26e0] -> md5_init
+02b5b8: jalr $t9 ; call md5_init
+02b5bc: move $a0, $s5
+02b5c0: addiu $a2, $zero, 0x10
+02b5c4: lw $gp, 0x18($sp)
+02b5c8: move $a1, $s7
+02b5cc: lw $t9, -0x75f4($gp) ; GOT[0xb27ec] -> md5_append
+02b5d0: jalr $t9 ; call md5_append
+02b5d4: move $a0, $s5
+02b5d8: move $a2, $s0
+02b5dc: lw $gp, 0x18($sp)
+02b5e0: move $a1, $s2
+02b5e4: lw $t9, -0x75f4($gp) ; GOT[0xb27ec] -> md5_append
+02b5e8: jalr $t9 ; call md5_append
+02b5ec: move $a0, $s5
+02b5f0: addiu $a1, $sp, 0x78
+02b5f4: lw $gp, 0x18($sp)
+02b5f8: move $a0, $s5
+02b5fc: lw $t9, -0x73e0($gp) ; GOT[0xb2a00] -> md5_finish
+02b600: jalr $t9 ; call md5_finish
+02b604: sw $a1, 0xa0($sp)
+02b608: addiu $a2, $zero, 0x10
+02b60c: lw $gp, 0x18($sp)
+02b610: addu $a0, $s2, $s0
+02b614: lw $t9, -0x73d4($gp) ; GOT[0xb2a0c] -> memcmp
+02b618: jalr $t9 ; call memcmp
+02b61c: lw $a1, 0xa0($sp)
+02b620: lw $gp, 0x18($sp)
+02b624: beqz $v0, 0x2b640
+02b628: lw $t9, -0x75d0($gp) ; GOT[0xb2810] -> d_log
+02b62c: lw $a2, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b630: addiu $a1, $s6, 0x4c2c ; 0x94c2c "firmware_check_signature"
+02b634: addiu $a0, $zero, 3
+02b638: b 0x2b2f0 02b63c: addiu $a2, $a2, 0x4800 ; 0x94800 "Wrong signature!"
+02b640: lw $a2, -0x7fd0($gp) ; GOT[0xb1e10] -> 0x90000 (base)
+02b644: addiu $a1, $s6, 0x4c2c ; 0x94c2c "firmware_check_signature"
+02b648: addiu $a0, $zero, 6
+02b64c: addiu $s0, $zero, 2
+02b650: jalr $t9 ; call d_log
+02b654: addiu $a2, $a2, 0x4814 ; 0x94814 "Signature OK!"
+02b658: b 0x2b328 02b65c: lw $gp, 0x18($sp)

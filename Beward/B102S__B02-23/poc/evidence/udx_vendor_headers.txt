@@ -1,0 +1,33 @@
+$ od -Ax -tx4 -N 64 B102S_3.1.0.0.3.18_lite_part1.udx   # 64-byte header
+000000 12345678 00000010 00000001 00000020
+000010 00000008 0034aa36 00000000 00000000
+000020 00000000 00000000 00000000 00000000
+000030 00000000 00000000 00000000 12345678
+$ od -Ax -tx4 -N 64 B102S_3.1.0.0.3.18_lite_part2.udx   # 64-byte header
+000000 12345678 00000010 00000001 00000020
+000010 0000000c 0044a19d 00000001 00000000
+000020 00000000 00000000 00000000 00000000
+000030 00000000 00000000 00000000 12345678
+$ python3 poc/forge_udx.py dump <vendor .udx>
+== _work/unpacked/zip/B102S_3.1.0.0.3.18_lite_part1.udx (3451446 bytes) hdr: magic=0x12345678 ver=0x10 flags=0x1 model=0x20 count=8 len=3451446 part=0 magic2=0x12345678
+   off=    2112 size=   29731 mode=0x8 /lib/modules/3.0.8/kernel/drivers/mmc/host/himciv100/himci.ko
+   off=   31843 size=   41836 mode=0x8 /lib/modules/3.0.8/kernel/drivers/usb/serial/usbserial.ko
+   off=   73679 size=   45908 mode=0x8 /lib/modules/3.0.8/kernel/drivers/net/hw_cdc_driver.ko
+   off=  119587 size=  648476 mode=0x8 /usr/device_service.tgz
+   off=  768063 size=     209 mode=0x8 /etc/init.d/miniupnpd
+   off=  768272 size=   86248 mode=0x8 /sbin/miniupnpd
+   off=  854520 size=    3450 mode=0x8 /etc/miniupnpd.conf
+   off=  857970 size= 2593412 mode=0x8 /tmp/uImage_orig12
+== _work/unpacked/zip/B102S_3.1.0.0.3.18_lite_part2.udx (4497821 bytes) hdr: magic=0x12345678 ver=0x10 flags=0x1 model=0x20 count=12 len=4497821 part=1 magic2=0x12345678
+   off=    3136 size=   93908 mode=0x8 /usr/sbin/usb_modeswitch
+   off=   97044 size=   25865 mode=0x8 /usr/sbin/usb_modeswitch_dispatcher
+   off=  122909 size=     180 mode=0x8 /usr/share/usb_modeswitch/12d1:1f01
+   off=  123089 size=   34484 mode=0x8 /etc/udev/rules.d/40-usb_modeswitch.rules
+   off=  157573 size=    9156 mode=0x8 /komod/io.ko
+   off=  166729 size=   11252 mode=0x8 /komod/extdrv/tw2964.ko
+   off=  177981 size=    1226 mode=0x8 /etc/sysctl.conf
+   off=  179207 size= 1428568 mode=0x8 /web/en.tar
+   off= 1607775 size=  543756 mode=0x8 /bin/busybox
+   off= 2151531 size=  543756 mode=0x8 /usr/bin/setsid
+   off= 2695287 size=     736 mode=0x8 /etc/init.d/rcS
+   off= 2696023 size= 1801734 mode=0x8 /usr/ix3000.tar

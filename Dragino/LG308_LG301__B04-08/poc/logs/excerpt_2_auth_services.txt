@@ -1,0 +1,37 @@
+### etc/config/http.conf:1-2
+    1  /cgi-bin:root:$p$root
+    2  /cgi-bin:admin:$p$admin
+### etc/config/uhttpd:1-22
+    1  config uhttpd 'main'
+    2  				option 'config' '/etc/config/http.conf'
+    3          list listen_http '0.0.0.0:80'
+    4          list listen_http '[::]:80'
+    5          list listen_https '0.0.0.0:443'
+    6          list listen_https '[::]:443'
+    7          #option redirect_https '1'
+    8          option home '/www'
+    9          option rfc1918_filter '1'
+   10          option max_requests '3'
+   11          option max_connections '100'
+   12          option cert '/etc/uhttpd.crt'
+   13          option key '/etc/uhttpd.key'
+   14          option cgi_prefix '/cgi-bin'
+   15          option script_timeout '120'
+   16          option network_timeout '30'
+   17          option http_keepalive '20'
+   18          option tcp_keepalive '1'
+   19          option ubus_prefix '/ubus'
+   20          option lua_prefix  '/cgi-bin/luci'
+   21          option lua_handleu '/usr/lib/lua/luci/sgi/uhttpd.lua'
+   22          list alias '/luci' '/cgi-bin/luci'
+
+$ ls -l rootfs/etc/rc.d | grep -E 'uhttpd|dropbear'
+lrwxrwxrwx 1 tangzhizhuo users 18 Jun 30  2018 K50dropbear -> ../init.d/dropbear
+lrwxrwxrwx 1 tangzhizhuo users 18 Jun 30  2018 S50dropbear -> ../init.d/dropbear
+lrwxrwxrwx 1 tangzhizhuo users 16 Jun 30  2018 S50uhttpd -> ../init.d/uhttpd
+### etc/config/dropbear:1-5
+    1  config dropbear
+    2  	option PasswordAuth 'on'
+    3  	option RootPasswordAuth 'on'
+    4  	option Port         '22'
+    5  #	option BannerFile   '/etc/banner'

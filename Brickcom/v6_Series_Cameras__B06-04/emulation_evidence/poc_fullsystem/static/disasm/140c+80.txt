@@ -1,0 +1,32 @@
+  140c    push     {fp, lr}
+  1410    add      fp, sp, #4
+  1414    sub      sp, sp, #0x10
+  1418    str      r0, [fp, #-0x10]
+  141c    str      r1, [fp, #-0x14]
+  1420    ldr      r3, [fp, #-0x14]
+  1424    ldr      r3, [r3, #8]
+  1428    str      r3, [fp, #-0xc]
+  142c    ldr      r3, [fp, #-0x14]
+  1430    mov      r2, #0
+  1434    str      r2, [r3, #8]
+  1438    ldr      r0, [fp, #-0x10]
+  143c    ldr      r1, [fp, #-0x14]
+  1440    mov      r2, #0x2c
+  1444    bl       #0xadc<memcpy@plt>
+  1448    ldr      r3, [fp, #-0x14]
+  144c    ldr      r3, [r3, #4]
+  1450    ldr      r0, [fp, #-0x10]
+  1454    mov      r1, r3
+  1458    bl       #0xba8<crc32@plt>
+  145c    mov      r3, r0
+  1460    str      r3, [fp, #-8]
+  1464    ldr      r2, [fp, #-0xc]
+  1468    ldr      r3, [fp, #-8]
+  146c    cmp      r2, r3
+  1470    bne      #0x147c
+  1474    mov      r3, #1
+  1478    b        #0x1480
+  147c    mov      r3, #0
+  1480    mov      r0, r3
+  1484    sub      sp, fp, #4
+  1488    pop      {fp, pc}

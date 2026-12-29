@@ -1,0 +1,70 @@
+==== ac_check_signature  lib/libavmcrypto.so.0.0.0  0x56d8-0x5780
+    56d8:  push     {r0, r1, r2, r4, r5, r6, r7, lr}
+    56dc:  mov      r5, r2
+    56e0:  mov      r4, r0
+    56e4:  mov      r7, r1
+    56e8:  mov      r6, r3
+    56ec:  bl       #0x2a84   ; -> EVP_MD_get_size
+    56f0:  cmp      r0, r5
+    56f4:  beq      #0x5704
+    56f8:  mov      r0, #0
+    56fc:  add      sp, sp, #0xc
+    5700:  pop      {r4, r5, r6, r7, pc}
+    5704:  ldr      r0, [sp, #0x24]
+    5708:  mov      r1, #0
+    570c:  bl       #0x2778   ; -> EVP_PKEY_CTX_new
+    5710:  subs     r5, r0, #0
+    5714:  beq      #0x56f8
+    5718:  bl       #0x2ad8   ; -> EVP_PKEY_verify_init
+    571c:  cmp      r0, #0
+    5720:  bgt      #0x5730
+    5724:  mov      r0, r5
+    5728:  bl       #0x2acc   ; -> EVP_PKEY_CTX_free
+    572c:  b        #0x56f8
+    5730:  mov      r1, r4
+    5734:  mov      r0, r5
+    5738:  bl       #0x25f8   ; -> EVP_PKEY_CTX_set_signature_md
+    573c:  cmp      r0, #0
+    5740:  ble      #0x5724
+    5744:  mov      r0, r4
+    5748:  bl       #0x2a84   ; -> EVP_MD_get_size
+    574c:  str      r0, [sp]
+    5750:  mov      r3, r7
+    5754:  ldr      r2, [sp, #0x20]
+    5758:  mov      r1, r6
+    575c:  mov      r0, r5
+    5760:  bl       #0x261c   ; -> EVP_PKEY_verify
+    5764:  mov      r4, r0
+    5768:  mov      r0, r5
+    576c:  bl       #0x2acc   ; -> EVP_PKEY_CTX_free
+    5770:  sub      r0, r4, #1
+    5774:  clz      r0, r0
+    5778:  lsr      r0, r0, #5
+    577c:  b        #0x56fc
+
+==== ac_build_public_rsa_key_from_hexstrings  lib/libavmcrypto.so.0.0.0  0x5540-0x55a0
+    5540:  push     {r0, r1, r2, r3, r4, r5, r6, r7, r8, lr}
+    5544:  mov      r5, #0
+    5548:  ldr      r3, [pc, #0x170]   ; [0x56c0]=0x2844
+    554c:  mov      r4, r1
+    5550:  ldr      r2, [pc, #0x16c]   ; [0x56c4]=0x244
+    5554:  mov      r1, r0
+    5558:  add      r3, pc, r3   ; r3=0x7da4 "t|"
+    555c:  add      r0, sp, #4
+    5560:  ldr      r8, [r3, r2]
+    5564:  str      r5, [sp]
+    5568:  ldr      r3, [r8]
+    556c:  str      r5, [sp, #4]
+    5570:  str      r3, [sp, #0xc]
+    5574:  str      r5, [sp, #8]
+    5578:  bl       #0x2784   ; -> BN_hex2bn
+    557c:  ldr      r3, [sp, #4]
+    5580:  cmp      r3, r5
+    5584:  bne      #0x55d4
+    5588:  mov      r4, #0
+    558c:  mov      r6, r4
+    5590:  mov      r7, r4
+    5594:  ldr      r0, [sp, #4]
+    5598:  bl       #0x255c   ; -> BN_free
+    559c:  ldr      r0, [sp, #8]
+

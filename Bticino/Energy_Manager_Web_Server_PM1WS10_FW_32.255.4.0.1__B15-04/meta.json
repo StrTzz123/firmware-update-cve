@@ -1,0 +1,29 @@
+{
+  "id": "B15-04",
+  "vendor": "Bticino",
+  "product": "Energy Manager Web Server PM1WS10 (FW 32.255.4.0.1)",
+  "title": "Bticino Energy Manager Web Server PM1WS10 (FW 32.255.4.0.1) - Zip-Slip arbitrary file write as root via plugin *.zip upload to /x/raw?upload (bypasses the checkpoint check); the firmware jar update has no signature verification and no administrator role check",
+  "cwe": "CWE-23 (primary), CWE-494, CWE-862",
+  "cvss31": "8.8 CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armhf (Java bytecode archive; the release contains no rootfs/kernel - QEMU ARM virt guest with Debian 6.1.0-50-armmp kernel and armhf OpenJDK 17.0.19)",
+    "command": "export PATH=$HOME/.conda/envs/iotverify/bin:$PATH; RD=<report_dir>; W=<work>; mkdir -p $W/dl $W/harness $W/req && python3 -I $RD/poc/emu/unpack.py <Energy_Manager_Web_Server_PM1WS10_32_255_4_0_1.zip> $W/payload && bash $RD/poc/emu/fetch_jdk.sh $W amd64 && J=$W/jdk/usr/lib/jvm/java-17-openjdk-amd64 && $J/bin/javac -d $W/harness $RD/poc/emu/UploadHarness.java && (cd $W/harness && $J/bin/jar cfe harness.jar UploadHarness UploadHarness.class) && python3 -I $RD/poc/poc.py gen zipslip --vendor-jar $W/payload/wsmeasure.jar -o $W/req/req1_zipslip && python3 -I $RD/poc/poc.py gen jar --vendor-jar $W/payload/wsmeasure.jar --checkpoint 14 -o $W/req/req2_jar_cp14 && python3 -I $RD/poc/poc.py gen jar --vendor-jar $W/payload/wsmeasure.jar --checkpoint 999999 -o $W/req/req3_jar_cp999999 && python3 -I $RD/poc/poc.py gen zipjar --vendor-jar $W/payload/wsmeasure.jar --checkpoint 14 -o $W/req/req4_zipjar_cp14 && bash $RD/poc/emu/build_guest.sh $W && bash $RD/poc/emu/pack_run.sh $W $RD run   # = qemu-system-arm -no-user-config -M virt -cpu cortex-a15 -m 1536 -smp 2 -accel tcg -display none -monitor none -no-reboot -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd $W/emu/guest.cpio.gz -append 'console=ttyAMA0 earlycon=pl011,0x9000000 rdinit=/init panic=1 loglevel=4' -nic none -serial file:$W/emu/run/console.log",
+    "observed": "Unmodified vendor jar (sha256 e3310193... verified in the guest), getUserVersion() -> WSMEASURE 4.0.1, CHECKPOINT = 15. [1] POST /x/raw?upload filename=evil.zip with entry evil/../../../../../../../../tmp/B15-04_ZIPSLIP_PROOF.txt -> vendor response 'HTTP/1.1 200 OK ... ok'; /tmp/B15-04_ZIPSLIP_PROOF.txt (65 bytes, mode 666) created outside the application directory and plugins/evil/ (777) created. [2] filename=wsmeasure.jar whose own wsmeasure.manifest says checkpoint=14 -> 'error', wsmeasure.jar unchanged. [3] same jar with checkpoint=999999 -> 'ok', wsmeasure.jar replaced (sha256 5dca2fe6..., 39014980 bytes, mode 666), marker entry B15-04-ATTACKER-CONTROLLED.txt present. [4] filename=evil.zip with entry evil/../../wsmeasure.jar (the checkpoint=14 jar) -> 'ok', wsmeasure.jar replaced (sha256 026fd026..., manifest checkpoint=14). Whole application: HSYCO 3.10.0 starts, loads WSMEASURE 4.0.1, then loops on 'License error: license key not found' with no TCP listener (33 netstat samples, all curl probes fail).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "The vulnerable vendor handler (plugins.wsmeasure.user.httpRawEvent -> upload/unzip/validateJarUpload) was executed with the real PoC requests inside a full-system QEMU ARM VM and all four static claims were reproduced. 'partially_confirmed' because the vendor HTTP front-end itself could not be run (no licence): the session-key gate (RequestProcessor/Access, missing admin check) and the AutoKillFiles restart by the device supervisor remain static-only, the request was injected at the handler boundary, and the JVM uid (root) / file layout are assumptions about the device."
+  },
+  "notes": "Verified against the real archive with javap (python zipfile for unpacking). Corrections to analysis_batch_15/runs/B15-04/report.md: (1) the /x/raw?upload handler is plugins.wsmeasure.user.httpRawEvent() of the plugin class, not com.hsyco.user.httpRawEvent (com/hsyco/user.class only has 8 helper methods); its offsets 295-303 / 381-389 are correct. (2) upload() is 'static int upload(String path, byte[] post)' - the first argument is the path string '.', not a File. (3) CHECKPOINT is initialised to 1 in <clinit> and loaded from wsmeasure.manifest lazily in getUserVersion() (offsets 59-69), not in <clinit>. (4) userAdministratorCheck() has 11 call sites in the class (dbZip, reqAccess, reports, setAccess, setTrialCode, setSystemSettings, reqAdvancedSystemSettings, setAdvancedSystemSettings, setTime, userCommandInternal); commandGmaint is not among them; none in httpRawEvent/upload/unzip/validateJarUpload - conclusion unchanged. Access.checkKey() can reject administration pages for non-admin sessions, but authorizationCheck() passes path = null for /x/raw. (5) plugins/wsmeasure/user.class is class-file version 49.0; com/hsyco/* is 52.0. Class file keeps LocalVariableTable/LineNumberTable, so source line numbers are available (unzip 10506-10534, upload 10399-10496, validateJarUpload 4476-4497). NO_VERIFY verdict (no signature/integrity check on the update path; official jar unsigned) confirmed. Root privilege on the device is inferred from the user code (/etc/init.d/ssh, killall sshd); the release has no rootfs. HTTPServerLowSecurityEnabled default unknown (hsyco.ini is device-side). Screenshots 1-3 are real javap listings (whitespace before comments collapsed only); 4-5 are real console/application logs."
+}

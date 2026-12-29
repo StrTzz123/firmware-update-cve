@@ -1,0 +1,28 @@
+
+===== 01_ctl [2026-12-29T03:09:55+08:00] =====
+$ export PATH=/var/bin:/dnake/bin:$PATH
+export LD_LIBRARY_PATH=/dnake/lib:/system/lib
+cd /dnake/data
+df -k /dnake/data | tail -1
+dd if=/dev/zero of=/dev/shm/nande.img bs=1024 count=40960 2>/dev/null
+ln -s /dev/shm/nande.img /dev/block/nande
+for f in v8_small_img.img vendor-ota.img; do
+  mkdir -p /dnake/data/update; rm -f /dnake/data/update/*
+  cp /lab/$f /dnake/data/update/$f
+  echo "=== [bas_upd check] $f ($(stat -c %s /lab/$f) bytes)"
+  bas_upd check > /tmp/o.txt 2>&1; echo "[rc=$?]"; grep -v "^$" /tmp/o.txt | tail -6
+done
+/dev/block/nandf        167720       156    153804   0% /dnake/data
+=== [bas_upd check] v8_small_img.img (17649293 bytes)
+[rc=2]
+ver 9.99.99 at 29.12.2026 model: AV-02D - Panel
+url: /dnake/data/update/v8_small_img.img
+check: 'version.json'
+OK
+check: 'pad.bin'
+OK
+=== [bas_upd check] vendor-ota.img (24781000 bytes)
+[rc=34]
+ver 3.14.2 at 26.10.2026 model: AV-02D - Panel
+url: /dnake/data/update/vendor-ota.img
+@@END_1798484995834@@

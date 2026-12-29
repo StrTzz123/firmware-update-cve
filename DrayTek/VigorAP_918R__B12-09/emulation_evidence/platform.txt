@@ -1,0 +1,117 @@
+2026-12-28T18:38:33+08:00
+Linux 6.18.52 x86_64 GNU/Linux
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+qcom-dc-scm-v1-bmc   Qualcomm DC-SCM V1 BMC (Cortex A7) (deprecated)
+qcom-firework-bmc    Qualcomm DC-SCM V1/Firework BMC (Cortex A7) (deprecated)
+virt                 QEMU 10.2 ARM Virtual Machine (alias of virt-10.2)
+1ae18b60e4720ef744afac6fb51d18a1cd377521072dab55772c2fc09ed290d4  /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp
+b3baa75fc4b869b706bc4aef1fdb8c0b8e1e313c409b7263db8ad65c498ae8b9  /home/tangzhizhuo/datasets/kernels/arm_virt/modules/virtio_mmio.ko
+b11052752d75f97412d5f4d41f6aa4aa25e1bbb25a9828b8754deb778c63216f  /home/tangzhizhuo/datasets/kernels/arm_virt/modules/failover.ko
+330ed5180fd175a3ec97ff26a53cf4b5d8c14d64656fab230364499354a16292  /home/tangzhizhuo/datasets/kernels/arm_virt/modules/net_failover.ko
+c0c51c0930bd8540a36512ddeafd0db59281918e82df7dfe75c9f9dd58b3a166  /home/tangzhizhuo/datasets/kernels/arm_virt/modules/virtio_net.ko
+CONFIG_BRIDGE=m
+CONFIG_MTD=y
+CONFIG_MTD_BLOCK=m
+CONFIG_MTD_BLOCK_RO=m
+CONFIG_MTD_RAM=m
+# CONFIG_MTD_BLOCK2MTD is not set
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MMIO=m
+# CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES is not set
+/home/tangzhizhuo/lab_runs/B12-09/_work/vols/image.ubi/img-465763140_vol-kernel.ubifs: Device Tree Blob version 17, size=3094368, boot CPU=0, string block size=108, DT structure block size=3093428
+ARM OpenWrt FIT (Flattened Image Tree)
+ARM OpenWrt Linux-3.14.43
+ARM OpenWrt qcom-ipq40xx-ap.dkxx device tree blob
+Qualcomm Technologies, Inc. IPQ40xx/AP-DK04.1-C1
+ARM OpenWrt qcom-ipq40xx-ap.dkxx device tree blob
+Qualcomm Technologies, Inc. IPQ40xx/AP-DK07.1-C1
+ARM OpenWrt qcom-ipq40xx-ap.dkxx device tree blob
+Qualcomm Technologies, Inc. IPQ40xx/AP-DK07.1-C1
+config@ap.dk04.1-c1
+config@ap.dk07.1-c1
+config@ap.dk07.1-c1.oap
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+export INITRAMFS=1
+exec /sbin/init
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown
+::ttyMSM0::askfirst:/bin/ash --login
+ttyMSM0::askfirst:/bin/login 
+lrwxrwxrwx 1 tangzhizhuo users 16 Jan 31  2023 etc/rc.d/S99drayRC -> ../init.d/drayRC
+#!/bin/sh /etc/rc.common
+
+START=99
+
+start(){
+	
+	# dray_ldup
+	mkdir -p /var/run
+	#for syslogd
+	mkdir -p /var/log
+	# nvram_check
+	count=$(ralink_init show 2860 2>&1 | grep -c 'Could not open mtd')
+	if [ $count -ne 0 ]; then
+		exit 1
+	fi
+	
+	hostname=`nvram_get HostName`
+	echo "$hostname" >/proc/sys/kernel/hostname
+	
+	# mount -a
+	# insmod /lib/modules/2.6.36/kernel/drivers/dray_hw.ko > /dev/null 2>&1
+	# insmod /lib/modules/3.14.43/dray_hw.ko > /dev/null 2>&1 # move to boot, nancy
+	
+	# cat /etc_ro/motd
+	radius.sh init
+	
+	#nvram_daemon&
+	goahead&
+	/etc/init.d/firewall disable
+	/etc/init.d/firewall stop
+	iptables -F
+    
+	# this should be invoked after "nvram_daemon" who writes parameter "Login" and "Password" to config	
+	# /sbin/burn_in.sh
+	# dray_fwup &
+	dray_sta_info &
+	dray_rs &
+	#for telnet debugging
+	# telnetd
+	#/sbin/apmc.sh
+}
+
+stop(){
+	# killall goahead
+	# killall nvram_daemon
+	echo "" > /dev/null
+}
+
+42:		/sbin/auto_loader_upgrade.sh
+46:	/usr/sbin/draytek_mount_data.sh
+52:	insmod /lib/modules/3.14.43/dray_hw.ko > /dev/null 2>&1
+2:NAND_DATA_PATH=`cat /proc/mtd | grep nand_data | awk -F":" '{printf "/dev/%s",$1}'`
+7:	echo "[BOOT][ERROR] Data section attach failed." >/dev/console
+DISTRIB_ID='OpenWrt'
+DISTRIB_RELEASE='Chaos Calmer'
+DISTRIB_REVISION='unknown'
+DISTRIB_CODENAME='chaos_calmer'
+DISTRIB_TARGET='ipq806x/generic'
+DISTRIB_DESCRIPTION='OpenWrt Chaos Calmer 15.05.1'
+DISTRIB_TAINTS='no-all busybox override'
+lan_ipaddr=192.168.1.2
+lan_netmask=255.255.255.0
+HTTP_ServerPort=80
+HTTPS_ServerPort=443
+lan_if="br0"
+board_pid_918r=8
+board_pid_918rpd=9
+board_pid=`hexdump -s 0x9010 -n 1 -e '1/1 "%d" "\n"' /dev/${mtd_num}`
+elif [ "$board_pid" == "$board_pid_918r" ]; then
+	CONFIG_MODEL=AP918R
+elif [ "$board_pid" == "$board_pid_918rpd" ]; then
+	CONFIG_MODEL=AP918RPD

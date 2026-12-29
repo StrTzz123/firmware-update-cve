@@ -1,0 +1,29 @@
+{
+  "id": "B15-10",
+  "vendor": "D-Link",
+  "product": "DIR-1260",
+  "title": "D-Link DIR-1260 firmware 4.5.2: factory-enabled auto-update uses plaintext HTTP with TLS verification disabled and the only firmware authenticity check is MD5(hardcoded key || image) - an on-path attacker can serve arbitrary firmware",
+  "cwe": "CWE-295 (primary), CWE-494, CWE-798",
+  "cvss31": "7.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "mipsel",
+    "command": "bash <report_dir>/poc/emu/run_vm.sh <work> <firmware.bin> <forged.bin> <control.bin>   (builds the initramfs from the vendor SquashFS, then: unshare -Urn sh -c 'ip link set lo up; ip addr add 192.0.2.1/32 dev lo; python3 vmd.py ...' -> qemu-system-mipsel -name B15-10-mitmpoc -M malta -cpu 24Kf -m 320 -accel tcg -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append 'console=ttyS0 rdinit=/lab/init rootfstype=ramfs panic=0 loglevel=4 lab.poc' -serial file:console.log -serial unix:ttyS1.sock,server=on,wait=off -nic user,model=pcnet,restrict=off,net=192.168.0.0/24,host=192.168.0.2 -no-reboot; guest steps: dmsc -s 'get Device.Services.Autoupdate.'; ip route add 192.0.2.1/32 via 192.168.0.2 dev br0 [table group_1|dhcp_1]; dmsc -s 'set Device.Services.Autoupdate.Check.=true'; dmsc -s 'download firmware http://fwupdate.dlink.ru/pub/router/DIR-1260/DIR_1260_MT7621D_NON4RU_9.9.9_release.bin')",
+    "observed": "Unmodified vendor /sbin/init as PID 1 boots to 'Boot time (phase 2)', anweb serves the wizard (HTTP 200 via hostfwd). Factory state read with the vendor CLI: Device.Services.Autoupdate Enable = true, Period = 43200, Server.1.Address = 'fwupdate.dlink.ru' (no scheme). After 'set Device.Services.Autoupdate.Check.=true' the router itself connects to port 80 (vendor log: 'file_download: curl_easy_perform() failed 7 ... Failed to connect to fwupdate.dlink.ru port 80'; 'AUTOUPDATE: Cannot fetch info from server http://fwupdate.dlink.ru'); once the attacker (fake server on the address the router resolves fwupdate.dlink.ru to) is routable it receives 'GET /dislocation' with 'Host: fwupdate.dlink.ru'. Issuing the wizard's download request (jRPC Download, FileType=Firmware) makes the vendor updater fetch the forged 15,054,697-byte image over plain HTTP from the attacker (fake_server.log: 'FORGED FIRMWARE IMAGE served'); d_firmware_open then aborts with 'firmware_check_size: mtdsize <= 0' / 'init firmware chunks failed' because QEMU has no MTD for this SoC (/proc/mtd missing).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "partially_confirmed: factory defaults, plaintext HTTP update check and the download of the forged image by the device's own Download RPC are observed live; the live 'Signature OK!' for the forged image was NOT observed because the chain stops earlier on the missing flash (MTD), so acceptance of the forged image is proven offline only (byte-exact reproduction of the vendor algorithm, poc/forge_firmware.py, image/3.png); the forged /dislocation answer was rejected ('This device ... is not supported', expected format unknown), so the attacker-supplied FirmwareURL/MD5 assignment and the flash were not shown."
+  },
+  "notes": "Static analysis re-verified on the firmware (SHA-256 unchanged): libglobal.so d_firmware_open @0x2b058 check block 0x2b4d0-0x2b65c = size>=0x80, big-endian 00C0FFEE trailer magic, hex2bin(key @0x947dc 'feb007bdabac4b40bff2b216aa23e597'), md5_init/append(key,16)/append(image,len-0x14)/finish, memcmp(image+len-0x14,digest,16) -> 'Signature OK!' (0x94814) / 'Wrong signature!' (0x94800); recomputed trailer of the shipped image matches (e05ef0b9c0cb7e96c00352ecacf53fb6). d_firmware_autoupdate_check @0x2a364 prepends 'http://' (0x942cc) at 0x2a3c4-0x2a3ec when the server string has no '://'; d_netutils_download_by_url @0x60398 sets CURLOPT_SSL_VERIFYPEER(0x40)=0 (jalr 0x6079c) and CURLOPT_SSL_VERIFYHOST(0x51)=0 (jalr 0x607b8). Corrections vs the original report: (1) layout table - trailer at 0xE5B781 (len-0x14), 'DTLT' magic at 0xE5B769 (len-0x2c), 0xE5B755 is the SquashFS end (len-0x40), DTLT record is 24 bytes not 27; (2) 'no user interaction' is not accurate - the check is autonomous but the download+flash is requested by the setup wizard (admin clicks Yes on the 'update available' page, srv/anweb/apps/wizard/pages/status/page.tpl.html) or by a TR-069 ACS Download, hence UI:R; (3) additional finding: d_netutils_upload_by_url @0x54a5c disables TLS verification as well (0x55058/0x55070); (4) open point 'factory default of Autoupdate' resolved by emulation: Enable=true, Server.1.Address='fwupdate.dlink.ru', Period=43200. All quoted code offsets were confirmed correct. Not reproduced dynamically: live 'Signature OK!' for a forged image (no MTD in QEMU), exact /dislocation format, flash write. Forged test image only changes the uImage name field + header CRC + trailer (32 bytes); poc/forge_firmware.py --squashfs can embed arbitrary rootfs content. Emulation recipe: Codex boot record in emulation_evidence/ (IotAgentQemu emu_boot_probe.py gives NoWebDaemon for this firmware), PoC run in emulation_evidence/glm_fullsystem_poc/."
+}

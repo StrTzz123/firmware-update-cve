@@ -1,0 +1,201 @@
+### building initramfs + booting QEMU ... (17:21:33)
+### BOOT_DONE {"boot_outcome": "BootFail", "arch": "armel", "bus_mode": "cfm", "boot_s": 83.03, "qemu_boot_s": 23.53641734365374, "error_code": "E_BOOT_READINESS_FAILED", "readiness": {"ready": false, "tcp_listening": false, "http_status": null, "body_bytes": 0, "hollow": true, "reason": "no TCP listener on guest port 80"}}
+### QEMU /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024 -nographic -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /tmp/b0713vm/r4/boot_profile.cpio.gz -append console=ttyAMA0 rdinit=/init -netdev user,id=n0,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:40987-192.168.0.1:80,hostfwd=tcp:127.0.0.1:45109-192.168.0.1:443,hostfwd=tcp:127.0.0.1:52569-192.168.0.1:8080,restrict=on -device virtio-net-device,netdev=n0 -drive file=/tmp/b0713vm/r4/vmstate.qcow2,format=qcow2,if=none,id=hd0 -device virtio-blk-device,drive=hd0 -serial unix:/tmp/b0713vm/r4/ttyS0.sock,server,nowait -qmp unix:/tmp/b0713vm/r4/qmp.sock,server,nowait -monitor none -no-reboot -pidfile /tmp/b0713vm/r4/qemu.pid -drive file=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BrightSign/BOS_8.2.75_impala_platform__B07-13/_work/emu/poc_disk.img,format=raw,if=none,id=poc0,read-only=on -device virtio-blk-device,drive=poc0
+### STEP 'env' rc=0 (0.13s)
+$ uname -a; id; cat /etc/brightsign-version; ls -l /dev/vd*; cat /proc/mtd
+Linux (none) 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l GNU/Linux
+uid=0(root) gid=0(root)
+8.2.75
+brw-------    1 root     root      254,   0 Dec 28 09:22 /dev/vda
+brw-------    1 root     root      254,  16 Dec 28 09:22 /dev/vdb
+dev:    size   erasesize  name
+
+### STEP 'setup' rc=0 (1.85s)
+$ sh /var/tmp/guest_emu.sh setup
+--- insmod nandsim.ko id_bytes=0x98,0xda,0x90,0x15,0x76 (2 KiB page, 128 KiB erase block)
+[   28.651086] [nandsim] warning: read_byte: unexpected data output cycle, state is STATE_READY return 0x0
+[   28.651524] [nandsim] warning: read_byte: unexpected data output cycle, state is STATE_READY return 0x0
+[   28.652139] [nandsim] warning: write_byte: command (0x90) wasn't expected, expected state is STATE_READY, ignore previous states
+[   28.652725] ------------[ cut here ]------------
+[   28.652933] WARNING: CPU: 0 PID: 200 at drivers/mtd/nand/raw/nand_toshiba.c:192 toshiba_nand_decode_id+0x134/0x178
+[   28.653807] Could not get ECC info
+[   28.653845] Modules linked in: nandsim(+) virtio_blk virtio_net net_failover failover virtio_mmio
+[   28.654716] CPU: 0 PID: 200 Comm: insmod Not tainted 6.1.0-50-armmp #1  Debian 6.1.176-1
+[   28.655017] Hardware name: Generic DT based system
+[   28.655797]  unwind_backtrace from show_stack+0x18/0x1c
+[   28.656092]  show_stack from dump_stack_lvl+0x40/0x4c
+[   28.656255]  dump_stack_lvl from __warn+0x80/0x11c
+[   28.656414]  __warn from warn_slowpath_fmt+0x128/0x198
+[   28.656647]  warn_slowpath_fmt from toshiba_nand_decode_id+0x134/0x178
+[   28.656825]  toshiba_nand_decode_id from nand_scan_with_ids+0xb44/0x1948
+[   28.657012]  nand_scan_with_ids from ns_init_module+0x464/0x1000 [nandsim]
+[   28.657755]  ns_init_module [nandsim] from do_one_initcall+0x50/0x214
+[   28.657973]  do_one_initcall from do_init_module+0x4c/0x1fc
+[   28.658129]  do_init_module from sys_finit_module+0xcc/0x13c
+[   28.658296]  sys_finit_module from __sys_trace_return+0x0/0x10
+[   28.658528] Exception stack(0xf0955fa8 to 0xf0955ff0)
+[   28.658748] 5fa0:                   00dc7190 00000000 00000003 00dc7190 00000000 beb90f6a
+[   28.658951] 5fc0: 00dc7190 00000000 beb90f6a 0000017b 00000000 00000000 b6f6dfa4 00000000
+[   28.659164] 5fe0: beb90cd8 beb90cc8 00018255 b6ed3652
+[   28.659518] ---[ end trace 0000000000000000 ]---
+[   28.659959] nand: device found, Manufacturer ID: 0x98, Chip ID: 0xda
+[   28.660133] nand: Toshiba NAND 256MiB 3,3V 8-bit
+[   28.660290] nand: 256 MiB, SLC, erase size: 128 KiB, page size: 2048, OOB size: 64
+[   28.662203] flash size: 256 MiB
+[   28.662323] page size: 2048 bytes
+[   28.662430] OOB area size: 64 bytes
+[   28.662522] sector size: 128 KiB
+[   28.662604] pages number: 131072
+[   28.662701] pages per sector: 64
+[   28.662794] bus width: 8
+[   28.662871] bits in sector size: 17
+[   28.662970] bits in page size: 11
+[   28.663074] bits in OOB size: 6
+[   28.663161] flash size with OOB: 270336 KiB
+[   28.663402] page address bytes: 5
+[   28.663523] sector address bytes: 3
+[   28.663613] options: 0x8
+[   28.665301] Scanning device for bad blocks
+[   28.666603] [nandsim] warning: write_byte: command (0x0) wasn't expected, expected state is STATE_READY, ignore previous states
+[   28.716229] Creating 1 MTD partitions on "NAND 256MiB 3,3V 8-bit":
+[   28.716728] 0x000000000000-0x000010000000 : "NAND simulator partition 0"
+[   28.734080] [nandsim] warning: CONFIG_MTD_PARTITIONED_MASTER must be enabled to expose debugfs stuff
+--- real MTD (nandsim):
+dev:    size   erasesize  name
+mtd0: 10000000 00020000 "NAND simulator partition 0"
+--- /dev/mtd0:
+crw-------    1 root     root       90,   0 Dec 28 09:22 /dev/mtd0
+--- SETUP-DONE
+
+### STEP 'S1' rc=0 (46.51s)
+$ sh /var/tmp/guest_emu.sh case S1 1 stripped
+__=$?
+=== CASE S1: Secure-keys=1 package=stripped
+--- emulated /proc/boardid:
+Family: impala
+ID: QEMUEMUL001
+BOLT-version: 7.0.16
+Bootloader-version: 8.2.75
+Secure-boot: 0
+Secure-keys: 1
+--- /proc/mtd:
+dev:    size   erasesize  name
+mtd0: 10000000 00020000 "flash0.devid"
+--- package disk: /dev/vda (534730 sectors)
+--- update file in scan dir:
+-rw-r--r--    1 root     root     136888590 Dec 28 09:23 impala-8.2.75-update.bsfw
+136888590 /var/tmp/case/impala-8.2.75-update.bsfw
+e6a01ebee19a8e49a6c46817042fc7df64711e77ea4a3bf536f4777df3eb52bc  -
+--- $ check-for-update --ignore-version --scan /var/tmp/case
+BOOTLOADER ENVIRONMENT CORRUPT. PLEASE RUN MANUFACTURING TEST
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+
+Upgrade unsuitable: Firmware update lacks valid signature (renaming)
+scan_rc=3
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+(absent)
+--- files left in scan dir:
+drwxr-xr-x    2 root     root            60 Dec 28 09:23 .
+drwxr-xr-x    6 root     root           140 Dec 28 09:22 ..
+-rw-r--r--    1 root     root     136888590 Dec 28 09:23 impala-8.2.75-update.bsfw_unsuitable
+=== END S1
+
+### STEP 'S0' rc=0 (47.88s)
+$ sh /var/tmp/guest_emu.sh case S0 0 stripped
+# sh /var/tmp/guest_emu.sh case S0 0 stripped
+__=$?
+=== CASE S0: Secure-keys=0 package=stripped
+--- emulated /proc/boardid:
+Family: impala
+ID: QEMUEMUL001
+BOLT-version: 7.0.16
+Bootloader-version: 8.2.75
+Secure-boot: 0
+Secure-keys: 0
+--- /proc/mtd:
+dev:    size   erasesize  name
+mtd0: 10000000 00020000 "flash0.devid"
+--- package disk: /dev/vda (534730 sectors)
+--- update file in scan dir:
+-rw-r--r--    1 root     root     136888590 Dec 28 09:24 impala-8.2.75-update.bsfw
+136888590 /var/tmp/case/impala-8.2.75-update.bsfw
+e6a01ebee19a8e49a6c46817042fc7df64711e77ea4a3bf536f4777df3eb52bc  -
+--- $ check-for-update --ignore-version --scan /var/tmp/case
+BOOTLOADER ENVIRONMENT CORRUPT. PLEASE RUN MANUFACTURING TEST
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+Allowing unsigned firmware update since this device is insecure.
+Applying update via fork+exec
+[  115.667198] 
+[  115.672470] 
+[  115.673015] 
+[  115.673475] 
+[  115.673900] 
+[  115.674311] 
+[  115.674725] 
+[  115.675211] 
+[  115.676064] 
+[  115.677017] 
+[  119.772286] printk: apply-firmware-: 67 output lines suppressed due to ratelimiting
+Execute firmware update returned 1
+
+Unexpected exception during update: Failed to execute firmware updater
+scan_rc=3
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:24 /var/run/apply-firmware-update.sh
+--- files left in scan dir:
+drwxr-xr-x    2 root     root            60 Dec 28 09:24 .
+drwxr-xr-x    6 root     root           140 Dec 28 09:23 ..
+-rw-r--r--    1 root     root     136888590 Dec 28 09:24 impala-8.2.75-update.bsfw_incompatible
+=== END S0
+
+### STEP 'G1' rc=0 (46.73s)
+$ sh /var/tmp/guest_emu.sh case G1 1 genuine
+# sh /var/tmp/guest_emu.sh case G1 1 genuine
+_=$?
+=== CASE G1: Secure-keys=1 package=genuine
+--- emulated /proc/boardid:
+Family: impala
+ID: QEMUEMUL001
+BOLT-version: 7.0.16
+Bootloader-version: 8.2.75
+Secure-boot: 0
+Secure-keys: 1
+--- /proc/mtd:
+dev:    size   erasesize  name
+mtd0: 10000000 00020000 "flash0.devid"
+--- package disk: /dev/vda (534730 sectors)
+--- update file in scan dir:
+-rw-r--r--    1 root     root     136889222 Dec 28 09:24 impala-8.2.75-update.bsfw
+136889222 /var/tmp/case/impala-8.2.75-update.bsfw
+e6a01ebee19a8e49a6c46817042fc7df64711e77ea4a3bf536f4777df3eb52bc  -
+--- $ check-for-update --ignore-version --scan /var/tmp/case
+BOOTLOADER ENVIRONMENT CORRUPT. PLEASE RUN MANUFACTURING TEST
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+Applying update via fork+exec
+[  162.664105] 
+[  162.665254] 
+[  162.665713] 
+[  162.666158] 
+[  162.666582] 
+[  162.667000] 
+[  162.667812] 
+[  162.668339] 
+[  162.668906] 
+[  162.669569] 
+[  166.521129] printk: apply-firmware-: 67 output lines suppressed due to ratelimiting
+Execute firmware update returned 1
+
+Unexpected exception during update: Failed to execute firmware updater
+scan_rc=3
+--- /var/run/apply-firmware-update.sh (installer copied from the archive):
+-rwxr-xr-x    1 root     root          5881 Dec 28 09:25 /var/run/apply-firmware-update.sh
+--- files left in scan dir:
+drwxr-xr-x    2 root     root            60 Dec 28 09:25 .
+drwxr-xr-x    6 root     root           140 Dec 28 09:24 ..
+-rw-r--r--    1 root     root     136889222 Dec 28 09:24 impala-8.2.75-update.bsfw_incompatible
+=== END G1
+
+### DRIVER_EXIT (17:25:19)

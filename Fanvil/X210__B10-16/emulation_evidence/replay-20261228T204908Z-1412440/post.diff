@@ -1,0 +1,37 @@
+--- original/etc/init.d/nvdata
++++ post/etc/init.d/nvdata
+@@ -37,10 +37,10 @@
+             ubiattach /dev/ubi_ctrl -m $mtdnum
+             mount -t ubifs ubi1:nvdata $NV_ROOT
+          else
+-            mount -t jffs2 $mtdblock $NV_ROOT
++            mount -t tmpfs tmpfs $NV_ROOT
+          fi
+          else
+-            mount -t jffs2 $mtdblock $NV_ROOT
++            mount -t tmpfs tmpfs $NV_ROOT
+          fi
+          if [ $? = 0 ]; then
+             echo "$NV_ROOT mounted successfully"
+--- original/etc/init.d/onephone_apps
++++ post/etc/init.d/onephone_apps
+@@ -276,6 +276,8 @@
+ 
+       #start XGUI 
+       #This is special command for X6, because the before starting x6 application need the endpoint driver,as there is no XGUI in other platform， this cmd will not influence other product
++        echo "[LAB] simulate postdetect=1 for this run only"
++        echo 1 >/var/run/postdetect
+         count=`cat /var/run/postdetect`
+ 
+         if [ $count = 1 ]; then 
+--- original/etc/init.d/userdata
++++ post/etc/init.d/userdata
+@@ -43,7 +43,7 @@
+          #   mount -t jffs2 $mtdblock $UD_ROOT
+          #fi
+          
+-         mount -t jffs2 $mtdblock $UD_ROOT
++         mount -t tmpfs tmpfs $UD_ROOT
+          
+          if [ $? = 0 ]; then
+             echo "$UD_ROOT mounted successfully"

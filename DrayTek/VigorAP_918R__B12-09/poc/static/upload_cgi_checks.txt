@@ -1,0 +1,30 @@
+$ cd <rootfs>   # extracted from VigorAP 918R_v1.4.9.zip (SquashFS volume ubi_rootfs)
+$ strings -a -t x etc_ro/web/cgi-bin/upload.cgi | grep -E "Bad size|Bad Magic|checksum|corrupted|bigger than|/proc/mtd|\"firmware\"|mtd erase|mtd write"
+   28dc /proc/mtd
+   2944 mtd erase firmware
+   298c mtd erase hdr2
+   29dc dd if=%s ibs=1 skip=%d | mtd write - firmware > /dev/console 2>&1
+   2a60 dd if=%s ibs=1 skip=%d count=64 | mtd write - hdr2 > /dev/console 2>&1
+   2b2c Bad size: "%s" is no valid image
+   2b8c Bad Magic Number: "%s" is no valid image
+   2bb8 *** Warning: "%s" has bad header checksum!
+   2be4 *** Warning: "%s" has corrupted data!
+   2c0c "firmware"
+   2c18 *** Warning: the image file(0x%x) is bigger than firmware MTD partition.
+   2f50 mtd_write fatal error! The corrupted image has ruined the flash!!
+$ readelf -d etc_ro/web/cgi-bin/upload.cgi | grep NEEDED
+   [libgcc_s.so.1]
+   [libc.so.1]
+$ strings -a etc_ro/web/cgi-bin/upload.cgi | grep -ciE "RSA_verify|EVP_Verify|ECDSA_Verify|verify_sign|signature|usign|ucert"
+   0
+$ sed -n "207p" etc_ro/web/adm/upload_firmware.asp
+   <form method="post" name="UploadFirmware" action="/cgi-bin/upload.cgi" enctype="multipart/form-data">
+$ sed -n "12p;28,31p" etc/init.d/drayRC
+   	count=$(ralink_init show 2860 2>&1 | grep -c 'Could not open mtd')
+   	goahead&
+   	/etc/init.d/firewall disable
+   	/etc/init.d/firewall stop
+   	iptables -F
+$ sed -n "21,22p" sbin/lan.sh
+   killall -q dray_fwup
+   dray_fwup &

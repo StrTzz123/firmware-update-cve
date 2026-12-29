@@ -1,0 +1,32 @@
+# host: Linux 6.18.52 x86_64; qemu-arm version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# sha256(libota.so) = b5dccd423e9a726e2efe0a8d2e9710bebda18c4b94bbcac87a073a706a6cc66f
+$ qemu-arm -L _work/x/rootfs _work/l2/ota_check _work/img/t2_orig.z
+exit status: 0
+libota.so integrity checks under qemu-arm (vendor code, unmodified)
+file   : _work/img/t2_orig.z
+TypeHdr: magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  -> accepted by ota_isValidTypeHdr
+BinHdr : crc(ota_CrcBinHdr)=0x8af91004 crc(stored @+0x104)=0x8af91004  -> accepted (header crc)
+entry0x00000000: id=0x00000001 size=0x0022675c crc32_noinv(payload)=0xe0f75c11 crc(stored)=0xe0f75c11  -> accepted (payload crc)
+entry0x00000001: id=0x00000003 size=0x006ea000 crc32_noinv(payload)=0x4178047b crc(stored)=0x4178047b  -> accepted (payload crc)
+entry0x00000002: id=0x00000005 size=0x00454000 crc32_noinv(payload)=0xf3828e76 crc(stored)=0xf3828e76  -> accepted (payload crc)
+entry0x00000003: id=0x00000006 size=0x002ec000 crc32_noinv(payload)=0x6ae03e5d crc(stored)=0x6ae03e5d  -> accepted (payload crc)
+RESULT : image passes every integrity check in libota.so
+
+$ qemu-arm -L _work/x/rootfs _work/l2/ota_check _work/img/t3_tampered_stale_crc.z
+exit status: 1
+libota.so integrity checks under qemu-arm (vendor code, unmodified)
+file   : _work/img/t3_tampered_stale_crc.z
+TypeHdr: magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  -> accepted by ota_isValidTypeHdr
+BinHdr : crc(ota_CrcBinHdr)=0x641faaf0 crc(stored @+0x104)=0x8af91004  -> REJECT (APP file header bad crc)
+
+$ qemu-arm -L _work/x/rootfs _work/l2/ota_check _work/img/t4_tampered_restamped.z
+exit status: 0
+libota.so integrity checks under qemu-arm (vendor code, unmodified)
+file   : _work/img/t4_tampered_restamped.z
+TypeHdr: magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  -> accepted by ota_isValidTypeHdr
+BinHdr : crc(ota_CrcBinHdr)=0x165ed647 crc(stored @+0x104)=0x165ed647  -> accepted (header crc)
+entry0x00000000: id=0x00000001 size=0x0022675c crc32_noinv(payload)=0xe0f75c11 crc(stored)=0xe0f75c11  -> accepted (payload crc)
+entry0x00000001: id=0x00000003 size=0x006ea000 crc32_noinv(payload)=0x560ac765 crc(stored)=0x560ac765  -> accepted (payload crc)
+entry0x00000002: id=0x00000005 size=0x00454000 crc32_noinv(payload)=0xf3828e76 crc(stored)=0xf3828e76  -> accepted (payload crc)
+entry0x00000003: id=0x00000006 size=0x002ec000 crc32_noinv(payload)=0x6ae03e5d crc(stored)=0x6ae03e5d  -> accepted (payload crc)
+RESULT : image passes every integrity check in libota.so

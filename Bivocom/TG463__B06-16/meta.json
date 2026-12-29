@@ -1,0 +1,52 @@
+{
+  "id": "B06-16",
+  "vendor": "Bivocom",
+  "product": "TG463",
+  "title": "Bivocom TG463 firmware 63.1.0.21: the LuCI 'FTP Upgrade' page concatenates five raw form fields into a curl shell command (root command injection, administrate.lua:392-396); the image ships the uid-0 web account admin with password admin; the update path checks an image only with strstr() on the uImage name (no signature) - all three confirmed in full-system QEMU on the unmodified rootfs",
+  "cwe": "CWE-78 (primary), CWE-798, CWE-347",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "Standard-Firmware-of-TG463.zip (10897910 bytes) -> 'Standard Firmware of TG463/Bivocom463-63.1.0.21.img' (11009984 bytes; uImage kernel at 0, SquashFS 4.0 xz rootfs at 0x200000)",
+  "sha256": "8a2a7f85993151dd295b937d41d77a0008fc6eae6b68b3df6849145acfa10da6",
+  "img_sha256": "db7c461c618a5ea53bfd4b71fe8b44ded2464b7a5c0b0c1ac354208d5aadfecb",
+  "file_url": "https://www.bivocom.com/wp-content/uploads/2024/03/Standard-Firmware-of-TG463.zip",
+  "report_date": "2026-12-29",
+  "analysis_verdict": "NO_VERIFY (batch analysis: no signature verification anywhere in the update chain; keep=false)",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "usr/lib/lua/luci/controller/admin/administrate.lua:383-398 - action_ftp_upgrade() concatenates formvalue(ftp_ip/ftp_port/ftp_path/ftp_username/ftp_password) into 'curl ftp://...' and runs it with luci.sys.call(cmd) (= os.execute, sys.lua:55-57) after os.execute('killall curl')",
+    "image/2.png": "lib/upgrade/platform.sh:1-19 - platform_check_image only runs 'verify_image $1 $ARCH'; platform_do_upgrade = 'mtd write $1 Firmware; reboot'",
+    "image/3.png": "/usr/sbin/verify_image main() @0x400670 (capstone listing, analyst comments): read(fd,buf,0x40) at 0x4006dc, printf of the name at head+0x20, strstr(ih_name, argv[2]) at 0x40072c, return (strstr==NULL)?1:0; PLT imports printf/puts/memcpy/strstr/read/open/close only",
+    "image/4_emulation.png": "Full-system QEMU (mipsel Malta, pristine vendor rootfs as initramfs): unauthenticated injection POST -> login page and marker 404; login admin/admin accepted; authenticated POST with ftp_path payload -> 200; GET /b0616_poc.txt returns 'uid=0(admin) gid=0(root)' with parent /usr/bin/lua /www/cgi-bin/luci and grandparent uhttpd; vendor platform_check_image returns rc=0 on a forged image",
+    "image/5_emulation.png": "qemu-user: unmodified vendor verify_image under qemu-mipsel -L rootfs: vendor image -> exit 0; forged 64-byte header + junk bytes named 'FORGED-B0616 MT7621 MT7628' -> exit 0 for MT7621 and MT7628; the same blob named 'FORGED-B0616 OTHER-PLATFORM' -> exit 1"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel (MT7621, uClibc 0.9.33.2, OpenWrt Chaos Calmer 15.05 user space) on qemu-system-mipsel -M malta -cpu 24Kf -m 256 -accel tcg, QEMU 10.2.1, Debian kernel vmlinux-4.19.0-21-4kc-malta + mii.ko/pcnet32.ko (the vendor 3.10.14 kernel is not booted)",
+    "command": "qemu-system-mipsel -name B06-16-poc -no-user-config -M malta -cpu 24Kf -m 256 -accel tcg -kernel /home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Bivocom/TG463__B06-16/_work/emu/vendor_pristine.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/start rootfstype=ramfs panic=0 loglevel=7' -display none -monitor none -serial file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Bivocom/TG463__B06-16/_work/emu/vm_pristine/console.log -serial file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Bivocom/TG463__B06-16/_work/emu/vm_pristine/observer.log -no-reboot -nic user,model=pcnet,restrict=on,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:45075-192.168.1.1:80 -pidfile /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Bivocom/TG463__B06-16/_work/emu/vm_pristine/qemu.pid   # started by: python3 -I poc/run_poc.py <out> vendor.cpio.gz ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta admin \"$(cat poc/lab/payload1.txt)\" \"$(cat poc/lab/payload2.txt)\" ; vendor.cpio.gz = python3 -I poc/pack.py <rootfs> vendor.cpio.gz ~/datasets/kernels/malta_419_modules poc/lab none (no hook) ; level 2: qemu-mipsel -L rootfs -E PATH=/no-such-dir rootfs/usr/sbin/verify_image emu/l2/forged_b12686.bin MT7621 (poc/l2_verify_image.py)",
+    "observed": "Vendor init (procd) runs the firmware's own init scripts, console prints 'System boot complete !!!' at +27 s, uhttpd listens on :80 (reachable through hostfwd 127.0.0.1:45075). Negative control: the injection POST without a session cookie -> HTTP 200 login page ('Authorization Required'), GET /b0616_poc.txt -> 404. POST /cgi-bin/luci username=admin&password=admin -> HTTP 200 + Set-Cookie sysauth=...; path=/cgi-bin/luci/;stok=... (shipped credential accepted by the unmodified image; login_invalid_credentials=False). GET /cgi-bin/luci/;stok=<token>/admin/administrate/ftp_upgrade -> 200 with the ftp_ip/ftp_port/ftp_username/ftp_password/ftp_path form. Authenticated POST with save_config=2 ftp_flash=2 ftp_ip=127.0.0.1 ftp_port=2121 ftp_username=u ftp_password=p and ftp_path=<payload> -> HTTP 200, page text 'The uploaded image file does not contain a supported format' (curl cut short, no image downloaded, sysupgrade not reached). GET /b0616_poc.txt -> 200, 366 bytes: 'uid=0(admin) gid=0(root)', 'Linux router 4.19.0-21-4kc-malta ...', parent '/usr/bin/lua /www/cgi-bin/luci', grandparent '/usr/sbin/uhttpd -f -h /www ...'. Second POST built /tmp/b0616_forged.img (2531 bytes, zero magic, name 'FORGED-B0616 MT7628 MT7621 image') and ran the vendor gate: 'Image name is FORGED-B0616 MT7628 MT7621 image', 'platform_check_image(forged) rc=0'. VM terminated with SIGTERM (rc 0), no qemu-system process left. Level 2 (qemu-mipsel): verify_image exit 0 for the vendor image and for the forged blob (MT7621 and MT7628), exit 1 when the name lacks the platform string.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "emulation_evidence/ (Codex boot-only pass: README_run.md, boot.json, probes.txt, console.log - unauthenticated login page only)",
+      "emulation_evidence/poc/README_poc.md",
+      "emulation_evidence/poc/run_l1_fullsystem/ (pristine rootfs, shipped admin/admin: vm.log, poc_http.txt, observer.log, console.log, result.json, l1_transcript.txt, pack_pristine.log)",
+      "emulation_evidence/poc/run_l1_fullsystem_labhash/ (same PoC with a lab password hash, superseded by the pristine run)",
+      "emulation_evidence/poc/run_l2_qemu_user/ (l2_verify_image.txt, verify_image_main.listing.txt, forged_*.bin)",
+      "poc/ (run_poc.py, pack.py, l2_verify_image.py, listing_verify_image.py, disasm_verify_image.py, make_shots.py, lab/)"
+    ],
+    "lab_substitutions": "none in the vendor tree: the SquashFS rootfs is packed byte for byte as the initramfs (pack.py with 'none'); the archive only adds /dev/console,null,ttyS0,ttyS1, two kernel modules for the emulated PCnet NIC and /lab/start (ifconfig eth0 192.168.1.1/24, then exec /sbin/init) and /lab/observe (read-only snapshots on ttyS1). A Debian 4.19 MIPS Malta kernel replaces the vendor 3.10.14 kernel. Network is slirp with restrict=on and one hostfwd to 127.0.0.1.",
+    "not_verified": "real MT7621 hardware and flash (mtd write / reboot deliberately not triggered; payload stops curl so sysupgrade is not reached), bootloader (not in the image), WAN-side exposure of the web UI (default firewall rejects wan input), the vendor 'upgraded' daemon (no autostart in this image; batch-analysis claims not re-tested), whether a first-run wizard outside this image forces a password change",
+    "reason": ""
+  },
+  "notes": "Static evidence re-verified against the real zip (sha256 8a2a7f85...): 7z -> Bivocom463-63.1.0.21.img, unsquashfs -o 2097152 (2180 entries, modes as in the image); administrate.lua:28 (route ftp_upgrade), :383-398 (handler; cmd at 392-393, os.execute killall curl at 395, luci.sys.call(cmd) at 396), sys.lua:55-57 (call = os.execute/256), index.lua:28-29 (sysauth admin/htmlauth), dispatcher.lua:147-159 and 347-357 and 386, lib/upgrade/platform.sh:3-19, sbin/sysupgrade:184-194, lib/upgrade/common.sh:74, usr/sbin/verify_image (sha256 29461728..., JMPREL 9 entries printf/puts/memcpy/strstr/read/open/close/__register_frame_info/__deregister_frame_info, main 0x400670: open, read 0x40, memcpy, printf(ih_name), strstr at 0x40072c, sltiu return). NEW vs the original report: the LuCI login account is 'admin' (uid 0, first passwd line; the form pre-fills it), not 'root', and its shipped hash $1$KrFBx592$fReY2cLVVAwNM2eXEbTrW1 equals MD5-crypt('admin') - checked offline with crypt(3) against a 21-candidate list (root's hash did not match) and confirmed dynamically: the unmodified rootfs accepted admin/admin after a full boot. No boot script rewrites it (only etc/uci-defaults/10_migrate-shadow, which moves the root hash) and home.htm:174 warns only about the 'root' account. CORRECTION: the original report lists CSRF as a possible abuse path; the session cookie is only sent below path '/cgi-bin/luci/;stok=<token>' and dispatcher.lua:357 compares that per-session token, so a blind cross-site POST is not practical - the real precondition is the admin password (trivially met by the shipped default). Not re-verified: the 'upgraded' daemon offsets/findings from the batch analysis. telnetd is enabled in the shipped config (etc/config/system: enable_telnet 1) and was listening on :::23 in the VM (not part of this finding; root password unknown). Two earlier boots of this session were aborted by bugs in my own driver (discarded); a third used a lab hash (same result) before the hook-free run. The prompt said to use 'ssh Tsinghua': the session runs on the Tsinghua server itself, so everything was done locally and all artifacts are on the server."
+}

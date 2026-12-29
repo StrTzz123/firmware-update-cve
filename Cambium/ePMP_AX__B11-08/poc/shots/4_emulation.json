@@ -1,0 +1,23 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Cambium/ePMP_AX__B11-08/image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  6,
+  14,
+  22,
+  30,
+  34,
+  36,
+  38,
+  42,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51
+ ],
+ "title": "real output: poc/emu_uboot_simage_check.py - vendor U-Boot code executed in Unicorn (stock image, forged images, negative controls; trace lines omitted)",
+ "code": "vendor U-Boot : u-boot-ipq807x-616e70c33449f90b9b5c8cdc177a1783b7606121\n  version     : U-Boot 2016.01g48a971e (Jan 29 2024 - 13:22:34 +0200)\n  LOAD segment: vaddr 0x4a900000 size 0xa3212, sha256=ea230f017049c42979c5f67fc8879556d01a640e0f2d7bd19da91877650bc3d6\n  machid (harness environment) = 801d080 ; stubs: printf, puts, getenv\nimage ePMP-AX-v5.6.0.img  label=stock_v5.6.0  size=48424520  sha256=febba4bea3824b3a\n  cambium_simage_check()  -> returned 0  [= image ACCEPTED]\n      | ## Copying 'manifest' subimage from FIT image at 44000000 ...\n      | crc32\n      | +\n  fit_image_check_hashes(0x44000000, script node 0x48)  -> returned 1  [= script hash valid, `source` runs it]\n      | crc32\n      | +\nimage forged_recovery.img  label=forged_recovery  size=10804  sha256=9300c8c307eab8b3\n  cambium_simage_check()  -> returned 0  [= image ACCEPTED]\n      | ## Copying 'manifest' subimage from FIT image at 44000000 ...\n      | crc32\n      | +\n  fit_image_check_hashes(0x44000000, script node 0x48)  -> returned 1  [= script hash valid, `source` runs it]\n      | crc32\n      | +\nimage tampered_ubi.img  label=tampered_rootfs  size=48424120  sha256=0611e8d81b929aa1\n  cambium_simage_check()  -> returned 0  [= image ACCEPTED]\n      | ## Copying 'manifest' subimage from FIT image at 44000000 ...\n      | crc32\n      | +\n  fit_image_check_hashes(0x44000000, script node 0x48)  -> returned 1  [= script hash valid, `source` runs it]\n      | crc32\n      | +\nimage forged_bad_crc.img  label=forged_bad_crc  size=10804  sha256=321dc1ba8e305f08\n  cambium_simage_check()  -> returned 0  [= image ACCEPTED]\n      | ## Copying 'manifest' subimage from FIT image at 44000000 ...\n      | crc32\n      | +\n  fit_image_check_hashes(0x44000000, script node 0x48)  -> returned 0  [= script hash BAD, `source` refuses]\n      | crc32\n      |  error! / Bad hash value for 'hash@1' hash node in 'script' image node /\nimage forged_bad_sku.img  label=forged_bad_sku  size=10664  sha256=7bfb898083586bad\n  cambium_simage_check()  -> returned 1  [= image REJECTED]\n      | ## Copying 'manifest' subimage from FIT image at 44000000 ...\n      | crc32\n      | +\n      | !!!## cambium_sku_check: Couldn't find correct SKU!\n  fit_image_check_hashes(0x44000000, script node 0x48)  -> returned 1  [= script hash valid, `source` runs it]\n      | crc32\n      | +\nstock_v5.6.0                 cambium_simage_check=ACCEPT  script hash check=PASS\nforged_recovery              cambium_simage_check=ACCEPT  script hash check=PASS\nstock_script_swapped         cambium_simage_check=ACCEPT  script hash check=PASS\ntampered_rootfs              cambium_simage_check=ACCEPT  script hash check=PASS\nforged_bad_crc               cambium_simage_check=ACCEPT  script hash check=FAIL\nforged_bad_sku               cambium_simage_check=REJECT  script hash check=PASS"
+}

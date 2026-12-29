@@ -1,0 +1,59 @@
+#!/bin/sh
+# Only used inside the copy of the RAM disk on QEMU virt.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+[ "$$" = 1 ] && [ -c /dev/hvc0 ] && [ -b /dev/vda4 ] || exit 1
+ln -s vda /dev/mmcblk0
+for i in 1 2 3 4; do
+    [ -b /dev/vda$i ] && ln -s vda$i /dev/mmcblk0p$i
+done
+echo '[verify] mapped vda1..4 to mmcblk0p1..4. Starting vendor /sbin/init'
+collect() {
+    echo "@@begin $1"
+    base64 "$2"
+    echo "@@end $1"
+}
+web() {
+    name="$1"
+    echo "@@GET / $name"
+    curl -q --noproxy '*' -sS --http1.1 --raw -i --max-time 5 -H 'Host: 192.168.1.2' -H 'Connection: close' "http://$2/" > /tmp/verify.http
+    echo "@@exit $name $?"
+    collect "$name" /tmp/verify.http
+}
+observe() {
+    uname -a
+    ls -l /dev/mmcblk* /dev/vd*
+    for i in 1 2 3 4 5 6 7 8; do
+        sleep 6
+        echo "@@snapshot $i"
+        cat /proc/uptime
+        ip -o address
+        ip route
+        mount | grep -E 'vda|mmcblk|/dev/root'
+        netstat -lntup > /tmp/verify.netstat 2>&1
+        collect "netstat-$i.txt" /tmp/verify.netstat
+        if grep -q ':80 .*webspp' /tmp/verify.netstat; then echo "@@web-listening $i"; fi
+        if [ "$i" = 3 ] || [ "$i" = 5 ] || [ "$i" = 8 ]; then
+            ps w
+            ls -ld /home/web /usr/bin/smg/webspp
+            ip -s link show eth0
+            for log in /tmp/log/app_log_*.log; do
+                [ -f "$log" ] && grep -E 'board-driver|unable to initialize hardware|/dev/smg500|App Close: completed' "$log" | tail -4
+            done
+        fi
+        if [ "$i" = 4 ] || [ "$i" = 7 ]; then
+            web "guest-$i.http" 192.168.1.2
+            web "loopback-$i.http" 127.0.0.1
+        fi
+        if [ "$i" = 4 ] || [ "$i" = 8 ]; then
+            echo '@@guest-network'
+            /sbin/iptables -nvxL INPUT
+            /sbin/iptables -nvxL OUTPUT
+            /sbin/iptables -nvxL SRV_IN
+            /sbin/iptables -nvxL SRV_OUT
+            grep -Ei 'eth0|Web.*access|access.*Web' /tmp/log/networkd.1.log | tail -15
+        fi
+        echo "@@done $i"
+    done
+}
+observe </dev/null >/dev/hvc0 2>&1 &
+exec /sbin/init

@@ -1,0 +1,42 @@
+{
+  "id": "B10-16",
+  "vendor": "Fanvil",
+  "product": "X210",
+  "title": "Unauthenticated firmware-upgrade CGI in service mode and a CRC32-only update chain: an attacker-built image is accepted and flashed to the inactive A/B bank",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-306 (Missing Authentication for Critical Function)",
+  "cvss31": "7.5 CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "x210-6924-P0.18.21-2.0.5-3305T2020-05-09-20.10.28.z",
+    "version": "2.0.5 (P0.18.21)",
+    "sha256": "daf5ace4d2f1b799e10caae06d4df3953bba2c1106c7adfee5c4f345891430e7",
+    "platform": "Broadcom BCM911188 (BCMRING), ARMv7 soft-float EABI5, glibc 2.8, Linux 3.4.74, UBI/UBIFS rootfs",
+    "forged_image_sha256": "e6f5969dd8d7e04cf91efa4f483b064da33f3b3fa57ae88aa57c858ef02b6b55"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARMv7 soft-float, glibc 2.8) on qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M, Debian vmlinuz-6.1.0-50-armmp, firmware rootfs as initramfs, vendor /sbin/init",
+    "command": "python3 -I poc/emu/vm_poc.py --rootfs <extracted rootfs> --devices _work/devices.json --modules ~/datasets/kernels/arm_virt/modules --vendor-z <vendor.z> --forged-z _work/img/forged.z --out _work/run8 --stage 2 --lab-extra flash.sh=/lab/flash.sh --lab-extra verify.sh=/lab/verify.sh --lab-extra mtdfake.so=/lab/mtdfake.so --lab-extra parttable.bin=/lab/parttable.bin --lab-extra forged-root.bin=/lab/forged-root.bin   (requests: curl -isS -X POST -F 'file=@forged-inner.bin' 'http://127.0.0.1:<hostfwd>/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit', no credentials)",
+    "observed": "Vendor httpd -h /webroot -p 8080 (started by etc/init.d/onephone_apps in the postdetect=1 service-mode branch) answers 24 s after boot; GET /html/upgrade.html = 401 with WWW-Authenticate: Basic; POST to /cgi-bin/ota-upgrade-cgi without credentials = HTTP 200 and the CGI runs: garbage -> 'Software Upgrade Failed - Invalid OTA file header'; vendor and forged images -> 'cannot read partition table...' (no flash device); forged packet with PID '9999' + name=not_match -> 'PID not match (57575757)'. With the lab fake NAND (regular files + LD_PRELOAD ioctl shim, synthesized partition table) the same unauthenticated POST of forged.z[0x60:] is processed by the unmodified vendor CGI/libota/flash_eraseall: control block written to all 16 blocks, flash_eraseall on /dev/mtd3 and /dev/mtd5, kernel and rootfs payloads written, CRC32 compared, A/B control block switched, 'Software Upgrade Successful. Please Reboot to Activate...'. verify: md5(/dev/mtd3) 056db61cb39a5632df24d13f268264e8 == md5 of the uploaded kernel payload + 0xFF padding; root1 differs from the uploaded rootfs in 1477 bytes, 0 of them outside the 64-byte UBI erase-counter headers; grep -c 'B10-16 PoC' /dev/mtd5 = 1.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed with the unmodified vendor binaries. Lab substitutions (none in the updater): generic armmp kernel (the vendor BCMRING zImage does not start in QEMU), tmpfs instead of the jffs2 data partitions, /var/run/postdetect forced to 1 (no keys in a VM) so the vendor script starts httpd, file-backed fake NAND with an ioctl shim and a synthesized partition table (the real table layout is unknown; only the fields libota reads were needed). Not exercised: reboot into the forged bank, bootstrap (boot1/boot2) path at run time, XGUI provisioning/SHELL path, USB path, real bad-block handling."
+  },
+  "notes": "Re-verified 2026-12-29 against the firmware file (read-only). Confirmed: etc/httpd.conf = '*.php:/bin/php' + '/html:root:*winline'; lib/libota.so (sha256 75b09d86...) NEEDED only libc.so.6, no crypto imports; ota_isValidTypeHdr_fanvil 0x51a0 = PID memcmp(/etc/product, pkt+0x3c) + magic 0x7d9f8001 + CRC32(8 bytes) + version<=1; ota_ProgramApp 0x4d10, ota_isValidAppCrcs 0x3d90, ota_ProgramBoot 0x4b1c; CGI main 0x91c8 reads only CONTENT_LENGTH/REQUEST_METHOD/QUERY_STRING/REMOTE_ADDR and calls ota_isValidTypeHdr_fanvil -> ota_flash_partition_get_table -> ota_ProgramApp | ota_ProgramBoot -> ota_switchSides -> system(\"reboot\"); sbin/fwupg.sh:73-74 raw dd. Corrections to the analysis report: (1) the httpd start (etc/init.d/onephone_apps:286-288, cited there as etc/rc.d/K015onephone_apps) is inside the postdetect=1 service-mode branch set by etc/init.d/udev:14-28 when a key is pressed within 3 s after power-on; in normal operation XGUI runs and has no /cgi-bin or /webroot strings, so the unauthenticated CGI is only established for service mode; (2) with the vendor form's query string (page=upgrade&action=submit) the CGI parses the inner OTA file .z[0x60:] without a PID check, the packet header + PID check is used only with name=not_match; (3) the header CRCs left open in the report are CRC32 over the ntohl-converted headers (TypeHdr first 8 bytes = 0x33134a12, AppHdr 0x90 bytes = 0xad3d6d35) and match the sample; (4) TypeHdr.version selects app (0) vs bootstrap (1); the target bank is taken from ubi.mtd= in /proc/cmdline (ota_getbank). The 0x10 digest and the XGUI packetHeaderCheck/SHELL findings were taken from the analysis report and not re-verified. The existing Codex evidence (emulation_evidence/) was reused as the baseline (vendor httpd :8080 reachable, /html/* 401) and extended with the PoC stages. [CVSS context: AC:H = the phone must be in its key-triggered service mode (busybox httpd :8080). If that port is reachable beyond the local segment: AV:N = 8.2. The same missing signature check is reachable in normal operation through the XGUI provisioning/OTA download (on-path attacker, static only) and by a web administrator: CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H = 6.9.]",
+  "attack_model": "Network-adjacent attacker without credentials while the phone is in its key-triggered service mode (verified in emulation); for the missing signature check also: on-path attacker against the plain-HTTP provisioning/OTA download or a web administrator in normal operation (static only).",
+  "evidence": [
+    "poc/",
+    "poc/emu/evidence/",
+    "emulation_evidence/"
+  ]
+}

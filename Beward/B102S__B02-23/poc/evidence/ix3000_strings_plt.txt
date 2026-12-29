@@ -1,0 +1,48 @@
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python poc/disasm_ix3000.py ix3000 0x6286c 0x62874    # model function used by the hdr[0x0c] check
+---- VA 0x6286c..0x62874 (segment va=0x8000 fileoff=0x0 -> file 0x5a86c)
+0006286c  mov      r0, #0x20                               
+00062870  bx       lr                                      
+
+$ python3 poc/elf_strings.py ix3000 <VA...>          # literal-pool strings referenced below
+0x277f81: 'SS_NETMAIN_UpdateFile: file %s is too short!\n'
+0x277faf: 'SS_NETMAIN_UpdateFile: error = not lang file\n'
+0x277fdd: 'SS_NETMAIN_UpdateFile erry = %x %x\n'
+0x278001: 'file length not match .........\n'
+0x278022: 'Ready SS_NETMAIN_Update_PathFileEx\n'
+0x278046: 'SS_NETMAIN_UpdateFile errx = %x %x %x %x\n'
+0x271503: 'en.tar'
+0x275163: '.lang'
+0x277b39: 'ix3000.tar'
+0x277dfd: 'uImage'
+0x277e04: 'rootfs.part'
+0x277e15: 'run_once.sh'
+0x277e10: '/tmp/run_once.sh'
+0x277e21: 'chmod a+x %s;sh %s &'
+0x277e36: 'SS_NETMAIN_Update_PathFileEx :%s failure(count = %d)\n'
+0x277e6c: 'SS_NETMAIN_Update_PathFileEx :%s success\n'
+0x277e96: 'UPDATE PathFileEx DONE!\n'
+0x26794d: 'ix3000-bak'
+0x277de1: 'S10mpp'
+0x277de8: 'update file skip %s\n'
+
+$ python3 poc/elf_plt.py ix3000 <stub VA...>          # PLT stubs -> libc
+0xeb98 -> GOT 0x2d4af4 -> system
+0xf7d4 -> GOT 0x2d4f08 -> sprintf
+0xf990 -> GOT 0x2d4f9c -> strstr
+0x17375c -> GOT 0x173765 -> ?
+0xf258 -> GOT 0x2d4d34 -> chmod
+0x173328 -> GOT 0x1744f5 -> ?
+0x17399c -> GOT 0x1739af -> ?
+0xfa80 -> GOT 0x2d4fec -> strchr
+0xee50 -> GOT 0x2d4bdc -> strrchr
+0xebc8 -> GOT 0x2d4b04 -> usleep
+0x12dd10 -> GOT 0x3c12dd34 -> ?
+0xf21c -> GOT 0x2d4d20 -> fopen
+
+$ python3 poc/elf_plt.py ix3000 0xf21c ; poc/elf_strings.py ix3000 0x27799f 0x2779a6
+0x27799f: '%s.upd'
+0x2779a6: 'w+b'
+0x278893: 'config'
+0x27793f: '/config/param/myparams'
+0x277956: '/config/param/myparams-bak'
+0x277971: 'SS_NETMAIN_WriteFileToFlash: file %s removed\n'

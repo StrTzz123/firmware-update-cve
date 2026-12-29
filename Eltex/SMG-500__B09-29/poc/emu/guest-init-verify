@@ -1,0 +1,24 @@
+#!/bin/sh
+# B09-29 PoC hook for the second boot of the same eMMC stand-in: read-only checks of what the forged update left behind.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+[ "$$" = 1 ] && [ -c /dev/hvc0 ] && [ -b /dev/vda4 ] || exit 1
+ln -s vda /dev/mmcblk0
+for i in 1 2 3 4; do
+    [ -b /dev/vda$i ] && ln -s vda$i /dev/mmcblk0p$i
+done
+say() { echo "@@ $*"; }
+verify() {
+    sleep 45
+    say "=== boot 2 of the updated eMMC: vendor rc.params ran the attacker-modified /tmp/fs/install ==="
+    ls -l /tmp/disk/ATTACKER_MARKER
+    say "ATTACKER_MARKER content: $(cat /tmp/disk/ATTACKER_MARKER)"
+    say "checked at guest uptime $(cut -d. -f1 /proc/uptime)s (the VM has no RTC, so file times are not usable)"
+    head -n 5 /tmp/fs/install
+    md5sum /tmp/fs/install
+    cat /boot/image/buildinfo
+    say "vendor services after the update:"
+    netstat -lnt 2>/dev/null | grep -E ':80 |:443 |:22 '
+    say "=== done ==="
+}
+verify </dev/null >/dev/hvc0 2>&1 &
+exec /sbin/init

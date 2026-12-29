@@ -1,0 +1,993 @@
+fffffff0  cli     
+fffffff1  cld     
+fffffff2  xor     sp, sp
+fffffff4  mov     ss, sp
+fffffff6  mov     dx, 0xffff
+fffffff9  ljmp    0x3000:0x3d
+0003003d  mov     si, 0x2a
+00030040  mov     dl, byte ptr cs:[si]
+00030043  cmp     dl, 0xff
+00030046  je      0x30052
+00030048  inc     si
+00030049  mov     ax, word ptr cs:[si]
+0003004c  out     dx, ax
+0003004d  add     si, 2
+00030050  jmp     0x30040
+00030040  mov     dl, byte ptr cs:[si]
+00030043  cmp     dl, 0xff
+00030046  je      0x30052
+00030052  mov     ax, cs
+00030054  mov     bp, ax
+00030056  cmp     ax, 0x8000
+00030059  jae     0x3005e
+0003005b  jmp     0x30161
+00030161  cli     
+00030162  xor     di, di
+00030164  mov     es, di
+00030166  mov     ax, cs
+00030168  mov     ds, ax
+0003016a  mov     si, word ptr [8]
+0003016e  mov     cl, 4
+00030170  shl     si, cl
+00030172  mov     bx, 0xffff
+00030175  call    0x34d8a
+00034d8a  call    0x34d81
+00034d81  mov     dx, 0xfff4
+00034d84  in      ax, dx
+00034d85  and     ax, 0xf
+00034d88  dec     ax
+00034d89  ret     
+00034d8d  mov     dx, 0xff6c
+00034d90  je      0x34d94
+00034d92  mov     dl, 0xe6
+00034d94  mov     ax, 0xaaaa
+00034d97  out     dx, ax
+00034d98  not     ax
+00034d9a  out     dx, ax
+00034d9b  ret     
+00030178  lodsw   ax, word ptr [si]
+00030179  cmp     ax, bx
+0003017b  je      0x30180
+00030180  lodsw   ax, word ptr [si]
+00030181  cmp     ax, bx
+00030183  je      0x3017d
+00030185  cmp     ax, 0
+00030188  je      0x30192
+0003018a  mov     cx, ax
+0003018c  xor     ax, ax
+0003018e  rep stosw word ptr es:[di], ax
+00030190  jmp     0x30178
+0003017d  stosw   word ptr es:[di], ax
+0003017e  jmp     0x30178
+00030192  call    0x34d8a
+00030195  xor     cx, cx
+00030197  sub     cx, di
+00030199  shr     cx, 1
+0003019b  xor     ax, ax
+0003019d  rep stosw word ptr es:[di], ax
+0003019f  call    0x34d8a
+000301a2  xor     ax, ax
+000301a4  mov     ds, ax
+000301a6  mov     cx, 0x80
+000301a9  mov     ax, 0x26
+000301ac  stosw   word ptr es:[di], ax
+000301ad  mov     word ptr [di], cs
+000301af  add     di, 2
+000301b2  loop    0x301ac
+000301ac  stosw   word ptr es:[di], ax
+000301ad  mov     word ptr [di], cs
+000301af  add     di, 2
+000301b2  loop    0x301ac
+000301b4  mov     ax, 0xad3
+000301b7  mov     ax, 0x1400
+000301ba  mov     word ptr [0x2086], ax
+000301bd  mov     word ptr [0x1400], ax
+000301c0  mov     ax, 0x212
+000301c3  mov     word ptr [0x1408], ax
+000301c6  mov     word ptr [0x8690], 0x8692
+000301cc  mov     word ptr [0x90], 0x1e8
+000301d2  mov     word ptr [0x94], 0x26c
+000301d8  push    bp
+000301d9  call    0x2a870
+0003a870  ret     
+000301dc  call    0x30d5f
+00030d5f  enter   0x20, 0
+00030d63  push    si
+00030d64  push    di
+00030d65  mov     word ptr [bp - 0xc], 0
+00030d6a  mov     word ptr [0x244], 0
+00030d70  mov     word ptr [0x24a], 0
+00030d76  push    1
+00030d78  call    0x32ef7
+00032ef7  enter   8, 0
+00032efb  push    si
+00032efc  mov     ax, word ptr [bp + 4]
+00032eff  cmp     ax, 1
+00032f02  je      0x32f17
+00032f17  mov     word ptr [0x6d34], 2
+00032f1d  call    0x34d81
+00032f20  or      ax, ax
+00032f22  jne     0x32f80
+00032f80  mov     dx, 0xffa0
+00032f83  mov     ax, 0x803e
+00032f86  out     dx, ax
+00032f87  mov     word ptr [0x21c], 0x30
+00032f8d  mov     word ptr [0x6d7c], 0xff7a
+00032f93  mov     word ptr [0x6d7e], 0xff74
+00032f99  mov     word ptr [0x6d80], 0x2000
+00032f9f  mov     word ptr [0x6d36], 0x46d0
+00032fa5  mov     word ptr [0x6d66], 1
+00032fab  mov     word ptr [0x6d68], 0x411b
+00032fb1  mov     word ptr [0x6d6a], 0x40d5
+00032fb7  or      byte ptr [0x2482], 0x20
+00032fbc  mov     al, byte ptr [0x21c]
+00032fbf  mov     byte ptr [0x6d6c], al
+00032fc2  mov     byte ptr [0x6d6d], 0x10
+00032fc7  cmp     word ptr [0x6d34], 3
+00032fcc  jne     0x32fd3
+00032fd3  mov     ax, 0xf7e0
+00032fd6  xor     dx, dx
+00032fd8  or      dx, 0xff00
+00032fdc  mov     word ptr [bp - 6], dx
+00032fdf  mov     bx, ax
+00032fe1  mov     es, dx
+00032fe3  mov     dx, word ptr es:[bx + 2]
+00032fe7  mov     ax, word ptr es:[bx]
+00032fea  mov     word ptr [bp - 2], dx
+00032fed  mov     word ptr [bp - 4], ax
+00032ff0  mov     si, 0x1000
+00032ff3  jmp     0x3306b
+0003306b  cmp     si, 0x8000
+0003306f  jne     0x32ff5
+00032ff5  mov     ax, si
+00032ff7  not     ax
+00032ff9  and     ax, 0xff00
+00032ffc  xor     bx, bx
+00032ffe  push    ax
+00032fff  push    bx
+00033000  cmp     word ptr [0x6d34], 3
+00033005  jne     0x3300c
+0003300c  mov     ax, 0xf7e0
+0003300f  pop     bx
+00033010  or      bx, ax
+00033012  pop     ax
+00033013  mov     word ptr [bp - 8], ax
+00033016  mov     es, ax
+00033018  mov     dx, word ptr es:[bx + 2]
+0003301c  mov     ax, word ptr es:[bx]
+0003301f  cmp     dx, word ptr [bp - 2]
+00033022  jne     0x33069
+00033069  add     si, si
+0003306b  cmp     si, 0x8000
+0003306f  jne     0x32ff5
+00033024  cmp     ax, word ptr [bp - 4]
+00033027  jne     0x33069
+00033029  push    0x7800
+0003302c  cmp     word ptr [0x6d34], 3
+00033031  jne     0x33037
+00033037  mov     ax, 0x8000
+0003303a  push    word ptr [bp - 6]
+0003303d  push    ax
+0003303e  mov     ax, si
+00033040  not     ax
+00033042  and     ax, 0xff00
+00033045  xor     dx, dx
+00033047  push    ax
+00033048  push    dx
+00033049  cmp     word ptr [0x6d34], 3
+0003304e  jne     0x33054
+00033054  mov     ax, 0x8000
+00033057  pop     dx
+00033058  or      dx, ax
+0003305a  pop     ax
+0003305b  push    ax
+0003305c  push    dx
+0003305d  nop     
+0003305e  push    cs
+0003305f  call    0x39f12
+00039f12  push    bp
+00039f13  mov     bp, sp
+00039f15  push    si
+00039f16  push    di
+00039f17  push    ds
+00039f18  mov     ax, word ptr [bp + 0xe]
+00039f1b  mov     cx, ax
+00039f1d  jcxz    0x39f33
+00039f1f  lds     si, ptr [bp + 6]
+00039f22  les     di, ptr [bp + 0xa]
+00039f25  cld     
+00039f26  repe cmpsb byte ptr [si], byte ptr es:[di]
+00039f28  mov     al, byte ptr [si - 1]
+00039f2b  xor     ah, ah
+00039f2d  mov     cl, byte ptr es:[di - 1]
+00039f31  xor     ch, ch
+00039f33  pop     ds
+00039f34  sub     ax, cx
+00039f36  pop     di
+00039f37  pop     si
+00039f38  pop     bp
+00039f39  retf    
+00033062  add     sp, 0xa
+00033065  or      ax, ax
+00033067  je      0x33071
+00033071  mov     ax, si
+00033073  shr     ax, 8
+00033076  dec     ax
+00033077  mov     word ptr [0x6d72], ax
+0003307a  mov     ax, si
+0003307c  dec     ax
+0003307d  not     ax
+0003307f  mov     word ptr [0x6d6e], ax
+00033082  mov     word ptr [0x6d70], 0xff
+00033088  mov     word ptr [0x6d74], 0x200
+0003308e  push    1
+00033090  push    0x70d
+00033093  push    0x6d7a
+00033096  call    word ptr [0x6d6a]
+000340d5  push    bp
+000340d6  mov     bp, sp
+000340d8  push    di
+000340d9  mov     di, word ptr [bp + 4]
+000340dc  call    0x3424d
+0003424d  test    byte ptr ss:[0x9c], 1
+00034253  je      0x3425c
+0003425c  or      byte ptr ss:[0x9c], 1
+00034262  ret     
+000340df  mov     bl, 0xa0
+000340e1  call    0x34183
+00034183  call    0x34173
+00034173  call    0x341f6
+000341f6  call    0x341dd
+000341dd  cli     
+000341de  mov     dx, 0xff78
+000341e1  in      ax, dx
+000341e2  or      ah, 4
+000341e5  out     dx, ax
+000341e6  mov     dl, 0x76
+000341e8  in      ax, dx
+000341e9  and     ah, 0xfb
+000341ec  out     dx, ax
+000341ed  sti     
+000341ee  mov     ax, 0x32
+000341f1  nop     
+000341f2  dec     ax
+000341f3  jne     0x341f1
+000341f5  ret     
+000341f9  call    0x341ab
+000341ab  cli     
+000341ac  mov     dx, 0xff76
+000341af  in      ax, dx
+000341b0  or      ah, 0x80
+000341b3  out     dx, ax
+000341b4  mov     dl, 0x78
+000341b6  in      ax, dx
+000341b7  and     ah, 0x7f
+000341ba  out     dx, ax
+000341bb  mov     dl, 0x7a
+000341bd  in      ax, dx
+000341be  or      ah, 0x80
+000341c1  out     dx, ax
+000341c2  jmp     0x341ed
+000341fc  call    0x341c4
+000341c4  cli     
+000341c5  mov     dx, 0xff7a
+000341c8  in      ax, dx
+000341c9  and     ah, 0xfb
+000341cc  out     dx, ax
+000341cd  mov     dl, 0x76
+000341cf  in      ax, dx
+000341d0  or      ah, 4
+000341d3  out     dx, ax
+000341d4  mov     dl, 0x78
+000341d6  in      ax, dx
+000341d7  and     ah, 0xfb
+000341da  out     dx, ax
+000341db  jmp     0x341ed
+000341ff  jmp     0x34192
+00034192  cli     
+00034193  mov     dx, 0xff76
+00034196  in      ax, dx
+00034197  or      ah, 0x80
+0003419a  out     dx, ax
+0003419b  mov     dl, 0x78
+0003419d  in      ax, dx
+0003419e  and     ah, 0x7f
+000341a1  out     dx, ax
+000341a2  mov     dl, 0x7a
+000341a4  in      ax, dx
+000341a5  and     ah, 0x7f
+000341a8  out     dx, ax
+000341a9  jmp     0x341ed
+00034176  mov     bh, byte ptr [bp + 7]
+00034179  shl     bh, 1
+0003417b  and     bh, 0xe
+0003417e  or      bh, bl
+00034180  jmp     0x3420e
+0003420e  call    0x34224
+00034224  mov     cx, 8
+00034227  test    bh, 0x80
+0003422a  jne     0x34231
+00034231  call    0x341dd
+00034234  nop     
+00034235  call    0x3418f
+0003418f  call    0x341ab
+00034238  shl     bx, 1
+0003423a  loop    0x34227
+0003422c  call    0x341c4
+0003422f  jmp     0x34235
+0003423c  ret     
+00034211  call    0x341dd
+00034214  call    0x341ab
+00034217  mov     dx, 0xff7a
+0003421a  in      ax, dx
+0003421b  push    ax
+0003421c  call    0x34192
+0003421f  pop     ax
+00034220  and     ax, 0x400
+00034223  ret     
+00034186  jne     0x3418e
+00034188  mov     bh, byte ptr [bp + 6]
+0003418b  jmp     0x3420e
+000340e4  mov     al, 0x12
+000340e6  jne     0x340ef
+000340e8  mov     bl, 0xa1
+000340ea  call    0x34173
+000340ed  je      0x340f7
+000340f7  call    0x3423d
+0003423d  mov     cx, 8
+00034240  shl     bl, 1
+00034242  call    0x34211
+00034245  je      0x3424a
+0003424a  loop    0x34240
+0003424c  ret     
+000340fa  mov     byte ptr [di], bl
+000340fc  inc     di
+000340fd  dec     word ptr [bp + 8]
+00034100  je      0x34114
+00034114  call    0x34201
+00034201  call    0x341c4
+00034204  call    0x341ab
+00034207  jmp     0x341dd
+00034117  xor     al, al
+00034119  jmp     0x340ef
+000340ef  call    0x34263
+00034263  and     byte ptr ss:[0x9c], 0xfe
+00034269  ret     
+000340f2  xor     ah, ah
+000340f4  pop     di
+000340f5  pop     bp
+000340f6  ret     
+0003309a  add     sp, 6
+0003309d  push    1
+0003309f  push    0x70e
+000330a2  push    0x6d78
+000330a5  call    word ptr [0x6d6a]
+000330a9  add     sp, 6
+000330ac  pop     si
+000330ad  leave   
+000330ae  ret     
+00030d7b  pop     cx
+00030d7c  call    0x346d0
+000346d0  mov     dx, 0xff88
+000346d3  mov     bx, 0x271
+000346d6  mov     cl, dl
+000346d8  mov     dl, 0xf4
+000346da  in      ax, dx
+000346db  and     al, 0xf
+000346dd  cmp     al, 1
+000346df  jne     0x346eb
+000346eb  shr     bx, 1
+000346ed  mov     ax, bx
+000346ef  mov     dl, cl
+000346f1  mov     cx, 0x43f7
+000346f4  out     dx, ax
+000346f5  mov     word ptr [0x70ba], cx
+000346f9  mov     dl, 0x80
+000346fb  mov     ax, 0x61
+000346fe  out     dx, ax
+000346ff  mov     dl, 0x84
+00034701  mov     word ptr [0x1380], dx
+00034705  mov     dl, 0x86
+00034707  mov     word ptr [0x137e], dx
+0003470b  mov     dl, 0x82
+0003470d  mov     word ptr [0x137c], dx
+00034711  mov     byte ptr [0x1382], 0x80
+00034716  mov     byte ptr [0x1383], 0x40
+0003471b  mov     bx, 0x469c
+0003471e  ret     
+00030d7f  mov     al, byte ptr [0x6d6c]
+00030d82  mov     ah, 0
+00030d84  push    ax
+00030d85  call    0x34a6c
+00034a6c  push    bp
+00034a6d  mov     bp, sp
+00034a6f  cli     
+00034a70  xor     ax, ax
+00034a72  mov     dx, 0xff56
+00034a75  out     dx, ax
+00034a76  mov     dl, 0x5e
+00034a78  out     dx, ax
+00034a79  mov     word ptr [0x88], ax
+00034a7c  mov     word ptr [0x8a], ax
+00034a7f  mov     word ptr [0x8c], ax
+00034a82  mov     word ptr [0x8e], ax
+00034a85  mov     word ptr [0x4c], 0x4ae1
+00034a8b  mov     word ptr [0x4e], cs
+00034a8f  mov     bx, 0x2ee0
+00034a92  call    0x34d81
+00034a95  jne     0x34abb
+00034abb  call    0x34d8a
+00034abe  mov     dl, 0x62
+00034ac0  mov     ax, bx
+00034ac2  out     dx, ax
+00034ac3  mov     dl, 0x66
+00034ac5  mov     ax, 0xe001
+00034ac8  out     dx, ax
+00034ac9  mov     al, 1
+00034acb  mov     dl, 0x32
+00034acd  out     dx, al
+00034ace  sti     
+00034acf  pop     bp
+00034ae1  push    ax
+00034ae2  push    dx
+00034ae3  push    ds
+00034ae4  cld     
+00034ae5  mov     ax, ss
+00034ae7  mov     ds, ax
+00034ae9  xor     ax, ax
+00034aeb  add     word ptr [0x8c], 1
+00034af0  adc     word ptr [0x8e], ax
+00034af4  dec     byte ptr [0xf86]
+00034af8  jne     0x34b20
+00034b20  add     word ptr [0x2e40], 0x8938
+00034b26  adc     word ptr [0x2e42], 0x41
+00034b2b  jae     0x34b3c
+00034b3c  mov     ax, word ptr [0x2e48]
+00034b3f  inc     ax
+00034b40  mov     word ptr [0x2e48], ax
+00034b43  cmp     ax, 0x1f4
+00034b46  ja      0x34b4b
+00034b48  call    0x34d8a
+00034b4b  mov     dx, 0xff22
+00034b4e  mov     ax, 8
+00034b51  out     dx, ax
+00034b52  mov     al, 1
+00034b54  xchg    byte ptr [0xf88], al
+00034b58  or      al, al
+00034b5a  jne     0x34b67
+00034b5c  sti     
+00034b5d  call    0x3aa05
+0003aa05  mov     ax, word ptr [0x6d52]
+0003aa08  or      ax, ax
+0003aa0a  je      0x3aa39
+0003aa39  ret     
+00034b60  cli     
+00034b61  cli     
+00034b62  mov     byte ptr [0xf88], 0
+00034b67  pop     ds
+00034b68  pop     dx
+00034b69  pop     ax
+00034b6a  iret    
+00034ad0  ret     
+00030d88  pop     cx
+00030d89  push    0x6fe2
+00030d8c  push    0x26ae
+00030d8f  push    0x190
+00030d92  push    0
+00030d94  push    0x778
+00030d97  call    0x37519
+00037519  push    bp
+0003751a  mov     bp, sp
+0003751c  push    si
+0003751d  push    di
+0003751e  mov     si, word ptr [bp + 0xa]
+00037521  mov     dx, word ptr [bp + 6]
+00037524  mov     ax, si
+00037526  add     ax, word ptr [bp + 8]
+00037529  mov     di, ax
+0003752b  add     ax, 0xfff4
+0003752e  mov     word ptr [si + 2], ax
+00037531  mov     ax, word ptr [bp + 4]
+00037534  mov     word ptr [si + 8], ax
+00037537  or      dx, dx
+00037539  jge     0x37547
+00037547  mov     ax, dx
+00037549  imul    ax, ax, 0x115d
+0003754d  add     ax, 0x2e4a
+00037550  mov     word ptr [si + 4], ax
+00037553  mov     word ptr [si + 6], dx
+00037556  mov     word ptr [si + 0xa], 0
+0003755b  mov     word ptr [di - 2], cs
+0003755e  mov     ax, word ptr [bp + 0xc]
+00037561  mov     word ptr [di - 4], ax
+00037564  mov     word ptr [di - 0xc], ds
+00037567  mov     bx, word ptr [0x2086]
+0003756b  mov     ax, word ptr [bx]
+0003756d  mov     word ptr [si], ax
+0003756f  mov     word ptr [bx], si
+00037571  pop     di
+00037572  pop     si
+00037573  pop     bp
+00037574  ret     0xa
+00030d9a  mov     dx, 0xff6a
+00030d9d  in      ax, dx
+00030d9e  push    ax
+00030d9f  call    0x3743c
+0003743c  pop     cx
+0003743d  pop     ax
+0003743e  mov     word ptr [0x76c0], ax
+00037441  push    ax
+00037442  jmp     cx
+00030da2  pop     cx
+00030da3  lcall   ss:[0x90]
+000301e8  push    bp
+000301e9  push    si
+000301ea  push    di
+000301eb  push    ds
+000301ec  mov     bx, word ptr ss:[0x2086]
+000301f1  mov     word ptr ss:[bx + 2], sp
+000301f5  mov     bx, word ptr ss:[bx]
+000301f8  mov     sp, word ptr ss:[bx + 2]
+000301fc  mov     word ptr ss:[0x2086], bx
+00030201  mov     ax, word ptr ss:[bx + 4]
+00030205  mov     word ptr ss:[0x5108], ax
+00030209  pop     ds
+0003020a  pop     di
+0003020b  pop     si
+0003020c  pop     bp
+0003020d  retf    
+00036fe2  push    si
+00036fe3  push    di
+00036fe4  mov     word ptr [0x2e48], 0
+00036fea  push    1
+00036fec  call    0x375a8
+000375a8  enter   2, 0
+000375ac  mov     ax, word ptr [0x8c]
+000375af  mov     word ptr [bp - 2], ax
+000375b2  jmp     0x375b9
+000375b9  mov     ax, word ptr [0x8c]
+000375bc  sub     ax, word ptr [bp - 2]
+000375bf  cmp     ax, word ptr [bp + 4]
+000375c2  jb      0x375b4
+000375b4  lcall   ss:[0x90]
+00030da8  mov     word ptr [0x70c8], 0xffff
+00030dae  call    0x34f78
+00034f78  mov     word ptr [0x70ca], 0x8000
+00034f7e  call    0x34f1a
+00034f1a  shr     word ptr [0x70ca], 1
+00034f1e  mov     ax, word ptr [0x70ca]
+00034f21  or      ax, ax
+00034f23  jne     0x34f2b
+00034f2b  push    0
+00034f2d  mov     ax, word ptr [0x70c8]
+00034f30  and     ax, word ptr [0x70ca]
+00034f34  push    ax
+00034f35  call    0x34dd0
+00034dd0  pop     cx
+00034dd1  pop     ax
+00034dd2  pop     bx
+00034dd3  push    cx
+00034dd4  add     bx, bx
+00034dd6  mov     cl, byte ptr [bx + 0xee6]
+00034dda  or      ax, ax
+00034ddc  jne     0x34dfa
+00034dfa  test    cl, 0x80
+00034dfd  je      0x34e26
+00034dff  test    cl, 0x40
+00034e02  je      0x34e09
+00034e04  jmp     0x34e2a
+00034e2a  mov     ch, cl
+00034e2c  and     cl, 0xf
+00034e2f  mov     bx, 1
+00034e32  shl     bx, cl
+00034e34  xor     bx, 0xffff
+00034e37  mov     dx, 0xff74
+00034e3a  test    ch, 0x10
+00034e3d  je      0x34e42
+00034e3f  add     dx, 6
+00034e42  pushf   
+00034e43  cli     
+00034e44  cli     
+00034e45  in      ax, dx
+00034e46  and     ax, bx
+00034e48  out     dx, ax
+00034e49  popf    
+00034e4a  ret     
+00034f38  push    1
+00034f3a  mov     ax, word ptr [0x70c4]
+00034f3d  and     ax, word ptr [0x70ca]
+00034f41  push    ax
+00034f42  call    0x34dd0
+00034dde  xor     cl, 0x40
+00034de1  jmp     0x34dfa
+00034e09  mov     ch, cl
+00034e0b  and     cl, 0xf
+00034e0e  mov     bx, 1
+00034e11  shl     bx, cl
+00034e13  mov     dx, 0xff74
+00034e16  test    ch, 0x10
+00034e19  je      0x34e1e
+00034e1b  add     dx, 6
+00034e1e  pushf   
+00034e1f  cli     
+00034e20  cli     
+00034e21  in      ax, dx
+00034e22  or      ax, bx
+00034e24  out     dx, ax
+00034e25  popf    
+00034e26  ret     
+00034f45  push    2
+00034f47  mov     ax, word ptr [0x70c6]
+00034f4a  and     ax, word ptr [0x70ca]
+00034f4e  push    ax
+00034f4f  call    0x34dd0
+00034f52  ret     
+00034f81  mov     word ptr [0x70ca], 0x8000
+00034f87  ret     
+00030db1  push    0xfa
+00030db4  push    0x4f53
+00030db7  call    0x36f66
+00036f66  push    bp
+00036f67  mov     bp, sp
+00036f69  push    si
+00036f6a  mov     si, 0x75ce
+00036f6d  jmp     0x36f8d
+00036f8d  cmp     si, 0x7616
+00036f91  jb      0x36f6f
+00036f6f  cmp     word ptr [si + 4], 0
+00036f73  jne     0x36f8a
+00036f75  mov     ax, word ptr [bp + 4]
+00036f78  mov     word ptr [si], ax
+00036f7a  mov     ax, word ptr [0x8c]
+00036f7d  mov     word ptr [si + 2], ax
+00036f80  mov     ax, word ptr [bp + 6]
+00036f83  mov     word ptr [si + 4], ax
+00036f86  mov     ax, si
+00036f88  jmp     0x36f95
+00036f95  pop     si
+00036f96  pop     bp
+00036f97  ret     
+00030dba  add     sp, 4
+00030dbd  push    0x64
+00030dbf  push    0x1a8b
+00030dc2  call    0x36f66
+00036f8a  add     si, 6
+00036f8d  cmp     si, 0x7616
+00036f91  jb      0x36f6f
+00030dc5  add     sp, 4
+00030dc8  mov     al, byte ptr [0x6d78]
+00030dcb  mov     byte ptr [0x534a], al
+00030dce  mov     ax, 0x200
+00030dd1  mov     es, ax
+00030dd3  cmp     word ptr es:[2], 0x1234
+00030dda  jne     0x30ded
+00030ded  cmp     word ptr [bp + 4], 0x8000
+00030df2  jae     0x30df9
+00030df4  call    0x30bac
+00030bac  push    si
+00030bad  xor     si, si
+00030baf  mov     dx, 0xff88
+00030bb2  mov     ax, 0x1a
+00030bb5  out     dx, ax
+00030bb6  push    0x50
+00030bb8  push    0
+00030bba  push    0x2017
+00030bbd  call    0x29ccd
+00039ccd  push    bp
+00039cce  mov     bp, sp
+00039cd0  push    word ptr [bp + 6]
+00039cd3  push    word ptr [bp + 8]
+00039cd6  push    word ptr [bp + 4]
+00039cd9  call    0x39ca5
+00039ca5  push    bp
+00039ca6  mov     bp, sp
+00039ca8  push    si
+00039ca9  push    di
+00039caa  push    ds
+00039cab  pop     es
+00039cac  mov     di, word ptr [bp + 4]
+00039caf  mov     cx, word ptr [bp + 6]
+00039cb2  mov     al, byte ptr [bp + 8]
+00039cb5  mov     ah, al
+00039cb7  cld     
+00039cb8  test    di, 1
+00039cbc  je      0x39cc2
+00039cbe  jcxz    0x39cc9
+00039cc0  stosb   byte ptr es:[di], al
+00039cc1  dec     cx
+00039cc2  shr     cx, 1
+00039cc4  rep stosw word ptr es:[di], ax
+00039cc6  jae     0x39cc9
+00039cc8  stosb   byte ptr es:[di], al
+00039cc9  pop     di
+00039cca  pop     si
+00039ccb  pop     bp
+00039ccc  ret     
+00039cdc  mov     sp, bp
+00039cde  mov     ax, word ptr [bp + 4]
+00039ce1  jmp     0x39ce3
+00039ce3  pop     bp
+00039ce4  ret     
+00030bc0  add     sp, 6
+00030bc3  call    0x37255
+00037255  mov     bx, word ptr [0x2086]
+00037259  mov     bx, word ptr [bx + 0xa]
+0003725c  or      bx, bx
+0003725e  je      0x37268
+00037268  jmp     0x3ab5c
+0003ab5c  mov     dx, word ptr [0x137c]
+0003ab60  in      al, dx
+0003ab61  test    byte ptr [0x1382], al
+0003ab65  jne     0x3ab6e
+0003ab67  lcall   ss:[0x90]
+000375c4  leave   
+000375c5  ret     
+00036fef  pop     cx
+00036ff0  mov     si, 0x75ce
+00036ff3  jmp     0x37013
+00037013  cmp     si, 0x7616
+00037017  jb      0x36ff5
+00036ff5  cmp     word ptr [si + 4], 0
+00036ff9  je      0x37010
+00036ffb  mov     ax, word ptr [0x8c]
+00036ffe  sub     ax, word ptr [si + 2]
+00037001  cmp     ax, word ptr [si + 4]
+00037004  jb      0x37010
+00037010  add     si, 6
+00037013  cmp     si, 0x7616
+00037017  jb      0x36ff5
+00037019  mov     si, 0x7586
+0003701c  jmp     0x3703c
+0003703c  cmp     si, 0x75ce
+00037040  jb      0x3701e
+0003701e  cmp     word ptr [si + 4], 0
+00037022  je      0x37039
+00037039  add     si, 6
+0003703c  cmp     si, 0x75ce
+00037040  jb      0x3701e
+00037042  mov     di, 0x7616
+00037045  jmp     0x37080
+00037080  cmp     di, 0x76be
+00037084  jb      0x37047
+00037047  mov     ax, word ptr [di + 0xa]
+0003704a  or      ax, word ptr [di + 0xc]
+0003704d  je      0x3707d
+0003707d  add     di, 0xe
+00037080  cmp     di, 0x76be
+00037084  jb      0x37047
+00037086  jmp     0x36fe4
+00036fe4  mov     word ptr [0x2e48], 0
+00036fea  push    1
+00036fec  call    0x375a8
+0003ab6c  jmp     0x3ab5c
+00034afa  mov     byte ptr [0xf86], 0xa
+00034aff  add     word ptr [0x8556], 1
+00034b04  adc     word ptr [0x8558], ax
+00034b08  dec     byte ptr [0xf87]
+00034b0c  jne     0x34b20
+00037006  mov     ax, word ptr [si + 4]
+00037009  add     word ptr [si + 2], ax
+0003700c  push    si
+0003700d  call    word ptr [si]
+00031a8b  cmp     word ptr [0x5328], 0
+00031a90  je      0x31ab5
+00031ab5  ret     
+0003700f  pop     cx
+00037010  add     si, 6
+00037013  cmp     si, 0x7616
+00037017  jb      0x36ff5
+00034f53  cmp     byte ptr [0xf8a], 0
+00034f58  jne     0x34f74
+00034f5a  mov     byte ptr [0xf8a], 1
+00034f5f  push    0
+00034f61  push    0
+00034f63  call    0x34e83
+00034e83  pop     cx
+00034e84  pop     ax
+00034e85  pop     bx
+00034e86  push    cx
+00034e87  add     bx, bx
+00034e89  mov     cl, byte ptr [bx + 0xee6]
+00034e8d  test    cl, 0x80
+00034e90  je      0x34e82
+00034e92  test    cl, 0x40
+00034e95  je      0x34ea0
+00034e97  xor     ax, 1
+00034e9a  jmp     0x34ea0
+00034ea0  mov     ch, cl
+00034ea2  and     cl, 0xf
+00034ea5  mov     bx, 1
+00034ea8  shl     bx, cl
+00034eaa  mov     dx, 0xff70
+00034ead  test    ch, 0x10
+00034eb0  je      0x34eb5
+00034eb2  add     dx, 6
+00034eb5  pushf   
+00034eb6  cli     
+00034eb7  mov     cx, ax
+00034eb9  add     dx, 4
+00034ebc  in      ax, dx
+00034ebd  xor     bx, 0xffff
+00034ec0  and     ax, bx
+00034ec2  xor     bx, 0xffff
+00034ec5  jcxz    0x34ec9
+00034ec7  or      ax, bx
+00034ec9  out     dx, ax
+00034eca  sub     dx, 4
+00034ecd  in      ax, dx
+00034ece  or      ax, bx
+00034ed0  out     dx, ax
+00034ed1  add     dx, 2
+00034ed4  in      ax, dx
+00034ed5  xor     bx, 0xffff
+00034ed8  and     ax, bx
+00034eda  out     dx, ax
+00034edb  popf    
+00034edc  ret     
+00034f66  push    1
+00034f68  push    0
+00034f6a  call    0x34e83
+00034f6d  push    2
+00034f6f  push    0
+00034f71  call    0x34e83
+00034e82  ret     
+00034f74  call    0x34f1a
+00034f77  ret     
+00034b0e  mov     byte ptr [0xf87], 0x64
+00034b13  add     word ptr [0x88], 1
+00034b18  adc     word ptr [0x8a], ax
+00034b1c  inc     word ptr [0x6d4e]
+00034b2d  mov     word ptr [0x2e40], ax
+00034b30  mov     word ptr [0x2e42], ax
+00034b33  add     word ptr [0x2e44], 1
+00034b38  adc     word ptr [0x2e46], ax
+00034f25  mov     word ptr [0x70ca], 0x8000
+00034ae1  push    ax
+00034ae2  push    dx
+00034ae3  push    ds
+00034ae4  cld     
+00034ae5  mov     ax, ss
+00034ae7  mov     ds, ax
+00034ae9  xor     ax, ax
+00034aeb  add     word ptr [0x8c], 1
+00034af0  adc     word ptr [0x8e], ax
+00034af4  dec     byte ptr [0xf86]
+00034af8  jne     0x34b20
+00034b20  add     word ptr [0x2e40], 0x8938
+00034b26  adc     word ptr [0x2e42], 0x41
+00034b2b  jae     0x34b3c
+00034b3c  mov     ax, word ptr [0x2e48]
+00034b3f  inc     ax
+00034b40  mov     word ptr [0x2e48], ax
+00034b43  cmp     ax, 0x1f4
+00034b46  ja      0x34b4b
+00034b48  call    0x34d8a
+00034d8a  call    0x34d81
+00034d81  mov     dx, 0xfff4
+00034d84  in      ax, dx
+00034d85  and     ax, 0xf
+00034d88  dec     ax
+00034d89  ret     
+00034d8d  mov     dx, 0xff6c
+00034d90  je      0x34d94
+00034d92  mov     dl, 0xe6
+00034d94  mov     ax, 0xaaaa
+00034d97  out     dx, ax
+00034d98  not     ax
+00034d9a  out     dx, ax
+00034d9b  ret     
+00034b4b  mov     dx, 0xff22
+00034b4e  mov     ax, 8
+00034b51  out     dx, ax
+00034b52  mov     al, 1
+00034b54  xchg    byte ptr [0xf88], al
+00034b58  or      al, al
+00034b5a  jne     0x34b67
+00034b5c  sti     
+00034b5d  call    0x3aa05
+00034b60  cli     
+00034b61  cli     
+00034b62  mov     byte ptr [0xf88], 0
+00034b67  pop     ds
+00034b68  pop     dx
+00034b69  pop     ax
+00034b6a  iret    
+00034afa  mov     byte ptr [0xf86], 0xa
+00034aff  add     word ptr [0x8556], 1
+00034b04  adc     word ptr [0x8558], ax
+00034b08  dec     byte ptr [0xf87]
+00034b0c  jne     0x34b20
+00034f53  cmp     byte ptr [0xf8a], 0
+00034f58  jne     0x34f74
+00034f74  call    0x34f1a
+00034f1a  shr     word ptr [0x70ca], 1
+00034f1e  mov     ax, word ptr [0x70ca]
+00034f21  or      ax, ax
+00034f23  jne     0x34f2b
+00034f2b  push    0
+00034f2d  mov     ax, word ptr [0x70c8]
+00034f30  and     ax, word ptr [0x70ca]
+00034f34  push    ax
+00034f35  call    0x34dd0
+00034dd0  pop     cx
+00034dd1  pop     ax
+00034dd2  pop     bx
+00034dd3  push    cx
+00034dd4  add     bx, bx
+00034dd6  mov     cl, byte ptr [bx + 0xee6]
+00034dda  or      ax, ax
+00034ddc  jne     0x34dfa
+00034dfa  test    cl, 0x80
+00034dfd  je      0x34e26
+00034dff  test    cl, 0x40
+00034e02  je      0x34e09
+00034e04  jmp     0x34e2a
+00034e2a  mov     ch, cl
+00034e2c  and     cl, 0xf
+00034e2f  mov     bx, 1
+00034e32  shl     bx, cl
+00034e34  xor     bx, 0xffff
+00034e37  mov     dx, 0xff74
+00034e3a  test    ch, 0x10
+00034e3d  je      0x34e42
+00034e3f  add     dx, 6
+00034e42  pushf   
+00034e43  cli     
+00034e44  cli     
+00034e45  in      ax, dx
+00034e46  and     ax, bx
+00034e48  out     dx, ax
+00034e49  popf    
+00034e4a  ret     
+00034f38  push    1
+00034f3a  mov     ax, word ptr [0x70c4]
+00034f3d  and     ax, word ptr [0x70ca]
+00034f41  push    ax
+00034f42  call    0x34dd0
+00034dde  xor     cl, 0x40
+00034de1  jmp     0x34dfa
+00034e09  mov     ch, cl
+00034e0b  and     cl, 0xf
+00034e0e  mov     bx, 1
+00034e11  shl     bx, cl
+00034e13  mov     dx, 0xff74
+00034e16  test    ch, 0x10
+00034e19  je      0x34e1e
+00034e1b  add     dx, 6
+00034e1e  pushf   
+00034e1f  cli     
+00034e20  cli     
+00034e21  in      ax, dx
+00034e22  or      ax, bx
+00034e24  out     dx, ax
+00034e25  popf    
+00034e26  ret     
+00034f45  push    2
+00034f47  mov     ax, word ptr [0x70c6]
+00034f4a  and     ax, word ptr [0x70ca]
+00034f4e  push    ax
+00034f4f  call    0x34dd0
+00034f52  ret     
+00034f77  ret     
+00034b0e  mov     byte ptr [0xf87], 0x64
+00034b13  add     word ptr [0x88], 1
+00034b18  adc     word ptr [0x8a], ax
+00034b1c  inc     word ptr [0x6d4e]
+00034b20  add     word ptr [0x2e40], 0x8938
+00034b26  adc     word ptr [0x2e42], 0x41
+00034b2b  jae     0x34b3c
+00034b2d  mov     word ptr [0x2e40], ax
+00034b30  mov     word ptr [0x2e42], ax
+00034b33  add     word ptr [0x2e44], 1
+00034b38  adc     word ptr [0x2e46], ax
+00034b3c  mov     ax, word ptr [0x2e48]
+00034b3f  inc     ax
+00034b40  mov     word ptr [0x2e48], ax
+00034b43  cmp     ax, 0x1f4
+00034b46  ja      0x34b4b
+00034f25  mov     word ptr [0x70ca], 0x8000
+00034f2b  push    0
+00034f2d  mov     ax, word ptr [0x70c8]
+00034f30  and     ax, word ptr [0x70ca]
+00034f34  push    ax
+00034f35  call    0x34dd0

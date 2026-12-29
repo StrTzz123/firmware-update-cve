@@ -1,0 +1,32 @@
+# ---- emulation_evidence/report_run/probes.txt : lines 98-117 (verbatim) ----
+### guest command: ls -l /tmp/run_once.sh /tmp/b02_23_written_by_udx /tmp/b02_23_poc_marker
+-rw-r--r--    1 0        0              388 Dec 19 08:16 /tmp/b02_23_poc_marker
+-rwxrwxrwx    1 0        0               90 Dec 19 08:16 /tmp/b02_23_written_by_udx
+-rwxrwxrwx    1 0        0              648 Dec 19 08:16 /tmp/run_once.sh
+--- rc=0
+
+### guest command: cat /tmp/b02_23_poc_marker
+B02-23 POC MARKER: forged .udx accepted, run_once.sh record is executing
+B02-23 POC MARKER: Uid:	0	0	0	0 uid=0 gid=0
+B02-23 POC MARKER: uname: Linux (none) 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l GNU/Linux
+B02-23 POC MARKER: second record written by SS_NETMAIN_WriteFileToFlash: this file was written by an attacker-controlled .udx record (SS_NETMAIN_WriteFileToFlash)
+--- rc=0
+
+### guest command: cat /tmp/b02_23_written_by_udx
+this file was written by an attacker-controlled .udx record (SS_NETMAIN_WriteFileToFlash)
+--- rc=0
+
+### guest command: md5sum /tmp/run_once.sh /tmp/b02_23_written_by_udx
+d64913be6988ef7a24b79701b6a863a3  /tmp/run_once.sh
+cb3cf360ecdcbf19b8247d960a707f7f  /tmp/b02_23_written_by_udx
+
+# ---- emulation_evidence/report_run/probes.txt : lines 150-158 (verbatim) ----
+application.log:8188: 2015-12-19 08:16:27 (notice) UpdateFileFun :(1) ip:0, port:0, type:16, name:/poc.udx, len:1378
+application.log:8190: 2015-12-19 08:16:27 (notice) Ready SS_NETMAIN_Update_PathFileEx
+application.log:8364: 2015-12-19 08:16:28 (warn)   SS_NETMAIN_Update_PathFileEx :/tmp/b02_23_written_by_udx success
+application.log:8562: 2015-12-19 08:16:28 (notice) UPDATE PathFileEx DONE!
+application.log:8564: websDone(200): path = /cgi-bin/upgrade_cgi, url = /cgi-bin/upgrade_cgi?user=admin&pwd=*****&0.9133704, sid = 1
+application.log:8589: B02-23 POC MARKER: forged .udx accepted, run_once.sh record is executing
+application.log:8590: B02-23 POC MARKER: Uid:	0	0	0	0 uid=0 gid=0
+application.log:8591: B02-23 POC MARKER: uname: Linux (none) 6.1.0-50-armmp #1 SMP Debian 6.1.176-1 (2026-07-02) armv7l GNU/Linux
+application.log:8592: B02-23 POC MARKER: second record written by SS_NETMAIN_WriteFileToFlash: this file was written by an attacker-controlled .udx record (SS_NETMAIN_WriteFileToFlash)

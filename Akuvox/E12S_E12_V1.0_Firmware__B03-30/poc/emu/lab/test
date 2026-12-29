@@ -1,0 +1,33 @@
+#!/bin/sh
+# Lab test runner (runs inside the guest, output on ttyS1). $1 = ROM handed to the vendor updater.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/app/bin
+export LD_LIBRARY_PATH=/app/lib:/lib:/usr/lib
+UPG=/app/bin/upgradetool
+echo "=== LAB B03-30 start; kernel $(uname -r); TEST=$1 ==="
+n=0
+while [ "$n" -lt 45 ]; do
+  if netstat -lnt 2>/dev/null | grep -q ':80 '; then break; fi
+  n=$((n+1)); sleep 1
+done
+sleep 3
+echo "=== LAB vendor userland up after ${n}s wait; uptime=$(cut -d' ' -f1 /proc/uptime)s ==="
+netstat -lntp 2>/dev/null | grep -E ':(80|443|9000|9001|9002) ' | sed 's/^/    /'
+echo "=== LAB image under test (md5 / size) ==="
+md5sum "$1"; echo "    bytes: $(wc -c < "$1")"
+echo "=== LAB flash devices: the emulated kernel has no MTD at all ==="
+ls -l /proc/mtd /dev/mtd* 2>&1 | sed 's/^/    /'
+echo "--- /proc/mtd stand-in: vendor partition table from the u-boot mtdparts string ---"
+grep -v '^dev' /lab/fake_mtd | sed 's/^/    /'
+J=/tmp/jail
+mkdir -p $J/proc $J/dev $J/tmp
+for m in "/ /" "/app /app" "/dev /dev"; do
+  mount --bind ${m% *} $J${m#* } || echo "    bind $m failed"
+done
+mount -t tmpfs tmpfs $J/tmp; mount -t tmpfs tmpfs $J/proc
+cp /lab/fake_mtd $J/proc/mtd; cp /proc/stat /proc/cpuinfo /proc/uptime /proc/meminfo $J/proc/ 2>/dev/null
+echo "    chroot $J = bind of the guest / (+ /app, /dev); its /proc is a private tmpfs holding only: $(ls $J/proc | tr '\n' ' ')"
+echo "=== LAB RUN (in chroot): $UPG $1   (unmodified vendor ELF, md5 below) ==="
+md5sum "$UPG" | sed 's/^/    /'
+echo "=== LAB BEGIN vendor output ==="
+chroot $J "$UPG" "$1"
+echo "=== LAB END vendor output, exit=$? ==="

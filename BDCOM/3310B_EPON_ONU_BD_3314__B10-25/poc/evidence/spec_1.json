@@ -1,0 +1,19 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/3310B_EPON_ONU_BD_3314__B10-25/image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  6,
+  13,
+  15,
+  20,
+  23,
+  24,
+  27,
+  31,
+  36,
+  41
+ ],
+ "title": "bootstrap.bin @0x84000000: load_image() 0x8400AB60 - magic + CRC-32 only, then jalr into the image",
+ "code": "; BDCOM 3310B (BD_3314) Boot ROM application bootstrap.bin, link base 0x84000000 (capstone listing)\n; load_image(name, info) @ 0x8400AB60 - reads the image, checks it, decompresses it, jumps into it\n; -- header (0x2040 bytes): magic and the 'checksum method' flag --\n0x8400ac84  8fa30018  lw     $v1, 0x18($sp)\n0x8400ac88  3c024244  lui    $v0, 0x4244\n0x8400ac8c  3442434f  ori    $v0, $v0, 0x434f\n0x8400ac90  10620007  beq    $v1, $v0, 0x8400acb0\n0x8400ac94  00000000  nop    \n0x8400ac98  3c04840e  lui    $a0, 0x840e\n0x8400ac9c  2484d024  addiu  $a0, $a0, -0x2fdc  ; 0x840dd024 \"Error:  %s is not a valid software image.\\n\\r\"\n0x8400aca0  0d00a783  jal    0x84029e0c\n0x8400acbc  8fa40020  lw     $a0, 0x20($sp)\n0x8400accc  afa0003c  sw     $zero, 0x3c($sp)\n0x8400acd0  8fb30024  lw     $s3, 0x24($sp)\n0x8400acd8  10400006  beqz   $v0, 0x8400acf4\n0x8400ace0  3c04840e  lui    $a0, 0x840e\n0x8400ace4  0d00a783  jal    0x84029e0c\n0x8400ace8  2484d050  addiu  $a0, $a0, -0x2fb0  ; 0x840dd050 \"Error: Unknow checksum method.\\n\\r\"\n0x8400acf4  27a40018  addiu  $a0, $sp, 0x18\n0x8400acfc  0d00b38c  jal    0x8402ce30\n; -- per-block loop (510 blocks): CRC-32 of the block, low 16 bits vs table entry, running CRC --\n0x8400ae54  0d0102a6  jal    0x84040a98\n0x8400ae6c  0d00b38c  jal    0x8402ce30\n0x8400ae7c  3042ffff  andi   $v0, $v0, 0xffff\n0x8400ae80  00641821  addu   $v1, $v1, $a0\n0x8400ae84  94640000  lhu    $a0, ($v1)\n0x8400ae88  148200a9  bne    $a0, $v0, 0x8400b130\n0x8400b130  3c04840e  lui    $a0, 0x840e\n0x8400b134  09002c54  j      0x8400b150\n0x8400b138  2484d114  addiu  $a0, $a0, -0x2eec  ; 0x840dd114 \"Error: Block checksum error.\\n\\r\"\n0x8400ae9c  0d00b38c  jal    0x8402ce30\n0x8400aea4  0040a021  move   $s4, $v0\n0x8400aef4  0d003435  jal    0x8400d0d4\n; -- after the last block: running CRC vs header 0x24, then hand-off to the image --\n0x8400afa4  0d028841  jal    0x840a2104\n0x8400afb0  1282000c  beq    $s4, $v0, 0x8400afe4\n0x8400afb8  3c04840e  lui    $a0, 0x840e\n0x8400afbc  2484d150  addiu  $a0, $a0, -0x2eb0  ; 0x840dd150 \"Error: Checksum error, calculated=%x, file=%x.\\n\\r\"\n0x8400afc0  0d00a783  jal    0x84029e0c\n0x8400b10c  8fa422f4  lw     $a0, 0x22f4($sp)\n0x8400b168  0080f809  jalr   $a0"
+}

@@ -1,0 +1,937 @@
+# llvm-objdump -d --no-show-raw-insn runos_upgrade   (sha256 of the file is printed by run_emu.sh / the guest)
+# virtual address = file offset + 0x400000 (static binary); runos_upgrade is stripped, names are ours
+
+;; ---- 0x40043c-0x400720 : main: lock, header&length check, crc check, size vs "Image" partition, flash open, erase loop
+40043c:  addiu   $sp, $sp, -0x7ff0
+400440:  sw      $ra, 0x7fec($sp)
+400444:  sw      $fp, 0x7fe8($sp)
+400448:  lui     $3, 0x7
+40044c:  ori     $3, $3, 0x8118
+400450:  subu    $sp, $sp, $3
+400454:  move    $fp, $sp
+400458:  lui     $2, 0x8
+40045c:  ori     $2, $2, 0x108
+400460:  addu    $2, $2, $fp
+400464:  sw      $4, 0x0($2)
+400468:  lui     $24, 0x8
+40046c:  ori     $24, $24, 0x10c
+400470:  addu    $24, $24, $fp
+400474:  sw      $5, 0x0($24)
+400478:  sw      $zero, 0x20($fp)
+40047c:  sw      $zero, 0x24($fp)
+400480:  sw      $zero, 0x3c($fp)
+400484:  sw      $zero, 0x40($fp)
+400488:  sw      $zero, 0x44($fp)
+40048c:  lui     $24, 0x42
+400490:  addiu   $4, $24, -0x6be4
+400494:  lui     $24, 0x42
+400498:  addiu   $5, $24, -0x6bd4
+40049c:  jal     0x409200
+4004a0:  nop     
+4004a4:  sw      $2, 0x48($fp)
+4004a8:  sw      $zero, 0x4c($fp)
+4004ac:  sw      $zero, 0x50($fp)
+4004b0:  sw      $zero, 0x38($fp)
+4004b4:  lui     $2, 0x8
+4004b8:  ori     $2, $2, 0x108
+4004bc:  addu    $2, $2, $fp
+4004c0:  lw      $24, 0x0($2)
+4004c4:  slti    $24, $24, 0x2
+4004c8:  beqz    $24, 0x4004dc
+4004cc:  nop     
+4004d0:  addiu   $24, $zero, -0x1
+4004d4:  j       0x400d04
+4004d8:  nop     
+4004dc:  lui     $2, 0x8
+4004e0:  ori     $2, $2, 0x10c
+4004e4:  addu    $2, $2, $fp
+4004e8:  lw      $24, 0x0($2)
+4004ec:  lw      $24, 0x4($24)
+4004f0:  sw      $24, 0x4c($fp)
+4004f4:  jal     0x400390
+4004f8:  nop     
+4004fc:  lui     $24, 0x42
+400500:  addiu   $4, $24, -0x6bd0
+400504:  jal     0x402130
+400508:  nop     
+40050c:  sw      $2, 0x50($fp)
+400510:  lw      $24, 0x50($fp)
+400514:  beqz    $24, 0x400548
+400518:  nop     
+40051c:  lui     $24, 0x42
+400520:  addiu   $4, $24, -0x6bc0
+400524:  addiu   $5, $zero, 0x1
+400528:  addiu   $6, $zero, 0x1e
+40052c:  lw      $7, 0x48($fp)
+400530:  jal     0x40b660
+400534:  nop     
+400538:  lw      $24, 0x50($fp)
+40053c:  sw      $24, 0x38($fp)
+400540:  j       0x400c8c
+400544:  nop     
+400548:  lw      $4, 0x4c($fp)
+40054c:  jal     0x4022c8
+400550:  nop     
+400554:  sw      $2, 0x50($fp)
+400558:  lw      $24, 0x50($fp)
+40055c:  beqz    $24, 0x400590
+400560:  nop     
+400564:  lui     $24, 0x42
+400568:  addiu   $4, $24, -0x6ba0
+40056c:  addiu   $5, $zero, 0x1
+400570:  addiu   $6, $zero, 0x12
+400574:  lw      $7, 0x48($fp)
+400578:  jal     0x40b660
+40057c:  nop     
+400580:  lw      $24, 0x50($fp)
+400584:  sw      $24, 0x38($fp)
+400588:  j       0x400c8c
+40058c:  nop     
+400590:  lw      $4, 0x4c($fp)
+400594:  lui     $24, 0x42
+400598:  addiu   $5, $24, -0x6b8c
+40059c:  jal     0x409200
+4005a0:  nop     
+4005a4:  sw      $2, 0x24($fp)
+4005a8:  lw      $24, 0x24($fp)
+4005ac:  bnez    $24, 0x4005c4
+4005b0:  nop     
+4005b4:  addiu   $24, $zero, -0x3
+4005b8:  sw      $24, 0x38($fp)
+4005bc:  j       0x400c8c
+4005c0:  nop     
+4005c4:  lui     $24, 0x42
+4005c8:  addiu   $4, $24, -0x6b88
+4005cc:  jal     0x405150
+4005d0:  nop     
+4005d4:  move    $24, $2
+4005d8:  sw      $24, 0x40($fp)
+4005dc:  addiu   $24, $fp, 0x68
+4005e0:  lw      $4, 0x4c($fp)
+4005e4:  move    $5, $24
+4005e8:  jal     0x407400
+4005ec:  nop     
+4005f0:  move    $24, $2
+4005f4:  bgez    $24, 0x40060c
+4005f8:  nop     
+4005fc:  addiu   $24, $zero, -0x2
+400600:  sw      $24, 0x38($fp)
+400604:  j       0x400c8c
+400608:  nop     
+40060c:  lw      $24, 0x9c($fp)
+400610:  bnez    $24, 0x400628
+400614:  nop     
+400618:  addiu   $24, $zero, -0x2
+40061c:  sw      $24, 0x38($fp)
+400620:  j       0x400c8c
+400624:  nop     
+400628:  lw      $2, 0x9c($fp)
+40062c:  lw      $24, 0x40($fp)
+400630:  slt     $24, $24, $2
+400634:  beqz    $24, 0x400664
+400638:  nop     
+40063c:  lw      $4, 0x48($fp)
+400640:  lui     $24, 0x42
+400644:  addiu   $5, $24, -0x6b80
+400648:  lw      $6, 0x4c($fp)
+40064c:  jal     0x409450
+400650:  nop     
+400654:  addiu   $24, $zero, -0x2
+400658:  sw      $24, 0x38($fp)
+40065c:  j       0x400c8c
+400660:  nop     
+400664:  lw      $24, 0x9c($fp)
+400668:  sw      $24, 0x54($fp)
+40066c:  lui     $24, 0x42
+400670:  addiu   $4, $24, -0x6b6c
+400674:  jal     0x401040
+400678:  nop     
+40067c:  move    $24, $2
+400680:  sw      $24, 0x10($sp)
+400684:  lw      $4, 0x48($fp)
+400688:  lui     $24, 0x42
+40068c:  addiu   $5, $24, -0x6b5c
+400690:  lw      $6, 0x4c($fp)
+400694:  lw      $7, 0x54($fp)
+400698:  jal     0x409450
+40069c:  nop     
+4006a0:  lui     $24, 0x42
+4006a4:  addiu   $4, $24, -0x6b88
+4006a8:  addiu   $5, $zero, 0x2
+4006ac:  jal     0x404238
+4006b0:  nop     
+4006b4:  sw      $2, 0x20($fp)
+4006b8:  lui     $24, 0x4
+4006bc:  sw      $24, 0x3c($fp)
+4006c0:  lw      $2, 0x54($fp)
+4006c4:  lui     $24, 0x3
+4006c8:  ori     $24, $24, 0xffff
+4006cc:  addu    $24, $2, $24
+4006d0:  lui     $2, 0x3
+4006d4:  ori     $2, $2, 0xffff
+4006d8:  addu    $2, $24, $2
+4006dc:  slti    $3, $24, 0x0
+4006e0:  movn    $24, $2, $3
+4006e4:  sra     $24, $24, 0x12
+4006e8:  sw      $24, 0x58($fp)
+4006ec:  sw      $zero, 0x34($fp)
+4006f0:  j       0x400c74
+4006f4:  nop     
+4006f8:  lw      $24, 0x34($fp)
+4006fc:  sll     $24, $24, 0x2
+400700:  sll     $2, $24, 0x2
+400704:  addu    $24, $24, $2
+400708:  sll     $2, $24, 0x2
+40070c:  addu    $2, $24, $2
+400710:  lw      $24, 0x54($fp)
+400714:  div     $zero, $2, $24
+400718:  teq     $24, $zero, 0x7
+40071c:  mfhi    $24
+
+;; ---- 0x400c8c-0x400d04 : main: exit path (fclose of the image FILE* that is NULL when a check failed)
+400c8c:  lw      $4, 0x48($fp)
+400c90:  jal     0x408f30
+400c94:  nop     
+400c98:  lw      $4, 0x24($fp)
+400c9c:  jal     0x408f30
+400ca0:  nop     
+400ca4:  lw      $4, 0x20($fp)
+400ca8:  jal     0x406bb4
+400cac:  nop     
+400cb0:  jal     0x400404
+400cb4:  nop     
+400cb8:  lw      $24, 0x38($fp)
+400cbc:  bnez    $24, 0x400cf0
+400cc0:  nop     
+400cc4:  addiu   $4, $zero, 0x1
+400cc8:  move    $5, $zero
+400ccc:  jal     0x4025b8
+400cd0:  nop     
+400cd4:  addiu   $4, $zero, 0x3
+400cd8:  jal     0x40f4a0
+400cdc:  nop     
+400ce0:  jal     0x403310
+400ce4:  nop     
+400ce8:  j       0x400d00
+400cec:  nop     
+400cf0:  lw      $4, 0x38($fp)
+400cf4:  move    $5, $zero
+400cf8:  jal     0x4025b8
+400cfc:  nop     
+400d00:  lw      $24, 0x38($fp)
+
+;; ---- 0x401040-0x4010a0 : nvram_get_int(): atoi(nvram_get(name)), 0 when NVRAM is unavailable/unset
+401040:  addiu   $sp, $sp, -0x28
+401044:  sw      $ra, 0x24($sp)
+401048:  sw      $fp, 0x20($sp)
+40104c:  move    $fp, $sp
+401050:  sw      $4, 0x28($fp)
+401054:  lw      $4, 0x28($fp)
+401058:  jal     0x400d30
+40105c:  nop     
+401060:  sw      $2, 0x18($fp)
+401064:  lw      $24, 0x18($fp)
+401068:  beqz    $24, 0x401088
+40106c:  nop     
+401070:  lw      $4, 0x18($fp)
+401074:  jal     0x40ef80
+401078:  nop     
+40107c:  move    $24, $2
+401080:  j       0x40108c
+401084:  nop     
+401088:  move    $24, $zero
+40108c:  move    $2, $24
+401090:  move    $sp, $fp
+401094:  lw      $ra, 0x24($sp)
+401098:  lw      $fp, 0x20($sp)
+40109c:  addiu   $sp, $sp, 0x28
+
+;; ---- 0x400d30-0x400d80 : nvram_get(): open("/dev/nvram", O_RDWR)
+400d30:  addiu   $sp, $sp, -0x48
+400d34:  sw      $ra, 0x44($sp)
+400d38:  sw      $fp, 0x40($sp)
+400d3c:  move    $fp, $sp
+400d40:  sw      $4, 0x48($fp)
+400d44:  lui     $24, 0x42
+400d48:  addiu   $4, $24, -0x69b0
+400d4c:  addiu   $5, $zero, 0x2
+400d50:  jal     0x407028
+400d54:  nop     
+400d58:  sw      $2, 0x20($fp)
+400d5c:  lw      $24, 0x20($fp)
+400d60:  bgez    $24, 0x400d84
+400d64:  nop     
+400d68:  lui     $24, 0x42
+400d6c:  addiu   $4, $24, -0x69b0
+400d70:  jal     0x409210
+400d74:  nop     
+400d78:  move    $24, $zero
+400d7c:  j       0x400f24
+
+;; ---- 0x401f20-0x4022c8 : header_check(): magic, product_model_check gate (fail-open), ProductID strcmp, expected length
+401f20:  addiu   $sp, $sp, -0x70
+401f24:  sw      $ra, 0x6c($sp)
+401f28:  sw      $fp, 0x68($sp)
+401f2c:  move    $fp, $sp
+401f30:  sw      $4, 0x70($fp)
+401f34:  sw      $5, 0x74($fp)
+401f38:  lw      $24, 0x70($fp)
+401f3c:  sw      $24, 0x24($fp)
+401f40:  sw      $zero, 0x20($fp)
+401f44:  lw      $24, 0x24($fp)
+401f48:  lw      $24, 0x0($24)
+401f4c:  move    $4, $24
+401f50:  jal     0x40d330
+401f54:  nop     
+401f58:  lui     $24, 0x2705
+401f5c:  ori     $24, $24, 0x1956
+401f60:  beq     $2, $24, 0x401f98
+401f64:  nop     
+401f68:  lui     $24, 0x42
+401f6c:  addiu   $4, $24, -0x6990
+401f70:  lui     $24, 0x42
+401f74:  addiu   $5, $24, -0x6974
+401f78:  lui     $24, 0x42
+401f7c:  addiu   $6, $24, -0x6964
+401f80:  jal     0x409410
+401f84:  nop     
+401f88:  addiu   $24, $zero, -0x3
+401f8c:  sw      $24, 0x20($fp)
+401f90:  j       0x4020f4
+401f94:  nop     
+401f98:  lui     $24, 0x42
+401f9c:  addiu   $4, $24, -0x695c
+401fa0:  jal     0x401040
+401fa4:  nop     
+401fa8:  move    $24, $2
+401fac:  beqz    $24, 0x4020cc
+401fb0:  nop     
+401fb4:  lw      $24, 0x70($fp)
+401fb8:  addiu   $24, $24, 0x20
+401fbc:  lwl     $2, 0x0($24)
+401fc0:  move    $8, $2
+401fc4:  lwr     $8, 0x3($24)
+401fc8:  lwl     $2, 0x4($24)
+401fcc:  move    $7, $2
+401fd0:  lwr     $7, 0x7($24)
+401fd4:  lwl     $2, 0x8($24)
+401fd8:  move    $6, $2
+401fdc:  lwr     $6, 0xb($24)
+401fe0:  lwl     $2, 0xc($24)
+401fe4:  move    $5, $2
+401fe8:  lwr     $5, 0xf($24)
+401fec:  lwl     $2, 0x10($24)
+401ff0:  move    $4, $2
+401ff4:  lwr     $4, 0x13($24)
+401ff8:  lwl     $2, 0x14($24)
+401ffc:  move    $3, $2
+402000:  lwr     $3, 0x17($24)
+402004:  lwl     $2, 0x18($24)
+402008:  lwr     $2, 0x1b($24)
+40200c:  lwl     $9, 0x1c($24)
+402010:  move    $10, $9
+402014:  lwr     $10, 0x1f($24)
+402018:  move    $24, $10
+40201c:  sw      $8, 0x48($fp)
+402020:  sw      $7, 0x4c($fp)
+402024:  sw      $6, 0x50($fp)
+402028:  sw      $5, 0x54($fp)
+40202c:  sw      $4, 0x58($fp)
+402030:  sw      $3, 0x5c($fp)
+402034:  sw      $2, 0x60($fp)
+402038:  sw      $24, 0x64($fp)
+40203c:  sb      $zero, 0x67($fp)
+402040:  addiu   $24, $fp, 0x28
+402044:  lui     $2, 0x42
+402048:  addiu   $2, $2, -0x6930
+40204c:  sw      $2, 0x10($sp)
+402050:  move    $4, $24
+402054:  addiu   $5, $zero, 0x20
+402058:  lui     $24, 0x42
+40205c:  addiu   $6, $24, -0x6948
+402060:  lui     $24, 0x42
+402064:  addiu   $7, $24, -0x6940
+402068:  jal     0x409480
+40206c:  nop     
+402070:  addiu   $2, $fp, 0x48
+402074:  addiu   $24, $fp, 0x28
+402078:  move    $4, $2
+40207c:  move    $5, $24
+402080:  jal     0x40cb50
+402084:  nop     
+402088:  move    $24, $2
+40208c:  beqz    $24, 0x4020cc
+402090:  nop     
+402094:  addiu   $2, $fp, 0x48
+402098:  addiu   $24, $fp, 0x28
+40209c:  lui     $3, 0x42
+4020a0:  addiu   $4, $3, -0x692c
+4020a4:  lui     $3, 0x42
+4020a8:  addiu   $5, $3, -0x6974
+4020ac:  move    $6, $2
+4020b0:  move    $7, $24
+4020b4:  jal     0x409410
+4020b8:  nop     
+4020bc:  addiu   $24, $zero, -0x4
+4020c0:  sw      $24, 0x20($fp)
+4020c4:  j       0x4020f4
+4020c8:  nop     
+4020cc:  lw      $24, 0x24($fp)
+4020d0:  lw      $24, 0xc($24)
+4020d4:  move    $4, $24
+4020d8:  jal     0x40d330
+4020dc:  nop     
+4020e0:  move    $24, $2
+4020e4:  addiu   $24, $24, 0x40
+4020e8:  move    $2, $24
+4020ec:  lw      $24, 0x74($fp)
+4020f0:  sw      $2, 0x0($24)
+4020f4:  lw      $24, 0x20($fp)
+4020f8:  beqz    $24, 0x402110
+4020fc:  nop     
+402100:  lw      $4, 0x20($fp)
+402104:  move    $5, $zero
+402108:  jal     0x4025b8
+40210c:  nop     
+402110:  lw      $24, 0x20($fp)
+402114:  move    $2, $24
+402118:  move    $sp, $fp
+40211c:  lw      $ra, 0x6c($sp)
+402120:  lw      $fp, 0x68($sp)
+402124:  addiu   $sp, $sp, 0x70
+402128:  jr      $ra
+40212c:  nop     
+402130:  addiu   $sp, $sp, -0x1d0
+402134:  sw      $ra, 0x1cc($sp)
+402138:  sw      $fp, 0x1c8($sp)
+40213c:  move    $fp, $sp
+402140:  sw      $4, 0x1d0($fp)
+402144:  sw      $zero, 0x128($fp)
+402148:  sw      $zero, 0x18($fp)
+40214c:  lw      $4, 0x1d0($fp)
+402150:  move    $5, $zero
+402154:  jal     0x407028
+402158:  nop     
+40215c:  sw      $2, 0x1c($fp)
+402160:  lw      $2, 0x1c($fp)
+402164:  addiu   $24, $zero, -0x1
+402168:  bne     $2, $24, 0x402190
+40216c:  nop     
+402170:  lui     $24, 0x42
+402174:  addiu   $4, $24, -0x68f8
+402178:  jal     0x409210
+40217c:  nop     
+402180:  addiu   $24, $zero, -0x3
+402184:  sw      $24, 0x18($fp)
+402188:  j       0x4022a8
+40218c:  nop     
+402190:  addiu   $24, $fp, 0x28
+402194:  move    $4, $24
+402198:  move    $5, $zero
+40219c:  addiu   $6, $zero, 0x100
+4021a0:  jal     0x40c390
+4021a4:  nop     
+4021a8:  addiu   $24, $fp, 0x28
+4021ac:  lw      $4, 0x1c($fp)
+4021b0:  move    $5, $24
+4021b4:  addiu   $6, $zero, 0x100
+4021b8:  jal     0x407134
+4021bc:  nop     
+4021c0:  sw      $2, 0x20($fp)
+4021c4:  lw      $2, 0x20($fp)
+4021c8:  addiu   $24, $zero, -0x1
+4021cc:  bne     $2, $24, 0x402200
+4021d0:  nop     
+4021d4:  lui     $24, 0x42
+4021d8:  addiu   $4, $24, -0x68f0
+4021dc:  jal     0x409210
+4021e0:  nop     
+4021e4:  lw      $4, 0x1c($fp)
+4021e8:  jal     0x406bb4
+4021ec:  nop     
+4021f0:  addiu   $24, $zero, -0x3
+4021f4:  sw      $24, 0x18($fp)
+4021f8:  j       0x4022a8
+4021fc:  nop     
+402200:  lw      $4, 0x1c($fp)
+402204:  jal     0x406bb4
+402208:  nop     
+40220c:  addiu   $2, $fp, 0x28
+402210:  addiu   $24, $fp, 0x128
+402214:  move    $4, $2
+402218:  move    $5, $24
+40221c:  jal     0x401f20
+402220:  nop     
+402224:  sw      $2, 0x24($fp)
+402228:  lw      $24, 0x24($fp)
+40222c:  beqz    $24, 0x402244
+402230:  nop     
+402234:  lw      $24, 0x24($fp)
+402238:  sw      $24, 0x18($fp)
+40223c:  j       0x4022a8
+402240:  nop     
+402244:  addiu   $24, $fp, 0x130
+402248:  lw      $4, 0x1d0($fp)
+40224c:  move    $5, $24
+402250:  jal     0x407400
+402254:  nop     
+402258:  sw      $2, 0x24($fp)
+40225c:  lw      $2, 0x24($fp)
+402260:  addiu   $24, $zero, -0x1
+402264:  bne     $2, $24, 0x40228c
+402268:  nop     
+40226c:  lui     $24, 0x42
+402270:  addiu   $4, $24, -0x68e8
+402274:  jal     0x409210
+402278:  nop     
+40227c:  addiu   $24, $zero, -0x3
+402280:  sw      $24, 0x18($fp)
+402284:  j       0x4022a8
+402288:  nop     
+40228c:  lw      $2, 0x164($fp)
+402290:  lw      $24, 0x128($fp)
+402294:  beq     $2, $24, 0x4022a8
+402298:  nop     
+40229c:  addiu   $24, $zero, -0x2
+4022a0:  sw      $24, 0x18($fp)
+4022a4:  nop     
+4022a8:  lw      $24, 0x18($fp)
+4022ac:  move    $2, $24
+4022b0:  move    $sp, $fp
+4022b4:  lw      $ra, 0x1cc($sp)
+4022b8:  lw      $fp, 0x1c8($sp)
+4022bc:  addiu   $sp, $sp, 0x1d0
+4022c0:  jr      $ra
+4022c4:  nop     
+
+;; ---- 0x402130-0x4022c8 : check_image(): read 0x100 bytes of /tmp/linux.trx, header_check, stat size
+402130:  addiu   $sp, $sp, -0x1d0
+402134:  sw      $ra, 0x1cc($sp)
+402138:  sw      $fp, 0x1c8($sp)
+40213c:  move    $fp, $sp
+402140:  sw      $4, 0x1d0($fp)
+402144:  sw      $zero, 0x128($fp)
+402148:  sw      $zero, 0x18($fp)
+40214c:  lw      $4, 0x1d0($fp)
+402150:  move    $5, $zero
+402154:  jal     0x407028
+402158:  nop     
+40215c:  sw      $2, 0x1c($fp)
+402160:  lw      $2, 0x1c($fp)
+402164:  addiu   $24, $zero, -0x1
+402168:  bne     $2, $24, 0x402190
+40216c:  nop     
+402170:  lui     $24, 0x42
+402174:  addiu   $4, $24, -0x68f8
+402178:  jal     0x409210
+40217c:  nop     
+402180:  addiu   $24, $zero, -0x3
+402184:  sw      $24, 0x18($fp)
+402188:  j       0x4022a8
+40218c:  nop     
+402190:  addiu   $24, $fp, 0x28
+402194:  move    $4, $24
+402198:  move    $5, $zero
+40219c:  addiu   $6, $zero, 0x100
+4021a0:  jal     0x40c390
+4021a4:  nop     
+4021a8:  addiu   $24, $fp, 0x28
+4021ac:  lw      $4, 0x1c($fp)
+4021b0:  move    $5, $24
+4021b4:  addiu   $6, $zero, 0x100
+4021b8:  jal     0x407134
+4021bc:  nop     
+4021c0:  sw      $2, 0x20($fp)
+4021c4:  lw      $2, 0x20($fp)
+4021c8:  addiu   $24, $zero, -0x1
+4021cc:  bne     $2, $24, 0x402200
+4021d0:  nop     
+4021d4:  lui     $24, 0x42
+4021d8:  addiu   $4, $24, -0x68f0
+4021dc:  jal     0x409210
+4021e0:  nop     
+4021e4:  lw      $4, 0x1c($fp)
+4021e8:  jal     0x406bb4
+4021ec:  nop     
+4021f0:  addiu   $24, $zero, -0x3
+4021f4:  sw      $24, 0x18($fp)
+4021f8:  j       0x4022a8
+4021fc:  nop     
+402200:  lw      $4, 0x1c($fp)
+402204:  jal     0x406bb4
+402208:  nop     
+40220c:  addiu   $2, $fp, 0x28
+402210:  addiu   $24, $fp, 0x128
+402214:  move    $4, $2
+402218:  move    $5, $24
+40221c:  jal     0x401f20
+402220:  nop     
+402224:  sw      $2, 0x24($fp)
+402228:  lw      $24, 0x24($fp)
+40222c:  beqz    $24, 0x402244
+402230:  nop     
+402234:  lw      $24, 0x24($fp)
+402238:  sw      $24, 0x18($fp)
+40223c:  j       0x4022a8
+402240:  nop     
+402244:  addiu   $24, $fp, 0x130
+402248:  lw      $4, 0x1d0($fp)
+40224c:  move    $5, $24
+402250:  jal     0x407400
+402254:  nop     
+402258:  sw      $2, 0x24($fp)
+40225c:  lw      $2, 0x24($fp)
+402260:  addiu   $24, $zero, -0x1
+402264:  bne     $2, $24, 0x40228c
+402268:  nop     
+40226c:  lui     $24, 0x42
+402270:  addiu   $4, $24, -0x68e8
+402274:  jal     0x409210
+402278:  nop     
+40227c:  addiu   $24, $zero, -0x3
+402280:  sw      $24, 0x18($fp)
+402284:  j       0x4022a8
+402288:  nop     
+40228c:  lw      $2, 0x164($fp)
+402290:  lw      $24, 0x128($fp)
+402294:  beq     $2, $24, 0x4022a8
+402298:  nop     
+40229c:  addiu   $24, $zero, -0x2
+4022a0:  sw      $24, 0x18($fp)
+4022a4:  nop     
+4022a8:  lw      $24, 0x18($fp)
+4022ac:  move    $2, $24
+4022b0:  move    $sp, $fp
+4022b4:  lw      $ra, 0x1cc($sp)
+4022b8:  lw      $fp, 0x1c8($sp)
+4022bc:  addiu   $sp, $sp, 0x1d0
+4022c0:  jr      $ra
+4022c4:  nop     
+
+;; ---- 0x4022c8-0x402594 : crc_check(): size floor, "Image" partition size, header CRC32, body CRC32
+4022c8:  addiu   $sp, $sp, -0x128
+4022cc:  sw      $ra, 0x124($sp)
+4022d0:  sw      $fp, 0x120($sp)
+4022d4:  sw      $16, 0x11c($sp)
+4022d8:  move    $fp, $sp
+4022dc:  sw      $4, 0x128($fp)
+4022e0:  addiu   $24, $zero, -0x1
+4022e4:  sw      $24, 0x20($fp)
+4022e8:  addiu   $24, $fp, 0xd8
+4022ec:  sw      $24, 0x28($fp)
+4022f0:  sw      $zero, 0x24($fp)
+4022f4:  lw      $4, 0x128($fp)
+4022f8:  move    $5, $zero
+4022fc:  jal     0x407028
+402300:  nop     
+402304:  sw      $2, 0x2c($fp)
+402308:  lw      $24, 0x2c($fp)
+40230c:  bgez    $24, 0x402320
+402310:  nop     
+402314:  addiu   $24, $zero, -0x3
+402318:  j       0x402598
+40231c:  nop     
+402320:  lw      $4, 0x2c($fp)
+402324:  jal     0x406c84
+402328:  nop     
+40232c:  addiu   $24, $fp, 0x40
+402330:  lw      $4, 0x2c($fp)
+402334:  move    $5, $24
+402338:  jal     0x406ce0
+40233c:  nop     
+402340:  move    $24, $2
+402344:  bgez    $24, 0x40235c
+402348:  nop     
+40234c:  addiu   $24, $zero, -0x3
+402350:  sw      $24, 0x24($fp)
+402354:  j       0x402558
+402358:  nop     
+40235c:  lw      $24, 0x74($fp)
+402360:  move    $2, $24
+402364:  lui     $24, 0x20
+402368:  ori     $24, $24, 0x40
+40236c:  sltu    $24, $2, $24
+402370:  bnez    $24, 0x4023a0
+402374:  nop     
+402378:  lw      $24, 0x74($fp)
+40237c:  move    $16, $24
+402380:  lui     $24, 0x42
+402384:  addiu   $4, $24, -0x68e0
+402388:  jal     0x406330
+40238c:  nop     
+402390:  move    $24, $2
+402394:  sltu    $24, $24, $16
+402398:  beqz    $24, 0x4023c0
+40239c:  nop     
+4023a0:  addiu   $24, $zero, -0x2
+4023a4:  sw      $24, 0x24($fp)
+4023a8:  lui     $24, 0x42
+4023ac:  addiu   $4, $24, -0x68d8
+4023b0:  jal     0x409410
+4023b4:  nop     
+4023b8:  j       0x402558
+4023bc:  nop     
+4023c0:  lw      $24, 0x74($fp)
+4023c4:  lw      $2, 0x2c($fp)
+4023c8:  sw      $2, 0x10($sp)
+4023cc:  sw      $zero, 0x14($sp)
+4023d0:  move    $4, $zero
+4023d4:  move    $5, $24
+4023d8:  addiu   $6, $zero, 0x1
+4023dc:  addiu   $7, $zero, 0x1
+4023e0:  jal     0x406f20
+4023e4:  nop     
+4023e8:  sw      $2, 0x20($fp)
+4023ec:  lw      $2, 0x20($fp)
+4023f0:  addiu   $24, $zero, -0x1
+4023f4:  bne     $2, $24, 0x40241c
+4023f8:  nop     
+4023fc:  addiu   $24, $zero, -0x3
+402400:  sw      $24, 0x24($fp)
+402404:  lui     $24, 0x42
+402408:  addiu   $4, $24, -0x68a4
+40240c:  jal     0x409410
+402410:  nop     
+402414:  j       0x402558
+402418:  nop     
+40241c:  lw      $24, 0x20($fp)
+402420:  sw      $24, 0x30($fp)
+402424:  lw      $4, 0x28($fp)
+402428:  lw      $5, 0x30($fp)
+40242c:  addiu   $6, $zero, 0x40
+402430:  jal     0x40c250
+402434:  nop     
+402438:  lw      $24, 0x28($fp)
+40243c:  addiu   $24, $24, 0x4
+402440:  move    $4, $24
+402444:  move    $5, $zero
+402448:  addiu   $6, $zero, 0x4
+40244c:  jal     0x40c390
+402450:  nop     
+402454:  move    $4, $zero
+402458:  lw      $5, 0x28($fp)
+40245c:  addiu   $6, $zero, 0x40
+402460:  jal     0x4027d0
+402464:  nop     
+402468:  sw      $2, 0x34($fp)
+40246c:  lw      $24, 0x30($fp)
+402470:  lw      $24, 0x4($24)
+402474:  move    $4, $24
+402478:  jal     0x40d330
+40247c:  nop     
+402480:  lw      $24, 0x34($fp)
+402484:  beq     $2, $24, 0x4024ac
+402488:  nop     
+40248c:  addiu   $24, $zero, -0x3
+402490:  sw      $24, 0x24($fp)
+402494:  lui     $24, 0x42
+402498:  addiu   $4, $24, -0x6874
+40249c:  jal     0x409410
+4024a0:  nop     
+4024a4:  j       0x402558
+4024a8:  nop     
+4024ac:  lw      $24, 0x30($fp)
+4024b0:  lw      $24, 0xc($24)
+4024b4:  move    $4, $24
+4024b8:  jal     0x40d330
+4024bc:  nop     
+4024c0:  sw      $2, 0x38($fp)
+4024c4:  lw      $24, 0x74($fp)
+4024c8:  addiu   $2, $24, -0x40
+4024cc:  lw      $24, 0x38($fp)
+4024d0:  sltu    $24, $2, $24
+4024d4:  beqz    $24, 0x4024fc
+4024d8:  nop     
+4024dc:  addiu   $24, $zero, -0x3
+4024e0:  sw      $24, 0x24($fp)
+4024e4:  lui     $24, 0x42
+4024e8:  addiu   $4, $24, -0x684c
+4024ec:  jal     0x409410
+4024f0:  nop     
+4024f4:  j       0x402558
+4024f8:  nop     
+4024fc:  lw      $24, 0x20($fp)
+402500:  addiu   $24, $24, 0x40
+402504:  move    $4, $zero
+402508:  move    $5, $24
+40250c:  lw      $6, 0x38($fp)
+402510:  jal     0x4027d0
+402514:  nop     
+402518:  sw      $2, 0x34($fp)
+40251c:  lw      $24, 0x30($fp)
+402520:  lw      $24, 0x18($24)
+402524:  move    $4, $24
+402528:  jal     0x40d330
+40252c:  nop     
+402530:  lw      $24, 0x34($fp)
+402534:  beq     $2, $24, 0x402558
+402538:  nop     
+40253c:  addiu   $24, $zero, -0x3
+402540:  sw      $24, 0x24($fp)
+402544:  lui     $24, 0x42
+402548:  addiu   $4, $24, -0x67fc
+40254c:  jal     0x409410
+402558:  lw      $2, 0x20($fp)
+40255c:  addiu   $24, $zero, -0x1
+402560:  beq     $2, $24, 0x40257c
+402564:  nop     
+402568:  lw      $24, 0x74($fp)
+40256c:  lw      $4, 0x20($fp)
+402570:  move    $5, $24
+402574:  jal     0x406f80
+402578:  nop     
+40257c:  lw      $4, 0x2c($fp)
+402580:  jal     0x406c84
+402584:  nop     
+402588:  lw      $4, 0x2c($fp)
+40258c:  jal     0x406bb4
+402590:  nop     
+
+;; ---- 0x4027d0-0x4027ec : crc32(): table at 0x4198c0
+4027d0:  addiu   $sp, $sp, -0x8
+4027d4:  sw      $fp, 0x4($sp)
+4027d8:  move    $fp, $sp
+4027dc:  sw      $4, 0x8($fp)
+4027e0:  sw      $5, 0xc($fp)
+4027e4:  sw      $6, 0x10($fp)
+4027e8:  lw      $24, 0x8($fp)
+
+;; ---- 0x405150-0x40529c : mtd_part_size("Image"): /proc/mtd lookup
+405150:  addiu   $sp, $sp, -0x100
+405154:  sw      $ra, 0xfc($sp)
+405158:  sw      $fp, 0xf8($sp)
+40515c:  move    $fp, $sp
+405160:  sw      $4, 0x100($fp)
+405164:  sw      $zero, 0x20($fp)
+405168:  lui     $24, 0x42
+40516c:  addiu   $4, $24, -0x5eb0
+405170:  lui     $24, 0x42
+405174:  addiu   $5, $24, -0x5ea4
+405178:  jal     0x409200
+40517c:  nop     
+405180:  sw      $2, 0x24($fp)
+405184:  lw      $24, 0x24($fp)
+405188:  beqz    $24, 0x405290
+40518c:  nop     
+405190:  addiu   $24, $fp, 0x2c
+405194:  move    $4, $24
+405198:  addiu   $5, $zero, 0x80
+40519c:  lw      $6, 0x24($fp)
+4051a0:  jal     0x40b330
+4051a4:  nop     
+4051a8:  j       0x405260
+4051ac:  nop     
+4051b0:  sw      $zero, 0xf0($fp)
+4051b4:  addiu   $3, $fp, 0x2c
+4051b8:  addiu   $2, $fp, 0xec
+4051bc:  addiu   $24, $fp, 0xf0
+4051c0:  addiu   $4, $fp, 0xac
+4051c4:  sw      $4, 0x10($sp)
+4051c8:  move    $4, $3
+4051cc:  lui     $3, 0x42
+4051d0:  addiu   $5, $3, -0x5c48
+4051d4:  move    $6, $2
+4051d8:  move    $7, $24
+4051dc:  jal     0x40ae40
+4051e0:  nop     
+4051e4:  move    $24, $2
+4051e8:  slti    $24, $24, 0x3
+4051ec:  bnez    $24, 0x405260
+4051f0:  nop     
+4051f4:  addiu   $24, $fp, 0xac
+4051f8:  move    $4, $24
+4051fc:  addiu   $5, $zero, 0x22
+405200:  jal     0x40ca40
+405204:  nop     
+405208:  sw      $2, 0x28($fp)
+40520c:  lw      $24, 0x28($fp)
+405210:  beqz    $24, 0x405220
+405214:  nop     
+405218:  lw      $24, 0x28($fp)
+40521c:  sb      $zero, 0x0($24)
+405220:  addiu   $24, $fp, 0xac
+405224:  move    $4, $24
+405228:  lw      $5, 0x100($fp)
+40522c:  jal     0x40cb50
+405230:  nop     
+405234:  move    $24, $2
+405238:  bnez    $24, 0x405260
+40523c:  nop     
+405240:  lw      $24, 0xf0($fp)
+405244:  beqz    $24, 0x405260
+405248:  nop     
+40524c:  lw      $24, 0xf0($fp)
+405250:  sw      $24, 0x20($fp)
+405254:  nop     
+405258:  j       0x405284
+40525c:  nop     
+405260:  addiu   $24, $fp, 0x2c
+405264:  move    $4, $24
+405268:  addiu   $5, $zero, 0x80
+40526c:  lw      $6, 0x24($fp)
+405270:  jal     0x40b330
+405274:  nop     
+405278:  move    $24, $2
+40527c:  bnez    $24, 0x4051b0
+405280:  nop     
+405284:  lw      $4, 0x24($fp)
+405288:  jal     0x408f30
+40528c:  nop     
+405290:  lw      $24, 0x20($fp)
+405294:  move    $2, $24
+405298:  move    $sp, $fp
+
+;; ---- 0x404238-0x4042e4 : flash_mtd_open(): snprintf("/dev/mtd%d") + open
+404238:  addiu   $sp, $sp, -0x38
+40423c:  sw      $ra, 0x34($sp)
+404240:  sw      $fp, 0x30($sp)
+404244:  move    $fp, $sp
+404248:  sw      $4, 0x38($fp)
+40424c:  sw      $5, 0x3c($fp)
+404250:  lw      $4, 0x38($fp)
+404254:  jal     0x4040e0
+404258:  nop     
+40425c:  sw      $2, 0x18($fp)
+404260:  lw      $24, 0x18($fp)
+404264:  bgez    $24, 0x404278
+404268:  nop     
+40426c:  addiu   $24, $zero, -0x1
+404270:  j       0x4042cc
+404274:  nop     
+404278:  addiu   $24, $fp, 0x20
+40427c:  move    $4, $24
+404280:  addiu   $5, $zero, 0x10
+404284:  lui     $24, 0x42
+404288:  addiu   $6, $24, -0x5e88
+40428c:  lw      $7, 0x18($fp)
+404290:  jal     0x409480
+404294:  nop     
+404298:  addiu   $24, $fp, 0x20
+40429c:  move    $4, $24
+4042a0:  lw      $5, 0x3c($fp)
+4042a4:  jal     0x407028
+4042a8:  nop     
+4042ac:  sw      $2, 0x1c($fp)
+4042b0:  lw      $24, 0x1c($fp)
+4042b4:  bgez    $24, 0x4042c8
+4042b8:  nop     
+4042bc:  lw      $24, 0x1c($fp)
+4042c0:  j       0x4042cc
+4042c4:  nop     
+4042c8:  lw      $24, 0x1c($fp)
+4042cc:  move    $2, $24
+4042d0:  move    $sp, $fp
+4042d4:  lw      $ra, 0x34($sp)
+4042d8:  lw      $fp, 0x30($sp)
+4042dc:  addiu   $sp, $sp, 0x38
+4042e0:  jr      $ra
+
+;; ---- httpd main @0x4139d4: system("cp -fpR /runos/bin/runos_upgrade /tmp"); system("/tmp/runos_upgrade /tmp/linux.trx&")
+4139d4:  lui     $24, 0x41
+4139d8:  addiu   $4, $24, 0x6cac
+4139dc:  jal     0x417400
+4139e0:  nop     
+4139e4:  lui     $24, 0x41
+4139e8:  addiu   $4, $24, 0x6cd4
+4139ec:  jal     0x417400
+4139f0:  nop     

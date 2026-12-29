@@ -1,0 +1,136 @@
+HTTP/1.0 200 OK
+Date: Fri, 03 Mar 2023 09:44:48
+Server: SMG
+Pragma: no-cache
+Cache-Control: no-cache
+Content-type: text/html
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+
+<title>Login</title>
+
+<link rel="stylesheet" href="css/content.css" type="text/css" />
+<link rel="stylesheet" href="css/ui.css" type="text/css" />
+<link rel="shortcut icon" type="image/vnd.microsoft.icon" href="/favicon.ico?" />
+<style type="text/css">
+div#desktop {
+	visibility: visible;
+}
+</style>
+<script type="text/javascript">
+function checkTop(){
+    if (top.location != location)
+        top.location = "/login";
+    setLang();
+    languageChange();
+}
+var dictionary = {
+        usernameText: {
+            ru: 'Имя пользователя',
+            en: 'Username'
+        },
+        passwordText: {
+            ru: 'Пароль',
+            en: 'Password'
+        },
+        languageText: {
+            ru: 'Язык интерфейса',
+            en: 'Language'
+        },
+        button: {
+            ru: 'Войти',
+            en: 'Login'
+        },
+}
+function setLang() {
+    var language = document.cookie.match(/language=(..)/); // ru или en
+    if (language)
+        language = language && language[1];
+    else {
+        var acLanguage = 'en';
+        var re = new RegExp('([a-z]{'+
+            '1,8}(-[a-z]{'+
+            '1,8})?)\s*(;\s*q\s*=\s*(1|0\.[0-9]+))?', 'ig');
+        var langs = acLanguage.match(re);
+        if (langs && langs.length) for (var l = 0; l < langs.length; l++) {
+            if (langs[l].toLowerCase().slice(0,2) == 'ru' || langs[l].toLowerCase().slice(0,2) == 'en') {
+                language = langs[l].toLowerCase().slice(0,2);
+                break;
+            }
+        }
+    }
+    document.getElementById("language").value = (language == 'ru')?0:1;
+}
+function languageChange(){
+    var lang = ['ru', 'en'][document.getElementById('language').value];
+    for(var key in dictionary) {
+        document.getElementById(key).innerHTML = dictionary[key][lang];
+    }
+}
+function saveLang() {
+    var lang = ['ru', 'en'][document.getElementById('language').value];
+    var oneYearLater = new Date(new Date().getTime() + 365*24*60*60*1000); // кука проживёт 1 год, если надо, сделаем больше
+    document.cookie = 'language='+ lang + '; path=/; expires=' + oneYearLater.toUTCString();
+    return true;
+}
+</script>
+</head>
+<body onload="checkTop();">
+	<div id="desktop">
+	<div id="desktopHeader">
+	<div id="desktopTitlebarWrapper">
+		<div id="desktopTitlebar">
+			<h1 class="applicationTitle">Eltex Ltd.</h1>
+			<h2 class="tagline">Signaling &amp; Media Gateway</h2>
+		</div>
+	</div>
+	<FORM action="/login" method="post" onSubmit="return saveLang();">
+		<input type="hidden" name="submit" value="1">
+		<br>
+		
+		<table align="center" cellpadding="1" cellspacing="1" border="0" onload="setLang(!!UNKNOWN!! $language);">
+			<tr>
+				<td  id="usernameText" style="text-align: right; color: #0a0a0a"></td>
+				<td>
+                                    <input id="login_username" name="login_username" type="text" size="40" autofocus="">
+				</td>
+			</tr>
+			<tr>
+				<td id="passwordText" style="text-align: right; color: #0a0a0a"></td>
+				<td>
+					<input name="login_password" type="password" size="40">
+				</td>
+			</tr>
+			<tr>
+				<td id="languageText" style="text-align: right; color: #0a0a0a"></td>
+				<td>
+					<select name="language" id="language" onchange="languageChange()">
+						<option value="0">Русский</option>
+                                                <option value="1">English</option>
+					</select>
+				</td>
+			</tr>
+			<tr>
+				<td colspan="2" align="center">
+					&nbsp;
+				</td>
+			</tr>
+			<tr>
+				<td colspan="2" align="center">
+                                    <button id="button" type="submit" style="width: 100px;">&nbsp;</button>
+				</td>
+			</tr>
+			<tr>
+				<td colspan="2" align="center">
+					&nbsp;
+				</td>
+			</tr>
+		</table>
+	</FORM>
+	</div>
+	</div>
+</body>
+</html>

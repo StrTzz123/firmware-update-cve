@@ -1,0 +1,29 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Akuvox/E12S_E12_V1.0_Firmware__B03-30/image/5_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "Level-1 full-system QEMU: tampered image without restamped XOR is rejected (nRomCheckSum) and forces a reboot; forged appfs executes its injected line as uid 0",
+ "code": "# emulation_evidence/glm_pass/l1/02_tampered_body_upgradetool/lab.log  (same VM/commands as image 4, image = tampered_body.rom: same body, stored checksum NOT restamped)\n=== LAB B03-30 start; kernel 4.19.0-21-4kc-malta; TEST=/lab/tampered_body.rom ===\nce1aeda0f07ee21652dc02631ebd5163  /lab/tampered_body.rom\n=== LAB RUN (in chroot): /app/bin/upgradetool /lab/tampered_body.rom   (unmodified vendor ELF, md5 below) ===\n  rom_type:0 process_type:0x1 partition_num:0x5 device_id:12 oem_id:0x1f rom_version:12.30.2.102\n  check device id:0\n  check sum\n  nRomCheckSum:0x2eb22365 old:0x7e04c8d3 \n--- emulation_evidence/glm_pass/l1/02_tampered_body_upgradetool/console.log (ttyS0) ---\n[   24.745142] reboot: Restarting system\n \n# emulation_evidence/glm_pass/l1/03_boot_forged_appfs/console.log  (VM booted with the FORGED appfs tree as /app, i.e. what the device runs after flashing forged.rom)\nLAB-B03-30 FORGED-APPFS: line from the attacker-built partition executed (uid 0, uptime 8s)\n--- emulation_evidence/glm_pass/l1/03_boot_forged_appfs/lab.log ---\n    tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      234/fcgiserver.fcgi\n    tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      208/lighttpd\n    tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      208/lighttpd\necho \"LAB-B03-30 FORGED-APPFS ran\" > /tmp/lab_forged_appfs\n-rw-r--r--    1 root     root            28 Dec 28 19:55 /tmp/lab_forged_appfs\nLAB-B03-30 FORGED-APPFS ran\n",
+ "hl_lines": [
+  [
+   3,
+   3
+  ],
+  [
+   8,
+   8
+  ],
+  [
+   10,
+   10
+  ],
+  [
+   13,
+   13
+  ],
+  [
+   18,
+   20
+  ]
+ ]
+}

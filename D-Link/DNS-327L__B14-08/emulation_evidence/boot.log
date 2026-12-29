@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "/home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness/vm_substrate.py", line 2117, in _boot_qemu
+    self.run_cmd("export PS1='# '", timeout=15.0)
+  File "/home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness/vm_substrate.py", line 2205, in run_cmd
+    raise TimeoutError(f"Guest command timed out: {command}\n{self._serial_rx[-1200:]}")
+TimeoutError: Guest command timed out: export PS1='# '
+
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/tangzhizhuo/lab_runs/B14-08/emu_boot_probe.py", line 125, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/tangzhizhuo/lab_runs/B14-08/emu_boot_probe.py", line 101, in main
+    info = rt.boot(spec, provenance)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness/family_live_backend.py", line 745, in boot
+    info = vm.boot(base_spec, provenance)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness/vm_substrate.py", line 1941, in boot
+    self._boot_qemu(timeout=timeout, ready_marker=ready_marker)
+  File "/home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness/vm_substrate.py", line 2125, in _boot_qemu
+    raise RuntimeError(f"MicroVM boot failed: {exc}") from exc
+RuntimeError: MicroVM boot failed: Guest command timed out: export PS1='# '
+

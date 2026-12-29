@@ -1,0 +1,33 @@
+$ sha256sum DLINK_DNS327L.1.10b02(3.13.0319.2018) tampered_fixed.bin
+d02c3a3ea5c0a38462e87f91d8254746f4c20287ab1d3329d62ebc1f02210d4e  DLINK_DNS327L.1.10b02(3.13.0319.2018)
+3924a52a931c2012003a0f8c2728c3cddb2a6769252fb50b586d7c0117d50816  tampered_fixed.bin
+
+$ python3 -I forge.py show DLINK_DNS327L.1.10b02(3.13.0319.2018)      # official D-Link image
+seg1 off=0x00000080 len=0x002a2300 header=0x695f15f7 computed=0x695f15f7 MATCH
+seg2 off=0x002a2380 len=0x001e9628 header=0x946c46b2 computed=0x946c46b2 MATCH
+seg3 off=0x0048b9a8 len=0x0267e800 header=0x0267e000 computed=0x0267e000 MATCH
+seg4 off=0x02b0a1a8 len=0x000025ac header=0xfa633294 computed=0xfa633294 MATCH
+ext@0x02b0c754 dir=b'/tmp' name=b'uP.bin' chmod=755 exec=0 off=0x02b0c7b4 len=0x1e84 xor=0x361af1e7 computed=0x361af1e7 next=0x0
+
+$ python3 -I forge.py flip DLINK_DNS327L.1.10b02\(3.13.0319.2018\) tampered_stale.bin 0x00500000   # flip one rootfs byte
+seg1 off=0x00000080 len=0x002a2300 header=0x695f15f7 computed=0x695f15f7 MATCH
+seg2 off=0x002a2380 len=0x001e9628 header=0x946c46b2 computed=0x946c46b2 MATCH
+seg3 off=0x0048b9a8 len=0x0267e800 header=0x0267e000 computed=0x0267e0ff MISMATCH
+seg4 off=0x02b0a1a8 len=0x000025ac header=0xfa633294 computed=0xfa633294 MATCH
+ext@0x02b0c754 dir=bytearray(b'/tmp') name=bytearray(b'uP.bin') chmod=755 exec=0 off=0x02b0c7b4 len=0x1e84 xor=0x361af1e7 computed=0x361af1e7 next=0x0
+
+$ python3 -I forge.py fix tampered_stale.bin tampered_fixed.bin                        # recompute the 4 XOR values
+seg1 off=0x00000080 len=0x002a2300 header=0x695f15f7 computed=0x695f15f7 MATCH
+seg2 off=0x002a2380 len=0x001e9628 header=0x946c46b2 computed=0x946c46b2 MATCH
+seg3 off=0x0048b9a8 len=0x0267e800 header=0x0267e0ff computed=0x0267e0ff MATCH
+seg4 off=0x02b0a1a8 len=0x000025ac header=0xfa633294 computed=0xfa633294 MATCH
+ext@0x02b0c754 dir=bytearray(b'/tmp') name=bytearray(b'uP.bin') chmod=755 exec=0 off=0x02b0c7b4 len=0x1e84 xor=0x361af1e7 computed=0x361af1e7 next=0x0
+
+$ cmp -l DLINK_DNS327L.1.10b02\(3.13.0319.2018\) tampered_fixed.bin        # 1-based offsets, octal byte values
+      41   0 377
+ 5242881  54 323
+(end of differences: 2 bytes in 45,147,704; offset 41 = header +0x28 = checksum_3, offset 5242881 = 0x500000 inside image.cfs)
+
+$ xxd -s 0x20 -l 16 DLINK_DNS327L.1.10b02\(3.13.0319.2018\) ; xxd -s 0x20 -l 16 tampered_fixed.bin
+00000020: f715 5f69 b246 6c94 00e0 6702 9432 63fa  .._i.Fl...g..2c.
+00000020: f715 5f69 b246 6c94 ffe0 6702 9432 63fa  .._i.Fl...g..2c.

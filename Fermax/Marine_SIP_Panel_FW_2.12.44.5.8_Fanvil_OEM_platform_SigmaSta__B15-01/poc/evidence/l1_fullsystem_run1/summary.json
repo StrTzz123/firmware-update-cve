@@ -1,0 +1,65 @@
+{
+  "tag": "run1",
+  "ports": {
+    "80": 42301,
+    "8080": 56149
+  },
+  "qemu": "qemu-system-arm -name B15-01-run1 -M virt,highmem=off -cpu cortex-a15 -m 512 -no-reboot -display none -monitor none -serial stdio -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/maintenance.cpio -append 'console=ttyAMA0,115200 rdinit=/init panic=1' -netdev user,id=n0,restrict=on,ipv6=off,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:42301-192.168.1.179:80,hostfwd=tcp:127.0.0.1:56149-192.168.1.179:8080,dhcpstart=192.168.1.179 -device virtio-net-device,netdev=n0 -device virtio-rng-device",
+  "steps": [
+    {
+      "name": "t0_get_upgrade_page",
+      "curl_rc": 0,
+      "stat": "200 5563 0.071438",
+      "seconds": 0.079,
+      "body_bytes": 5563,
+      "body_sha1": "2fbf6d5e9b376ce6cb0bc67e40e9e25a1c92ae89",
+      "curl": "curl -sS -m 30 -H Expect: -o /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t0_get_upgrade_page.http -D /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t0_get_upgrade_page.hdr -w '%{http_code} %{size_download} %{time_total}' 'http://127.0.0.1:56149/cgi-bin/webconfig?page=upgrade'",
+      "sent_bytes": 0
+    },
+    {
+      "name": "t1_garbage",
+      "curl_rc": 0,
+      "stat": "200 44 0.029462",
+      "seconds": 0.037,
+      "body_bytes": 44,
+      "body_sha1": "fc55ee2bb72f30076b07b88b81ae83b541ff3099",
+      "curl": "curl -sS -m 60 -H Expect: -o /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t1_garbage.http -D /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t1_garbage.hdr -F 'filename=@/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t1_garbage.bin;type=application/octet-stream' -w '%{http_code} %{size_download} %{time_total}' 'http://127.0.0.1:56149/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'",
+      "sent_bytes": 256
+    },
+    {
+      "name": "t2_orig",
+      "curl_rc": 0,
+      "stat": "200 63 6.988307",
+      "seconds": 6.996,
+      "body_bytes": 63,
+      "body_sha1": "44e1bf9c71ed3ed302eb54fd6650bfe74e663985",
+      "curl": "curl -sS -m 300 -H Expect: -o /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t2_orig.http -D /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t2_orig.hdr -F 'filename=@/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t2_orig.z;type=application/octet-stream' -w '%{http_code} %{size_download} %{time_total}' 'http://127.0.0.1:56149/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'",
+      "sent_bytes": 17107152
+    },
+    {
+      "name": "t3_tampered_stale_crc",
+      "curl_rc": 0,
+      "stat": "200 63 7.182091",
+      "seconds": 7.194,
+      "body_bytes": 63,
+      "body_sha1": "44e1bf9c71ed3ed302eb54fd6650bfe74e663985",
+      "curl": "curl -sS -m 300 -H Expect: -o /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t3_tampered_stale_crc.http -D /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t3_tampered_stale_crc.hdr -F 'filename=@/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t3_tampered_stale_crc.z;type=application/octet-stream' -w '%{http_code} %{size_download} %{time_total}' 'http://127.0.0.1:56149/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'",
+      "sent_bytes": 17107152
+    },
+    {
+      "name": "t4_tampered_restamped",
+      "curl_rc": 0,
+      "stat": "200 63 6.993710",
+      "seconds": 7.001,
+      "body_bytes": 63,
+      "body_sha1": "44e1bf9c71ed3ed302eb54fd6650bfe74e663985",
+      "curl": "curl -sS -m 300 -H Expect: -o /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t4_tampered_restamped.http -D /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/emu/run1/t4_tampered_restamped.hdr -F 'filename=@/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/_work/img/t4_tampered_restamped.z;type=application/octet-stream' -w '%{http_code} %{size_download} %{time_total}' 'http://127.0.0.1:56149/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'",
+      "sent_bytes": 17107152
+    }
+  ],
+  "qemu_pid": 1618848,
+  "rcS_done_s": 9.507,
+  "port8080_ready": true,
+  "qemu_exit": 0,
+  "power_down_seen": true
+}

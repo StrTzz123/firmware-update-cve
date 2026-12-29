@@ -1,0 +1,194 @@
+HTTP/1.0 200 OK
+Content-type: text/html
+
+<head>
+<link rel="stylesheet" type="text/css"
+href="../html/style.css" />
+</head>
+
+<html>
+
+<head>
+<link rel="stylesheet" type="text/css" href="../html/style.css" />
+<script type="text/javascript">
+<!--
+var delay = 200;
+var current_progress = -1;
+var total_progress = 10;
+var browserType = "";
+var progress;
+var progressRow;
+var version = "$upgrade/activename$";
+
+function load() {
+    // Get browserType and progress bar
+	var browser=navigator.appName;
+	var b_version=navigator.appVersion;
+	var version=parseFloat(b_version);
+	
+	if ((browser=="Netscape"||browser=="Microsoft Internet Explorer") && (version>=4)){
+		browserType = browser;
+		progress = eval('document.getElementById("progress")');
+	}else{
+	}
+	
+    // Get progress table row
+    if( browserType != "" ) {
+        if (document.getElementsByTagName)
+            progressRow = eval('progress.getElementsByTagName("table")[0].getElementsByTagName("tr")[0]');
+        // else unsupported browser
+    }
+    // else unsupported browser
+}
+
+function startAnimate() {
+    // Do nothing if browser is not supported
+    if( browserType == "" ) return;
+
+    // Show progress bar
+    progress.style.display = "inline";
+
+    // Animate progress bar
+    animate();
+}
+
+function animate() {
+    // Do nothing if browser is not supported
+    if( browserType == "" ) return;
+
+    // turn off current and previous progress cells
+    if( current_progress >=0 )
+        progressRow.getElementsByTagName("td")[current_progress].bgColor = "#000000";
+    previous = current_progress - 1;
+    if( previous >=0 )
+        progressRow.getElementsByTagName("td")[previous].bgColor = "#000000";
+
+    // determine next block to turn on 
+    current_progress = current_progress + 1;
+    if (current_progress >= total_progress )
+        current_progress = -1;
+    next = current_progress + 1;
+    if (next >= total_progress )
+        next = -1;
+    previous = current_progress -  1;
+
+    // turn on next progress blocks
+    if( current_progress >=0 )
+        progressRow.getElementsByTagName("td")[current_progress].bgColor = "#B9032B";
+    if( next >=0 )
+        progressRow.getElementsByTagName("td")[next].bgColor = "#FC436C";
+    if( previous >=0 )
+        progressRow.getElementsByTagName("td")[previous].bgColor = "#FC436C";
+
+    // Set timer for next progress increment
+    setTimeout("animate()", delay);
+}
+
+function upgrade()
+{
+   //check filename
+   var filename = document.upgradeForm.filename.value;
+   var filename_not_match = 0;
+   version = version.split(" ");
+   version = version[0];
+   if ( navigator.platform.indexOf("Win") > -1 )
+   {
+      filename = filename.split("\\");
+   }
+   else //Linux and Mac
+   {
+      filename = filename.split("/");
+   }
+   filename = filename[filename.length-1];
+
+	// check reboot flag
+	if(document.upgradeForm.reboot.checked == true) {
+		document.upgradeForm.action = '/cgi-bin/ota-upgrade-cgi?page=upgrade_and_reboot&action=submit';
+		}
+		
+    if(filename_not_match == 1){
+      document.upgradeForm.action = document.upgradeForm.action + '&name=not_match';
+    }
+
+	document.getElementById('progress').style.display = 'block';
+	document.getElementById('upgradeForm').submit();
+	
+	//disable buttons
+	objElems = document.getElementById('upgradeForm').elements;
+	for (i=0;i<4;i++) {
+		objElems[i].disabled = true;
+	}
+	
+	//hide the previous error message
+	try{
+	document.getElementById('heading').style.display = 'none';
+	}catch(err){
+	}
+
+   // Start animation
+   startAnimate();
+
+   return true;
+}
+-->
+</script>
+</head>
+
+<body onload="load()">
+<form id="upgradeForm" name="upgradeForm" enctype="multipart/form-data" action="/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit" method="post">
+
+<fieldset title="Upgrade Software">
+<legend>Upgrade Software</legend>
+
+<table border=0 cellspacing=10>
+
+<tr>
+	<td class="index2" align=right>New Image:</td>
+	<td class="#upgrade/newimage#">
+	<input type=file name="filename" size=110 title="New Image" name="upgrade/newimage" value="$upgrade/newimage$" /></td>
+</tr>
+
+<tr>
+    <td class="index2" align=right></td>
+    <td><input type="checkbox" title="" name="reboot" value="reboot" checked /> Reboot after successful upgrade</td>
+</tr>
+
+</table>
+
+</fieldset>
+
+<input type="button" name="Upgrade" value="Upgrade" onClick="return upgrade();">
+<input type="button" name="Cancel" value="Cancel" onClick="document.location='/cgi-bin/webconfig?page=status&action=show'">
+<br>
+
+</form>
+
+<div id="progress" style="display: none">
+<center>
+<h3>Uploading File, Please Wait</h3>
+<style type="text/css">
+  td.progressblock {
+    height: 10px;
+    width: 25px;}
+</style>
+<table border="1">
+<tr>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+<td border="1" class="progressblock" bgcolor="#000000">&nbsp;</td>
+</tr>
+</table>
+</div>
+</center>
+
+</body>
+</html>
+
+<!--<h3 class="footer">Copyright 2007, Broadcom</h3>-->

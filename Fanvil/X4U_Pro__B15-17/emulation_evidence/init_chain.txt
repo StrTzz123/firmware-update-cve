@@ -1,0 +1,306 @@
+
+===== _work/rootfs/etc/inittab =====
+::sysinit:/etc/init.d/rcS
+::respawn:-/bin/sh
+
+===== _work/rootfs/etc/init.d/rcS =====
+#!/bin/sh
+
+RC_INIT_DIR=/etc/init.d
+mount -a
+mkdir -p /dev/shm
+
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+
+/sbin/mdev -s
+mkdir -p /var/run
+if [ -f $RC_INIT_DIR/sigmastar_init.sh ]; then
+    $RC_INIT_DIR/sigmastar_init.sh
+fi
+
+echo "--------rc init done---------"
+
+===== _work/rootfs/etc/init.d/sigmastar_init.sh =====
+#!/bin/sh
+
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+mount -t tmpfs mdev /dev
+mount -t tmpfs -o size=1024k oltmpfs /run
+mount -t tmpfs -o size=128k oltmpfs /overlay/upper
+mdev -s
+mkdir -p /var/lock
+mkdir -p /var/log
+mkdir -p /overlay/upper/work
+mkdir -p /overlay/upper/upper
+mount -t ubifs ubi0:userdata /userdata
+
+bootside=`printctrl -s`
+echo boot frome side $bootside
+if [ $bootside == 1 ]; then
+	mount -t squashfs /dev/mtdblock10 /config
+ 	mount -t squashfs /dev/mtdblock12 /overlay/customer
+
+else
+	mount -t squashfs /dev/mtdblock9 /config
+ 	mount -t squashfs /dev/mtdblock11 /overlay/customer
+
+fi;
+mount -t overlay overlayfs -o lowerdir=/overlay/customer,upperdir=/overlay/upper/upper,workdir=/overlay/upper/work /customer
+fwfs --block_size=131072 --subblock_size=32768 --block_cycles=500 --read_size=2048 --prog_size=2048 --cache_size=32768 --file_cache_size=32768 --cache_pool_size=2 --block_count=5 --lookahead_size=8 /dev/mtd4 /misc
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+if [ -e /customer/demo.sh ]; then
+    /customer/demo.sh
+fi;
+mdev -s
+if [ -e /customer/fv_0_boot.sh ]; then
+    /customer/fv_0_boot.sh
+fi;
+
+===== _work/part2/fbdev.ini =====
+[FB_DEVICE]
+FB_HWLAYER_ID = 0
+FB_HWWIN_ID = 0
+FB_HWLAYER_DST = 0
+FB_HWWIN_FORMAT = 5
+FB_HWLAYER_OUTPUTCOLOR = 1
+FB_WIDTH = 240
+FB_HEIGHT = 320
+FB_TIMMING_WIDTH = 240
+FB_TIMMING_HEIGHT = 320
+FB_MMAP_NAME = E_MMAP_ID_FB
+FB_BUFFER_LEN = 600
+#unit:Kbyte,4096=4M, fbdev.ko alloc size = FB_BUFFER_LEN*1024
+
+===== _work/part3/buildprop.txt =====
+sys.product.name=x4upro
+sys.product.softwareVersion=2.12.26.4
+sys.product.buildDateTime=Sep-18-2026-17:00:43
+
+===== _work/part3/fv_0_boot.sh =====
+#!/bin/sh
+
+source /etc/profile
+
+if [ -f /customer/zram.sh ]; then
+    /customer/zram.sh
+fi
+
+if [ -f /customer/base_srv.sh ]; then
+    /customer/base_srv.sh
+fi
+
+if [ -f /customer/insmod_eth_ko.sh ]; then
+    /customer/insmod_eth_ko.sh
+fi
+
+if [ -f /customer/network_init.sh ]; then
+    /customer/network_init.sh
+fi
+
+if [ -f /customer/misc_init.sh ]; then
+    /customer/misc_init.sh
+fi
+
+if [ -f /customer/pwm_init.sh ]; then
+    /customer/pwm_init.sh
+fi
+
+if [ -f /customer/usb_init.sh ]; then
+    /customer/usb_init.sh
+fi
+
+if [ -f /customer/bt_init.sh ]; then
+    /customer/bt_init.sh
+fi
+
+if [ -f /customer/product_common.sh ]; then
+    /customer/product_common.sh
+fi
+
+if [ -f /customer/post.sh ]; then
+    /customer/post.sh
+fi
+
+#Release the memory requested by bootlogo under uboot   https://dev.comake.online/home/article/1874?sid=19547
+SPI_MODE=`cat /sys/firmware/devicetree/base/soc/spi0@0/status`
+SUB_SCREEN=`prop_get ro.sys.device.sublcd.num`
+PRODUCT_NAME=`prop_get sys.product.name`
+echo "spi mode:$SPI_MODE"
+echo "SUB_SCREEN:$SUB_SCREEN"
+if [ "$SPI_MODE" == "ok" ] && [ "$SUB_SCREEN" == "" ] && [ "$PRODUCT_NAME" != "j4sg" ]; then 
+    echo logo2free fb > /proc/mi_modules/mi_sys/reserve_2_free
+fi
+
+#start VGUI app
+if [ -f /customer/x_app_init.sh ]; then
+    /customer/x_app_init.sh
+fi
+
+
+===== _work/part3/x_app_init.sh =====
+#!/bin/sh
+
+#directory create at here
+
+if [ ! -d /userdata/etc/default/data ]; then
+    mkdir -p /userdata/etc/default/data
+fi
+
+if [ ! -d /userdata/etc/default/ring ]; then
+    mkdir -p /userdata/etc/default/ring
+fi
+
+if [ ! -d /userdata/etc/default/cert/client ]; then
+    mkdir -p /userdata/etc/default/cert/client
+fi
+
+if [ ! -d /userdata/etc/default/mmiset/version ]; then
+    mkdir -p /userdata/etc/default/mmiset/version
+fi
+
+if [ ! -d /userdata/etc/user/ring ]; then
+    mkdir -p /userdata/etc/user/ring
+fi
+
+if [ ! -d /userdata/etc/user/bg ]; then
+    mkdir -p /userdata/etc/user/bg
+fi
+
+if [ ! -d /userdata/etc/user/screensave ]; then
+    mkdir -p /userdata/etc/user/screensave
+fi
+
+if [ ! -d /userdata/etc/user/dsskey ]; then
+    mkdir -p /userdata/etc/user/dsskey
+fi
+
+if [ ! -d /userdata/symbolic ]; then
+    mkdir -p /userdata/symbolic
+fi
+#file create at here
+if [ ! -f /userdata/symbolic/resolv.conf ]; then
+   touch /userdata/symbolic/resolv.conf
+fi
+
+if [ ! -f /userdata/symbolic/TZ ]; then
+   touch /userdata/symbolic/TZ
+fi
+chmod 777 /userdata/symbolic/*
+
+if [ ! -d /userdata/etc/user/wifi ]; then
+    mkdir -p /userdata/etc/user/wifi
+fi
+if [ ! -d /userdata/etc/user/cert/dot1x ]; then
+    mkdir -p /userdata/etc/user/cert/dot1x
+fi
+
+if [ ! -f /userdata/etc/user/wifi/wpa_supplicant.conf ]; then
+   cp /userdata/wpa_supplicant.conf_bak /userdata/etc/user/wifi/wpa_supplicant.conf
+fi
+
+if [ ! -d /userdata/etc/default/other ]; then
+    mkdir -p /userdata/etc/default/other
+fi
+#wait copy file operating completed before run XGUI
+sync
+
+source /etc/profile
+
+#only for user auth custome
+if [ -f /usr/sbin/user_auth_app ]; then
+    # start user_auth_app
+    ETH_MAC=`printctrl -e`
+    if [ "${ETH_MAC}" != "00:01:02:03:04:05" -a "${ETH_MAC}" != "00:00:00:00:00:00" ]; then
+       user_auth_app
+    fi
+    if [ -f /tmp/dhcp_fifo ]; then
+        rm /tmp/dhcp_fifo
+    fi
+fi
+
+
+if [ -f /customer/bin/XGUI ]; then
+    # start XGUI
+    XGUI &
+    if [ -f /customer/bin/cloudae ]; then
+        sleep 1
+        /customer/bin/cloudae &
+    fi
+
+    if [ -f /bin/user_logd ]; then
+        if [ ! -d /userdata/log ]; then
+            mkdir -p /userdata/log
+        fi
+        user_logd -f /customer/etc/userlog.conf
+    fi
+
+    if [ -f /customer/xui_damon.sh ]; then
+        /customer/xui_damon.sh &
+    fi
+else
+   # start xapp-2.0
+    pfm_service &
+    sleep 5
+    cd /customer/ui && ./bin/demo &
+fi
+
+if [ -f /userdata/etc/3cxsbc.conf ]; then
+   if [ -f /userdata/3cxsbc.log ]; then
+       rm -rf /userdata/3cxsbc.log*
+   fi
+   if [ -f /userdata/sbclog/3cxsbc.log ]; then
+       rm -rf /userdata/sbclog/*
+   fi
+fi
+
+===== _work/part3/xui_damon.sh =====
+#!/bin/sh
+retryTimes=0
+appname=XGUI
+detectname=callManager
+pathname=/customer/bin/
+disable=/var/run/watchDog.disable
+sleep 100
+
+#clean cached
+echo 3 > /proc/sys/vm/drop_caches
+sync
+echo "Clear cache finished"
+
+if [ -f /var/run/haveged.pid ]; then
+    kill `cat /var/run/haveged.pid`
+    echo "kill haveged ..."
+fi
+
+echo "Starting XGUI watch dog damon..."
+source /etc/profile
+/customer/core_iteration.sh
+while true
+do
+    /customer/package_logs.sh
+    if [ -e $disable ];then
+        sleep 30
+    else
+        count=`ps |grep -v "grep"|grep -c "$detectname"|awk '{print $1}'`        #find out if only one callManager is running   
+        if [ $count -eq 1 ]; then
+            retryTimes=0
+            sleep 10
+        elif [ $count -eq 0 ]; then
+            let "retryTimes=retryTimes+1"
+            echo retryTimes=$retryTimes
+            if [ $retryTimes -gt 5 ]; then                                  #if retry more than five times, reboot.
+                reboot
+            fi
+            $appname &  
+            if [ -f /customer/bin/cloudae ]; then
+                sleep 1
+                /customer/bin/cloudae &
+            fi
+            sleep 10       
+        else 
+            echo "--------------------detect double $detectname-----------------------------"
+        fi
+    fi   
+done # done of while

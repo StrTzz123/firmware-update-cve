@@ -1,0 +1,194 @@
+{
+ "bootstrap_sha256": "d646ccecf7baa9897ef3bce0946662dc414c500a6e0f61586b9674237899bdff",
+ "stubs": {
+  "0x84042c54": "open(name, mode) -> fd 1 (file = image passed on the command line)",
+  "0x84040a98": "read(fd, buf, len) -> bytes copied from the in-memory file",
+  "0x84040c4c": "seek -> 0",
+  "0x840a20f4": "malloc(size) -> free-list pool",
+  "0x840a2104": "free -> 0",
+  "0x84029e0c": "printf -> captured",
+  "0x840527f4": "printf (0x840527F4) -> captured",
+  "0x8404ea70": "putchar -> captured",
+  "0x8402f7a0": "BSP hook wrapper -> 0",
+  "0x840255b0": "ssp hook wrapper -> 0",
+  "0x840b237c": "board init -> 0",
+  "0x84028bc8": "-> 0"
+ },
+ "rows": [
+  {
+   "file_name_in_guest": "flash:vendor_image.bin",
+   "file_bytes": 5294531,
+   "seconds": 25.4,
+   "emu_start_chunks": 1,
+   "verdict": "ACCEPTED - reached hand-off `jalr $a0` (0x8400B168) with $a0 = 0x80008000",
+   "console_errors": [],
+   "events": [
+    {
+     "handoff_jalr": "80008000"
+    }
+   ],
+   "stub_calls": {
+    "0x840255B0": 1,
+    "0x84028BC8": 1,
+    "0x84029E0C": 533,
+    "0x8402F7A0": 513,
+    "0x84040A98": 511,
+    "0x84040C4C": 1,
+    "0x84042C54": 1,
+    "0x840A20F4": 511,
+    "0x840A2104": 511,
+    "0x840B237C": 1
+   },
+   "console_bytes": 1719,
+   "console_head": "Loading flash:vendor_image.bin......\n\rStart Decompress flash:vendor_image.bin\n\r#################",
+   "console_tail": "#\n\rDecompress 5286275 byte. Please wait system up...\n\r",
+   "image_info": {
+    "load_address_hdr+0x08": "80008000",
+    "version_hdr+0x18": "\n\u0001\u0000B",
+    "field_0x20_hdr+0x20": "15112c23",
+    "image_name_hdr+0x2030": "flash:vendor_image.bin"
+   },
+   "memory_at_entry": {
+    "len": 16683232,
+    "sha256": "1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23"
+   },
+   "file": "vendor_image.bin",
+   "file_sha256": "dcfb1742794191d08df8d0065a4a19773d566265c9cf121043cea80c9cce83a9",
+   "memory_equals_expected_image": true,
+   "expected_memory_sha256": "1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23",
+   "bytes_at_patch_va": "Password: "
+  },
+  {
+   "file_name_in_guest": "flash:tampered_stale.bin",
+   "file_bytes": 5315685,
+   "seconds": 20.4,
+   "emu_start_chunks": 1,
+   "verdict": "REJECTED - Error: Block checksum error.",
+   "console_errors": [
+    "Error: Block checksum error."
+   ],
+   "events": [
+    {
+     "block_checksum_error": 423
+    }
+   ],
+   "stub_calls": {
+    "0x840255B0": 2,
+    "0x84029E0C": 444,
+    "0x8402F7A0": 425,
+    "0x84040A98": 425,
+    "0x84040C4C": 1,
+    "0x84042C54": 1,
+    "0x840A20F4": 424,
+    "0x840A2104": 424
+   },
+   "console_bytes": 1433,
+   "console_head": "Loading flash:tampered_stale.bin......\n\rStart Decompress flash:tampered_stale.bin\n\r#############",
+   "console_tail": "Error: Block checksum error.\n\r",
+   "image_info": {
+    "load_address_hdr+0x08": "00000000",
+    "version_hdr+0x18": "\u0000\u0000\u0000\u0000",
+    "field_0x20_hdr+0x20": "00000000",
+    "image_name_hdr+0x2030": ""
+   },
+   "memory_at_entry": {
+    "len": 16683232,
+    "sha256": "1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23"
+   },
+   "file": "tampered_stale.bin",
+   "file_sha256": "14db02b97d21f4fcf98a687634369acb64b53d08eb392a7a3f5e8c3e032324d5",
+   "memory_equals_expected_image": false,
+   "expected_memory_sha256": "df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b",
+   "bytes_at_patch_va": "Password: "
+  },
+  {
+   "file_name_in_guest": "flash:tampered_blockcrc.bin",
+   "file_bytes": 5315685,
+   "seconds": 24.7,
+   "emu_start_chunks": 1,
+   "verdict": "REJECTED - Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.",
+   "console_errors": [
+    "Error: Checksum error, calculated=845c4d6c, file=ce0d7aec."
+   ],
+   "events": [
+    {
+     "file_checksum_error": {
+      "calculated": "845c4d6c",
+      "file": "ce0d7aec"
+     }
+    }
+   ],
+   "stub_calls": {
+    "0x840255B0": 2,
+    "0x84029E0C": 533,
+    "0x8402F7A0": 511,
+    "0x84040A98": 511,
+    "0x84040C4C": 1,
+    "0x84042C54": 1,
+    "0x840A20F4": 510,
+    "0x840A2104": 510
+   },
+   "console_bytes": 1736,
+   "console_head": "Loading flash:tampered_blockcrc.bin......\n\rStart Decompress flash:tampered_blockcrc.bin\n\r#######",
+   "console_tail": "Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.\n\r",
+   "image_info": {
+    "load_address_hdr+0x08": "00000000",
+    "version_hdr+0x18": "\u0000\u0000\u0000\u0000",
+    "field_0x20_hdr+0x20": "00000000",
+    "image_name_hdr+0x2030": ""
+   },
+   "memory_at_entry": {
+    "len": 16683232,
+    "sha256": "df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b"
+   },
+   "file": "tampered_blockcrc.bin",
+   "file_sha256": "0f83df885c1e7de25b1edec9f0d97abcbd05f1361cdd5eece570d66de3477a1c",
+   "memory_equals_expected_image": true,
+   "expected_memory_sha256": "df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b",
+   "bytes_at_patch_va": "Pwn3d!!!: "
+  },
+  {
+   "file_name_in_guest": "flash:tampered_recrc.bin",
+   "file_bytes": 5315685,
+   "seconds": 24.6,
+   "emu_start_chunks": 1,
+   "verdict": "ACCEPTED - reached hand-off `jalr $a0` (0x8400B168) with $a0 = 0x80008000",
+   "console_errors": [],
+   "events": [
+    {
+     "handoff_jalr": "80008000"
+    }
+   ],
+   "stub_calls": {
+    "0x840255B0": 1,
+    "0x84028BC8": 1,
+    "0x84029E0C": 533,
+    "0x8402F7A0": 513,
+    "0x84040A98": 511,
+    "0x84040C4C": 1,
+    "0x84042C54": 1,
+    "0x840A20F4": 510,
+    "0x840A2104": 510,
+    "0x840B237C": 1
+   },
+   "console_bytes": 1723,
+   "console_head": "Loading flash:tampered_recrc.bin......\n\rStart Decompress flash:tampered_recrc.bin\n\r#############",
+   "console_tail": "#\n\rDecompress 5307429 byte. Please wait system up...\n\r",
+   "image_info": {
+    "load_address_hdr+0x08": "80008000",
+    "version_hdr+0x18": "\n\u0001\u0000B",
+    "field_0x20_hdr+0x20": "15112c23",
+    "image_name_hdr+0x2030": "flash:tampered_recrc.bin"
+   },
+   "memory_at_entry": {
+    "len": 16683232,
+    "sha256": "df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b"
+   },
+   "file": "tampered_recrc.bin",
+   "file_sha256": "7d6fc64fac5dad1f8dbcbfc48632a612238092df89509b1fbe0118a72cba8b79",
+   "memory_equals_expected_image": true,
+   "expected_memory_sha256": "df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b",
+   "bytes_at_patch_va": "Pwn3d!!!: "
+  }
+ ]
+}

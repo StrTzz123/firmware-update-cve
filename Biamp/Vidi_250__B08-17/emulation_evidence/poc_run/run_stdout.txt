@@ -1,0 +1,31 @@
+initramfs: 24812544 bytes
+qemu pid 3703991 telnet 127.0.0.1:54951 -> guest:23
+
+
+/ # ls -l /dev/ttyS3 /dev/hidg0; ls -l /proc/$(pidof ipcamera)/fd | grep ttyS
+lrwxrwxrwx    1 root     root            10 Dec 28 23:35 /dev/hidg0 -> /dev/ttyS1
+lrwxrwxrwx    1 root     root            10 Dec 28 23:35 /dev/ttyS3 -> /dev/ttyS0
+lrwx------    1 root     root            64 Dec 28 23:36 3 -> /dev/ttyS0
+lrwx------    1 root     root            64 Dec 28 23:36 4 -> /dev/ttyS1
+/ # 
+
+
+/ # dd if=/proc/$(pidof ipcamera)/mem bs=4096 skip=1631 count=3 of=/tmp/m 2>/dev
+
+/null; echo "== ipcamera upgrade state struct @0x660158: buf ptr | size | bytes 
+
+received | 8-bit checksum"; hexdump -C -s $((0x660158-1631*4096)) -n 32 /tmp/m; 
+
+dd if=/proc/$(pidof ipcamera)/mem bs=4096 skip=718848 count=1 of=/tmp/b 2>/dev/n
+
+ull; echo "== RAM buffer @0xaf900998 (forged image as received)"; hexdump -C /tm
+
+p/b | sed -n "154,159p"
+== ipcamera upgrade state struct @0x660158: buf ptr | size | bytes received | 8-bit checksum
+00001158  98 09 90 af f6 09 00 00  f6 09 00 00 44 00 00 00  |............D...|
+00001168  00 00 00 00 f6 09 00 00  00 00 00 00 00 00 00 00  |................|
+00001178
+== RAM buffer @0xaf900998 (forged image as received)
+/ # 
+qemu exit 0 elapsed 84.4s
+exit=0

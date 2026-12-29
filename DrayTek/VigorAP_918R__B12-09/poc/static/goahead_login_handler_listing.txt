@@ -1,0 +1,63 @@
+# /bin/goahead — ELF 32-bit LSB arm, EABI5, dynamically linked (libssl/libcrypto/libnvramd), stripped. sha256 of the binary:
+# 7394ea9df7883d34cb37d4ab0c1f240da4dd1e6d64280111d275ce64ad54e390
+# capstone listing (VA = file offset + 0x10000); register/string comments resolved from the binary's own rodata and PLT.
+
+[A] POST /goform/wlogin form handler @0x777f4
+000777f4  movw/movt r1  0xe88b0   ; r1 = 0xe88b0  -> "sUserName"
+000777fc  movw/movt r2  0xe7c54   ; r2 = 0xe7c54
+00077804  bl      #0x34b88
+00077808  str     r0, [fp, #-0x18]
+0007780c  ldr     r0, [fp, #-0x38]
+00077810  movw/movt r1  0xe88bc   ; r1 = 0xe88bc  -> "sSysPass"
+00077818  movw/movt r2  0xe7c54   ; r2 = 0xe7c54
+00077820  bl      #0x34b88
+00077828  mov     r0, #0
+0007782c  movw/movt r1  0xe7c90   ; r1 = 0xe7c90  -> "Login"
+00077834  bl      #0x1312c                     ; <nvram_bufget> (PLT)
+00077838  str     r0, [fp, #-0x20]
+0007783c  mov     r0, #0
+00077840  movw/movt r1  0xe7c98   ; r1 = 0xe7c98  -> "Password"
+00077848  bl      #0x1312c                     ; <nvram_bufget> (PLT)
+0007784c  str     r0, [fp, #-0x24]
+0007788c  ldr     r0, [fp, #-0x18]
+00077890  ldr     r1, [fp, #-0x20]
+00077894  bl      #0x134b0                     ; <strcmp> (PLT)
+00077898  mov     r3, r0
+0007789c  cmp     r3, #0
+000778a0  bne     #0x778c8
+000778a4  ldr     r0, [fp, #-0x1c]
+000778a8  bl      #0x386bc
+000778ac  mov     r3, r0
+000778b0  cmp     r3, #0
+000778b4  beq     #0x778c8
+000778b8  mov     r3, #1
+000778bc  str     r3, [fp, #-8]
+000778c0  mov     r3, #0
+000778c4  str     r3, [fp, #-0xc]
+        ; r3 != 0 after the checks  =>  fp[-8] = 1 : login accepted (no password-change / lockout branch)
+
+[B] sub_386bc (password check, default mode) @0x38794
+00038794  bl      #0x38298
+00038798  mov     r3, r0
+0003879c  cmp     r3, #0
+000387a0  bne     #0x387fc
+000387a4  mov     r0, #0
+000387a8  movw/movt r1  0xdd100   ; r1 = 0xdd100  -> "Password"
+000387b0  bl      #0x1312c                     ; <nvram_bufget> (PLT)
+000387b4  str     r0, [fp, #-0x1c]
+000387b8  ldr     r3, [fp, #-0x1c]
+000387bc  cmp     r3, #0
+000387c0  beq     #0x387f8
+000387c4  ldr     r3, [fp, #-0x1c]
+000387c8  ldrb    r3, [r3]
+000387cc  cmp     r3, #0
+000387d0  beq     #0x387f8
+000387d4  ldr     r0, [fp, #-0x1c]
+000387d8  ldr     r1, [fp, #-0x90]
+000387dc  bl      #0x134b0                     ; <strcmp> (PLT)
+000387e0  mov     r3, r0
+000387e4  cmp     r3, #0
+000387e8  bne     #0x387f8
+000387ec  mov     r3, #1
+000387f0  str     r3, [fp, #-8]
+000387f4  b       #0x38b40

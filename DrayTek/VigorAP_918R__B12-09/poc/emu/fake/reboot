@@ -1,0 +1,13 @@
+#!/bin/sh
+{
+  echo "[B12] REBOOT INTERCEPTED by emulation harness (not executed); argv=[$*]"
+  p=$PPID
+  for i in 1 2 3 4 5 6; do
+    [ -r /proc/$p/cmdline ] || break
+    echo "[B12]   caller[$i] pid=$p: $(tr '\0' ' ' < /proc/$p/cmdline | cut -c1-150)"
+    p=$(awk '/^PPid:/{print $2}' /proc/$p/status 2>/dev/null)
+    [ -n "$p" ] && [ "$p" != 0 ] || break
+  done
+} > /dev/console 2>&1
+# behave like a reboot that never returns: keep the caller blocked instead of hot-looping
+while :; do sleep 3600; done

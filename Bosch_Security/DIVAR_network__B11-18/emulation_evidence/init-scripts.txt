@@ -1,0 +1,363 @@
+=== /etc/inittab ===
+# /etc/inittab init(8) configuration for BusyBox
+#
+# Copyright (C) 1999-2004 by Erik Andersen <andersen@codepoet.org>
+#
+#
+# Note, BusyBox init doesn't support runlevels.  The runlevels field is
+# completely ignored by BusyBox init. If you want runlevels, use sysvinit.
+#
+#
+# Format for each entry: <id>:<runlevels>:<action>:<process>
+#
+# <id>: WARNING: This field has a non-traditional meaning for BusyBox init!
+#
+#	The id field is used by BusyBox init to specify the controlling tty for
+#	the specified process to run on.  The contents of this field are
+#	appended to "/dev/" and used as-is.  There is no need for this field to
+#	be unique, although if it isn't you may have strange results.  If this
+#	field is left blank, it is completely ignored.  Also note that if
+#	BusyBox detects that a serial console is in use, then all entries
+#	containing non-empty id fields will _not_ be run.  BusyBox init does
+#	nothing with utmp.  We don't need no stinkin' utmp.
+#
+# <runlevels>: The runlevels field is completely ignored.
+#
+# <action>: Valid actions include: sysinit, respawn, askfirst, wait, once,
+#                                  restart, ctrlaltdel, and shutdown.
+#
+#       Note: askfirst acts just like respawn, but before running the specified
+#       process it displays the line "Please press Enter to activate this
+#       console." and then waits for the user to press enter before starting
+#       the specified process.
+#
+#       Note: unrecognised actions (like initdefault) will cause init to emit
+#       an error message, and then go along with its business.
+#
+# <process>: Specifies the process to be executed and it's command line.
+#
+# Note: BusyBox init works just fine without an inittab. If no inittab is
+# found, it has the following default behavior:
+#         ::sysinit:/etc/init.d/rcS
+#         ::askfirst:/bin/sh
+#         ::ctrlaltdel:/sbin/reboot
+#         ::shutdown:/sbin/swapoff -a
+#         ::shutdown:/bin/umount -a -r
+#         ::restart:/sbin/init
+#
+# if it detects that /dev/console is _not_ a serial console, it will
+# also run:
+#         tty2::askfirst:/bin/sh
+#         tty3::askfirst:/bin/sh
+#         tty4::askfirst:/bin/sh
+#
+# Boot-time system configuration/initialization script.
+# This is run first except when booting in single-user mode.
+#
+::sysinit:/etc/init.d/rcS
+
+# /bin/sh invocations on selected ttys
+#
+# Note below that we prefix the shell commands with a "-" to indicate to the
+# shell that it is supposed to be a login shell.  Normally this is handled by
+# login, but since we are bypassing login in this case, BusyBox lets you do
+# this yourself...
+#
+# Start an "askfirst" shell on the console (whatever that may be)
+#::askfirst:-/bin/sh
+# Start an "askfirst" shell on /dev/tty2-4
+# tty2::askfirst:-/bin/sh
+# tty3::askfirst:-/bin/sh
+# tty4::askfirst:-/bin/sh
+
+# /sbin/getty invocations for selected ttys
+# tty4::respawn:/sbin/getty 38400 tty5
+# tty5::respawn:/sbin/getty 38400 tty6
+
+# Example of how to put a getty on a serial line (for a terminal)
+::respawn:/bin/dsh 
+#::respawn:/sbin/getty -L ttyS000 115200 vt100 -n root -I "Auto login as root ..."
+#::respawn:/sbin/getty -L ttyS1 9600 vt100
+#
+# Example how to put a getty on a modem line.
+#::respawn:/sbin/getty 57600 ttyS2
+
+# Stuff to do when restarting the init process
+::restart:/sbin/init
+
+# Stuff to do before rebooting
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
+::shutdown:/sbin/swapoff -a
+
+=== /etc/fstab ===
+proc		/proc		proc	defaults	0	0
+sysfs		/sys		sysfs	defaults	0	0
+tmpfs		/dev		tmpfs	defaults	0	0
+none    /proc/bus/usb   usbfs   defaults        0       0
+tmpfs          /root            tmpfs   defaults        0       0
+=== /etc/profile ===
+# /etc/profile: system-wide .profile file for the Bourne shells
+#
+#
+
+set_path_before()
+{
+	[ -d $1 ] && PATH="$1:$PATH"
+}
+
+PATH="/usr/bin:/usr/sbin:/bin:/sbin"
+set_path_before /usr/local/sbin
+set_path_before /usr/local/bin
+
+LD_LIBRARY_PATH="/usr/local/lib:/usr/lib"
+
+export PATH
+export LD_LIBRARY_PATH
+
+# ANSI COLORS
+CRE="[K"
+NORMAL="[0;39m"
+RED="[1;31m"
+GREEN="[1;32m"
+YELLOW="[1;33m"
+BLUE="[1;34m"
+MAGENTA="[1;35m"
+CYAN="[1;36m"
+WHITE="[1;37m"
+
+umask 022
+
+#echo "${GREEN}Welcome to DaHua Tech.${NORMAL}"
+
+
+=== /etc/init.d/S00devs ===
+#!/bin/sh
+
+mknod /dev/console c 5 1
+mknod /dev/ttyAMA0 c 204 64
+mknod /dev/ttyAMA1 c 204 65
+mknod /dev/ttyAMA2 c 204 66
+mknod /dev/ttyAMA3 c 204 67
+mknod /dev/ttyS000 c 204 64
+mkdir /dev/input
+mknod /dev/input/mouse0 c 13 32
+mknod /dev/input/mice c 13 63
+##mknod /dev/input/event0 c 13 64
+##mknod /dev/input/event1 c 13 65
+##mknod /dev/input/event2 c 13 66
+##mknod /dev/input/event3 c 13 67
+ln -s /dev/event0 /dev/input/event0
+ln -s /dev/event1 /dev/input/event1
+ln -s /dev/event2 /dev/input/event2
+ln -s /dev/event3 /dev/input/event3
+##add hotspare node
+mknod /dev/hotspare c 95 0
+
+=== /etc/init.d/S01udev ===
+#!/bin/sh
+mkdir /dev/pts
+mount -t devpts devpts /dev/pts
+
+mount -t debugfs none /sys/kernel/debug
+
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+/sbin/mdev -s
+=== /etc/init.d/S80network ===
+#!/bin/sh
+
+ipaddr=
+bootp=
+gateway=
+netmask=
+hostname=
+netdev=
+autoconf=
+
+for ipinfo in `cat /proc/cmdline`
+do
+	case "$ipinfo" in
+	ip=*)
+		for var in  ipaddr bootp gateway netmask hostname netdev autoconf
+		do
+			eval read $var
+		done << EOF
+		`echo "$ipinfo" | sed "s/:/\n/g" | sed "s/^[ 	]*$/-/g"`
+EOF
+		ipaddr=`echo "$ipaddr" | cut -d = -f 2`
+		[ x$ipaddr == x ] && ipaddr=x
+		;;
+	esac
+done
+
+[ -z "$ipaddr" ] && exit 0
+
+echo "      IP: $ipaddr"
+echo "   BOOTP: $bootp"
+echo " GATEWAY: $gateway"
+echo " NETMASK: $netmask"
+echo "HOSTNAME: $hostname"
+echo "  NETDEV: $netdev"
+echo "AUTOCONF: $autoconf"
+
+if [ x$ipaddr == x- ] ; then
+	# use DHCP
+	:
+else
+	cmd="ifconfig $netdev $ipaddr"
+	[ x$netmask != x- ] && cmd="$cmd netmask $netmask"
+	eval $cmd
+	[ x$gateway != x- ] && route add default gw $gateway
+fi
+
+ifconfig lo 127.0.0.1
+ifconfig eth0 up
+telnetd
+=== /etc/init.d/S81toe ===
+#!/bin/sh
+
+#bypass mode:  net driver default use bypass mode.
+#insmod /hitoe/stmmac.ko
+
+
+#toe mode:
+# TOE mode require contiguous physical memory area per time during network transmission, while the default value in kernel is quite small. In order to ensure enough contiguous physical memory area for TOE mode, you should use the following command to enlarge avalable memory.
+# Attention, here is just an example. The specific value depends on both the number of network connections, and the total summation of each connection.
+
+#echo 8192 > /proc/sys/vm/min_free_kbytes
+
+#The default value of Vfs_cache_pressure is 100. This parameter sets the virtual memory recycling directory and the i-node buffer. The higher the value is, the more serious of the tendency can be reclaimed.
+# You can use the following command to modify vfs_cache_pressure to 200, so kernel would reclaim cache and free physical memory as soon as possible. As a result, more physical memory would be left for TOE.
+
+#echo 200 > /proc/sys/vm/vfs_cache_pressure
+
+#insmod /hitoe/stmmac.ko hitoe=1
+
+ 
+
+
+=== /etc/init.d/S99rcS ===
+#!/bin/sh
+
+mount -t squashfs /dev/mtdblock8 /mnt/web
+mount -t squashfs /dev/mtdblock9 /mnt/custom
+mount -t cramfs /dev/mtdblock10 /mnt/logo
+mount -t yaffs2   /dev/mtdblock11 /mnt/mtd_backup -o sync
+mount -t yaffs2   /dev/mtdblock17 /mnt/mtd -o sync
+mkdir -p /mnt/mtd/Log
+mount -t yaffs2   /dev/mtdblock16 /mnt/mtd/Log -o sync
+mount -t ramfs  /dev/mem /var
+
+/usr/etc/copy_to_new.sh
+
+mkdir -p /mnt/mtd/Config /mnt/mtd/Log /mnt/mtd/Config/ppp /var/tmp
+
+touch /mnt/mtd/Config/udhcpd.leases
+touch /mnt/mtd/Config/ppp/pppoe-enable
+touch /mnt/mtd/Config/ppp/pap-secrets
+touch /mnt/mtd/Config/ppp/pppoesessionctx
+touch /mnt/mtd/Config/ppp/pppoe-redial_time
+touch /mnt/mtd/Config/ppp/options
+
+cp /sbin/pppoe-start /mnt/mtd/Config/ppp/pppoe-start
+chmod 777 /mnt/mtd/Config/ppp/pppoe-start
+
+echo 5 > /proc/sys/vm/dirty_ratio
+echo 16384 > /proc/sys/vm/min_free_kbytes
+echo 200 > /proc/sys/vm/vfs_cache_pressure
+echo f > /sys/class/net/eth0/queues/rx-0/rps_cpus
+echo 4096 > /sys/class/net/eth0/queues/rx-0/rps_flow_cnt
+echo 8192 > /proc/sys/net/core/rps_sock_flow_entries
+echo 1 > /proc/sys/net/ipv4/conf/all/arp_filter
+echo 1000 > /proc/sys/dev/raid/speed_limit_max
+echo 327680 > /proc/sys/net/core/rmem_max
+
+p7zip x /usr/lib/lib.7z /var/
+#p7zip x /lib/firmware.7z /var/
+#chmod 777 /var/firmware/*
+
+
+cat /proc/dahua/loadmodules | (read key value; if [ "$value" != "0" ];then
+        /usr/etc/load_modules.sh
+
+fi)
+ifconfig lo up
+ifconfig eth1 up
+ifconfig eth0 up
+sleep 3
+
+
+###assamble raid
+date
+echo 'DEVICE /dev/sd[a-z]' > /var/mdadm.conf
+echo 'DEVICE /dev/sd[a-z][a-z]' >> /var/mdadm.conf
+/usr/sbin/mdadm -Ebvs >> /var/mdadm.conf
+all_raid_name=`awk '$2~/^\/dev\/md/{print $2}' /var/mdadm.conf`
+for raid in $all_raid_name
+do    
+    /usr/sbin/mdadm -Af $raid -c /var/mdadm.conf
+done
+
+### check file
+###rm /var/mdadm.conf
+date
+
+/usr/local/bin/hotspare --daemon &
+
+echo "raid done"
+###end assamble raid
+
+##ifconfig eth1 down
+##ifconfig eth1 up
+
+if test -e /mnt/mtd/Config/network; then
+netinit
+else
+netinit eth0 192.168.1.101 255.255.255.0 192.168.1.1
+netinit eth1 10.1.0.1 255.255.0.0 10.1.0.1
+netinit
+fi
+
+#udhcpd -f&
+##ifconfig eth1 down
+##ifconfig eth1 up
+##telnetd &
+pppd&
+upnp_tv_ctrlpt&
+#net3g&
+
+
+rm /var/lib/* -rf
+p7zip x /usr/bin/Challenge.7z /var
+chmod 777 /var/Challenge
+#p7zip x /usr/bin/iptables.7z /var
+
+p7zip x /usr/bin/mkntfs.7z /var
+p7zip x /usr/bin/ntfs-3g.7z /var
+#p7zip x /usr/bin/ClusterDCS.7z /var
+
+chmod -R 777 /var/*
+
+#N+M
+#/var/ClusterDCS &
+#/usr/bin/dcs_dog.sh &
+
+ulimit -c unlimited; 
+ulimit -s 6144
+dvrhelper /var/Challenge
+
+#mount -t nfs 10.6.5.52:/share/yin_chunhui//core /home -o nolock,tcp;cd /home;echo "/home/core-%e-%p-%t" > /proc/sys/kernel/core_pattern
+#ulimit -Sc unlimited;cd /home;dvrhelper /var/Challenge  
+=== /etc/init.d/rcS ===
+#! /bin/sh
+
+/bin/mount -a
+
+for initscript in /etc/init.d/S[0-9][0-9]*
+do
+	if [ -x $initscript ] ;
+	then
+		echo "[RCS]: $initscript"
+		$initscript
+	fi
+done

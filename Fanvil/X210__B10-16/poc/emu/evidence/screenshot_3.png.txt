@@ -1,0 +1,14 @@
+        count=`cat /var/run/postdetect`
+
+        if [ $count = 1 ]; then 
+          if [ -f /usr/bin/post ]; then
+                     killall vGui_daemon.sh
+                     post -p x210 &
+          fi
+          if [ -f /usr/sbin/httpd ]; then
+                     httpd -h /webroot -p 8080 &
+          fi
+        else
+          if [ -f /usr/bin/XGUI ]; then
+              source /etc/profile
+              XGUI &

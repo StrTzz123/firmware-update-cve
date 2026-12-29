@@ -1,0 +1,197 @@
+---- fwupdated 0x4038cc..0x403948
+0x004038cc  stp      x29, x30, [sp, #-0x60]!
+0x004038d0  mov      w1, #1
+0x004038d4  mov      x29, sp
+0x004038d8  str      x19, [sp, #0x10]
+0x004038dc  mov      x19, x0
+0x004038e0  adrp     x0, #0x40f000
+0x004038e4  add      x0, x0, #0xca   ; 0x40f0ca '/usr/sbin/fw_setenv'
+0x004038e8  stp      xzr, xzr, [x29, #0x20]
+0x004038ec  stp      xzr, xzr, [x29, #0x30]
+0x004038f0  stp      xzr, xzr, [x29, #0x40]
+0x004038f4  stp      xzr, xzr, [x29, #0x50]
+0x004038f8  bl       #0x4022f0
+0x004038fc  cbnz     w0, #0x403930
+0x00403900  mov      x4, x19
+0x00403904  mov      x2, #0x40
+0x00403908  mov      w1, #0
+0x0040390c  adrp     x3, #0x40f000
+0x00403910  add      x3, x3, #0xde   ; 0x40f0de '/usr/sbin/fw_setenv bootpart %s'
+0x00403914  add      x0, x29, #0x20
+0x00403918  bl       #0x401fe0
+0x0040391c  add      x0, x29, #0x20
+0x00403920  bl       #0x402260
+0x00403924  cmp      w0, wzr
+0x00403928  cset     w0, eq
+0x0040392c  b        #0x403934
+0x00403930  mov      w0, #1
+0x00403934  ldr      x19, [sp, #0x10]
+0x00403938  ldp      x29, x30, [sp], #0x60
+0x0040393c  ret      
+0x00403940  stp      x29, x30, [sp, #-0x1e0]!
+0x00403944  mov      x2, #0x80
+
+---- fwupdated 0x403948..0x403a90
+0x00403948  mov      w1, #0
+0x0040394c  mov      x29, sp
+0x00403950  add      x0, x29, #0xe0
+0x00403954  stp      x19, x20, [sp, #0x10]
+0x00403958  stp      x21, x22, [sp, #0x20]
+0x0040395c  stp      x23, x24, [sp, #0x30]
+0x00403960  bl       #0x4021d0
+0x00403964  mov      w1, #0
+0x00403968  mov      x2, #0x80
+0x0040396c  add      x0, x29, #0x160
+0x00403970  bl       #0x4021d0
+0x00403974  adrp     x0, #0x40f000
+0x00403978  add      x0, x0, #0xfe   ; 0x40f0fe '/usr/sbin/fw_printenv'
+0x0040397c  mov      w1, #1
+0x00403980  bl       #0x4022f0
+0x00403984  cbnz     w0, #0x4039ac
+0x00403988  adrp     x0, #0x40f000
+0x0040398c  add      x0, x0, #0x114   ; =0x40f114
+0x00403990  mov      x2, #0x80
+0x00403994  add      x1, x29, #0x160
+0x00403998  bl       #0x40335c
+0x0040399c  cbz      w0, #0x4039ac
+0x004039a0  adrp     x0, #0x40f000
+0x004039a4  add      x0, x0, #0x160   ; 0x40f160 'Error on reading fw_part\n'
+0x004039a8  bl       #0x403530
+0x004039ac  ldrb     w0, [x29, #0x160]
+0x004039b0  adrp     x23, #0x40f000
+0x004039b4  adrp     x22, #0x40e000
+0x004039b8  cbz      w0, #0x403a98
+0x004039bc  adrp     x19, #0x422000
+0x004039c0  add      x20, x19, #0xcd0   ; =0x422cd0
+0x004039c4  mov      x2, #0x20
+0x004039c8  add      x1, x29, #0x160
+0x004039cc  mov      x0, x20
+0x004039d0  add      x24, x29, #0x61
+0x004039d4  bl       #0x402500
+0x004039d8  add      x1, x23, #0x228   ; 0x40f228 'r'
+0x004039dc  add      x0, x22, #0xfec   ; 0x40efec '/proc/mtd'
+0x004039e0  bl       #0x402110
+0x004039e4  mov      x21, x0
+0x004039e8  cbnz     x0, #0x4039fc
+0x004039ec  stp      xzr, xzr, [x20]
+0x004039f0  stp      xzr, xzr, [x20, #0x10]
+0x004039f4  mov      w0, #0
+0x004039f8  b        #0x403b84
+0x004039fc  mov      x2, x21
+0x00403a00  mov      w1, #0x80
+0x00403a04  add      x0, x29, #0xe0
+0x00403a08  bl       #0x4025d0
+0x00403a0c  cbz      x0, #0x403a78
+0x00403a10  add      x5, x29, #0x60
+0x00403a14  add      x4, x29, #0xc0
+0x00403a18  add      x3, x29, #0x80
+0x00403a1c  add      x2, x29, #0xa0
+0x00403a20  adrp     x1, #0x40e000
+0x00403a24  add      x1, x1, #0xff6   ; 0x40eff6 '%s %s %s %s'
+0x00403a28  add      x0, x29, #0xe0
+0x00403a2c  bl       #0x4024e0
+0x00403a30  add      x0, x29, #0x60
+0x00403a34  bl       #0x401fd0
+0x00403a38  sub      w0, w0, #2
+0x00403a3c  mov      x1, x24
+0x00403a40  mov      x3, #0x20
+0x00403a44  sxtw     x20, w0
+0x00403a48  add      x0, x29, #0x60
+0x00403a4c  mov      x2, x20
+0x00403a50  bl       #0x402590
+0x00403a54  sub      x0, x29, #0xe20
+0x00403a58  add      x1, x19, #0xcd0   ; =0x422cd0
+0x00403a5c  add      x20, x0, x20
+0x00403a60  add      x0, x29, #0x60
+0x00403a64  strb     wzr, [x20, #0xe80]
+0x00403a68  bl       #0x402310
+0x00403a6c  cbnz     w0, #0x4039fc
+0x00403a70  mov      x0, x21
+0x00403a74  b        #0x403b7c
+0x00403a78  add      x19, x19, #0xcd0   ; =0x422cd0
+0x00403a7c  mov      x0, x21
+0x00403a80  bl       #0x4020d0
+0x00403a84  adrp     x0, #0x40f000
+0x00403a88  add      x0, x0, #0x17a   ; 0x40f17a "Partition in 'bootpart' is wrong, try find current partition"
+0x00403a8c  stp      xzr, xzr, [x19]
+
+---- fwupdated 0x403a90..0x403bcc
+0x00403a90  stp      xzr, xzr, [x19, #0x10]
+0x00403a94  bl       #0x403530
+0x00403a98  add      x1, x23, #0x228
+0x00403a9c  add      x0, x22, #0xfec
+0x00403aa0  add      x21, x29, #0x61
+0x00403aa4  bl       #0x402110
+0x00403aa8  mov      x20, x0
+0x00403aac  mov      w0, #0
+0x00403ab0  cbz      x20, #0x403b84
+0x00403ab4  mov      x2, x20
+0x00403ab8  mov      w1, #0x80
+0x00403abc  add      x0, x29, #0xe0
+0x00403ac0  bl       #0x4025d0
+0x00403ac4  cbz      x0, #0x403b78
+0x00403ac8  add      x5, x29, #0x60
+0x00403acc  add      x4, x29, #0xc0
+0x00403ad0  add      x3, x29, #0x80
+0x00403ad4  add      x2, x29, #0xa0
+0x00403ad8  adrp     x1, #0x40e000
+0x00403adc  add      x1, x1, #0xff6   ; 0x40eff6 '%s %s %s %s'
+0x00403ae0  add      x0, x29, #0xe0
+0x00403ae4  bl       #0x4024e0
+0x00403ae8  add      x0, x29, #0x60
+0x00403aec  bl       #0x401fd0
+0x00403af0  sub      w0, w0, #2
+0x00403af4  mov      x3, #0x20
+0x00403af8  mov      x1, x21
+0x00403afc  sxtw     x19, w0
+0x00403b00  add      x0, x29, #0x60
+0x00403b04  mov      x2, x19
+0x00403b08  bl       #0x402590
+0x00403b0c  sub      x0, x29, #0xe20
+0x00403b10  adrp     x1, #0x40f000
+0x00403b14  add      x1, x1, #0x1b7   ; 0x40f1b7 'kernel'
+0x00403b18  add      x19, x0, x19
+0x00403b1c  add      x0, x29, #0x60
+0x00403b20  strb     wzr, [x19, #0xe80]
+0x00403b24  bl       #0x402310
+0x00403b28  mov      x2, #0x20
+0x00403b2c  cbnz     w0, #0x403b44
+0x00403b30  add      x1, x29, #0x40
+0x00403b34  adrp     x0, #0x422000
+0x00403b38  add      x0, x0, #0xcd0   ; =0x422cd0
+0x00403b3c  bl       #0x402500
+0x00403b40  b        #0x403b78
+0x00403b44  add      x1, x29, #0x60
+0x00403b48  add      x0, x29, #0x40
+0x00403b4c  bl       #0x402500
+0x00403b50  adrp     x1, #0x40e000
+0x00403b54  add      x1, x1, #0xfe8   ; 0x40efe8 'ubi'
+0x00403b58  add      x0, x29, #0x60
+0x00403b5c  bl       #0x402310
+0x00403b60  cbnz     w0, #0x403ab4
+0x00403b64  adrp     x0, #0x422000
+0x00403b68  add      x0, x0, #0xcd0   ; =0x422cd0
+0x00403b6c  mov      x2, #0x20
+0x00403b70  add      x1, x29, #0x60
+0x00403b74  bl       #0x4021a0
+0x00403b78  mov      x0, x20
+0x00403b7c  bl       #0x4020d0
+0x00403b80  mov      w0, #1
+0x00403b84  ldp      x19, x20, [sp, #0x10]
+0x00403b88  ldp      x21, x22, [sp, #0x20]
+0x00403b8c  ldp      x23, x24, [sp, #0x30]
+0x00403b90  ldp      x29, x30, [sp], #0x1e0
+0x00403b94  ret      
+0x00403b98  add      w0, w0, #0xa
+0x00403b9c  cmp      w0, #8
+0x00403ba0  b.hi     #0x403bb4
+0x00403ba4  adrp     x1, #0x40e000
+0x00403ba8  add      x1, x1, #0xfa0   ; =0x40efa0
+0x00403bac  ldr      x0, [x1, w0, uxtw #3]   ; [0x40efa0] = 0x40f1c6 "Can't get parition name"
+0x00403bb0  ret      
+0x00403bb4  adrp     x0, #0x40f000
+0x00403bb8  add      x0, x0, #0x1be   ; 0x40f1be 'Unknown'
+0x00403bbc  ret      
+0x00403bc0  stp      x29, x30, [sp, #-0x30]!
+0x00403bc4  mov      x29, sp
+0x00403bc8  stp      x21, x22, [sp, #0x20]

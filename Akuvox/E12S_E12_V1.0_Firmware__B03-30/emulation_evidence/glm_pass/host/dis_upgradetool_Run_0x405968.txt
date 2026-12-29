@@ -1,0 +1,97 @@
+004059c0  ae02002c  sw       $v0, 0x2c($s0)
+004059c4  0c10010c  jal      0x400430
+004059c8  24040006  addiu    $a0, $zero, 6
+004059cc  3c050044  lui      $a1, 0x44
+004059d0  02402021  move     $a0, $s2
+004059d4  0c10d606  jal      0x435818 ; strcmp
+004059d8  24a50a00  addiu    $a1, $a1, 0xa00 ; $a1 = 0x440a00 "/app/bin/upgrader_load"
+004059dc  10400039  beqz     $v0, 0x405ac4
+004059e0  3c050044  lui      $a1, 0x44
+004059e4  02402021  move     $a0, $s2
+004059e8  0c10d606  jal      0x435818 ; strcmp
+004059ec  24a5064c  addiu    $a1, $a1, 0x64c ; $a1 = 0x44064c "/tmp/upgradetool"
+004059f0  1040001c  beqz     $v0, 0x405a64
+004059f4  24020001  addiu    $v0, $zero, 1
+004059f8  02002021  move     $a0, $s0
+004059fc  0c101023  jal      0x40408c
+00405a00  02202821  move     $a1, $s1
+00405a04  0440001d  bltz     $v0, 0x405a7c
+00405a08  3c040044  lui      $a0, 0x44
+00405a0c  0c1015de  jal      0x405778
+00405a10  02002021  move     $a0, $s0
+00405a14  0c10103f  jal      0x4040fc
+00405a18  02002021  move     $a0, $s0
+00405a1c  0c1012b5  jal      0x404ad4
+00405a20  02002021  move     $a0, $s0
+00405a24  04400033  bltz     $v0, 0x405af4
+00405a28  02002021  move     $a0, $s0
+00405a2c  0c101409  jal      0x405024
+00405a30  00000000  nop      
+00405a34  1040001a  beqz     $v0, 0x405aa0
+00405a38  00000000  nop      
+00405a3c  3c040044  lui      $a0, 0x44
+00405a40  0c1000d0  jal      0x400340
+00405a44  24840a18  addiu    $a0, $a0, 0xa18 ; $a0 = 0x440a18 "reboot -f"
+00405a48  8fbf0024  lw       $ra, 0x24($sp)
+00405a4c  8fb20020  lw       $s2, 0x20($sp)
+00405a50  8fb1001c  lw       $s1, 0x1c($sp)
+00405a54  02002021  move     $a0, $s0
+00405a58  8fb00018  lw       $s0, 0x18($sp)
+00405a5c  081012d7  j        0x404b5c
+00405a60  27bd0028  addiu    $sp, $sp, 0x28
+00405a64  a2020008  sb       $v0, 8($s0)
+00405a68  02002021  move     $a0, $s0
+00405a6c  0c101023  jal      0x40408c
+00405a70  02202821  move     $a1, $s1
+00405a74  0441ffe5  bgez     $v0, 0x405a0c
+00405a78  3c040044  lui      $a0, 0x44
+00405a7c  0c1000dc  jal      0x400370
+00405a80  24840a24  addiu    $a0, $a0, 0xa24 ; $a0 = 0x440a24 "OnUpdateRomPtr fail"
+00405a84  3c050044  lui      $a1, 0x44
+00405a88  02002021  move     $a0, $s0
+00405a8c  24a50a3c  addiu    $a1, $a1, 0xa3c ; $a1 = 0x440a3c "Get Rom Failed."
+00405a90  0c1014e2  jal      0x405388
+00405a94  00000000  nop      
+00405a98  1000000e  b        0x405ad4
+00405a9c  3c040044  lui      $a0, 0x44
+00405aa0  0c101514  jal      0x405450
+00405aa4  02002021  move     $a0, $s0
+00405aa8  8fbf0024  lw       $ra, 0x24($sp)
+00405aac  8fb20020  lw       $s2, 0x20($sp)
+00405ab0  8fb1001c  lw       $s1, 0x1c($sp)
+00405ab4  02002021  move     $a0, $s0
+00405ab8  8fb00018  lw       $s0, 0x18($sp)
+00405abc  081012d7  j        0x404b5c
+00405ac0  27bd0028  addiu    $sp, $sp, 0x28
+00405ac4  02002021  move     $a0, $s0
+00405ac8  0c101282  jal      0x404a08
+00405acc  02202821  move     $a1, $s1
+00405ad0  3c040044  lui      $a0, 0x44
+00405ad4  0c1000d0  jal      0x400340
+00405ad8  24840a18  addiu    $a0, $a0, 0xa18 ; $a0 = 0x440a18 "reboot -f"
+00405adc  8fbf0024  lw       $ra, 0x24($sp)
+00405ae0  8fb20020  lw       $s2, 0x20($sp)
+00405ae4  8fb1001c  lw       $s1, 0x1c($sp)
+00405ae8  8fb00018  lw       $s0, 0x18($sp)
+00405aec  03e00008  jr       $ra
+00405af0  27bd0028  addiu    $sp, $sp, 0x28
+00405af4  3c050044  lui      $a1, 0x44
+00405af8  1000ffe5  b        0x405a90
+00405afc  24a50a4c  addiu    $a1, $a1, 0xa4c ; $a1 = 0x440a4c "Lock Sem Failed."
+00405b00  8c820004  lw       $v0, 4($a0)
+00405b04  8c830008  lw       $v1, 8($a0)
+00405b08  27bdffc8  addiu    $sp, $sp, -0x38
+00405b0c  afb10024  sw       $s1, 0x24($sp)
+00405b10  afb00020  sw       $s0, 0x20($sp)
+00405b14  afbf0034  sw       $ra, 0x34($sp)
+00405b18  afb40030  sw       $s4, 0x30($sp)
+00405b1c  afb3002c  sw       $s3, 0x2c($sp)
+00405b20  afb20028  sw       $s2, 0x28($sp)
+00405b24  00808021  move     $s0, $a0
+00405b28  1043001e  beq      $v0, $v1, 0x405ba4
+00405b2c  00a08821  move     $s1, $a1
+00405b30  1040001a  beqz     $v0, 0x405b9c
+00405b34  00000000  nop      
+00405b38  8c43fffc  lw       $v1, -4($v0)
+00405b3c  ac430000  sw       $v1, ($v0)
+# 96 instructions

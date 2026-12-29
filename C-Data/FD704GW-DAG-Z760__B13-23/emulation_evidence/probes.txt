@@ -1,0 +1,316 @@
+
+----- emu_boot_probe.py -----
+{
+ "rootfs": "/home/tangzhizhuo/lab_runs/B13-23/_work/extracted/1637422566/rootfs",
+ "arch": "armel",
+ "libc": [
+  "uClibc"
+ ],
+ "bus_mode": "none",
+ "web_daemon": "/bin/httpd",
+ "supported_by_substrate": true,
+ "outcome": "BootFail",
+ "ok": false,
+ "host_port": 59383,
+ "port_forwards": {
+  "80": 59383,
+  "443": 58827,
+  "8080": 59313
+ },
+ "readiness": {
+  "ready": false,
+  "tcp_listening": false,
+  "http_status": null,
+  "body_bytes": 0,
+  "hollow": true,
+  "reason": "no TCP listener on guest port 80"
+ },
+ "boot_s": 44.481,
+ "probes": [
+  {
+   "probe": {
+    "method": "GET",
+    "path": "/"
+   },
+   "error": "ConnectionResetError: [Errno 104] Connection reset by peer"
+  }
+ ]
+}
+
+----- harness curl -----
+*   Trying 127.0.0.1:59383...
+* Established connection to 127.0.0.1 (127.0.0.1 port 59383) from 127.0.0.1 port 48598 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+----- native host 127.0.0.1:37685 -> guest 10.0.2.15:80 -----
+
+=== init 2026-12-28T20:02:07+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:37685/
+*   Trying 127.0.0.1:37685...
+* Established connection to 127.0.0.1 (127.0.0.1 port 37685) from 127.0.0.1 port 42830 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+----- virt host 127.0.0.1:41309 -> guest 10.0.2.15:80 -----
+*   Trying 127.0.0.1:41309...
+* Established connection to 127.0.0.1 (127.0.0.1 port 41309) from 127.0.0.1 port 40222 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+----- dual host 127.0.0.1:35349 -> guest 10.0.2.15:80 -----
+
+=== init 2026-12-28T20:05:29+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:35349/
+*   Trying 127.0.0.1:35349...
+* Established connection to 127.0.0.1 (127.0.0.1 port 35349) from 127.0.0.1 port 45014 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== settled 2026-12-28T20:05:48+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:35349/
+*   Trying 127.0.0.1:35349...
+* Established connection to 127.0.0.1 (127.0.0.1 port 35349) from 127.0.0.1 port 38106 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== manual 2026-12-28T20:05:59+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:35349/
+*   Trying 127.0.0.1:35349...
+* Established connection to 127.0.0.1 (127.0.0.1 port 35349) from 127.0.0.1 port 60512 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== final 2026-12-28T20:06:22+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:35349/
+*   Trying 127.0.0.1:35349...
+* Established connection to 127.0.0.1 (127.0.0.1 port 35349) from 127.0.0.1 port 41906 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+----- pon host 127.0.0.1:60043 -> guest 10.0.2.15:80 -----
+
+=== init 2026-12-28T20:08:05+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:60043/
+*   Trying 127.0.0.1:60043...
+* Established connection to 127.0.0.1 (127.0.0.1 port 60043) from 127.0.0.1 port 53124 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== settled 2026-12-28T20:08:22+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:60043/
+*   Trying 127.0.0.1:60043...
+* Established connection to 127.0.0.1 (127.0.0.1 port 60043) from 127.0.0.1 port 51898 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== manual 2026-12-28T20:08:34+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:60043/
+*   Trying 127.0.0.1:60043...
+* Established connection to 127.0.0.1 (127.0.0.1 port 60043) from 127.0.0.1 port 50406 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== home 2026-12-28T20:08:44+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:60043/
+*   Trying 127.0.0.1:60043...
+* Established connection to 127.0.0.1 (127.0.0.1 port 60043) from 127.0.0.1 port 36174 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== final 2026-12-28T20:09:01+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:60043/
+*   Trying 127.0.0.1:60043...
+* Established connection to 127.0.0.1 (127.0.0.1 port 60043) from 127.0.0.1 port 42790 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+----- boardread host 127.0.0.1:42065 -> guest 10.0.2.15:80 -----
+
+=== early 2026-12-28T20:09:58+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:42065/
+*   Trying 127.0.0.1:42065...
+* Established connection to 127.0.0.1 (127.0.0.1 port 42065) from 127.0.0.1 port 50368 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== init 2026-12-28T20:10:17+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:42065/
+*   Trying 127.0.0.1:42065...
+* Established connection to 127.0.0.1 (127.0.0.1 port 42065) from 127.0.0.1 port 42102 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== settled 2026-12-28T20:10:42+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:42065/
+*   Trying 127.0.0.1:42065...
+* Established connection to 127.0.0.1 (127.0.0.1 port 42065) from 127.0.0.1 port 56722 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]
+
+=== final 2026-12-28T20:11:00+08:00 ===
+curl -q --noproxy '*' -sv --raw -i --connect-timeout 2 --max-time 5 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:42065/
+*   Trying 127.0.0.1:42065...
+* Established connection to 127.0.0.1 (127.0.0.1 port 42065) from 127.0.0.1 port 49606 
+* using HTTP/1.x
+> GET / HTTP/1.1
+> Host: 192.168.0.1
+> User-Agent: curl/8.18.0
+> Accept: */*
+> Connection: close
+> 
+* Request completely sent off
+* Recv failure: Connection reset by peer
+* closing connection #0
+
+[curl exit=56 stdout=0 bytes]

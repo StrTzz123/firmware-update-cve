@@ -1,0 +1,53 @@
+@@LAB rdinit: /dev/ttyS1 opened for the transcript
+@@POC start uptime=4s
+insmod mii rc=0
+insmod pcnet32 rc=0
+@@BOOTED uptime=26s pid1=procd uhttpd_pid=759
+@@UHTTPD_USER Name:	uhttpd PPid:	1 Uid:	0	0	0	0 Gid:	0	0	0	0 
+@@PROC_MTD cat: can't open '/proc/mtd': No such file or directory;
+@@SHADOW_ADMIN admin:16415
+@@NET_READY
+@@CLI_BEGIN
+$ sysupgrade -T /tmp/vendor.img
+    | Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+$ sysupgrade -T /tmp/tampered.img
+    | Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+$ sysupgrade -T /tmp/truncated.img
+    | Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+$ sysupgrade -T /tmp/renamed.img
+    | Image name is 1 MIPS XXXXXX Linux-3.10.14
+    | Image check 'platform_check_image' failed.
+[exit=1]
+$ verify_image /tmp/tampered.img MT7628
+Image name is 1 MIPS MT7628 Linux-3.10.14
+[exit=0]
+$ firmware_verify /tmp/tampered.img        # CRC tool; never called by platform_check_image / sysupgrade
+    | start verifying ...
+    | kernel len: 0x200000
+    | image len: 0x1d81b8, hcrc: 0x7fac7426, dcrc: 0xe6b56f7f
+    | crc len: 64, csm: 0x7fac7426
+    | calculate is 0x7fac7426
+    | check head success
+    | crc len: 1933752, csm: 0xe6b56f7f
+    | calculate is 0xc0e920e8
+    | Check CRC Failed,crc: 0xc0e920e8, csm: 0xe6b56f7f
+    | fail to check data part
+[exit=1]
+@@CLI_END
+@@PWNED -rw-r--r--    1 admin    root            71 Dec 28 23:19 /tmp/pwned
+@@PWNED_CONTENT_BEGIN
+uid=0(admin) gid=0(root)
+Name:	sh
+PPid:	1222
+Uid:	0	0	0	0
+Gid:	0	0	0	0
+@@PWNED_CONTENT_END
+@@FIRMWARE_IMG /tmp/firmware.img size=9961408 md5=9f1db829f6ae2095722651e5c9fc5c69
+@@MTD_SHIM 23:19:48 uid=0 argv: mtd write /tmp/firmware.img Firmware
+@@MTD_SHIM parent: /bin/sh /sbin/sysupgrade /tmp/firmware.img 
+@@MTD_SHIM image /tmp/firmware.img: -rw-r--r--    1 admin    root       9961408 Dec 28 23:19 /tmp/firmware.img
+@@MTD_SHIM image md5: 9f1db829f6ae2095722651e5c9fc5c69
+@@MTD_SHIM vendor mtd (/lab/mtd.real) exit=1: Could not open mtd device: Firmware Can't open device for writing! 

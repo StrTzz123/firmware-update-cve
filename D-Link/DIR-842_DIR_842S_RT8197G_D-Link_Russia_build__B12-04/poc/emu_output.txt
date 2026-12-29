@@ -1,0 +1,74 @@
+== qemu argv == /usr/bin/qemu-system-mipsel -M malta -cpu 24Kf -m 256 -nographic -kernel /home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd boot_profile.cpio.gz -drive file=vmstate.qcow2,format=qcow2,if=ide -append console=ttyS0 rdinit=/init rootfstype=ramfs -nic user,model=pcnet,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:53635-192.168.0.1:80 -serial unix:ttyS0.sock,server,nowait -qmp unix:qmp.sock,server,nowait -monitor none -no-reboot -pidfile qemu.pid
+== boot == {"ok": true, "boot_s": 9.18243185710162, "host_port": 53635, "initramfs": "boot_profile.cpio.gz", "firmware_id": "B12-04", "provenance_keys": 0, "builtin_shims_applied": {}, "shims_failed": [], "port_forwards": {"80": 53635}, "init_daemons": [], "snapshots": ["Snap_init", "Snap_pre"]}
+== guest rc == 0
+[    6.032722] random: sh: uninitialized urandom read (4 bytes read)
+### guest: emulated DIR-842S rootfs (QEMU malta, mipsel)
+NAME:           DIR_842S_RT8197G
+VERSION:        4.0.1
+DATAMODEL:      2.105.2
+SYSBUILDTIME:   Tue Feb 15 19:17:35 MSK 2022
+VENDOR:         D-Link Russia
+BUGS:           <support@dlink.ru>
+SUMMARY:        Root filesystem image for DIR_842S_RT8197G
+### bytes at file offset 0x380000 (official vs forged)
+0380000 52ae ff91 49c6 b778 dd78 2a21 da61 f7bf
+0380010 7837 d3d1 4b52 36ef 6bfd 6bba e946 6e7b
+0380020
+0380000 5750 454e 2d44 5942 432d 4556 502d 434f
+0380010 7821 d3d1 4b52 36ef 6bfd 6bba e946 6e7b
+0380020
+### last 24 bytes = 16-byte stored digest + trailer (official / tampered / forged)
+089100f 5441 4d41 b9a6 5aab f320 ec60 1d02 1376
+089101f 97c5 52d8 c000 eeff                    
+0891027
+089100f 5441 4d41 b9a6 5aab f320 ec60 1d02 1376
+089101f 97c5 52d8 c000 eeff                    
+0891027
+089100f 5441 4d41 a84a aff7 24c2 53c2 3e32 2371
+089101f 3c49 6c8a c000 eeff                    
+0891027
+### (syslogd cannot start on the read-only /dev; vendor syslog messages go to the console)
+### test image: official.bin
+[shim] libglobal.so load base = 0x77e60000
+[shim] calling vendor d_arch_init("libarch.so") (as /sbin/init does)
+[shim] d_arch_init returned 0
+[shim] d_mtd_get_size() interposed -> 16777216 (no MTD flash on emulated board)
+[shim] === calling vendor d_firmware_open(/tmp/fw_test.bin)
+Dec 28 08:37:41 firmware_check_signature[129]: Check signature in the firmware
+Dec 28 08:37:41 firmware_check_signature[129]: Signature OK!
+[shim] d_firmware_open returned 1   => image PASSED all checks (accepted for flashing)
+[shim] done
+### test image: tampered.bin
+[shim] libglobal.so load base = 0x77eee000
+[shim] calling vendor d_arch_init("libarch.so") (as /sbin/init does)
+[shim] d_arch_init returned 0
+[shim] d_mtd_get_size() interposed -> 16777216 (no MTD flash on emulated board)
+[shim] === calling vendor d_firmware_open(/tmp/fw_test.bin)
+Dec 28 08:37:41 firmware_check_signature[132]: Check signature in the firmware
+Dec 28 08:37:41 firmware_check_signature[132]: Wrong signature!
+[shim] d_firmware_open returned 0   => image rejected
+[shim] done
+### test image: forged.bin
+[shim] libglobal.so load base = 0x77ed9000
+[shim] calling vendor d_arch_init("libarch.so") (as /sbin/init does)
+[shim] d_arch_init returned 0
+[shim] d_mtd_get_size() interposed -> 16777216 (no MTD flash on emulated board)
+[shim] === calling vendor d_firmware_open(/tmp/fw_test.bin)
+Dec 28 08:37:42 firmware_check_signature[135]: Check signature in the firmware
+Dec 28 08:37:42 firmware_check_signature[135]: Signature OK!
+[shim] d_firmware_open returned 1   => image PASSED all checks (accepted for flashing)
+[shim] done
+[    6.929693] urandom_read_iter: 14 callbacks suppressed
+[    6.929710] random: rm: uninitialized urandom read (4 bytes read)
+### control run: official image, real d_mtd_get_size() (no MTD flash on this board)
+[    6.954474] random: cp: uninitialized urandom read (4 bytes read)
+[    6.992539] random: dmsc: uninitialized urandom read (4 bytes read)
+[shim] libglobal.so load base = 0x77ed9000
+[shim] calling vendor d_arch_init("libarch.so") (as /sbin/init does)
+[shim] d_arch_init returned 0
+[shim] d_mtd_get_size() NOT interposed (control run)
+[shim] === calling vendor d_firmware_open(/tmp/fw_test.bin)
+Dec 28 08:37:42 firmware_check_size[138]: mtdsize <= 0
+[shim] d_firmware_open returned 0   => image rejected
+[shim] done
+== closed ==

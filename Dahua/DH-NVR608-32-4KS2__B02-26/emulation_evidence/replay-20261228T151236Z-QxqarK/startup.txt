@@ -1,0 +1,662 @@
+
+==== /etc/inittab ====
+# /etc/inittab: init(8) configuration.
+# $Id: inittab,v 1.91 2002/01/25 13:35:21 miquels Exp $
+
+# The default runlevel.
+id:3:initdefault:
+
+# Boot-time system configuration/initialization script.
+# This is run first except when booting in emergency (-b) mode.
+si::sysinit:/etc/init.d/rcS
+
+# What to do in single-user mode.
+~~:S:wait:/sbin/sulogin
+
+# /etc/init.d executes the S and K scripts upon change
+# of runlevel.
+#
+# Runlevel 0 is halt.
+# Runlevel 1 is single-user.
+# Runlevels 2-5 are multi-user.
+# Runlevel 6 is reboot.
+l0:0:wait:/etc/init.d/rc 0
+l1:1:wait:/etc/init.d/rc 1
+l2:2:wait:/etc/init.d/rc 2
+l3:3:wait:/etc/init.d/rc 3
+l4:4:wait:/etc/init.d/rc 4
+l5:5:wait:/etc/init.d/rc 5
+l6:6:wait:/etc/init.d/rc 6
+
+# Normally not reached, but fallthrough in case of emergency.
+z6:6:respawn:/sbin/sulogin
+S:2345:respawn:/sbin/getty 115200 ttyS0
+
+# modified by hank
+1:2345:respawn:/sbin/getty 38400 tty1
+2:23:respawn:/sbin/getty 38400 tty2
+3:23:respawn:/sbin/getty 38400 tty3
+4:23:respawn:/sbin/getty 38400 tty4
+5:23:respawn:/sbin/getty 38400 tty5
+6:23:respawn:/sbin/getty 38400 tty6
+
+
+
+==== /etc/init.d/rcS ====
+#! /bin/bash
+#
+# /etc/init.d/rcS - run once at boot time
+#
+# Call all S??* scripts in /etc/rcS.d/ in numerical/alphabetical order
+#
+. /etc/init.d/functions
+
+# Before start to go, mount procfs and sysfs so that we can use information exported by kernel during later booting
+if [ ! -e /proc/mounts ]; then
+	mount -t proc proc /proc
+	mount -t sysfs sysfs /sys
+fi
+
+# Mount debugfs
+if [ -e /sys/kernel/debug ] && grep -q debugfs /proc/filesystems; then
+	mount -t debugfs none /sys/kernel/debug
+fi
+
+# Get HWID, then update system information file and machine_type
+if [ -f /etc/sys_info ]; then
+	log_begin_msg "Updating system information file ..."
+	dev_type=$(/usr/local/bin/hwid2dev)
+	case $dev_type in
+	NVR6000*)
+		machine_type="NVR6000"
+		serial=`/usr/sbin/dmidecode --string system-serial-number`
+		;;
+	NVR6064*)
+		machine_type="NVR6064"
+		serial=`/usr/sbin/dmidecode --string system-serial-number`
+		;;
+	NVR724*)
+		machine_type="NVR724"
+		serial=`/usr/sbin/dmidecode --string system-serial-number`
+		;;
+	NVR608*|DH-NVR608*)
+		machine_type="NVR608"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		echo e > /proc/irq/4/smp_affinity
+		;;
+	DH-NVR808*)
+		machine_type="NVR808"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		echo e > /proc/irq/4/smp_affinity
+		;;
+	NVR616*)
+		machine_type="NVR616"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		echo e > /proc/irq/4/smp_affinity
+		;;
+	DH-NVR816*)
+		machine_type="NVR816"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		echo e > /proc/irq/4/smp_affinity
+		;;
+	NVR624*)
+		case $dev_type in
+		*4KS2)
+			machine_type="NVR624_BSW"
+			;;
+		*)
+			machine_type="NVR624_BAY"
+			;;
+		esac
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		echo e > /proc/irq/4/smp_affinity
+		;;
+	NVR602*)
+		machine_type="NVR602"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		;;
+	HCVR*)
+		machine_type="HCVR"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		;;
+	MTS302*)
+		machine_type="MTS302"
+		serial=`/usr/local/bin/serialget |cut -b 16-`
+		;;
+	*)
+		machine_type="NVR6000"
+		serial=`/usr/sbin/dmidecode --string system-serial-number`
+		;;
+	esac
+	echo "Machine Type:  $machine_type"
+	echo "Serial Number: $serial"
+	sed -i "s/^type=.*/type=$machine_type/g" /etc/sys_info
+	sed -i "s/^serial=.*/serial=$serial/g" /etc/sys_info
+	log_end_msg $?
+fi
+
+# We should Wait for sys disk ready before we mount sys partation
+case $machine_type in
+	NVR602)
+		for (( i=0; i<10; i=i+1 ))
+		do
+			ls /sys/block/ |grep -q mmcblk0
+			if [ $? == 0 ]; then
+				break
+			fi
+			sleep 1
+		done
+		;;
+	*)
+		;;
+esac
+
+# DOM is divided into two partitions: the first one is used for system files
+# which include grub, kernel, rootfs, when updating, they will be replaced;
+# the second one is used for system data which include log and user config 
+# files
+# Label has been set when we formated the ext3 file system
+ESP=$(blkid -o device -t LABEL="ESP")
+DOM_PART1=$(blkid -o device -t LABEL="dom_bin")
+DOM_PART2=$(blkid -o device -t LABEL="dom_data")
+
+# Mount ESP to /boot if we use UEFI
+if [ "$ESP" != "" ]; then
+    log_begin_msg "Mounting EFI system partition ..."
+    mount $ESP /boot
+    log_end_msg $?
+fi
+
+# Use fsck to enhance the stablity of sys partitions
+log_begin_msg "Checking system partition 1 ..."
+fsck.ext3 -y $DOM_PART1
+log_end_msg $?
+log_begin_msg "Checking system partition 2 ..."
+fsck.ext3 -y $DOM_PART2
+log_end_msg $?
+
+# Mount sys partitions
+log_begin_msg "Mounting system partition 1 ..."
+mount -t ext3 -o data=journal -o commit=1 $DOM_PART1 /mnt/dom_bin
+if [ "$?" != "0" ]; then
+	mount -t ext2 $DOM_PART1 /mnt/dom_bin
+fi
+log_end_msg $?
+log_begin_msg "Mounting system partition 2 ..."
+mount -t ext3 -o data=journal -o commit=1 $DOM_PART2 /mnt/dom_data
+if [ "$?" != "0" ]; then
+	mount -t ext2 $DOM_PART2 /mnt/dom_data
+fi
+log_end_msg $?
+
+
+# check config dir, added by hank, 2012-07-24
+if [ ! -d /mnt/mtd ]
+then
+	ln -s /mnt/dom_data /mnt/mtd
+fi
+
+if [ ! -d /mnt/mtd/Config ]
+then
+	mkdir -p /mnt/mtd/Config
+fi
+
+if [ ! -d /mnt/mtd/Log ]
+then
+	mkdir -p /mnt/mtd/Log
+fi
+
+if [ ! -d /mnt/mtd/Config/ppp ]
+then
+	mkdir -p /mnt/mtd/Config/ppp
+fi
+
+if [ ! -f /mnt/mtd/Config/ppp/options ]
+then
+	touch /mnt/mtd/Config/ppp/options
+fi
+
+# if no passwd file, create default
+if [ ! -f /mnt/mtd/Config/passwd ]; then
+	cp /etc/passwd.def /mnt/mtd/Config/passwd
+fi
+
+# sshd needs 
+mkdir -p /var/empty
+chown root /var/empty
+chmod 000 /var/empty
+
+# update default config files
+# NOTE: make sure update default config files is before export config files
+log_begin_msg "Updating default config files ..."
+/usr/local/bin/xconf -u all >/dev/null 2>&1
+log_end_msg $?
+
+# export config files
+log_begin_msg "Exporting config files ..."
+/usr/local/bin/xconf -e all >/dev/null 2>&1
+log_end_msg $?
+
+# add openaudio_shell to modify HDMI Audio cfg wrong on 3.8.2 kernel
+log_begin_msg "Reconfiguring HDMI audio ..."
+/usr/local/bin/cfgaudiopin
+log_end_msg $?
+
+# install resource files
+if [ -f /mnt/dom_bin/web.res ]
+then
+	log_begin_msg "Installing WEB resource files ..."
+	/usr/local/bin/insres /mnt/dom_bin/web.res
+fi
+
+if [ -f /mnt/dom_bin/custom.res ]
+then
+	log_begin_msg "Installing CUSTOM resource files ..."
+	/usr/local/bin/insres /mnt/dom_bin/custom.res
+fi
+
+if [ -f /mnt/dom_bin/logo.res ]
+then
+	log_begin_msg "Installing LOGO resource files ..."
+	/usr/local/bin/insres /mnt/dom_bin/logo.res
+fi
+
+# do something special because of hardware design
+log_begin_msg "Correcting hardware design ..."
+case $machine_type in
+	NVR624_BAY)
+		/etc/udev/nvr624_128_4k_udev_set.sh
+		;;
+	MTS302)
+		/etc/udev/mts302_udev_set.sh
+		;;
+	NVR624_BSW)
+		/etc/udev/nvr624_128_4ks2_udev_set.sh
+		;;
+	*)
+		;;
+esac
+log_end_msg $?
+
+# check if this machine is SVR or NVR
+log_begin_msg "Configuring product resources ..."
+case $machine_type in
+	SVR*)
+		ln -s /etc/autorun_svr.conf /etc/autorun.conf
+		ln -s /var/www.svr /var/www
+		log_end_msg 0
+		;;
+	NVR*)
+		ln -s /etc/autorun_nvr.conf /etc/autorun.conf
+		ln -s /var/www.nvr /var/www
+		if [ -f /usr/data/Data/boot/_logoNVR.bmp ]
+		then
+			rm -f /usr/data/Data/boot/_logo.bmp
+			ln -s /usr/data/Data/boot/_logoNVR.bmp /usr/data/Data/boot/_logo.bmp
+		fi
+		log_end_msg 0
+		;;
+	EVS*)
+		ln -s /etc/autorun_evs.conf /etc/autorun.conf
+		ln -s /var/www.evs /var/www
+		if [ -f /usr/data/Data/boot/_logoEVS.bmp ]
+		then
+			rm -f /usr/data/Data/boot/_logo.bmp
+			ln -s /usr/data/Data/boot/_logoEVS.bmp /usr/data/Data/boot/_logo.bmp
+		fi
+		log_end_msg 0
+		;;
+	HCVR*)
+		ln -s /etc/autorun_nvr.conf /etc/autorun.conf
+		ln -s /var/www.nvr /var/www
+		if [ -f /usr/data/Data/boot/_logoNVR.bmp ]
+		then
+			rm -f /usr/data/Data/boot/_logo.bmp
+			ln -s /usr/data/Data/boot/_logoNVR.bmp /usr/data/Data/boot/_logo.bmp
+		fi
+		log_end_msg 0
+		;;
+	MTS*)
+		ln -s /etc/autorun_nvr.conf /etc/autorun.conf
+		ln -s /var/www.nvr /var/www
+		if [ -f /usr/data/Data/boot/_logoNVR.bmp ]
+		then
+			rm -f /usr/data/Data/boot/_logo.bmp
+			ln -s /usr/data/Data/boot/_logoNVR.bmp /usr/data/Data/boot/_logo.bmp
+		fi
+		log_end_msg 0
+		;;
+	*)
+		echo "Unknown machine type, stop booting"
+		log_end_msg 1
+		while true
+		do
+			sleep 1
+		done
+		;;
+esac
+
+# check if start multi processes sonia
+fun_ln_sonia()
+{
+	if [ -f /etc/init.d/sonia_multi ]
+    	then
+          	rm -f /etc/init.d/sonia
+          	ln -s /etc/init.d/sonia_multi /etc/init.d/sonia
+	fi
+	
+	if [ -f /usr/local/bin/sonia_dog.sh_multi ]
+   	then
+        	rm -f /usr/local/bin/sonia_dog.sh
+        	ln -s /usr/local/bin/sonia_dog.sh_multi /usr/local/bin/sonia_dog.sh
+  	fi
+}
+
+log_begin_msg "Checking if start multi processes sonia ..."
+case $machine_type in
+	NVR7*|EVS7*|NVR6*)
+		#fun_ln_sonia
+		;;
+	*)
+		echo "Machine Type: $machine_type no need to start multi processes"
+		;;
+esac
+log_end_msg $?
+
+# start system progress show daemon
+LOGO_FILE_PATH=/usr/data/boot
+if [ ! -d /sys/class/graphics/fbcon ]
+then
+	log_begin_msg "Showing logo ..."
+	#/usr/local/bin/show_progress_daemon > /dev/null &
+	/usr/local/bin/show_progress_daemon  $LOGO_FILE_PATH > /dev/null &
+	log_end_msg $?
+fi
+
+log_begin_msg "Loading modules ..."
+/etc/init.d/load_modules.sh
+log_end_msg $?
+
+# read /etc/autorun.conf and generate soft links in runlevel0, runlevel3, runlevel6
+AUTORUN_CONF=/etc/autorun.conf
+IFS=":"
+grep -v "^#" $AUTORUN_CONF | while read name state num1 num2
+do
+	if [[ -n "$name" && -f /etc/init.d/$name ]]
+	then
+		if [[ -n "$state" && "$state" = "on" ]]
+		then
+			if [[ -n "$num1" && "$num1" != "x" ]]
+			then
+				ln -s /etc/init.d/$name /etc/rc3.d/S$num1$name
+			fi
+			if [[ -n "$num2" && "$num2" != "x" ]]
+			then
+				ln -s /etc/init.d/$name /etc/rc0.d/K$num2$name
+				ln -s /etc/init.d/$name /etc/rc6.d/K$num2$name
+			fi
+		fi
+	fi
+done
+
+# allow start dirty and degraded raid
+echo 1 > /sys/module/md_mod/parameters/start_dirty_degraded
+
+# load WIFI process
+# This is a link to Challenge, because Challenge can work in this function,
+# when you run it with wpa_supplicant name
+if [ "$machine_type" == "NVR602" ]; then
+    mkdir -p /var/tmp
+    /usr/bin/wpa_supplicant -g/var/tmp/wpa_supplicant-global -P/var/tmp/wlan0.pid >/dev/null 2>&1 &
+fi
+
+exec /etc/init.d/rc S
+
+
+==== /etc/autorun_nvr.conf ====
+#	Autorun config file to decide which service will be started automatically at boot
+#	Format is $name:$value(on or off):$start_number:$stop_number
+#	Created by hank, 2009-06-23
+
+#	0~19: system basic services
+networking:on:01:99
+pppd:on:02:98
+dhcp_server:on:03:97
+#sshd:on:19:81
+#	20~39: system services
+cron:on:20:80
+hotspare:on:20:80
+portmap:on:20:80
+open-iscsi:on:20:80
+raid:on:20:80
+stunnel:on:20:80
+syslog:on:20:80
+mdadm:on:21:79
+#	60~89: application services
+load_netra:on:60:40
+sonia:on:61:39
+sonia_dog:on:62:38
+hwwdt-feed:on:64:36
+dcs:on:65:35
+dcs_dog:on:66:34
+#	90~99: last services to start
+mountcheck:on:90:x
+rc.local:on:91:x
+
+
+
+==== /etc/init.d/sonia ====
+#!/bin/sh
+#	Boot script to run sonia daemon
+#	Created by hank, 2011-04-29
+. /etc/init.d/functions
+
+SONIA_DAEMON=/usr/local/bin/Challenge
+
+mount_dump_path()
+{
+	core_dump=$(awk -F "=" '/core_dump/{print $2}' /etc/sys_debug.conf | awk '{print $1}')
+	dump_path=$(awk -F "=" '/dump_path/{print $2}' /etc/sys_debug.conf | awk '{print $1}')
+	if [[ "$core_dump" == "enable" && "$dump_path" != "none" ]]
+	then
+		if [ ! -d /core_dump ]
+		then
+			mkdir /core_dump
+		fi
+		umount /core_dump >/dev/null 2>&1
+		mount $dump_path /core_dump 
+		if [ $? == 0 ]
+		then
+			ulimit -c unlimited
+			echo "/core_dump/core-%e-%t" > /proc/sys/kernel/core_pattern
+		else
+			umount /core_dump >/dev/null 2>&1
+		fi
+	fi
+}
+
+
+#	added by hank, when framebuffer console is enabled, sonia can't be brought up
+if [ -d /sys/class/graphics/fbcon ]
+then
+	echo "framebuffer console is enabled, can't start sonia"
+	exit 0
+fi
+
+#	added by hank
+if [ ! -d /proc/dahua ]
+then
+	insmod /lib/modules/2.6.37.1/kernel/dahua.ko
+fi
+
+#	check if core dump is enabled and do something, added by hank, 2012-09-14
+#	removed by hank, 2012-11-15
+#mount_dump_path
+
+
+#	added by hank, 2012-02-29
+ulimit -s 2048
+
+
+case $1 in
+	start)
+# 	lvke only check sonia_auto when system start.
+		auto_enable=$(awk -F "=" '/sonia_auto/{print $2}' /etc/sys_debug.conf | awk '{print $1}')
+		if [ "$auto_enable" != "enable" ]
+		then
+			echo "sonia auto run is disabled, run it manually!"
+			exit 1
+		fi
+
+		boot_print=$(awk -F "=" '/sonia_boot_print/{print $2}' /etc/sys_debug.conf | awk '{print $1}')
+
+		if [ "$boot_print" == "enable" ]
+		then
+			$SONIA_DAEMON >/dev/console &
+		else
+			run_process SONIA $SONIA_DAEMON
+		fi
+	;;
+	stop)
+		stop_process SONIA $SONIA_DAEMON
+	;;
+	restart)
+		$0 stop
+		$0 start
+	;;
+	status)
+		check_process $SONIA_DAEMON
+		if [ $? == 1 ]
+		then
+			echo "SONIA daemon is running"
+		else
+			echo "SONIA daemon is stopped"
+		fi
+	;;
+	*)
+		echo "Usage: /etc/init.d/sonia {start|stop|restart|status}"
+		exit 1
+esac	
+
+
+
+==== /usr/local/bin/sonia_dog.sh ====
+#!/bin/sh
+#	watchdog script for sonia daemon
+#	created by hank, 2011-12-05
+. /etc/init.d/functions
+XLOG=/usr/local/bin/xlog
+INTERVAL=1
+# max times we try to restart daemon
+MAX_TIMES=5
+declare -i restart_try=0
+SONIA_DAEMON=/usr/local/bin/Challenge
+
+auto_enable=$(awk -F "=" '/sonia_dog_auto/{print $2}' /etc/sys_debug.conf | awk '{print $1}')
+if [ "$auto_enable" != "enable" ]
+then
+	exit 1
+fi
+
+auto_enable=$(awk -F "=" '/sonia_auto/{print $2}' /etc/sys_debug.conf | awk '{print $1}')
+if [ "$auto_enable" != "enable" ]
+then
+	exit 1
+fi
+
+while true
+do
+	check_process	$SONIA_DAEMON
+	if [ $? == 0 ]
+	then
+		if (( restart_try == $MAX_TIMES ))
+                then
+			$XLOG -u system -t 1 -l 6 -e "sonia has been restarted for $MAX_TIMES, no longer to try!"
+			exit 1
+                fi
+
+		/etc/init.d/load_netra restart
+		/etc/init.d/sonia start
+		$XLOG -u system -t 6 -l 6 -e 'watchdog start sonia'
+		
+		let restart_try+=1
+		sleep 5
+	else
+		sleep $INTERVAL
+	fi
+done	
+
+
+
+
+==== /etc/init.d/upgrade-server ====
+#!/bin/sh
+#	Boot script to run upgrade daemon
+#	Created by hank, 2012-08-06
+. /etc/init.d/functions
+
+UPGRADE_DAEMON=/usr/local/bin/upgraded
+
+case $1 in
+	start)
+		run_process upgrade-server $UPGRADE_DAEMON
+	;;
+	stop)
+		stop_process upgrade-server $UPGRADE_DAEMON
+	;;
+	restart)
+		$0 stop
+		$0 start
+	;;
+	status)
+		check_process $UPGRADE_DAEMON
+		if [ $? == 1 ]
+		then
+			echo "upgrade daemon is running"
+		else
+			echo "upgrade daemon is stopped"
+		fi
+	;;
+	*)
+		echo "Usage: /etc/init.d/upgrade-server {start|stop|restart|status}"
+		exit 1
+esac	
+
+
+
+==== /etc/display.conf ====
+[VGA-1]
+enable=yes
+xres=1280
+yres=1024
+bpp=16
+refresh=60
+
+[HDMI-A-1]
+enable=yes
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+[HDMI-A-2]
+enable=no
+xres=1920
+yres=1080
+bpp=16
+refresh=60
+
+
+
+==== /etc/sys_debug.conf ====
+sonia_auto=enable		    #enable or disable
+sonia_dog_auto=enable		#enable or disable
+sonia_boot_print=disable	#enable or disable
+dcs_dog_auto=enable			#enable or disable
+dcs_boot_print=disable		#enable or disable
+netra_load_auto=enable      #enable or disable
+hw_dog=enable          		#enable or disable
+core_dump=disable          	#enable or disable
+dump_path=none			    #NFS path or local disk 
+load_module=enable          #auto load drivers, set 'disable' for debug only
+

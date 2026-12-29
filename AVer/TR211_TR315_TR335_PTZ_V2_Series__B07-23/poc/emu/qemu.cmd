@@ -1,0 +1,1 @@
+qemu-system-aarch64 -name B07-23-aver-virt -machine virt -cpu cortex-a57 -accel tcg -smp 2 -m 2048 -kernel $W/Image -initrd $W/lab.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/lab/init panic=-1 loglevel=4 ' -display none -monitor none -serial file:$W/run1/console.log -serial null -serial null -no-reboot -pidfile $W/run1/qemu.pid

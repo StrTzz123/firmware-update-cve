@@ -1,0 +1,29 @@
+{
+  "id": "B05-03",
+  "vendor": "BirdDog",
+  "product": "MAKI Live",
+  "title": "BirdDog MAKI Live 6.1.116 — unsigned update-package XML: text of <PreWrcmd>/<sufcmd>/<PreTrancmd> is passed to system() as root by the vendor updaters (upgradeimg, libbsp_upgrade_v2.so, rdod); the package carries no signature",
+  "cwe": "CWE-78 (primary), CWE-347",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (ARMv7 hard-float, 32-bit little-endian; qemu-system-arm 10.2.1 -M virt -cpu cortex-a15, Debian 6.1.0-50-armmp kernel)",
+    "command": "python3 -I poc/emu/unpack_rootfs.py _work/maki.img _work && python3 -I poc/emu/run_poc.py _work/maki.img _work/poc.img _work _work/out  — qemu-system-arm -name B05-03-poc -M virt,highmem=off -cpu cortex-a15 -smp 2 -m 768M -accel tcg -nodefaults -no-user-config -display none -monitor none -serial stdio -no-reboot -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <report_dir>/_work/virt.cpio.gz -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/preinit panic=-1 mma_heap=mma_heap_name0,miu=0,sz=0x8000000' -netdev user,id=lan,restrict=on,ipv6=off,net=192.168.0.0/24,host=192.168.0.2 -device virtio-net-device,netdev=lan,mac=52:54:00:05:03:01; inside the guest poc/emu/guest_poc.sh runs the unmodified /app/service/upgradeimg on the crafted package and on the original one",
+    "observed": "Serial console (emulation_evidence/poc_run/transcript.txt, VM up 55 s, 2026-12-28T20:36:48Z): with the crafted package (only <PreWrcmd> and <sufcmd> of upgrade.xml changed, 5/5 FlashPart records byte-identical, sha256 38393e390050fa7571be64d011d49e7a95423b5fc490f4bc9d801e3a38093a11) upgradeimg printed 'PreWrcmd echo \"B05-03 PreWrcmd executed by upgradeimg as uid=$(id -u)\" > /tmp/b05-03-prewrcmd.txt', failed the flash step five times ('BSP_GetBootMode error', the VM has no /dev/mtd), then printed and executed 'sufcmd echo … > /tmp/b05-03-sufcmd.txt'; exit code 0; both marker files exist and read 'uid=0'. Control run with the original vendor package: 'PreWrcmd echo 3 > /proc/sys/vm/drop_caches', 'sufcmd NULL', 0 marker files.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Full-system boot of the vendor rootfs (initramfs as /, UBI 'customer' volume as /app, vendor /init -> rcS -> start.sh). Lab deviations: rcS steps srv_upgrade and guide_param replaced by echo (no UBI on the compat kernel), /parameter0/MACAddress supplied, and the stale start-up lock /var/uppartnow left by appmain (it aborts at MI_SYS_Init) removed before upgradeimg runs. Confirmed dynamically: command execution via <PreWrcmd> and <sufcmd> in /app/service/upgradeimg as root, independent of the flash result. Not exercised dynamically: the CRC32/flash path (no MTD), the Web UI -> libbsp_upgrade_v2.so sink (0xf760), the rdod PreTrancmd sink (0x4061e) and the usbupapp call path — these rest on static evidence (listings in poc/evidence/). The earlier pass in emulation_evidence/ (README_run.md) only shows a partial boot with static Web assets."
+  },
+  "notes": "Re-verified from BD_MAKI_Live_FW6.1.116.zip (sha256 3afb8eef…, inner .img da5aeddb…, read-only). Corrections to analysis_batch_05/runs/B05-03/report.md: (1) PreTrancmd is NOT executed by upgradeimg — its loop at 0x11764-0x1179c only printf()s the text; the PreTrancmd -> system() sink is in rdod at 0x4061e (strcmp with 'NULL' at 0x405ec). PreWrcmd -> system() at 0x1180a and sufcmd -> system() at 0x1196a in upgradeimg main (0x11384, Thumb) are confirmed. (2) The same PreWrcmd -> system() sink exists in /app/lib/libbsp_upgrade_v2.so _up_packStream_AnalysePartBody_XML at 0xf760 (FirstChildElement('PreWrcmd') at 0xf726, __choose(text,'NULL') at 0xf754); appmain links this library and imports UP_PackStream_Write, so the Web UI firmware upgrade is affected as well (static only). (3) All five data records of the CAKJFQSJ container are literally named 'FlashPart'; ipl_cust_upg.bin etc. are only the SelectFile attribute values in upgrade.xml. Record offsets/sizes (0x3C0/24268, 0x630C/29068, 0xD518/267672, 0x4EB30/9613948, 0x979E2C/59507260) match the report. (4) Additional facts: upgradeimg copies the 24-byte container header but never validates it (no magic check); the model check only gates the flash call at 0x118a4, the PreWrcmd/sufcmd loops run regardless; upgradeimg exits with 'other way is update now' while /var/uppartnow exists (appmain creates that lock at start-up, main 0x4091c, and removes it in SetMcuCondition 0x5d582). (5) The NO_VERIFY finding (CRC32-only in libbsp_upgrade.so bspParseImgHead 0x3369: magic at 0x338c, BSP_GetCrc32 vs +0x08 at 0x33a2 and vs +0x34 at 0x33b4, equality-only version compare at 0x33dc) is consistent and was not reached dynamically. (6) Default web credential admin/admin123 (web/user/web_user.xml), the shipped JWT key web/cert/jwt_es256.pri.pem and 'root:Fvh0wbdPY7O.M' + 'telnetd -p 11023' in app/shell/start.sh (lines 123, 155) were re-read and exist; they are separate weaknesses and are only used here to frame the CVSS attacker model. Not assessed: authentication of the rdod cloud/P2P channel and the WEB_API_FileUploadChunk path-traversal item of the original report."
+}

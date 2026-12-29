@@ -1,0 +1,58 @@
+{
+  "id": "B15-01",
+  "vendor": "Fermax",
+  "product": "Marine SIP Panel 3919 (firmware 2.12.44.5.8; Fanvil OEM platform, SigmaStar SSD20x, ARMv7 hard-float uClibc)",
+  "title": "Fermax Marine SIP Panel 3919 firmware 2.12.44.5.8: the recovery/first-boot web server (BusyBox httpd, TCP 8080) exposes /cgi-bin/ota-upgrade-cgi without any authentication, and libota.so validates a firmware image with magic strings and plain CRC32 only - an unauthenticated attacker who can reach a panel in recovery mode (or anyone on the HTTP auto-upgrade/FDPS path or with web credentials) can flash a self-built kernel+rootfs image and obtain persistent root code execution",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); related: CWE-306 (Missing Authentication for Critical Function)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_score": 8.1,
+  "cvss31_note": "AC:H because the unauthenticated path requires the panel to be in recovery/first-boot mode (boot key event -> postdetect=1); with low-privileged web credentials on the normal-mode upgrade path the same result is AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H = 8.8 (not analysed in depth). Impact assumes the flashed image is activated (ota_switchSides + reboot), which was verified statically but not exercised in emulation.",
+  "status": "partially_confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_15/fermax/FermaxSIPPanel2124458.zip",
+  "sha256": "726fa913f89a089f4fc62b804fa9d5cb7fa169bd5150db637580e8002156c348",
+  "inner_image": {
+    "name": "Fermax_SIP_Panel-3919-full-V0.2.2-2.12.44.5.8-1861-D0.29.0-T2024-01-22-10.22.09.z",
+    "size": 17107152,
+    "sha256": "85a77416b990f9aa2dddc448442c939c390380e8e6157c7a93ec2b5e105cc92d"
+  },
+  "file_url": "https://fermax.com/.doc-download?type=software&slug=firmware-marine-sip-panel-2-12-44-5-8&lang=null&index=5",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "part2/demo.sh:93-110: getFirstEvent key codes 108/103/105/106/2 -> postdetect=1 -> `httpd -h /webroot -p 8080 &` + `post &` instead of I10V (recovery/first-boot branch, no auth config anywhere)",
+    "image/2.png": "webroot/cgi-bin/ota-upgrade-cgi (Thumb): request entry 0x10f20 reads only CONTENT_LENGTH/REQUEST_METHOD/QUERY_STRING/REMOTE_ADDR via getenv; upgrade handler tail 0x11a5c-0x11b5a: version gate -> ota_isValidTypeHdr (0x11a96) -> ota_flash_partition_get_table (0x11aa8) -> ota_ProgramBin (0x11af8) -> ota_switchSides (0x11b2c) -> system(\"reboot\") (0x11b56)",
+    "image/3.png": "lib/libota.so (Thumb): ota_isValidTypeHdr 0x43e0-0x4424 (magic 0x7d9f8001, ota_CrcTypeHdr, type==0), ota_CrcTypeHdr/ota_CrcBinHdr 0x58d4-0x5912 and ota_crc32_noinv call 0x58e4/0x5906 (plain CRC-32), ota_ProgramBin header CRC compare 0x4e02-0x4e30, payload CRC compare 0x50e6-0x512a (after the pwrite done by ota_ProgramImage)",
+    "image/4_emulation.png": "Level 1 full-system QEMU (vendor rootfs, maintenance-key branch): httpd on 0.0.0.0:8080, no httpd.conf/.htpasswd; unauthenticated GET of the upgrade page -> 200; POST of random bytes -> 'basePacketHeaderCheck the file magic error!'; POST of the vendor image and of both attacker-modified images -> HTTP 200 and console 'OTA started (upgrade) from 192.168.1.2' ... 'Software Upgrade Failed - cannot read partition table...' (VM has no NAND)",
+    "image/5_emulation.png": "Level 2 qemu-arm user mode: firmware's own libota.so on the three images - vendor image passes (exit 0); modified image with shipped CRC32 fields rejected by ota_CrcBinHdr (0x641faaf0 != 0x8af91004, exit 1); modified image with recomputed CRC32 fields passes every check (header 0x165ed647, rootfs entry 0x560ac765, exit 0)"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armhf (ARMv7 LE hard-float, uClibc /lib/ld-uClibc.so.0); qemu-system-arm -M virt -cpu cortex-a15 + Debian vmlinuz-6.1.0-50-armmp (Level 1) and qemu-arm user mode (Level 2)",
+    "command": "L1: python3 -I poc/emu/vm_poc.py --cpio <maintenance.cpio> --out <run1> --plan poc/emu/plan.json --tag run1   [qemu-system-arm -name B15-01-run1 -M virt,highmem=off -cpu cortex-a15 -m 512 -no-reboot -display none -monitor none -serial stdio -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <maintenance.cpio> -append 'console=ttyAMA0,115200 rdinit=/init panic=1' -netdev user,id=n0,restrict=on,ipv6=off,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:42301-192.168.1.179:80,hostfwd=tcp:127.0.0.1:56149-192.168.1.179:8080,dhcpstart=192.168.1.179 -device virtio-net-device,netdev=n0 -device virtio-rng-device]   then curl -sS -H Expect: -F 'filename=@<image>.z;type=application/octet-stream' 'http://127.0.0.1:<hostfwd>/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'; L2: sh poc/run_l2.sh <rootfs> ota_check <img dir> <out dir>  (qemu-arm -L <rootfs> ota_check <image>.z)",
+    "observed": "L1 (rcS done after 9.5 s, guest 116/httpd LISTEN 0.0.0.0:8080, no /etc/httpd.conf, /webroot/httpd.conf or /webroot/.htpasswd): GET /cgi-bin/webconfig?page=upgrade -> HTTP/1.0 200 OK, 5563-byte upgrade page whose form posts to /cgi-bin/ota-upgrade-cgi; POST 256 random bytes -> HTTP/1.1 200 OK 'basePacketHeaderCheck the file magic error!' (console: 'OTA started (upgrade) from 192.168.1.2 (null)', 'OTA Error: packetheader error, upgrade faild!'); POST vendor image, POST modified image with stale CRC32, POST modified image with recomputed CRC32 -> each HTTP/1.1 200 OK, body 'get_partition_table: parse env error' / 'cant get partition tables', console 'OTA Error: error to open: /proc/nand_flash_id' + 'OTA Error: Software Upgrade Failed - cannot read partition table...' (~7 s per 17 MB upload). No credential was sent with any request. L2 (qemu-arm 10.2.1, -L rootfs, harness linked against unmodified /lib/libota.so sha256 b5dccd42...c66f): vendor image -> all CRC32 values equal the stored ones, exit 0; t3_tampered_stale_crc.z -> ota_CrcBinHdr 0x641faaf0 vs stored 0x8af91004, 'REJECT (APP file header bad crc)', exit 1; t4_tampered_restamped.z -> header crc 0x165ed647 accepted, all four payload CRC32 values accepted (entry1 0x560ac765), 'image passes every integrity check in libota.so', exit 0.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed dynamically: (a) the recovery-mode web server and /cgi-bin/ota-upgrade-cgi process an upload without any authentication; (b) the only integrity checks applied to an image by the firmware's own code are CRC32 values that an attacker can recompute - a modified image is rejected with the shipped CRC32 and accepted after restamping. Not confirmed dynamically: the flash write, A/B side switch and reboot ('Software Upgrade Successful'), and the CGI's own BinHdr CRC decision in the live HTTP path - the VM has no SPI-NAND (/proc/nand_flash_id, /dev/mtd8 env partition), so the live chain stops at get_partition_table before ota_ProgramBin; the CRC acceptance was therefore shown at component level (vendor libota.so functions under qemu-arm, control flow re-implemented from the disassembly in poc/ota_check.c). Lab prerequisites: generic 6.1 kernel instead of the vendor 4.9.84, RAM-only initramfs with the three filesystems pre-mounted at /, /customer, /config, two start-up scripts replaced (no ubi/mtdblock mounts; postdetect forced to 1 to stand in for the boot key), virtio NIC configured by hand; no vendor binary modified. The earlier independent boot record in emulation_evidence/ agrees (ReachOK; maintenance boot 119/httpd on 8080, six unauthenticated GETs 200; normal boot I10V login page on 80).",
+    "evidence": "poc/evidence/l1_fullsystem_run1/ (argv.txt, summary.json, guest_before.txt, t*.hdr/.http/.console.txt/.curl.txt, transcript.txt, console.log), poc/evidence/l2_qemu_user/ (transcript.txt, t*.out), poc/evidence/craft_*.txt; scripts poc/craft.py, poc/ota_check.c, poc/build_ota_check.sh, poc/run_l2.sh, poc/emu/{build_ramfs.py,vm_poc.py,init.sh,sigmastar_init.sh,demo.sh,plan.json}",
+    "complements": "emulation_evidence/README_run.md (earlier record by the emulation pass: read-only GETs only, no upload)"
+  },
+  "poc": [
+    "poc/README.md",
+    "poc/craft.py",
+    "poc/ota_check.c",
+    "poc/build_ota_check.sh",
+    "poc/run_l2.sh",
+    "poc/emu/vm_poc.py",
+    "poc/emu/build_ramfs.py"
+  ],
+  "notes": "Re-verified on a fresh extraction (ZIP -> .z -> SquashFS at 0x2268d0/0x9108d0/0xd648d0) with llvm-objdump, offline CRC32 recomputation and two emulation runs. Consistent with analysis_batch_15/runs/B15-01/report.md: demo.sh:106, upgrade.html:130, four getenv calls, CGI call chain 0x11a96/0x11aa8/0x11af8/0x11b2c/0x11b56, libota.so addresses, write-then-compare order, no crypto imports. Corrections: (1) ota_isValidTypeHdr requires TypeHdr type == 0 (0x440a-0x440c: cmp r3,#0; beq -> return 1), not 'hdr+4 != 0' as the report says; (2) the payload CRC reference is BinHdr+12*i (entry i, compared at 0x50f6-0x50fa), not 'BinHdr+0x14' ([fp+0x14] is ota_ProgramBin's stack variable holding the running CRC); (3) header CRC32s are computed over the byte-swapped header after ota_ntoh_TypeHdr/ota_ntoh_BinHdr (11x3 words + +0x104) - needed to forge a valid header; (4) added: exact .z layout (TypeHdr 0x60, BinHdr 0x6c, payload entries at 0x174/0x2268d0/0x9108d0/0xd648d0), libota failure strings ('Invalid OTA file header', 'APP file header bad crc 0x%x', '%s CRC 0x%x write failed, should be 0x%x'), env partition defaults /dev/mtd8 + 0x20000 in libota.so, libvcore_ota.so carries only 'Firmware Digest' strings. Not verified: real flash write/switch/reboot; how long the recovery window lasts or whether panels ship in it; whether non-admin accounts of the normal-mode UI (I10V, Basic realm 'VoIP Phone') can upgrade; bootloader checks outside the image; default enablement of the HTTP auto-upgrade/FDPS channels. PoC images: t3_tampered_stale_crc.z sha256 c4735f02...b0e1, t4_tampered_restamped.z sha256 692b5473...64b0 (28 bytes changed each; reproducible with poc/craft.py, not shipped because of size)."
+}

@@ -1,0 +1,675 @@
+
+===== load_image(name, info) - image load / check / decompress / hand-off: 0x8400ab60..0x8400b178 (bootstrap.bin offset 0xab60) =====
+0x8400ab60: 27bddcd0  addiu     $sp, $sp, -0x2330
+0x8400ab64: afbe2328  sw        $fp, 0x2328($sp)
+0x8400ab68: afb22310  sw        $s2, 0x2310($sp)
+0x8400ab6c: afa42330  sw        $a0, 0x2330($sp)
+0x8400ab70: afa52334  sw        $a1, 0x2334($sp)
+0x8400ab74: afbf232c  sw        $ra, 0x232c($sp)
+0x8400ab78: afb72324  sw        $s7, 0x2324($sp)
+0x8400ab7c: afb62320  sw        $s6, 0x2320($sp)
+0x8400ab80: afb5231c  sw        $s5, 0x231c($sp)
+0x8400ab84: afb42318  sw        $s4, 0x2318($sp)
+0x8400ab88: afb32314  sw        $s3, 0x2314($sp)
+0x8400ab8c: afb1230c  sw        $s1, 0x230c($sp)
+0x8400ab90: 0d000c3f  jal       0x840030fc
+0x8400ab94: afb02308  sw        $s0, 0x2308($sp)
+0x8400ab98: afa222f8  sw        $v0, 0x22f8($sp)
+0x8400ab9c: 3c128414  lui       $s2, 0x8414
+0x8400aba0: 8e52f580  lw        $s2, -0xa80($s2)
+0x8400aba4: 0d00956c  jal       0x840255b0
+0x8400aba8: 00002021  move      $a0, $zero
+0x8400abac: 3c05840e  lui       $a1, 0x840e
+0x8400abb0: 24a5cfb4  addiu     $a1, $a1, -0x304c
+0x8400abb4: 0d010b15  jal       0x84042c54
+0x8400abb8: 8fa42330  lw        $a0, 0x2330($sp)
+0x8400abbc: 0040f021  move      $fp, $v0
+0x8400abc0: 17c00007  bnez      $fp, 0x8400abe0
+0x8400abc4: 00000000  nop       
+0x8400abc8: 3c04840e  lui       $a0, 0x840e
+0x8400abcc: 2484cfb8  addiu     $a0, $a0, -0x3048   ; 0x840dcfb8 "Error: Cannot find file %s.\n\r"
+0x8400abd0: 0d00a783  jal       0x84029e0c
+0x8400abd4: 8fa52330  lw        $a1, 0x2330($sp)
+0x8400abd8: 09002c5c  j         0x8400b170
+0x8400abdc: 00000000  nop       
+0x8400abe0: 3c04840e  lui       $a0, 0x840e
+0x8400abe4: 2484cfd8  addiu     $a0, $a0, -0x3028   ; 0x840dcfd8 "Loading %s..."
+0x8400abe8: 0d00a783  jal       0x84029e0c
+0x8400abec: 8fa52330  lw        $a1, 0x2330($sp)
+0x8400abf0: 27a50018  addiu     $a1, $sp, 0x18
+0x8400abf4: 03c02021  move      $a0, $fp
+0x8400abf8: 0d0102a6  jal       0x84040a98
+0x8400abfc: 24062040  addiu     $a2, $zero, 0x2040
+0x8400ac00: 14400006  bnez      $v0, 0x8400ac1c
+0x8400ac04: 8fa3001c  lw        $v1, 0x1c($sp)
+0x8400ac08: 3c04840e  lui       $a0, 0x840e
+0x8400ac0c: 0d00a783  jal       0x84029e0c
+0x8400ac10: 2484cfe8  addiu     $a0, $a0, -0x3018   ; 0x840dcfe8 "Error: Read file error.\n\r"
+0x8400ac14: 09002c5c  j         0x8400b170
+0x8400ac18: 00000000  nop       
+0x8400ac1c: 24020002  addiu     $v0, $zero, 2
+0x8400ac20: 1062000c  beq       $v1, $v0, 0x8400ac54
+0x8400ac24: 2c620003  sltiu     $v0, $v1, 3
+0x8400ac28: 10400006  beqz      $v0, 0x8400ac44
+0x8400ac2c: 24020003  addiu     $v0, $zero, 3
+0x8400ac30: 24020001  addiu     $v0, $zero, 1
+0x8400ac34: 1062000e  beq       $v1, $v0, 0x8400ac70
+0x8400ac38: 27a40448  addiu     $a0, $sp, 0x448
+0x8400ac3c: 09002bf4  j         0x8400afd0
+0x8400ac40: 00000000  nop       
+0x8400ac44: 10620007  beq       $v1, $v0, 0x8400ac64
+0x8400ac48: 27a31048  addiu     $v1, $sp, 0x1048
+0x8400ac4c: 09002bf4  j         0x8400afd0
+0x8400ac50: 00000000  nop       
+0x8400ac54: 27a20448  addiu     $v0, $sp, 0x448
+0x8400ac58: afa22300  sw        $v0, 0x2300($sp)
+0x8400ac5c: 09002b1e  j         0x8400ac78
+0x8400ac60: 24100840  addiu     $s0, $zero, 0x840
+0x8400ac64: afa32300  sw        $v1, 0x2300($sp)
+0x8400ac68: 09002b1e  j         0x8400ac78
+0x8400ac6c: 24102040  addiu     $s0, $zero, 0x2040
+0x8400ac70: afa42300  sw        $a0, 0x2300($sp)
+0x8400ac74: 24100840  addiu     $s0, $zero, 0x840
+0x8400ac78: 3c04840e  lui       $a0, 0x840e
+0x8400ac7c: 0d00a783  jal       0x84029e0c
+0x8400ac80: 2484d01c  addiu     $a0, $a0, -0x2fe4   ; 0x840dd01c "...\n\r"
+0x8400ac84: 8fa30018  lw        $v1, 0x18($sp)
+0x8400ac88: 3c024244  lui       $v0, 0x4244
+0x8400ac8c: 3442434f  ori       $v0, $v0, 0x434f
+0x8400ac90: 10620007  beq       $v1, $v0, 0x8400acb0
+0x8400ac94: 00000000  nop       
+0x8400ac98: 3c04840e  lui       $a0, 0x840e
+0x8400ac9c: 2484d024  addiu     $a0, $a0, -0x2fdc   ; 0x840dd024 "Error:  %s is not a valid software image.\n\r"
+0x8400aca0: 0d00a783  jal       0x84029e0c
+0x8400aca4: 8fa52330  lw        $a1, 0x2330($sp)
+0x8400aca8: 09002c5c  j         0x8400b170
+0x8400acac: 00000000  nop       
+0x8400acb0: 0d00bde8  jal       0x8402f7a0
+0x8400acb4: 00000000  nop       
+0x8400acb8: 8fa3003c  lw        $v1, 0x3c($sp)
+0x8400acbc: 8fa40020  lw        $a0, 0x20($sp)
+0x8400acc0: 8fa20040  lw        $v0, 0x40($sp)
+0x8400acc4: afa322fc  sw        $v1, 0x22fc($sp)
+0x8400acc8: 8fa30028  lw        $v1, 0x28($sp)
+0x8400accc: afa0003c  sw        $zero, 0x3c($sp)
+0x8400acd0: 8fb30024  lw        $s3, 0x24($sp)
+0x8400acd4: afa422f4  sw        $a0, 0x22f4($sp)
+0x8400acd8: 10400006  beqz      $v0, 0x8400acf4
+0x8400acdc: afa322f0  sw        $v1, 0x22f0($sp)
+0x8400ace0: 3c04840e  lui       $a0, 0x840e
+0x8400ace4: 0d00a783  jal       0x84029e0c
+0x8400ace8: 2484d050  addiu     $a0, $a0, -0x2fb0   ; 0x840dd050 "Error: Unknow checksum method.\n\r"
+0x8400acec: 09002c5c  j         0x8400b170
+0x8400acf0: 00000000  nop       
+0x8400acf4: 27a40018  addiu     $a0, $sp, 0x18
+0x8400acf8: 02002821  move      $a1, $s0
+0x8400acfc: 0d00b38c  jal       0x8402ce30
+0x8400ad00: 2406ffff  addiu     $a2, $zero, -1
+0x8400ad04: 8fa5002c  lw        $a1, 0x2c($sp)
+0x8400ad08: 03c02021  move      $a0, $fp
+0x8400ad0c: 00003021  move      $a2, $zero
+0x8400ad10: 0d010313  jal       0x84040c4c
+0x8400ad14: 0040a021  move      $s4, $v0
+0x8400ad18: 8fa3001c  lw        $v1, 0x1c($sp)
+0x8400ad1c: 24020002  addiu     $v0, $zero, 2
+0x8400ad20: 1062000c  beq       $v1, $v0, 0x8400ad54
+0x8400ad24: 2c620003  sltiu     $v0, $v1, 3
+0x8400ad28: 10400006  beqz      $v0, 0x8400ad44
+0x8400ad2c: 24020003  addiu     $v0, $zero, 3
+0x8400ad30: 24020001  addiu     $v0, $zero, 1
+0x8400ad34: 1062001b  beq       $v1, $v0, 0x8400ada4
+0x8400ad38: 8fa30044  lw        $v1, 0x44($sp)
+0x8400ad3c: 09002bf4  j         0x8400afd0
+0x8400ad40: 00000000  nop       
+0x8400ad44: 10620017  beq       $v1, $v0, 0x8400ada4
+0x8400ad48: 8fa30044  lw        $v1, 0x44($sp)
+0x8400ad4c: 09002bf4  j         0x8400afd0
+0x8400ad50: 00000000  nop       
+0x8400ad54: 8fa622f0  lw        $a2, 0x22f0($sp)
+0x8400ad58: 03c02021  move      $a0, $fp
+0x8400ad5c: 0d0102a6  jal       0x84040a98
+0x8400ad60: 02602821  move      $a1, $s3
+0x8400ad64: 8fa30040  lw        $v1, 0x40($sp)
+0x8400ad68: 1460009e  bnez      $v1, 0x8400afe4
+0x8400ad6c: 8fa522f0  lw        $a1, 0x22f0($sp)
+0x8400ad70: 02602021  move      $a0, $s3
+0x8400ad74: 0d00b38c  jal       0x8402ce30
+0x8400ad78: 02803021  move      $a2, $s4
+0x8400ad7c: 8fa422fc  lw        $a0, 0x22fc($sp)
+0x8400ad80: 0040a021  move      $s4, $v0
+0x8400ad84: 12840097  beq       $s4, $a0, 0x8400afe4
+0x8400ad88: 00803021  move      $a2, $a0
+0x8400ad8c: 3c04840e  lui       $a0, 0x840e
+0x8400ad90: 2484d074  addiu     $a0, $a0, -0x2f8c   ; 0x840dd074 "Error: File checksum error, calculated=%x, file=%x.\n\r"
+0x8400ad94: 0d00a783  jal       0x84029e0c
+0x8400ad98: 02802821  move      $a1, $s4
+0x8400ad9c: 09002c5c  j         0x8400b170
+0x8400ada0: 00000000  nop       
+0x8400ada4: 2c620002  sltiu     $v0, $v1, 2
+0x8400ada8: 1440000a  bnez      $v0, 0x8400add4
+0x8400adac: 34048400  ori       $a0, $zero, 0x8400
+0x8400adb0: 24020002  addiu     $v0, $zero, 2
+0x8400adb4: 10620006  beq       $v1, $v0, 0x8400add0
+0x8400adb8: 3c040008  lui       $a0, 8
+0x8400adbc: 3c04840e  lui       $a0, 0x840e
+0x8400adc0: 0d00a783  jal       0x84029e0c
+0x8400adc4: 2484d0d4  addiu     $a0, $a0, -0x2f2c   ; 0x840dd0d4 "Error: Unknow compress method.\n\r"
+0x8400adc8: 09002c5c  j         0x8400b170
+0x8400adcc: 00000000  nop       
+0x8400add0: 34840400  ori       $a0, $a0, 0x400   ; 0x840e0400 "3       s4       s5       s6       s7"
+0x8400add4: 0d02883d  jal       0x840a20f4
+0x8400add8: 00000000  nop       
+0x8400addc: 00408021  move      $s0, $v0
+0x8400ade0: 16000006  bnez      $s0, 0x8400adfc
+0x8400ade4: 8fa52330  lw        $a1, 0x2330($sp)
+0x8400ade8: 3c04840e  lui       $a0, 0x840e
+0x8400adec: 0d00a783  jal       0x84029e0c
+0x8400adf0: 2484d0ac  addiu     $a0, $a0, -0x2f54   ; 0x840dd0ac "Error: System low memory, try again.\n\r"
+0x8400adf4: 09002c5c  j         0x8400b170
+0x8400adf8: 00000000  nop       
+0x8400adfc: 3c04840e  lui       $a0, 0x840e
+0x8400ae00: 2484d0f8  addiu     $a0, $a0, -0x2f08   ; 0x840dd0f8 "Start Decompress %s\n\r"
+0x8400ae04: 0d00a783  jal       0x84029e0c
+0x8400ae08: 0000a821  move      $s5, $zero
+0x8400ae0c: 0000b021  move      $s6, $zero
+0x8400ae10: 09002bd7  j         0x8400af5c
+0x8400ae14: 27b70048  addiu     $s7, $sp, 0x48
+0x8400ae18: 3c04840e  lui       $a0, 0x840e
+0x8400ae1c: 2484d110  addiu     $a0, $a0, -0x2ef0   ; 0x840dd110 "###"
+0x8400ae20: 0d00a783  jal       0x84029e0c
+0x8400ae24: 26d60003  addiu     $s6, $s6, 3
+0x8400ae28: 2ac3004e  slti      $v1, $s6, 0x4e
+0x8400ae2c: 14600005  bnez      $v1, 0x8400ae44
+0x8400ae30: 00000000  nop       
+0x8400ae34: 3c04840e  lui       $a0, 0x840e
+0x8400ae38: 2484d110  addiu     $a0, $a0, -0x2ef0   ; 0x840dd110 "###"
+0x8400ae3c: 0d00a783  jal       0x84029e0c
+0x8400ae40: 0000b021  move      $s6, $zero
+0x8400ae44: 0d00bde8  jal       0x8402f7a0
+0x8400ae48: 00000000  nop       
+0x8400ae4c: 8fa622ec  lw        $a2, 0x22ec($sp)
+0x8400ae50: 03c02021  move      $a0, $fp
+0x8400ae54: 0d0102a6  jal       0x84040a98
+0x8400ae58: 02002821  move      $a1, $s0
+0x8400ae5c: 8fa30040  lw        $v1, 0x40($sp)
+0x8400ae60: 146000b0  bnez      $v1, 0x8400b124
+0x8400ae64: 8fa522ec  lw        $a1, 0x22ec($sp)
+0x8400ae68: 02002021  move      $a0, $s0
+0x8400ae6c: 0d00b38c  jal       0x8402ce30
+0x8400ae70: 2406ffff  addiu     $a2, $zero, -1
+0x8400ae74: 8fa42300  lw        $a0, 0x2300($sp)
+0x8400ae78: 00151840  sll       $v1, $s5, 1
+0x8400ae7c: 3042ffff  andi      $v0, $v0, 0xffff
+0x8400ae80: 00641821  addu      $v1, $v1, $a0
+0x8400ae84: 94640000  lhu       $a0, ($v1)
+0x8400ae88: 148200a9  bne       $a0, $v0, 0x8400b130
+0x8400ae8c: 8fa20040  lw        $v0, 0x40($sp)
+0x8400ae90: 144000aa  bnez      $v0, 0x8400b13c
+0x8400ae94: 8fa522ec  lw        $a1, 0x22ec($sp)
+0x8400ae98: 02803021  move      $a2, $s4
+0x8400ae9c: 0d00b38c  jal       0x8402ce30
+0x8400aea0: 02002021  move      $a0, $s0
+0x8400aea4: 0040a021  move      $s4, $v0
+0x8400aea8: 8fa20044  lw        $v0, 0x44($sp)
+0x8400aeac: 24110001  addiu     $s1, $zero, 1
+0x8400aeb0: 1051000f  beq       $v0, $s1, 0x8400aef0
+0x8400aeb4: 8fa522ec  lw        $a1, 0x22ec($sp)
+0x8400aeb8: 10400007  beqz      $v0, 0x8400aed8
+0x8400aebc: 8fa622ec  lw        $a2, 0x22ec($sp)
+0x8400aec0: 24030002  addiu     $v1, $zero, 2
+0x8400aec4: 1043000f  beq       $v0, $v1, 0x8400af04
+0x8400aec8: 8fa222ec  lw        $v0, 0x22ec($sp)
+0x8400aecc: 3c04840e  lui       $a0, 0x840e
+0x8400aed0: 09002c54  j         0x8400b150
+0x8400aed4: 2484d0d4  addiu     $a0, $a0, -0x2f2c   ; 0x840dd0d4 "Error: Unknow compress method.\n\r"
+0x8400aed8: 24040002  addiu     $a0, $zero, 2
+0x8400aedc: 02002821  move      $a1, $s0
+0x8400aee0: 0d0047e0  jal       0x84011f80
+0x8400aee4: 02603821  move      $a3, $s3
+0x8400aee8: 09002bd2  j         0x8400af48
+0x8400aeec: afa222ec  sw        $v0, 0x22ec($sp)
+0x8400aef0: 02002021  move      $a0, $s0
+0x8400aef4: 0d003435  jal       0x8400d0d4
+0x8400aef8: 02603021  move      $a2, $s3
+0x8400aefc: 09002bd2  j         0x8400af48
+0x8400af00: afa222ec  sw        $v0, 0x22ec($sp)
+0x8400af04: 27a422e8  addiu     $a0, $sp, 0x22e8
+0x8400af08: 27a522ec  addiu     $a1, $sp, 0x22ec
+0x8400af0c: 3c06840e  lui       $a2, 0x840e
+0x8400af10: 24c6d134  addiu     $a2, $a2, -0x2ecc   ; 0x840dd134 ".temp"
+0x8400af14: 27a722d8  addiu     $a3, $sp, 0x22d8
+0x8400af18: afa222dc  sw        $v0, 0x22dc($sp)
+0x8400af1c: afb022d8  sw        $s0, 0x22d8($sp)
+0x8400af20: afa022e0  sw        $zero, 0x22e0($sp)
+0x8400af24: 0d00348c  jal       0x8400d230
+0x8400af28: afa00010  sw        $zero, 0x10($sp)
+0x8400af2c: 10510003  beq       $v0, $s1, 0x8400af3c
+0x8400af30: 8fa522e8  lw        $a1, 0x22e8($sp)
+0x8400af34: afa022ec  sw        $zero, 0x22ec($sp)
+0x8400af38: 8fa522e8  lw        $a1, 0x22e8($sp)
+0x8400af3c: 8fa622ec  lw        $a2, 0x22ec($sp)
+0x8400af40: 0d0261d7  jal       0x8409875c
+0x8400af44: 02602021  move      $a0, $s3
+0x8400af48: 8fa422ec  lw        $a0, 0x22ec($sp)
+0x8400af4c: 1080007e  beqz      $a0, 0x8400b148
+0x8400af50: 26a20001  addiu     $v0, $s5, 1
+0x8400af54: 02649821  addu      $s3, $s3, $a0
+0x8400af58: 3055ffff  andi      $s5, $v0, 0xffff
+0x8400af5c: 8fa30044  lw        $v1, 0x44($sp)
+0x8400af60: 2c620002  sltiu     $v0, $v1, 2
+0x8400af64: 14400009  bnez      $v0, 0x8400af8c
+0x8400af68: 00151040  sll       $v0, $s5, 1
+0x8400af6c: 24040002  addiu     $a0, $zero, 2
+0x8400af70: 14640007  bne       $v1, $a0, 0x8400af90
+0x8400af74: 00571021  addu      $v0, $v0, $s7
+0x8400af78: 00151080  sll       $v0, $s5, 2
+0x8400af7c: 00571021  addu      $v0, $v0, $s7
+0x8400af80: 8c430000  lw        $v1, ($v0)
+0x8400af84: 09002be6  j         0x8400af98
+0x8400af88: afa322ec  sw        $v1, 0x22ec($sp)
+0x8400af8c: 00571021  addu      $v0, $v0, $s7
+0x8400af90: 94430000  lhu       $v1, ($v0)
+0x8400af94: afa322ec  sw        $v1, 0x22ec($sp)
+0x8400af98: 8fa222ec  lw        $v0, 0x22ec($sp)
+0x8400af9c: 1440ff9e  bnez      $v0, 0x8400ae18
+0x8400afa0: 00000000  nop       
+0x8400afa4: 0d028841  jal       0x840a2104
+0x8400afa8: 02002021  move      $a0, $s0
+0x8400afac: 8fa222fc  lw        $v0, 0x22fc($sp)
+0x8400afb0: 1282000c  beq       $s4, $v0, 0x8400afe4
+0x8400afb4: 02802821  move      $a1, $s4
+0x8400afb8: 3c04840e  lui       $a0, 0x840e
+0x8400afbc: 2484d150  addiu     $a0, $a0, -0x2eb0   ; 0x840dd150 "Error: Checksum error, calculated=%x, file=%x.\n\r"
+0x8400afc0: 0d00a783  jal       0x84029e0c
+0x8400afc4: 00403021  move      $a2, $v0
+0x8400afc8: 09002c5c  j         0x8400b170
+0x8400afcc: 00000000  nop       
+0x8400afd0: 3c04840e  lui       $a0, 0x840e
+0x8400afd4: 0d00a783  jal       0x84029e0c
+0x8400afd8: 2484d004  addiu     $a0, $a0, -0x2ffc   ; 0x840dd004 "Error:  Unknow type.\n\r"
+0x8400afdc: 09002c5c  j         0x8400b170
+0x8400afe0: 00000000  nop       
+0x8400afe4: 8fa30020  lw        $v1, 0x20($sp)
+0x8400afe8: 24040003  addiu     $a0, $zero, 3
+0x8400afec: ae430000  sw        $v1, ($s2)
+0x8400aff0: 8fa20030  lw        $v0, 0x30($sp)
+0x8400aff4: ae420004  sw        $v0, 4($s2)
+0x8400aff8: 97a30034  lhu       $v1, 0x34($sp)
+0x8400affc: a6430008  sh        $v1, 8($s2)
+0x8400b000: 97a20036  lhu       $v0, 0x36($sp)
+0x8400b004: a642000a  sh        $v0, 0xa($s2)
+0x8400b008: 93a30038  lbu       $v1, 0x38($sp)
+0x8400b00c: a243000c  sb        $v1, 0xc($s2)
+0x8400b010: 93a20039  lbu       $v0, 0x39($sp)
+0x8400b014: a242000d  sb        $v0, 0xd($s2)
+0x8400b018: 93a3003a  lbu       $v1, 0x3a($sp)
+0x8400b01c: a243000e  sb        $v1, 0xe($s2)
+0x8400b020: 93a2003b  lbu       $v0, 0x3b($sp)
+0x8400b024: a242000f  sb        $v0, 0xf($s2)
+0x8400b028: 8fa3001c  lw        $v1, 0x1c($sp)
+0x8400b02c: 10640002  beq       $v1, $a0, 0x8400b038
+0x8400b030: 27a52048  addiu     $a1, $sp, 0x2048
+0x8400b034: 27a50848  addiu     $a1, $sp, 0x848
+0x8400b038: 0d026239  jal       0x840988e4
+0x8400b03c: 26440010  addiu     $a0, $s2, 0x10
+0x8400b040: 8fa422f8  lw        $a0, 0x22f8($sp)
+0x8400b044: 9083002e  lbu       $v1, 0x2e($a0)
+0x8400b048: a243001e  sb        $v1, 0x1e($s2)
+0x8400b04c: 8c820034  lw        $v0, 0x34($a0)
+0x8400b050: ae420020  sw        $v0, 0x20($s2)
+0x8400b054: 9483003e  lhu       $v1, 0x3e($a0)
+0x8400b058: 0d00a2f2  jal       0x84028bc8
+0x8400b05c: a643002a  sh        $v1, 0x2a($s2)
+0x8400b060: ae42002c  sw        $v0, 0x2c($s2)
+0x8400b064: 8fa52330  lw        $a1, 0x2330($sp)
+0x8400b068: 0d026239  jal       0x840988e4
+0x8400b06c: 26440030  addiu     $a0, $s2, 0x30
+0x8400b070: 8fa22334  lw        $v0, 0x2334($sp)
+0x8400b074: 8c430070  lw        $v1, 0x70($v0)
+0x8400b078: 1060000b  beqz      $v1, 0x8400b0a8
+0x8400b07c: 26440064  addiu     $a0, $s2, 0x64
+0x8400b080: 3c027377  lui       $v0, 0x7377
+0x8400b084: 3c036562  lui       $v1, 0x6562
+0x8400b088: 34425f64  ori       $v0, $v0, 0x5f64
+0x8400b08c: 34637567  ori       $v1, $v1, 0x7567
+0x8400b090: ac820000  sw        $v0, ($a0)
+0x8400b094: ac830004  sw        $v1, 4($a0)
+0x8400b098: 8fa32334  lw        $v1, 0x2334($sp)
+0x8400b09c: 8c620070  lw        $v0, 0x70($v1)
+0x8400b0a0: 09002c2d  j         0x8400b0b4
+0x8400b0a4: ac820008  sw        $v0, 8($a0)
+0x8400b0a8: ac800008  sw        $zero, 8($a0)
+0x8400b0ac: ac800000  sw        $zero, ($a0)
+0x8400b0b0: ac800004  sw        $zero, 4($a0)
+0x8400b0b4: 3c04840e  lui       $a0, 0x840e
+0x8400b0b8: 2484d184  addiu     $a0, $a0, -0x2e7c   ; 0x840dd184 "\n\rDecompress %d byte. Please wait system up...\n\r"
+0x8400b0bc: 0d00a783  jal       0x84029e0c
+0x8400b0c0: 8fa522f0  lw        $a1, 0x22f0($sp)
+0x8400b0c4: 0d00bde8  jal       0x8402f7a0
+0x8400b0c8: 00000000  nop       
+0x8400b0cc: 8fa50020  lw        $a1, 0x20($sp)
+0x8400b0d0: 8fa622f0  lw        $a2, 0x22f0($sp)
+0x8400b0d4: 0d026816  jal       0x8409a058
+0x8400b0d8: 24040001  addiu     $a0, $zero, 1
+0x8400b0dc: 0d000dcb  jal       0x8400372c
+0x8400b0e0: 00000000  nop       
+0x8400b0e4: 0d02c8df  jal       0x840b237c
+0x8400b0e8: 24040078  addiu     $a0, $zero, 0x78
+0x8400b0ec: 0d00bde8  jal       0x8402f7a0
+0x8400b0f0: 00000000  nop       
+0x8400b0f4: 0d000a5b  jal       0x8400296c
+0x8400b0f8: 00000000  nop       
+0x8400b0fc: 8c43fff0  lw        $v1, -0x10($v0)
+0x8400b100: 3c026465  lui       $v0, 0x6465
+0x8400b104: 3442666c  ori       $v0, $v0, 0x666c
+0x8400b108: 14620017  bne       $v1, $v0, 0x8400b168
+0x8400b10c: 8fa422f4  lw        $a0, 0x22f4($sp)
+0x8400b110: 3c04840e  lui       $a0, 0x840e
+0x8400b114: 0d00a783  jal       0x84029e0c
+0x8400b118: 2484d1b8  addiu     $a0, $a0, -0x2e48   ; 0x840dd1b8 "after decompessing,stop it\n"
+0x8400b11c: 09002c5c  j         0x8400b170
+0x8400b120: 00000000  nop       
+0x8400b124: 3c04840e  lui       $a0, 0x840e
+0x8400b128: 09002c54  j         0x8400b150
+0x8400b12c: 2484d050  addiu     $a0, $a0, -0x2fb0   ; 0x840dd050 "Error: Unknow checksum method.\n\r"
+0x8400b130: 3c04840e  lui       $a0, 0x840e
+0x8400b134: 09002c54  j         0x8400b150
+0x8400b138: 2484d114  addiu     $a0, $a0, -0x2eec   ; 0x840dd114 "Error: Block checksum error.\n\r"
+0x8400b13c: 3c04840e  lui       $a0, 0x840e
+0x8400b140: 09002c54  j         0x8400b150
+0x8400b144: 2484d050  addiu     $a0, $a0, -0x2fb0   ; 0x840dd050 "Error: Unknow checksum method.\n\r"
+0x8400b148: 3c04840e  lui       $a0, 0x840e
+0x8400b14c: 2484d13c  addiu     $a0, $a0, -0x2ec4   ; 0x840dd13c "Decompress error\n"
+0x8400b150: 0d00a783  jal       0x84029e0c
+0x8400b154: 00000000  nop       
+0x8400b158: 0d028841  jal       0x840a2104
+0x8400b15c: 02002021  move      $a0, $s0
+0x8400b160: 09002c5c  j         0x8400b170
+0x8400b164: 00000000  nop       
+0x8400b168: 0080f809  jalr      $a0
+0x8400b16c: 00000000  nop       
+0x8400b170: 0d00956c  jal       0x840255b0
+0x8400b174: 24040001  addiu     $a0, $zero, 1
+
+===== crc32(buf, crc, len) - table-driven, poly 0xEDB88320, no final xor, no key: 0x8402ce30..0x8402ce7c (bootstrap.bin offset 0x2ce30) =====
+0x8402ce30: 00804021  move      $t0, $a0
+0x8402ce34: 10a0000f  beqz      $a1, 0x8402ce74
+0x8402ce38: 24a7ffff  addiu     $a3, $a1, -1
+0x8402ce3c: 3c09840f  lui       $t1, 0x840f
+0x8402ce40: 2529cba0  addiu     $t1, $t1, -0x3460
+0x8402ce44: 2405ffff  addiu     $a1, $zero, -1
+0x8402ce48: 91020000  lbu       $v0, ($t0)
+0x8402ce4c: 00062202  srl       $a0, $a2, 8
+0x8402ce50: 24e7ffff  addiu     $a3, $a3, -1
+0x8402ce54: 00c21026  xor       $v0, $a2, $v0
+0x8402ce58: 304200ff  andi      $v0, $v0, 0xff
+0x8402ce5c: 00021080  sll       $v0, $v0, 2
+0x8402ce60: 00491021  addu      $v0, $v0, $t1
+0x8402ce64: 8c430000  lw        $v1, ($v0)
+0x8402ce68: 25080001  addiu     $t0, $t0, 1
+0x8402ce6c: 14e5fff6  bne       $a3, $a1, 0x8402ce48
+0x8402ce70: 00643026  xor       $a2, $v1, $a0
+0x8402ce74: 03e00008  jr        $ra
+0x8402ce78: 00c01021  move      $v0, $a2
+
+===== crc16(buf, len) and its variant - no jal caller in the Boot ROM: 0x8402ce7c..0x8402cf20 (bootstrap.bin offset 0x2ce7c) =====
+0x8402ce7c: 00804021  move      $t0, $a0
+0x8402ce80: 3407ffff  ori       $a3, $zero, 0xffff
+0x8402ce84: 10a00010  beqz      $a1, 0x8402cec8
+0x8402ce88: 24a6ffff  addiu     $a2, $a1, -1
+0x8402ce8c: 3c09840f  lui       $t1, 0x840f
+0x8402ce90: 2529cfa0  addiu     $t1, $t1, -0x3060
+0x8402ce94: 2405ffff  addiu     $a1, $zero, -1
+0x8402ce98: 00071202  srl       $v0, $a3, 8
+0x8402ce9c: 00021040  sll       $v0, $v0, 1
+0x8402cea0: 00491021  addu      $v0, $v0, $t1
+0x8402cea4: 94430000  lhu       $v1, ($v0)
+0x8402cea8: 91040000  lbu       $a0, ($t0)
+0x8402ceac: 00071200  sll       $v0, $a3, 8
+0x8402ceb0: 00621826  xor       $v1, $v1, $v0
+0x8402ceb4: 00832026  xor       $a0, $a0, $v1
+0x8402ceb8: 24c6ffff  addiu     $a2, $a2, -1
+0x8402cebc: 3087ffff  andi      $a3, $a0, 0xffff
+0x8402cec0: 14c5fff5  bne       $a2, $a1, 0x8402ce98
+0x8402cec4: 25080001  addiu     $t0, $t0, 1
+0x8402cec8: 03e00008  jr        $ra
+0x8402cecc: 00e01021  move      $v0, $a3
+0x8402ced0: 00804021  move      $t0, $a0
+0x8402ced4: 30c6ffff  andi      $a2, $a2, 0xffff
+0x8402ced8: 10a00010  beqz      $a1, 0x8402cf1c
+0x8402cedc: 24a7ffff  addiu     $a3, $a1, -1
+0x8402cee0: 3c09840f  lui       $t1, 0x840f
+0x8402cee4: 2529cfa0  addiu     $t1, $t1, -0x3060
+0x8402cee8: 2405ffff  addiu     $a1, $zero, -1
+0x8402ceec: 00061202  srl       $v0, $a2, 8
+0x8402cef0: 00021040  sll       $v0, $v0, 1
+0x8402cef4: 00491021  addu      $v0, $v0, $t1
+0x8402cef8: 94430000  lhu       $v1, ($v0)
+0x8402cefc: 91040000  lbu       $a0, ($t0)
+0x8402cf00: 00061200  sll       $v0, $a2, 8
+0x8402cf04: 00621826  xor       $v1, $v1, $v0
+0x8402cf08: 00832026  xor       $a0, $a0, $v1
+0x8402cf0c: 24e7ffff  addiu     $a3, $a3, -1
+0x8402cf10: 3086ffff  andi      $a2, $a0, 0xffff
+0x8402cf14: 14e5fff5  bne       $a3, $a1, 0x8402ceec
+0x8402cf18: 25080001  addiu     $t0, $t0, 1
+0x8402cf1c: 03e00008  jr        $ra
+
+===== decode_block(src, src_len, dst) - entry: verbatim copy when src_len == u16 + 2: 0x8400d0d4..0x8400d1d0 (bootstrap.bin offset 0xd0d4) =====
+0x8400d0d4: 27bdffd8  addiu     $sp, $sp, -0x28
+0x8400d0d8: afbf0024  sw        $ra, 0x24($sp)
+0x8400d0dc: afbe0020  sw        $fp, 0x20($sp)
+0x8400d0e0: 03a0f021  move      $fp, $sp
+0x8400d0e4: afc40028  sw        $a0, 0x28($fp)
+0x8400d0e8: afc5002c  sw        $a1, 0x2c($fp)
+0x8400d0ec: afc60030  sw        $a2, 0x30($fp)
+0x8400d0f0: 8fc20028  lw        $v0, 0x28($fp)
+0x8400d0f4: 10400009  beqz      $v0, 0x8400d11c
+0x8400d0f8: 00000000  nop       
+0x8400d0fc: 8fc20030  lw        $v0, 0x30($fp)
+0x8400d100: 10400006  beqz      $v0, 0x8400d11c
+0x8400d104: 00000000  nop       
+0x8400d108: 8fc2002c  lw        $v0, 0x2c($fp)
+0x8400d10c: 18400003  blez      $v0, 0x8400d11c
+0x8400d110: 00000000  nop       
+0x8400d114: 09003449  j         0x8400d124
+0x8400d118: 00000000  nop       
+0x8400d11c: 09003486  j         0x8400d218
+0x8400d120: 00001021  move      $v0, $zero
+0x8400d124: 8fc20028  lw        $v0, 0x28($fp)
+0x8400d128: 90420000  lbu       $v0, ($v0)
+0x8400d12c: 00022200  sll       $a0, $v0, 8
+0x8400d130: 8fc20028  lw        $v0, 0x28($fp)
+0x8400d134: 24420001  addiu     $v0, $v0, 1
+0x8400d138: 90430000  lbu       $v1, ($v0)
+0x8400d13c: 00801021  move      $v0, $a0
+0x8400d140: 00431021  addu      $v0, $v0, $v1
+0x8400d144: a7c20010  sh        $v0, 0x10($fp)
+0x8400d148: 8fc20028  lw        $v0, 0x28($fp)
+0x8400d14c: 24420002  addiu     $v0, $v0, 2
+0x8400d150: afc20028  sw        $v0, 0x28($fp)
+0x8400d154: 97c20010  lhu       $v0, 0x10($fp)
+0x8400d158: 14400004  bnez      $v0, 0x8400d16c
+0x8400d15c: 00000000  nop       
+0x8400d160: 34028000  ori       $v0, $zero, 0x8000
+0x8400d164: 0900345d  j         0x8400d174
+0x8400d168: a7c20012  sh        $v0, 0x12($fp)
+0x8400d16c: 97c20010  lhu       $v0, 0x10($fp)
+0x8400d170: a7c20012  sh        $v0, 0x12($fp)
+0x8400d174: 97c20012  lhu       $v0, 0x12($fp)
+0x8400d178: 8fc3002c  lw        $v1, 0x2c($fp)
+0x8400d17c: 2463fffe  addiu     $v1, $v1, -2
+0x8400d180: 1443001b  bne       $v0, $v1, 0x8400d1f0
+0x8400d184: 00000000  nop       
+0x8400d188: 8fc20028  lw        $v0, 0x28($fp)
+0x8400d18c: afc20014  sw        $v0, 0x14($fp)
+0x8400d190: 8fc20030  lw        $v0, 0x30($fp)
+0x8400d194: afc20018  sw        $v0, 0x18($fp)
+0x8400d198: 97c20012  lhu       $v0, 0x12($fp)
+0x8400d19c: afc2001c  sw        $v0, 0x1c($fp)
+0x8400d1a0: 8fc2001c  lw        $v0, 0x1c($fp)
+0x8400d1a4: 2442ffff  addiu     $v0, $v0, -1
+0x8400d1a8: 00401821  move      $v1, $v0
+0x8400d1ac: afc3001c  sw        $v1, 0x1c($fp)
+0x8400d1b0: 2402ffff  addiu     $v0, $zero, -1
+0x8400d1b4: 14620003  bne       $v1, $v0, 0x8400d1c4
+0x8400d1b8: 00000000  nop       
+0x8400d1bc: 09003485  j         0x8400d214
+0x8400d1c0: 00000000  nop       
+0x8400d1c4: 27c60018  addiu     $a2, $fp, 0x18
+0x8400d1c8: 8cc40000  lw        $a0, ($a2)
+0x8400d1cc: 27c50014  addiu     $a1, $fp, 0x14
+
+===== rom_update_check(buf, len) - switch type / hardware version y-n prompt: 0x8401f4e0..0x8401f6f0 (bootstrap.bin offset 0x1f4e0) =====
+0x8401f4e0: 27bdfed8  addiu     $sp, $sp, -0x128
+0x8401f4e4: afbf0124  sw        $ra, 0x124($sp)
+0x8401f4e8: afbe0120  sw        $fp, 0x120($sp)
+0x8401f4ec: 03a0f021  move      $fp, $sp
+0x8401f4f0: afc40128  sw        $a0, 0x128($fp)
+0x8401f4f4: afc5012c  sw        $a1, 0x12c($fp)
+0x8401f4f8: 0d00ae67  jal       0x8402b99c
+0x8401f4fc: 00000000  nop       
+0x8401f500: afc20010  sw        $v0, 0x10($fp)
+0x8401f504: 8fc20010  lw        $v0, 0x10($fp)
+0x8401f508: 24430050  addiu     $v1, $v0, 0x50
+0x8401f50c: 8fc2012c  lw        $v0, 0x12c($fp)
+0x8401f510: 0043102b  sltu      $v0, $v0, $v1
+0x8401f514: 10400008  beqz      $v0, 0x8401f538
+0x8401f518: 00000000  nop       
+0x8401f51c: 3c04840e  lui       $a0, 0x840e
+0x8401f520: 2484e660  addiu     $a0, $a0, -0x19a0   ; 0x840de660 "size of rom.bin is invalid\n"
+0x8401f524: 0d0149fd  jal       0x840527f4
+0x8401f528: 00000000  nop       
+0x8401f52c: 2402ffff  addiu     $v0, $zero, -1
+0x8401f530: 09007db7  j         0x8401f6dc
+0x8401f534: 00000000  nop       
+0x8401f538: 8fc30128  lw        $v1, 0x128($fp)
+0x8401f53c: 8fc20010  lw        $v0, 0x10($fp)
+0x8401f540: 00621021  addu      $v0, $v1, $v0
+0x8401f544: afc20014  sw        $v0, 0x14($fp)
+0x8401f548: 0d00ab28  jal       0x8402aca0
+0x8401f54c: 00000000  nop       
+0x8401f550: a7c20018  sh        $v0, 0x18($fp)
+0x8401f554: 8fc20014  lw        $v0, 0x14($fp)
+0x8401f558: 9442003e  lhu       $v0, 0x3e($v0)
+0x8401f55c: a7c2001a  sh        $v0, 0x1a($fp)
+0x8401f560: 97c30018  lhu       $v1, 0x18($fp)
+0x8401f564: 97c2001a  lhu       $v0, 0x1a($fp)
+0x8401f568: 10620029  beq       $v1, $v0, 0x8401f610
+0x8401f56c: 00000000  nop       
+0x8401f570: 97c20018  lhu       $v0, 0x18($fp)
+0x8401f574: 97c3001a  lhu       $v1, 0x1a($fp)
+0x8401f578: 3c04840e  lui       $a0, 0x840e
+0x8401f57c: 2484e67c  addiu     $a0, $a0, -0x1984   ; 0x840de67c "Old switch type is 0x%x, new switch type is 0x%x\n"
+0x8401f580: 00402821  move      $a1, $v0
+0x8401f584: 00603021  move      $a2, $v1
+0x8401f588: 0d0149fd  jal       0x840527f4
+0x8401f58c: 00000000  nop       
+0x8401f590: a3c00020  sb        $zero, 0x20($fp)
+0x8401f594: 3c04840e  lui       $a0, 0x840e
+0x8401f598: 2484e6b0  addiu     $a0, $a0, -0x1950   ; 0x840de6b0 "Switch type is mismatch, do you want to continue(y/n)?"
+0x8401f59c: 0d0149fd  jal       0x840527f4
+0x8401f5a0: 00000000  nop       
+0x8401f5a4: 27c20020  addiu     $v0, $fp, 0x20
+0x8401f5a8: 00402021  move      $a0, $v0
+0x8401f5ac: 0d025e77  jal       0x840979dc
+0x8401f5b0: 00000000  nop       
+0x8401f5b4: 10400006  beqz      $v0, 0x8401f5d0
+0x8401f5b8: 00000000  nop       
+0x8401f5bc: 83c20020  lb        $v0, 0x20($fp)
+0x8401f5c0: 10400003  beqz      $v0, 0x8401f5d0
+0x8401f5c4: 00000000  nop       
+0x8401f5c8: 09007d79  j         0x8401f5e4
+0x8401f5cc: 00000000  nop       
+0x8401f5d0: 2404000a  addiu     $a0, $zero, 0xa
+0x8401f5d4: 0d013a9c  jal       0x8404ea70
+0x8401f5d8: 00000000  nop       
+0x8401f5dc: 09007d69  j         0x8401f5a4
+0x8401f5e0: 00000000  nop       
+0x8401f5e4: 83c30020  lb        $v1, 0x20($fp)
+0x8401f5e8: 24020079  addiu     $v0, $zero, 0x79
+0x8401f5ec: 10620008  beq       $v1, $v0, 0x8401f610
+0x8401f5f0: 00000000  nop       
+0x8401f5f4: 83c30020  lb        $v1, 0x20($fp)
+0x8401f5f8: 24020059  addiu     $v0, $zero, 0x59
+0x8401f5fc: 10620004  beq       $v1, $v0, 0x8401f610
+0x8401f600: 00000000  nop       
+0x8401f604: 2402fffe  addiu     $v0, $zero, -2
+0x8401f608: 09007db7  j         0x8401f6dc
+0x8401f60c: 00000000  nop       
+0x8401f610: 0d00ab34  jal       0x8402acd0
+0x8401f614: 00000000  nop       
+0x8401f618: a3c2001c  sb        $v0, 0x1c($fp)
+0x8401f61c: 8fc20014  lw        $v0, 0x14($fp)
+0x8401f620: 9042002f  lbu       $v0, 0x2f($v0)
+0x8401f624: a3c2001d  sb        $v0, 0x1d($fp)
+0x8401f628: 93c3001c  lbu       $v1, 0x1c($fp)
+0x8401f62c: 93c2001d  lbu       $v0, 0x1d($fp)
+0x8401f630: 10620029  beq       $v1, $v0, 0x8401f6d8
+0x8401f634: 00000000  nop       
+0x8401f638: 93c2001c  lbu       $v0, 0x1c($fp)
+0x8401f63c: 93c3001d  lbu       $v1, 0x1d($fp)
+0x8401f640: 3c04840e  lui       $a0, 0x840e
+0x8401f644: 2484e6e8  addiu     $a0, $a0, -0x1918   ; 0x840de6e8 "Old hardware version is 0x%x, new hardware version is 0x%x\n"
+0x8401f648: 00402821  move      $a1, $v0
+0x8401f64c: 00603021  move      $a2, $v1
+0x8401f650: 0d0149fd  jal       0x840527f4
+0x8401f654: 00000000  nop       
+0x8401f658: a3c00020  sb        $zero, 0x20($fp)
+0x8401f65c: 3c04840e  lui       $a0, 0x840e
+0x8401f660: 2484e724  addiu     $a0, $a0, -0x18dc   ; 0x840de724 "Hardware version is mismatch, do you want to continue(y/n)?"
+0x8401f664: 0d0149fd  jal       0x840527f4
+0x8401f668: 00000000  nop       
+0x8401f66c: 27c20020  addiu     $v0, $fp, 0x20
+0x8401f670: 00402021  move      $a0, $v0
+0x8401f674: 0d025e77  jal       0x840979dc
+0x8401f678: 00000000  nop       
+0x8401f67c: 10400006  beqz      $v0, 0x8401f698
+0x8401f680: 00000000  nop       
+0x8401f684: 83c20020  lb        $v0, 0x20($fp)
+0x8401f688: 10400003  beqz      $v0, 0x8401f698
+0x8401f68c: 00000000  nop       
+0x8401f690: 09007dab  j         0x8401f6ac
+0x8401f694: 00000000  nop       
+0x8401f698: 2404000a  addiu     $a0, $zero, 0xa
+0x8401f69c: 0d013a9c  jal       0x8404ea70
+0x8401f6a0: 00000000  nop       
+0x8401f6a4: 09007d9b  j         0x8401f66c
+0x8401f6a8: 00000000  nop       
+0x8401f6ac: 83c30020  lb        $v1, 0x20($fp)
+0x8401f6b0: 24020079  addiu     $v0, $zero, 0x79
+0x8401f6b4: 10620008  beq       $v1, $v0, 0x8401f6d8
+0x8401f6b8: 00000000  nop       
+0x8401f6bc: 83c30020  lb        $v1, 0x20($fp)
+0x8401f6c0: 24020059  addiu     $v0, $zero, 0x59
+0x8401f6c4: 10620004  beq       $v1, $v0, 0x8401f6d8
+0x8401f6c8: 00000000  nop       
+0x8401f6cc: 2402fffd  addiu     $v0, $zero, -3
+0x8401f6d0: 09007db7  j         0x8401f6dc
+0x8401f6d4: 00000000  nop       
+0x8401f6d8: 00001021  move      $v0, $zero
+0x8401f6dc: 03c0e821  move      $sp, $fp
+0x8401f6e0: 8fbf0124  lw        $ra, 0x124($sp)
+0x8401f6e4: 8fbe0120  lw        $fp, 0x120($sp)
+0x8401f6e8: 27bd0128  addiu     $sp, $sp, 0x128
+0x8401f6ec: 03e00008  jr        $ra
+
+===== caller: `copy tftp: rom:` flow: 0x84021910..0x84021958 (bootstrap.bin offset 0x21910) =====
+0x84021910: 8fc40224  lw        $a0, 0x224($fp)
+0x84021914: 8fc5022c  lw        $a1, 0x22c($fp)
+0x84021918: 0d007d38  jal       0x8401f4e0
+0x8402191c: 00000000  nop       
+0x84021920: 10400003  beqz      $v0, 0x84021930
+0x84021924: 00000000  nop       
+0x84021928: 090086c5  j         0x84021b14
+0x8402192c: 00000000  nop       
+0x84021930: 3c04840e  lui       $a0, 0x840e
+0x84021934: 2484e944  addiu     $a0, $a0, -0x16bc   ; 0x840de944 "Please wait for update Bootrom...\n"
+0x84021938: 0d0149fd  jal       0x840527f4
+0x8402193c: 00000000  nop       
+0x84021940: 0d00852b  jal       0x840214ac
+0x84021944: 00000000  nop       
+0x84021948: 00401821  move      $v1, $v0
+0x8402194c: 24020001  addiu     $v0, $zero, 1
+0x84021950: 14620023  bne       $v1, $v0, 0x840219e0
+0x84021954: 00000000  nop       

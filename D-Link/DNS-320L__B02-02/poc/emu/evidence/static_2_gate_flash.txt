@@ -1,0 +1,103 @@
+=== upload_firmware  verify_and_split() @ 0xAC9C - the only integrity gate before flashing
+    adac:      	ldm	r4, {r0, r1}
+    adb0:      	add	r0, r4, r0
+    adb4:      	bl	0xa47c
+    adb8:      	ldr	r1, [r4, #0xc]
+    adbc:      	mov	r6, r0
+    adc0:      	ldr	r0, [r4, #0x8]
+    adc4:      	add	r0, r4, r0
+    adc8:      	bl	0xa47c
+    adcc:      	ldr	r1, [r4, #0x14]
+    add0:      	mov	r5, r0
+    add4:      	ldr	r0, [r4, #0x10]
+    add8:      	add	r0, r4, r0
+    addc:      	bl	0xa47c
+    ade0:      	ldr	r1, [r4, #0x1c]
+    ade4:      	mov	r7, r0
+    ade8:      	ldr	r0, [r4, #0x18]
+    adec:      	add	r0, r4, r0
+    adf0:      	bl	0xa47c
+    ...        (4 x debug print 'calculate checksum_N = %lX' at 0xADF4-0xAE47)
+    ae48:      	ldr	r3, [r4, #0x20]
+    ae4c:      	cmp	r6, r3
+    ae50:      	beq	0xae64
+    ae54:      	ldr	r0, [pc, #0x234]        @ 0xb090  ;[0xb090]=0x0000bef8 -> b'upload_firmware.c'
+    ae58:      	ldr	r1, [pc, #0x2a8]        @ 0xb108  ;[0xb108]=0x000001f2
+    ae5c:      	ldr	r2, [pc, #0x2a8]        @ 0xb10c  ;[0xb10c]=0x0000c674 -> b'error1\n'
+    ae60:      	bl	0x9960
+    ae64:      	ldr	r3, [r4, #0x24]
+    ae68:      	cmp	r5, r3
+    ae6c:      	beq	0xae78
+    ae70:      	ldr	r0, [pc, #0x298]        @ 0xb110  ;[0xb110]=0x0000c67c -> b'error2'
+    ae74:      	bl	0x8f8c <puts@plt>
+    ae78:      	ldr	r3, [r4, #0x28]
+    ae7c:      	cmp	r7, r3
+    ae80:      	beq	0xae94
+    ae84:      	ldr	r0, [pc, #0x204]        @ 0xb090  ;[0xb090]=0x0000bef8 -> b'upload_firmware.c'
+    ae88:      	ldr	r1, [pc, #0x284]        @ 0xb114  ;[0xb114]=0x000001f6
+    ae8c:      	ldr	r2, [pc, #0x284]        @ 0xb118  ;[0xb118]=0x0000c684 -> b'error3\n'
+    ae90:      	bl	0x9960
+    ae94:      	ldr	r3, [r4, #0x2c]
+    ae98:      	cmp	r8, r3
+    ae9c:      	beq	0xaeb0
+    aea0:      	ldr	r0, [pc, #0x1e8]        @ 0xb090  ;[0xb090]=0x0000bef8 -> b'upload_firmware.c'
+    aea4:      	mov	r1, #504
+    aea8:      	ldr	r2, [pc, #0x26c]        @ 0xb11c  ;[0xb11c]=0x0000c68c -> b'error4\n'
+    aeac:      	bl	0x9960
+    aeb0:      	ldr	r3, [r4, #0x20]
+    aeb4:      	cmp	r6, r3
+    aeb8:      	bne	0xaec8
+    aebc:      	ldr	r3, [r4, #0x24]
+    aec0:      	cmp	r5, r3
+    aec4:      	beq	0xaee0
+    aec8:      	ldr	r1, [pc, #0x250]        @ 0xb120  ;[0xb120]=0x0000025a
+    aecc:      	ldr	r2, [pc, #0x250]        @ 0xb124  ;[0xb124]=0x0000c7ec -> b'Checksum error!\n'
+    aed0:      	ldr	r0, [pc, #0x1b8]        @ 0xb090  ;[0xb090]=0x0000bef8 -> b'upload_firmware.c'
+    aed4:      	bl	0x9960
+    aed8:      	mvn	r0, #0
+    aedc:      	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+    aee0:      	ldr	r3, [r4, #0x28]
+    aee4:      	cmp	r7, r3
+    aee8:      	bne	0xaec8
+    aeec:      	ldr	r3, [r4, #0x2c]
+    aef0:      	cmp	r8, r3
+    aef4:      	bne	0xaec8
+
+=== upgrade() @ 0xB284 - return value of verify_and_split() decides whether flash is touched
+    b2bc:      	bl	0x9870
+    b2c0:      	ldr	r1, [pc, #0x2cc]        @ 0xb594  ;[0xb594]=0x000006e2
+    b2c4:      	ldr	r2, [pc, #0x2cc]        @ 0xb598  ;[0xb598]=0x0000c844 -> b'Compare magic num status = %d\n'
+    b2c8:      	mov	r4, r0
+    b2cc:      	mov	r3, r4
+    b2d0:      	ldr	r0, [pc, #0x2c4]        @ 0xb59c  ;[0xb59c]=0x0000bef8 -> b'upload_firmware.c'
+    b2d4:      	bl	0x9960
+    b2d8:      	cmn	r4, #1
+    b2dc:      	beq	0xb4b8
+    ...        (r4 == 3: rescue path 0xB3FC, r4 == 2: uP path 0xB500)
+    b324:      	bl	0xac9c
+    b328:      	cmn	r0, #1
+    b32c:      	beq	0xb490
+    b330:      	mov	r0, r5
+    b334:      	ldrb	r6, [sp, #0x148]
+    b338:      	bl	0x8e84 <free@plt>
+    b33c:      	bl	0x9c48
+
+=== write_flash() @ 0x9C48 - erase + nandwrite of kernel / ramdisk / rootfs
+    9ca0:      	ldr	r0, [pc, #0x2ec]        @ 0x9f94  ;[0x9f94]=0x0000bfb4 -> b'flash_eraseall  /dev/mtd1'
+    9ca4:      	bl	0x8e24 <system@plt>
+    9ca8:      	ldr	r0, [pc, #0x2e8]        @ 0x9f98  ;[0x9f98]=0x0000bfd0 -> b'flash_eraseall  /dev/mtd2'
+    9cac:      	bl	0x8e24 <system@plt>
+    9cb0:      	ldr	r0, [pc, #0x2e4]        @ 0x9f9c  ;[0x9f9c]=0x0000bfec -> b'flash_eraseall  /dev/mtd3'
+    9cb4:      	bl	0x8e24 <system@plt>
+    9cb8:      	ldr	r1, [sp, #0xec]
+    9cbc:      	ldr	r3, [sp, #0x94]
+    9cc0:      	ldr	r2, [sp, #0x3c]
+    9cc4:      	add	r3, r3, r1
+    9cc8:      	ldr	r1, [pc, #0x2d0]        @ 0x9fa0  ;[0x9fa0]=0x51eb851f
+    9ccc:      	add	r3, r3, r2
+    9cd4:      	asr	r3, r3, #31
+    9cd8:      	ldr	r0, [pc, #0x2c4]        @ 0x9fa4  ;[0x9fa4]=0x0000c008 -> b'nandwrite --markbad -p /dev/mtd1 /usr/local/…
+    9cdc:      	ldr	r1, [pc, #0x2c4]        @ 0x9fa8  ;[0x9fa8]=0x0000c0f4 -> b'r'
+    9ce0:      	rsb	r8, r3, r2, asr #5
+    9ce4:      	bl	0x8f80 <popen@plt>
+    ...        (0x9DB4 nandwrite mtd2 uRamdisk, 0x9E8C nandwrite mtd3 image.cfs, read-back 0xA818 via nanddump)

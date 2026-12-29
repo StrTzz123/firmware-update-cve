@@ -1,0 +1,13 @@
+echo; echo '=== GUEST BEGIN ==='; cat /proc/mtd; echo "mtd nodes: $(ls
+ /dev/mtd* 2>&1)"; echo "postdetect=$(cat /var/run/postdetect)"; netstat -ltn 2>
+/dev/null | grep ':8080'; ps | grep -E 'httpd|ota'; echo '=== GUEST END ==='
+
+=== GUEST BEGIN ===
+dev:    size   erasesize  name
+mtd nodes: ls: /dev/mtd*: No such file or directory
+postdetect=1
+tcp        0      0 0.0.0.0:8080            0.0.0.0:*               LISTEN      
+  180 root      1044 S    httpd -h /webroot -p 8080
+  201 root      1044 S    grep -E httpd|ota
+=== GUEST END ===
+fh-linux# 

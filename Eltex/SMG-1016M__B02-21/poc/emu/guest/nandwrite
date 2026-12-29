@@ -1,0 +1,18 @@
+#!/bin/sh
+# [lab stand-in, auditor-written] Replaces the vendor /usr/sbin/nandwrite inside the lab VM only.
+# Emulates "write FILE to /dev/mtdN" by copying FILE to /tmp/nand/mtdN.bin and logs both hashes.
+dev=; file=
+for a in "$@"; do
+    if [ -z "$dev" ]; then
+        case "$a" in /dev/*) dev="$a";; esac
+        continue
+    fi
+    if [ -z "$file" ]; then
+        case "$a" in -*) ;; *) file="$a";; esac
+    fi
+done
+name=$(basename "$dev")
+cp "$file" "/tmp/nand/$name.bin"
+echo "[lab-nand] nandwrite $*"
+echo "[lab-nand]   sha256 of the image written to $dev:"
+sha256sum "$file" "/tmp/nand/$name.bin"

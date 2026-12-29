@@ -1,0 +1,38 @@
+$ python3 -I poc/craft.py info <vendor.z>
+file          I62-fanvil-3941-full-V0.2.2-2.12.56-2524-D0.29.0-T2026-11-03-09.23.11.z (20450332 bytes)
+sha256        5f5353e6836ef906aac36cb3118f4f4e5f33a5c97f11714c287da5424d41179e
+magic         b'+<_>)<(>*<&>^<%>'  product id @0x3c=b'3941'  type @0x40=b'BINN'
+  TypeHdr.crc        stored=33134a12  computed=33134a12  OK
+  BinHdr.crc         stored=c52e9515  computed=c52e9515  OK
+  entry0(id 1).crc   stored=21253224  computed=21253224  OK
+  entry1(id 3).crc   stored=a78c9baa  computed=a78c9baa  OK
+  entry2(id 5).crc   stored=66b25a3b  computed=66b25a3b  OK
+  entry3(id 6).crc   stored=a9851970  computed=a9851970  OK
+  entry0 id=1  off=0x00000174 size=0x00230aa8 first4=b"'\x05\x19V"
+  entry1 id=3  off=0x00230c1c size=0x00753000 first4=b'hsqs'
+  entry2 id=5  off=0x00983c1c size=0x0071a000 first4=b'hsqs'
+  entry3 id=6  off=0x0109dc1c size=0x002e3000 first4=b'hsqs'
+RESULT: every CRC32 field matches
+
+$ python3 -I poc/craft.py make <vendor.z> img rootfs_poc.sqfs
+t1_vendor.z                   20450332 bytes  sha256=5f5353e6836ef906aac36cb3118f4f4e5f33a5c97f11714c287da5424d41179e  bytes differing from vendor: 0
+t2_tampered_stale_crc.z       20450332 bytes  sha256=89d0383bd39ff6653960980986883f7601a8fd8c33681382b758f96af3f59e22  bytes differing from vendor: 4878357
+t3_tampered_restamped.z       20450332 bytes  sha256=6c2d1963608fa497c2fcb92dd7a2a4a77d3b241d564704c1f4c504a0ba644c16  bytes differing from vendor: 4878365
+restamp(vendor) == vendor: True
+new rootfs SquashFS: 7680000 bytes (vendor entry size 7680000)
+
+$ python3 -I poc/craft.py info img/t3_tampered_restamped.z
+file          t3_tampered_restamped.z (20450332 bytes)
+sha256        6c2d1963608fa497c2fcb92dd7a2a4a77d3b241d564704c1f4c504a0ba644c16
+magic         b'+<_>)<(>*<&>^<%>'  product id @0x3c=b'3941'  type @0x40=b'BINN'
+  TypeHdr.crc        stored=33134a12  computed=33134a12  OK
+  BinHdr.crc         stored=2927941d  computed=2927941d  OK
+  entry0(id 1).crc   stored=21253224  computed=21253224  OK
+  entry1(id 3).crc   stored=27c45f8d  computed=27c45f8d  OK
+  entry2(id 5).crc   stored=66b25a3b  computed=66b25a3b  OK
+  entry3(id 6).crc   stored=a9851970  computed=a9851970  OK
+  entry0 id=1  off=0x00000174 size=0x00230aa8 first4=b"'\x05\x19V"
+  entry1 id=3  off=0x00230c1c size=0x00753000 first4=b'hsqs'
+  entry2 id=5  off=0x00983c1c size=0x0071a000 first4=b'hsqs'
+  entry3 id=6  off=0x0109dc1c size=0x002e3000 first4=b'hsqs'
+RESULT: every CRC32 field matches

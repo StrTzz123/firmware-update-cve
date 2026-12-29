@@ -1,0 +1,65 @@
+HTTP/1.1 200 OK
+Connection: close
+Transfer-Encoding: chunked
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache
+Expires: 0
+
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8">
+  <title> Router</title>
+  <!--[if lt IE 9]><script src="/luci-static/top-iot/html5.js"></script><![endif]-->
+  <meta name="viewport" content="initial-scale=1.0">
+  <link rel="stylesheet" href="/luci-static/top-iot/cascade.css">
+  <link rel="stylesheet" href="/luci-static/resources/jquery-ui.min.css">
+  <link rel="stylesheet" media="only screen and (max-device-width: 854px)" href="/luci-static/top-iot/mobile.css" type="text/css" />
+  <link rel="shortcut icon" href="/luci-static/top-iot/favicon.ico">
+  <script src="/luci-static/resources/xhr.js"></script>
+  <script src="/luci-static/resources/jquery-1.11.1.min.js"></script>
+  <script src="/luci-static/resources/jquery-ui.min.js"></script>
+ </head>
+
+ <body class="lang_en">
+
+
+<h2><a id="content" name="content">System</a></h2>
+The system is flashing now.<br /> DO NOT POWER OFF THE DEVICE!<br /> Wait a few minutes until you try to reconnect. It might be necessary to renew the address of your computer to reach the device again, depending on your settings.
+<script type="text/javascript">
+	var timeout = 120;
+	var percent = 5;
+	var interval = 5;
+	var timer = window.setInterval(update_progress, 2000);
+	
+	if (timeout == null) timeout = 60;
+	
+	interval = Math.floor(200/timeout);
+	 
+	function update_progress()
+	{
+		$(function() {
+			$( "#progressbar" ).progressbar({
+				value: percent
+			});
+			$( "#progressbar" ).progressbar({
+				complete: auto_relogin
+			});
+		});
+		
+		if (percent < 100)
+			percent += interval;
+		else
+			window.cleanInterval(timer);
+	}
+	
+	function auto_relogin()
+	{
+		window.parent.location = "http://192.168.1.1";
+	}	
+</script>
+<div id="progressbar"></div>
+</body>
+</html>
+
+

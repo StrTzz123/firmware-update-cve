@@ -1,0 +1,55 @@
+17:::sysinit:/bin/mount -t proc proc /proc
+18:::sysinit:/bin/mount -o remount,rw /
+19:::sysinit:/bin/mkdir -p /dev/pts
+20:::sysinit:/bin/mkdir -p /dev/shm
+21:::sysinit:/bin/mount -a
+24:::sysinit:/etc/init.d/rcS
+27:null::sysinit:/bin/touch /var/log/messages
+37:::respawn:/usr/bin/smg/msgcore
+38:::respawn:/usr/bin/smg/cfgmngr
+39:#::respawn:/usr/bin/smg/mgapp
+40:::respawn:/usr/bin/smg/mgapp.sh
+41:::respawn:/usr/bin/smg/swctrl
+42:::respawn:/usr/bin/smg/webspp
+43:::respawn:/usr/bin/smg/networkd
+58:::respawn:/usr/bin/smg/sysmon
+93:[ ! -e /dev/$DEVNAME ] && mknod /dev/$DEVNAME c 231 0
+101:[ -f /etc/init.d/rc.emmc ] && /etc/init.d/rc.emmc && sleep 2
+104:if [ -f /etc/init.d/rc.restore ]; then
+105:	/etc/init.d/rc.restore
+124:    echo "no rc.restore found ?!"
+126:    ls -l /etc/init.d/rc.restore
+132:[ -f /etc/init.d/rc.params ] && /etc/init.d/rc.params
+169:[ -e /etc/init.d/interfaces ] && /etc/init.d/interfaces start
+53:mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p1 /boot ;
+54:mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p2 /tmp/fs ;
+55:mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p3 /tmp/fs_upd ;
+56:mount -t ext4 -O noatime,nodiratime /dev/mmcblk0p4 /tmp/disk ;
+5:if [ -e /tmp/fs/install ];
+8:    cd /tmp/fs
+9:    ./install
+13:if [ -e /tmp/fs_upd/install ];
+16:    cd /tmp/fs_upd
+17:    ./install
+54:[ -e ./mgapp.sh ] && cp ./mgapp.sh /usr/bin/smg/
+56:if test -e ./mgapp;
+58:    cp ./mgapp /usr/bin/smg/
+59:elif test -e ./mgapp.tar.gz;
+61:    tar -xzf ./mgapp.tar.gz -C /usr/bin/smg/
+124:if test -e ./webs.tar.gz;
+127:    tar -xzf ./webs.tar.gz -C /home
+130:if [ -e ./libwebs.so ];
+132:    cp ./libwebs.so /lib/
+135:if [ -e ./webspp ];
+137:    rm -rf /usr/bin/smg/webspp
+138:    cp ./webspp /usr/bin/smg/webspp
+2:IPADDR=192.168.1.2
+3:NETMASK=255.255.255.0
+4:GATEWAY=192.168.1.1
+2841:      Web_port: 80
+2849:      Label: eth0
+2852:      Web: yes
+2861:      IPv4_addr: 192.168.1.2
+2862:      IPv4_netmask: 255.255.255.0
+2864:      IPv4_gateway: 192.168.1.1
+88:_SUPPORTED_SUBSTRATE_ARCHES: frozenset[str] = frozenset({"mipsel", "mipseb", "armel", "armhf"})

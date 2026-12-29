@@ -1,0 +1,25 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Akuvox/E12S_E12_V1.0_Firmware__B03-30/image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "/app/bin/upgradetool @ VA 0x4051D8-0x405230 (file 0x51D8): device_id==12 and whole-image \"checksum\" = XOR of 32-bit words",
+ "code": "# /app/bin/upgradetool  (same function, VA 0x405024) ; s0 = ROM base, s1 = info struct\n004051d8  8e050018  lw       $a1, 0x18($s0)\n004051dc  2402000c  addiu    $v0, $zero, 0xc\n004051e0  14a2005a  bne      $a1, $v0, 0x40534c\n004051e4  ae25000c  sw       $a1, 0xc($s1)\n004051e8  3c040044  lui      $a0, 0x44\n004051ec  0c1000dc  jal      0x400370\n004051f0  248407b0  addiu    $a0, $a0, 0x7b0 ; $a0 = 0x4407b0 \"check sum\"\n004051f4  8e040024  lw       $a0, 0x24($s0)\n004051f8  8e030018  lw       $v1, 0x18($s0)\n004051fc  8e220000  lw       $v0, ($s1)\n00405200  00042082  srl      $a0, $a0, 2\n00405204  ae23000c  sw       $v1, 0xc($s1)\n00405208  18800058  blez     $a0, 0x40536c\n0040520c  2442008c  addiu    $v0, $v0, 0x8c\n00405210  00042080  sll      $a0, $a0, 2\n00405214  00442021  addu     $a0, $v0, $a0\n00405218  00002821  move     $a1, $zero\n0040521c  8c430000  lw       $v1, ($v0)\n00405220  24420004  addiu    $v0, $v0, 4\n00405224  1444fffd  bne      $v0, $a0, 0x40521c\n00405228  00a32826  xor      $a1, $a1, $v1\n0040522c  8e060028  lw       $a2, 0x28($s0)\n00405230  14c5004b  bne      $a2, $a1, 0x405360\n00405234  00000000  nop\n",
+ "hl_lines": [
+  [
+   2,
+   2
+  ],
+  [
+   4,
+   4
+  ],
+  [
+   19,
+   21
+  ],
+  [
+   23,
+   24
+  ]
+ ]
+}

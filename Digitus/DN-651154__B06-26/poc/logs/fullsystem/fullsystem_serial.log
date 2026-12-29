@@ -1,0 +1,79 @@
+[    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+[    0.000000] FPU revision is: 00739300
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] Determined physical RAM map:
+[    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+B06-26 | PoC run inside the vendor initramfs (full-system QEMU)
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+runos_upgrade sha256: 6b551e8c8fea65da5fd0cf29ab90035801a1da34e4b05041b7de5688c15259de  /runos/bin/runos_upgrade
+stand-in /proc/mtd: dev:    size   erasesize  name|mtd6: 01000000 00040000 "Image"|
+stand-in /dev/mtd6 : -rw-r--r--    1 root     root      16777216 Dec 29 07:44 /dev/mtd6
+================================================================
+image: 1-vendor.trx  7070068 bytes
+sha256: 6347679d09330e7f8ef6f9bd7dee7504cdf0f989680da301bcffba511c3348d7  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+file name=/tmp/linux.trx image_size=0x6be174 upgrade_status=0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+runos_upgrade exit status: 255
+===== runos_upgrade /tmp/linux.trx : done =====
+================================================================
+image: 2-attacker-image.trx  2097216 bytes
+sha256: fdf0a7ee5a5dfc8a04d0895a0f0b5d4dadbbeb05e6e0cc10df8e29bdae44fc98  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+file name=/tmp/linux.trx image_size=0x200040 upgrade_status=0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+runos_upgrade exit status: 255
+===== runos_upgrade /tmp/linux.trx : done =====
+================================================================
+image: 3-attacker-image-othermodel.trx  2097216 bytes
+sha256: 1f03fd9f7b0e9a1564da0facac3fc8dbc4c02df459fae1f22723e8140669f14e  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+file name=/tmp/linux.trx image_size=0x200040 upgrade_status=0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+runos_upgrade exit status: 255
+===== runos_upgrade /tmp/linux.trx : done =====
+================================================================
+image: 4-vendor-corrupted.trx  7070068 bytes
+sha256: b3b58836fbad2494984af8edd482fdee638480455fe012b4d28796052cb9ae8c  /tmp/linux.trx
+===== runos_upgrade /tmp/linux.trx : begin =====
+/dev/nvram: No such file or directory
+crc check failed.
+Segmentation fault
+runos_upgrade exit status: 139
+===== runos_upgrade /tmp/linux.trx : done =====
+B06-26 | all images done
+[    5.450581] reboot: Power down

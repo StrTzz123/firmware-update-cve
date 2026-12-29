@@ -1,0 +1,53 @@
+=== upload_firmware  image.cfs:/usr/local/modules/usrsbin/upload_firmware  (ELF32 ARM EABI5, stripped, base 0x8000)
+=== checksum() @ 0xA47C - r0 = section base, r1 = length in bytes; returns r6 in r0
+    a47c:      	push	{r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    a480:      	lsrs	r10, r1, #2
+    a484:      	sub	sp, sp, #12
+    a488:      	mov	r9, r1
+    a48c:      	mov	r7, r0
+    a490:      	moveq	r6, r10
+    a494:      	beq	0xa538
+    a498:      	mov	r6, #0
+    a49c:      	ldr	r11, [pc, #0xc0]        @ 0xa564  ;[0xa564]=0x000013f0
+    a4a0:      	cmp	r1, #20480
+    a4a4:      	movne	r8, #0
+    a4a8:      	moveq	r8, #1
+    a4ac:      	mov	r4, r6
+    a4b0:      	mov	r2, r6
+    a4b4:      	mov	r5, r6
+    a4b8:      	b	0xa4d4
+    a4bc:      	cmp	r2, #1
+    a4c0:      	beq	0xa50c
+    a4c4:      	add	r4, r4, #1
+    a4c8:      	cmp	r10, r4
+    a4cc:      	add	r5, r5, #4
+    a4d0:      	bls	0xa538
+    a4d4:      	cmp	r4, r11
+    a4d8:      	movne	r3, #0
+    a4e0:      	ldr	r12, [r7, r5]
+    a4e4:      	cmp	r3, #0
+    a4e8:      	eor	r6, r6, r12
+    a4ec:      	beq	0xa4bc
+    a4f0:      	ldr	r0, [pc, #0x70]         @ 0xa568  ;[0xa568]=0x0000bef8 -> b'upload_firmware.c'
+    a4f4:      	mov	r1, #200
+    a4f8:      	ldr	r2, [pc, #0x6c]         @ 0xa56c  ;[0xa56c]=0x0000c23c -> b'--->1 checksum %lX addr %1X\n'
+    a4fc:      	mov	r3, r6
+    a500:      	str	r12, [sp]
+    a504:      	bl	0x9960
+    a508:      	ldr	r12, [r7, r5]
+    a50c:      	mov	r3, r4
+    a510:      	ldr	r2, [pc, #0x58]         @ 0xa570  ;[0xa570]=0x0000c25c -> b'[%d] checksum %lX addr %1X \n'
+    a514:      	ldr	r0, [pc, #0x4c]         @ 0xa568  ;[0xa568]=0x0000bef8 -> b'upload_firmware.c'
+    a518:      	mov	r1, #204
+    a51c:      	add	r4, r4, #1
+    a520:      	stm	sp, {r6, r12}
+    a524:      	bl	0x9960
+    a528:      	cmp	r10, r4
+    a52c:      	mov	r2, #1
+    a530:      	add	r5, r5, #4
+    a534:      	bhi	0xa4d4
+    a538:      	cmp	r9, #20480
+    a53c:      	beq	0xa54c
+    a540:      	mov	r0, r6
+    a544:      	add	sp, sp, #12
+    a548:      	pop	{r4, r5, r6, r7, r8, r9, r10, r11, pc}

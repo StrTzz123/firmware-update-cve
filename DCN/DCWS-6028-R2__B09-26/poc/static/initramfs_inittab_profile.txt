@@ -1,0 +1,37 @@
+$ sha256sum initramfs/{nos_console,etc/inittab,etc/profile}
+    # initramfs = newc CPIO inside nos.img (gzip member @0x4e6e98 of the kernel Image)
+8a9323d01ee1f06d03552a9bf61e635146ae1c4fbd99f6ab1c09bd36fabc8310  nos_console
+55f2c744570497fae20892086f868609c783eeac4f15cf3e4def04db3a7f5121  etc/inittab
+aa2521e29d8531fe3beea8e41a97dbc0384795bff89d32cc482ab352d93237d4  etc/profile
+$ readelf -sW initramfs/nos_console | grep -E "backdoor|main|sig_ctrl|dcn_bcm_shell" | awk '{print $2,$3,$4,$8}'
+9: 0001199c     4 OBJECT  GLOBAL DEFAULT   24 backdoor_num
+35: 000094f4   452 FUNC    GLOBAL DEFAULT   12 dcn_bcm_shell
+47: 00008cd4  1336 FUNC    GLOBAL DEFAULT   12 main
+53: 00011970    24 OBJECT  GLOBAL DEFAULT   23 backdoor_key
+54: 00011998     4 OBJECT  GLOBAL DEFAULT   24 backdoor_sum
+56: 000092e0   532 FUNC    GLOBAL DEFAULT   12 sig_ctrl
+108: 0001199c     4 OBJECT  GLOBAL DEFAULT   24 backdoor_num
+134: 000094f4   452 FUNC    GLOBAL DEFAULT   12 dcn_bcm_shell
+146: 00008cd4  1336 FUNC    GLOBAL DEFAULT   12 main
+152: 00011970    24 OBJECT  GLOBAL DEFAULT   23 backdoor_key
+153: 00011998     4 OBJECT  GLOBAL DEFAULT   24 backdoor_sum
+155: 000092e0   532 FUNC    GLOBAL DEFAULT   12 sig_ctrl
+$ python3 -c "import struct; print(struct.unpack_from('>6i', open('initramfs/nos_console','rb').read(), 0x1970))"
+(3, 29, 29, 32, 35, 61)        # backdoor_key[6] (int32, big-endian): vaddr 0x11970 = file offset 0x1970
+$ awk '{printf "%5d| %s\n", NR, $0}' initramfs/etc/inittab
+    1| ::sysinit:/etc/init.sh
+    2| console::respawn:-/bin/sh
+    3| ::restart:/sbin/init
+    4| 
+$ awk 'NR>=10 && NR<=20 {printf "%5d| %s\n", NR, $0}' initramfs/etc/profile
+   10| if ps |grep "\ \ ./nos" >dev/null 2>&1; then
+   11|         echo "the process(nos) is already existed!"
+   12| else
+   13|         ./nos &
+   14| fi
+   15| echo "-17" > /proc/self/oom_adj
+   16| if ps |grep "\ \ ./nos_console" >dev/null 2>&1; then
+   17|         echo "the nos_console is already existed!"
+   18| else
+   19|         ./nos_console
+   20| fi

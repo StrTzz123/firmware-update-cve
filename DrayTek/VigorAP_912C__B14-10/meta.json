@@ -1,0 +1,34 @@
+{
+  "id": "B14-10",
+  "vendor": "DrayTek",
+  "product": "VigorAP 912C",
+  "title": "DrayTek VigorAP 912C v1.4.15 — Factory-default admin/admin exposes the APM firmware-push endpoint POST /goform/setFwbyApm (goahead setFwbyApm @0x460634), which writes the submitted bytes to the firmware partition (mtd erase firmware; dd if=/var/apmtempfw ibs=1 skip=N | mtd -n write - firmware) with no image validation and then reboots",
+  "cwe": "CWE-1392 Use of Default Credentials (primary); CWE-345 Insufficient Verification of Data Authenticity; CWE-798 Hard-coded Credentials",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "VigorAP 912C_v1.4.15.zip (ap912c_g1765_1415.all, 12255232 bytes, sha256 f4c85f69512c3482ed28e20e6594e1341918bed51fd935062c3b639ad7b0615b)",
+  "sha256": "9e4788a3112b7ef0383a17510923ab722d783e4da3b3ed653b288fbfbcf734a5",
+  "file_url": "https://fw.draytek.com.tw/VigorAP%20912C/Firmware/v1.4.15/VigorAP%20912C_v1.4.15.zip",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipseb (MIPS32r2 big-endian, o32, uClibc) - qemu-system-mips -M malta -cpu 24Kf -m 256 with Debian vmlinux-4.19.0-21-4kc-malta; vendor squashfs as initramfs, vendor /etc/preinit -> /sbin/init -> rcS boot chain",
+    "command": "export PATH=$HOME/.conda/envs/iotverify/bin:$PATH; unsquashfs -offset 1507328 -d <report_dir>/_work/extract/rootfs <ap912c_g1765_1415.all>; python3 poc/emu/poc_emu.py <report_dir> poc   # boots qemu-system-mips -M malta -cpu 24Kf -m 256 -kernel ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append 'console=ttyS0,115200 rdinit=/init rootfstype=ramfs stage=ui' -nic user,model=pcnet,restrict=on,net=192.168.1.0/24,host=192.168.1.254,hostfwd=tcp:127.0.0.1:<port>-192.168.1.2:80 and runs: python3 poc/setFwbyApm_poc.py --host 127.0.0.1 --port <port> --size 65536   (guest-only LD_PRELOAD MTD shim: volatile 1 MiB 'Config' + 16 MiB RAM-file 'firmware' partition; /sbin/reboot replaced by a logging stub; no vendor binary modified)",
+    "observed": "Vendor goahead serves /login.asp (VigorAP912C) 52.7 s after boot; guest nvram: Login=admin Password=admin apmc_en=1. POST /goform/setFwbyApm: no credentials -> HTTP/1.1 401 Unauthorized + WWW-Authenticate: Basic realm=\"VigorAP912C\" (body 'APM Unauthorized'); admin:wrongpw -> 401; admin:admin with fwsnum=1 -> 500 + console 'setFwbyApm():5943: serial number error'; admin:admin with fwsnum=0 and a 64 KiB text image -> HTTP/1.1 200 OK. Serial console: 'goahead SIGNAL(36) -> tr069_sig_handler()', 'Unlocking firmware ...', 'Erasing firmware ...', 'Writing from <stdin> to firmware ...', '65568+0 records in', '128+1 records out'; guest logread: '[APM] Do APM Firmware Upgrade.'; ps: '/bin/sh -c sleep 3 && reboot &' + 'sleep 3'; reboot stub called 3 s later; emulated firmware partition afterwards: fw_bytes_not_ff=65568, PoC text at offset 0, multipart trailer at 0x10000. Repeated from the delivered scripts (same result). altcheck run (admin password changed in the guest with nvram_set): admin:<new> -> 500, admin:admin / <new>:<new> / root:<new> -> 401. Stock tools/emu/emu_boot_probe.py -> BootFail (no TCP listener on port 80 in 43 s; Codex record emulation_evidence/boot.json).",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Level 1 full-system boot needs a substitute kernel (the board's 3.3.8 kernel needs unsupported hardware) and a guest-only MTD shim, otherwise the vendor init never reaches the web server; real NOR flash, wireless hardware and a boot into the written image are not emulated."
+  },
+  "notes": "Static evidence re-verified against the zip (capstone + unsquashfs): goahead setFwbyApm @0x460634 (websFormDefine call @0x465824, URL string 0x480f48), only gate apmc_en @0x460670 (factory apmc_en=1, RT2860_default_vlan:209), fields fwlen/fwtmplen/fwsnum/data, base64 append to /var/apmtempfw (0x460a3c/0x460a58/0x460a74), flash @0x460424 ('mtd erase firmware' 0x460460, 'dd if=%s ibs=1 skip=%d | mtd -n write - firmware' 0x460484), 'sleep 3 && reboot &' 0x46096c; websSecurityHandler APM gate 0x411f78-0x411fe8 = HTTP Basic name vs nvram Login (strcmp 0x411fc8) + password vs nvram Password (0x41f248, plain since pw_hash_en=0), 401 'APM Unauthorized'; defaults Login=admin / Password=admin (RT2860_default_vlan:5-6), etc/passwd:1 admin:OmNauFZ7U.p3Y = crypt('admin'). CORRECTIONS to the original analysis report: (1) dray_fwup IS started by default (/sbin/lan.sh:21-22 'dray_fwup &', PID 563 in emulation, UDP 67/138) although drayRC:93 is commented; (2) the admin hash is in etc/passwd, not etc/shadow; (3) login.min.js is present under /etc_ro/lighttpd/www/vendor/dist/js (symlinked from /etc_ro/web/vendor); (4) the claim that apmc_check_account_password_en can disable the APM password check is NOT supported - goahead only writes that key (ApmCfg form 0x425714); dropped; (5) field semantics: fwsnum = chunk counter, fwtmplen = chunk length, data = base64, staged file re-parsed as multipart (fwrite at 0x460a74, not 0x460a34). Not verified: boot into a crafted image, full-size (12 MiB) upload, WAN-side exposure, other firmware versions, vendor statement on firmware signing; CVE ID pending."
+}

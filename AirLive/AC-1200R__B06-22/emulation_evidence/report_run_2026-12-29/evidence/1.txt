@@ -1,0 +1,72 @@
+; ---- web/cgi-bin/fmupload.cgi  main 0x40298C-0x402B38 (MIPS32 LE, capstone; nops omitted) ----
+40298C  move   v1, v0                       
+402990  lw     v0, 0x18(fp)                 
+402998  subu   v1, v0, v1                   
+40299C  addiu  v0, fp, 0x90                 
+4029A0  lw     a0, 0x24(fp)                 
+4029A4  move   a1, v0                       
+4029A8  move   a2, v1                       
+4029AC  lw     t9, -0x7fac(gp)              
+4029B4  jalr   t9                           
+4029BC  lw     gp, 0x10(fp)                 
+4029C0  sw     v0, 0x28(fp)                 
+4029C4  lw     v0, 0x28(fp)                 
+4029CC  bnez   v0, 0x4029dc                 
+4029D4  b      0x402e34                     
+4029DC  lw     v0, 0x28(fp)                 
+4029E4  sw     v0, 0x2c(fp)                 
+4029E8  lw     v0, 0x2c(fp)                 
+4029F0  lw     v0, 0x10(v0)                 
+4029F8  sw     v0, 0x3c(fp)                 
+4029FC  addiu  v0, fp, 0x90                 
+402A00  lw     a0, 0x2c(fp)                 
+402A04  move   a1, v0                       
+402A08  addiu  a2, zero, 4                  
+402A0C  lw     t9, -0x7f7c(gp)              ; -> memcmp
+402A14  jalr   t9                           ; CALL memcmp
+402A1C  lw     gp, 0x10(fp)                 
+402A20  beqz   v0, 0x402a30                 
+402A28  b      0x402e34                     
+402A30  lw     v0, 0x2c(fp)                 
+402A38  addiu  v0, v0, 0xc                  
+402A3C  addiu  v1, fp, 0xb0                 
+402A40  move   a0, v0                       
+402A44  move   a1, v1                       
+402A48  addiu  a2, zero, 4                  
+402A4C  lw     t9, -0x7f7c(gp)              ; -> memcmp
+402A54  jalr   t9                           ; CALL memcmp
+402A5C  lw     gp, 0x10(fp)                 
+402A60  beqz   v0, 0x402a70                 
+402A68  b      0x402e34                     
+402A70  lw     v0, 0x28(fp)                 
+402A78  addiu  v0, v0, 0x14                 
+402A7C  move   a0, v0                       
+402A80  lw     a1, 0x3c(fp)                 
+402A84  lw     t9, -0x7fe4(gp)              
+402A8C  addiu  t9, t9, 0x2530               
+402A94  jalr   t9                           
+402A9C  lw     gp, 0x10(fp)                 
+402AA0  bnez   v0, 0x402ab0                 
+402AA8  b      0x402e34                     
+402AB0  lw     a0, 0x88(fp)                 
+402AB4  lw     t9, -0x7fb8(gp)              ; -> strlen
+402ABC  jalr   t9                           ; CALL strlen
+402AC4  lw     gp, 0x10(fp)                 
+402ACC  lw     a0, -0x7fe4(gp)              
+402AD4  addiu  a0, a0, 0x35ac               ; a0='/firmware.cgi'
+402AD8  lw     a1, 0x88(fp)                 ; a0='/firmware.cgi'
+402ADC  move   a2, v0                       ; a0='/firmware.cgi'
+402AE0  lw     t9, -0x7f7c(gp)              ; -> memcmp a0='/firmware.cgi'
+402AE8  jalr   t9                           ; CALL memcmp
+402AF0  lw     gp, 0x10(fp)                 
+402AF4  bnez   v0, 0x402b24                 
+402AFC  lw     a0, -0x7fe4(gp)              
+402B04  addiu  a0, a0, 0x35bc               
+402B08  lw     t9, -0x7f20(gp)              ; -> WebsWrite
+402B10  jalr   t9                           ; CALL WebsWrite
+402B18  lw     gp, 0x10(fp)                 
+402B1C  b      0x402b48                     
+402B24  lw     a0, -0x7fe4(gp)              
+402B2C  addiu  a0, a0, 0x35e0               ; a0='document.location.replace("../upgrading.html")'
+402B30  lw     t9, -0x7f20(gp)              ; -> WebsWrite a0='document.location.replace("../upgrading.html")'
+402B38  jalr   t9                           ; CALL WebsWrite

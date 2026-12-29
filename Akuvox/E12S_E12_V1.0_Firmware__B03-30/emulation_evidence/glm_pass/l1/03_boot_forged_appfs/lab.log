@@ -1,0 +1,17 @@
+=== LAB B03-30 boot check; kernel 4.19.0-21-4kc-malta ===
+--- web server of the forged system ---
+    tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      234/fcgiserver.fcgi
+    tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      208/lighttpd
+    tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      208/lighttpd
+--- injected tail of /app/scripts/app.sh ---
+#! /bin/sh
+# LAB-B03-30: lines injected by the forge script (not present in the vendor appfs)
+echo "LAB-B03-30 FORGED-APPFS: line from the attacker-built partition executed (uid $(id -u), uptime $(cut -d. -f1 /proc/uptime)s)" > /dev/console
+echo "LAB-B03-30 FORGED-APPFS ran" > /tmp/lab_forged_appfs
+
+--- md5 /app/scripts/app.sh ---
+a90b4a0594d0bf9f5e881cd3d8fee66d  /app/scripts/app.sh
+--- marker file written by the injected line ---
+-rw-r--r--    1 root     root            28 Dec 28 19:55 [0;0m/tmp/lab_forged_appfs[0m
+LAB-B03-30 FORGED-APPFS ran
+=== LAB DONE ===

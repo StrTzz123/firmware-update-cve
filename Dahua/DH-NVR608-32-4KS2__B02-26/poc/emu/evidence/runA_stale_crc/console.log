@@ -1,0 +1,818 @@
+early console in decompress_kernel
+
+Decompressing Linux... Parsing ELF... done.
+Booting the kernel.
+[    0.000000] Initializing cgroup subsys cpuset
+[    0.000000] Initializing cgroup subsys cpu
+[    0.000000] Initializing cgroup subsys cpuacct
+[    0.000000] Linux version 4.2.0 (jenkins@localhost.localdomain) (gcc version 4.4.7 20120313 (Red Hat 4.4.7-4) (GCC) ) #-svn6882 SMP Thu Jul 14 08:51:08 CST 2016
+[    0.000000] Command line: console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 root=/dev/ram0 rw ramdisk_size=327680 loglevel=7 panic=-1 init=/labinit
+[    0.000000] x86/fpu: xstate_offset[2]: 0240, xstate_sizes[2]: 0100
+[    0.000000] x86/fpu: xstate_offset[3]: 0000, xstate_sizes[3]: 0000
+[    0.000000] x86/fpu: xstate_offset[4]: 0000, xstate_sizes[4]: 0000
+[    0.000000] x86/fpu: xstate_offset[5]: 0440, xstate_sizes[5]: 0040
+[    0.000000] x86/fpu: xstate_offset[6]: 0480, xstate_sizes[6]: 0200
+[    0.000000] x86/fpu: xstate_offset[7]: 0680, xstate_sizes[7]: 0400
+[    0.000000] x86/fpu: Supporting XSAVE feature 0x01: 'x87 floating point registers'
+[    0.000000] x86/fpu: Supporting XSAVE feature 0x02: 'SSE registers'
+[    0.000000] x86/fpu: Supporting XSAVE feature 0x04: 'AVX registers'
+[    0.000000] x86/fpu: Supporting XSAVE feature 0x20: 'AVX-512 opmask'
+[    0.000000] x86/fpu: Supporting XSAVE feature 0x40: 'AVX-512 Hi256'
+[    0.000000] x86/fpu: Supporting XSAVE feature 0x80: 'AVX-512 ZMM_Hi256'
+[    0.000000] x86/fpu: Enabled xstate features 0xe7, context size is 0xa80 bytes, using 'standard' format.
+[    0.000000] x86/fpu: Using 'eager' FPU context switches.
+[    0.000000] e820: BIOS-provided physical RAM map:
+[    0.000000] BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+[    0.000000] BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+[    0.000000] BIOS-e820: [mem 0x0000000000100000-0x000000007ffdefff] usable
+[    0.000000] BIOS-e820: [mem 0x000000007ffdf000-0x000000007fffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000b0000000-0x00000000bfffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000fed1c000-0x00000000fed1ffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x0000000100000000-0x000000013fffffff] usable
+[    0.000000] bootconsole [earlyser0] enabled
+[    0.000000] NX (Execute Disable) protection: active
+[    0.000000] SMBIOS 2.8 present.
+[    0.000000] e820: last_pfn = 0x140000 max_arch_pfn = 0x400000000
+[    0.000000] x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WC  UC- WT  
+[    0.000000] e820: last_pfn = 0x7ffdf max_arch_pfn = 0x400000000
+[    0.000000] Using GB pages for direct mapping
+[    0.000000] init_memory_mapping: [mem 0x00000000-0x000fffff]
+[    0.000000] init_memory_mapping: [mem 0x13fe00000-0x13fffffff]
+[    0.000000] init_memory_mapping: [mem 0x120000000-0x13fdfffff]
+[    0.000000] init_memory_mapping: [mem 0x00100000-0x7ffdefff]
+[    0.000000] init_memory_mapping: [mem 0x100000000-0x11fffffff]
+[    0.000000] RAMDISK: [mem 0x79fc9000-0x7ffcffff]
+[    0.000000] ACPI: Early table checksum verification disabled
+[    0.000000] ACPI: RSDP 0x00000000000F5260 000014 (v00 BOCHS )
+[    0.000000] ACPI: RSDT 0x000000007FFE2D15 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] ACPI: FACP 0x000000007FFE2AF5 0000F4 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] ACPI: DSDT 0x000000007FFE0040 002AB5 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] ACPI: FACS 0x000000007FFE0000 000040
+[    0.000000] ACPI: APIC 0x000000007FFE2BE9 000090 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] ACPI: HPET 0x000000007FFE2C79 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] ACPI: MCFG 0x000000007FFE2CB1 00003C (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] ACPI: WAET 0x000000007FFE2CED 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+[    0.000000]   DMA32    [mem 0x0000000001000000-0x00000000ffffffff]
+[    0.000000]   Normal   [mem 0x0000000100000000-0x000000013fffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000001000-0x000000000009efff]
+[    0.000000]   node   0: [mem 0x0000000000100000-0x000000007ffdefff]
+[    0.000000]   node   0: [mem 0x0000000100000000-0x000000013fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000001000-0x000000013fffffff]
+[    0.000000] ACPI: PM-Timer IO Port: 0x608
+[    0.000000] ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+[    0.000000] IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+[    0.000000] ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+[    0.000000] ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+[    0.000000] ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+[    0.000000] ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+[    0.000000] ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+[    0.000000] Using ACPI (MADT) for SMP configuration information
+[    0.000000] ACPI: HPET id: 0x8086a201 base: 0xfed00000
+[    0.000000] smpboot: Allowing 4 CPUs, 0 hotplug CPUs
+[    0.000000] e820: [mem 0xc0000000-0xfed1bfff] available for PCI devices
+[    0.000000] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1910969940391419 ns
+[    0.000000] setup_percpu: NR_CPUS:64 nr_cpumask_bits:64 nr_cpu_ids:4 nr_node_ids:1
+[    0.000000] PERCPU: Embedded 31 pages/cpu @ffff88013fc00000 s88152 r8192 d30632 u524288
+[    0.000000] Built 1 zonelists in Zone order, mobility grouping on.  Total pages: 773992
+[    0.000000] Kernel command line: console=ttyS0,115200 earlyprintk=serial,ttyS0,115200 root=/dev/ram0 rw ramdisk_size=327680 loglevel=7 panic=-1 init=/labinit
+[    0.000000] PID hash table entries: 4096 (order: 3, 32768 bytes)
+[    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes)
+[    0.000000] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes)
+[    0.000000] Memory: 2907500K/3145204K available (9103K kernel code, 1041K rwdata, 3080K rodata, 920K init, 992K bss, 237704K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] Hierarchical RCU implementation.
+[    0.000000] 	Additional per-CPU info printed with stalls.
+[    0.000000] 	Build-time adjustment of leaf fanout to 64.
+[    0.000000] 	RCU restricting CPUs from NR_CPUS=64 to nr_cpu_ids=4.
+[    0.000000] RCU: Adjusting geometry for rcu_fanout_leaf=64, nr_cpu_ids=4
+[    0.000000] NR_IRQS:4352 nr_irqs:456 16
+[    0.000000] Console: colour *CGA 80x25
+[    0.000000] console [ttyS0] enabled
+[    0.000000] console [ttyS0] enabled
+[    0.000000] bootconsole [earlyser0] disabled
+[    0.000000] bootconsole [earlyser0] disabled
+[    0.000000] clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[    0.000000] tsc: Fast TSC calibration using PIT
+[    0.000000] tsc: Detected 2900.211 MHz processor
+[    0.003002] Calibrating delay loop (skipped), value calculated using timer frequency.. 5800.42 BogoMIPS (lpj=2900211)
+[    0.004003] pid_max: default: 32768 minimum: 301
+[    0.004444] ACPI: Core revision 20150619
+[    0.005669] ACPI: All ACPI Tables successfully acquired
+[    0.006050] Security Framework initialized
+[    0.006438] Mount-cache hash table entries: 8192 (order: 4, 65536 bytes)
+[    0.007003] Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes)
+[    0.008365] Initializing cgroup subsys freezer
+[    0.009005] CPU: Physical Processor ID: 0
+[    0.009400] CPU: Processor Core ID: 0
+[    0.009997] mce: CPU supports 10 MCE banks
+[    0.010066] Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+[    0.010561] Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+[    0.014911] Freeing SMP alternatives memory: 36K (ffffffff81fec000 - ffffffff81ff5000)
+[    0.016849] ..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+[    0.026596] smpboot: CPU0: Intel(R) Xeon(R) Gold 6326 CPU @ 2.90GHz (fam: 06, model: 6a, stepping: 06)
+[    0.027000] Performance Events: PEBS fmt0-, generic architected perfmon, full-width counters, Intel PMU driver.
+[    0.027773] ... version:                2
+[    0.028003] ... bit width:              48
+[    0.028396] ... generic registers:      8
+[    0.028773] ... value mask:             0000ffffffffffff
+[    0.029003] ... max period:             0000ffffffffffff
+[    0.029501] ... fixed-purpose events:   3
+[    0.029906] ... event mask:             00000007000000ff
+[    0.030562] x86: Booting SMP configuration:
+[    0.030967] .... node  #0, CPUs:      #1 #2 #3
+[    0.037015] x86: Booted up 1 node, 4 CPUs
+[    0.037459] smpboot: Total of 4 processors activated (23201.68 BogoMIPS)
+[    0.039306] devtmpfs: initialized
+[    0.040060] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.040166] kworker/u8:0 (26) used greatest stack depth: 13400 bytes left
+[    0.041709] xor: automatically using best checksumming function:
+[    0.052004]    avx       : 42536.000 MB/sec
+[    0.052568] NET: Registered protocol family 16
+[    0.056004] cpuidle: using governor ladder
+[    0.060007] cpuidle: using governor menu
+[    0.060509] ACPI: bus type PCI registered
+[    0.060993] PCI: MMCONFIG for domain 0000 [bus 00-ff] at [mem 0xb0000000-0xbfffffff] (base 0xb0000000)
+[    0.061008] PCI: MMCONFIG at [mem 0xb0000000-0xbfffffff] reserved in E820
+[    0.061662] PCI: Using configuration type 1 for base access
+[    0.091009] raid6: sse2x1   gen() 10187 MB/s
+[    0.108007] raid6: sse2x1   xor()  6277 MB/s
+[    0.125006] raid6: sse2x2   gen() 12441 MB/s
+[    0.142006] raid6: sse2x2   xor()  8755 MB/s
+[    0.159008] raid6: sse2x4   gen() 14339 MB/s
+[    0.176008] raid6: sse2x4   xor()  8152 MB/s
+[    0.176702] raid6: using algorithm sse2x4 gen() 14339 MB/s
+[    0.177004] raid6: .... xor() 8152 MB/s, rmw enabled
+[    0.177749] raid6: using ssse3x2 recovery algorithm
+[    0.178104] ACPI: Added _OSI(Module Device)
+[    0.178739] ACPI: Added _OSI(Processor Device)
+[    0.179012] ACPI: Added _OSI(3.0 _SCP Extensions)
+[    0.179505] ACPI: Added _OSI(Processor Aggregator Device)
+[    0.182111] ACPI: Interpreter enabled
+[    0.182519] ACPI: (supports S0 S5)
+[    0.182856] ACPI: Using IOAPIC for interrupt routing
+[    0.183030] PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[    0.185573] ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+[    0.186006] acpi PNP0A08:00: _OSC: OS supports [ExtendedConfig ASPM ClockPM Segments MSI]
+[    0.186862] acpi PNP0A08:00: _OSC: platform does not support [PCIeHotplug]
+[    0.187043] acpi PNP0A08:00: _OSC: OS now controls [PME AER PCIeCapability]
+[    0.187773] PCI host bridge to bus 0000:00
+[    0.188003] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    0.188531] pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+[    0.189003] pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+[    0.189633] pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+[    0.190005] pci_bus 0000:00: root bus resource [mem 0x80000000-0xafffffff window]
+[    0.191004] pci_bus 0000:00: root bus resource [mem 0xc0000000-0xfebfffff window]
+[    0.191723] pci_bus 0000:00: root bus resource [mem 0xe0000000000-0xe07ffffffff window]
+[    0.201034] pci 0000:00:1f.0: quirk: [io  0x0600-0x067f] claimed by ICH6 ACPI/GPIO/TCO
+[    0.221247] pci 0000:00:03.0: PCI bridge to [bus 01]
+[    0.236650] pci 0000:00:04.0: PCI bridge to [bus 02]
+[    0.239715] ACPI: PCI Interrupt Link [LNKA] (IRQs 5 *10 11)
+[    0.240338] ACPI: PCI Interrupt Link [LNKB] (IRQs 5 *10 11)
+[    0.242147] ACPI: PCI Interrupt Link [LNKC] (IRQs 5 10 *11)
+[    0.243272] ACPI: PCI Interrupt Link [LNKD] (IRQs 5 10 *11)
+[    0.244284] ACPI: PCI Interrupt Link [LNKE] (IRQs 5 *10 11)
+[    0.245288] ACPI: PCI Interrupt Link [LNKF] (IRQs 5 *10 11)
+[    0.246322] ACPI: PCI Interrupt Link [LNKG] (IRQs 5 10 *11)
+[    0.247316] ACPI: PCI Interrupt Link [LNKH] (IRQs 5 10 *11)
+[    0.248236] ACPI: PCI Interrupt Link [GSIA] (IRQs *16)
+[    0.249015] ACPI: PCI Interrupt Link [GSIB] (IRQs *17)
+[    0.249846] ACPI: PCI Interrupt Link [GSIC] (IRQs *18)
+[    0.250149] ACPI: PCI Interrupt Link [GSID] (IRQs *19)
+[    0.250988] ACPI: PCI Interrupt Link [GSIE] (IRQs *20)
+[    0.251157] ACPI: PCI Interrupt Link [GSIF] (IRQs *21)
+[    0.251986] ACPI: PCI Interrupt Link [GSIG] (IRQs *22)
+[    0.252172] ACPI: PCI Interrupt Link [GSIH] (IRQs *23)
+[    0.253387] ACPI: Enabled 2 GPEs in block 00 to 3F
+[    0.254097] vgaarb: loaded
+[    0.257194] SCSI subsystem initialized
+[    0.258013] ACPI: bus type USB registered
+[    0.258140] usbcore: registered new interface driver usbfs
+[    0.258576] usbcore: registered new interface driver hub
+[    0.259048] usbcore: registered new device driver usb
+[    0.260003] pps_core: LinuxPPS API ver. 1 registered
+[    0.260010] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.260883] PTP clock support registered
+[    0.262033] Advanced Linux Sound Architecture Driver Initialized.
+[    0.262033] PCI: Using ACPI for IRQ routing
+[    0.308029] NetLabel: Initializing
+[    0.308029] NetLabel:  domain hash size = 128
+[    0.308412] NetLabel:  protocols = UNLABELED CIPSOv4
+[    0.308929] NetLabel:  unlabeled traffic allowed by default
+[    0.310086] hpet0: at MMIO 0xfed00000, IRQs 2, 8, 0
+[    0.310618] hpet0: 3 comparators, 64-bit 100.000000 MHz counter
+[    0.316071] clocksource: Switched to clocksource hpet
+[    0.324781] fb console is disabled!
+[    0.325211] pnp: PnP ACPI init
+[    0.325658] system 00:05: [mem 0xb0000000-0xbfffffff window] has been reserved
+[    0.326535] pnp: PnP ACPI: found 6 devices
+[    0.335809] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    0.338751] pci 0000:00:03.0: PCI bridge to [bus 01]
+[    0.339308] pci 0000:00:03.0:   bridge window [io  0xd000-0xdfff]
+[    0.340806] pci 0000:00:03.0:   bridge window [mem 0xfe800000-0xfe9fffff]
+[    0.342121] pci 0000:00:03.0:   bridge window [mem 0xe0200000000-0xe03ffffffff 64bit pref]
+[    0.344145] pci 0000:00:04.0: PCI bridge to [bus 02]
+[    0.344624] pci 0000:00:04.0:   bridge window [io  0xc000-0xcfff]
+[    0.346166] pci 0000:00:04.0:   bridge window [mem 0xfe600000-0xfe7fffff]
+[    0.347536] pci 0000:00:04.0:   bridge window [mem 0xe0000000000-0xe01ffffffff 64bit pref]
+[    0.350132] NET: Registered protocol family 2
+[    0.350693] TCP established hash table entries: 32768 (order: 6, 262144 bytes)
+[    0.351660] TCP bind hash table entries: 32768 (order: 7, 524288 bytes)
+[    0.352774] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.353472] UDP hash table entries: 2048 (order: 4, 65536 bytes)
+[    0.354096] UDP-Lite hash table entries: 2048 (order: 4, 65536 bytes)
+[    0.354743] NET: Registered protocol family 1
+[    0.355322] RPC: Registered named UNIX socket transport module.
+[    0.355918] RPC: Registered udp transport module.
+[    0.356386] RPC: Registered tcp transport module.
+[    0.356839] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[    0.357576] Trying to unpack rootfs image as initramfs...
+[    0.530679] rootfs image is not initramfs (no cpio magic); looks like an initrd
+[    0.963087] Freeing initrd memory: 98332K (ffff880079fc9000 - ffff88007ffd0000)
+[    0.963925] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+[    0.964714] software IO TLB [mem 0x75fc9000-0x79fc9000] (64MB) mapped at [ffff880075fc9000-ffff880079fc8fff]
+[    0.965916] microcode: CPU0 sig=0x606a6, pf=0x1, revision=0xd000433
+[    0.966647] microcode: CPU1 sig=0x606a6, pf=0x1, revision=0xd000433
+[    0.967316] microcode: CPU2 sig=0x606a6, pf=0x1, revision=0xd000433
+[    0.966914] microcode: CPU3 sig=0x606a6, pf=0x1, revision=0xd000433
+[    0.971630] microcode: Microcode Update Driver: v2.00 <tigran@aivazian.fsnet.co.uk>, Peter Oruba
+[    0.973188] futex hash table entries: 1024 (order: 4, 65536 bytes)
+[    0.974157] HugeTLB registered 2 MB page size, pre-allocated 0 pages
+[    0.976762] NFS: Registering the id_resolver key type
+[    0.977412] Key type id_resolver registered
+[    0.977997] Key type id_legacy registered
+[    0.978625] ntfs: driver 2.1.32 [Flags: R/W].
+[    0.979259] fuse init (API version 7.23)
+[    0.982993] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 250)
+[    0.983783] io scheduler noop registered
+[    0.984187] io scheduler deadline registered
+[    0.984663] io scheduler cfq registered (default)
+[    0.985612] ACPI: PCI Interrupt Link [GSIH] enabled at IRQ 23
+[    0.988130] ACPI: PCI Interrupt Link [GSIE] enabled at IRQ 20
+[    0.990637] input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0
+[    0.991392] ACPI: Power Button [PWRF]
+[    0.992275] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    1.016503] 00:02: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[    1.040134] 00:03: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    1.041295] Non-volatile memory driver v1.3
+[    1.041732] Linux agpgart interface v0.103
+[    1.044827] [drm] Initialized drm 1.1.0 20060810
+[    1.045822] brd: module loaded
+[    1.047141] loop: module loaded
+[    1.047619] lpc_ich 0000:00:1f.0: I/O space for GPIO uninitialized
+[    1.048280] Loading iSCSI transport class v2.0-870.
+[    1.048984] iscsi: registered transport (tcp)
+[    1.049951] ACPI: PCI Interrupt Link [GSIA] enabled at IRQ 16
+[    1.051146] ahci 0000:00:1f.2: AHCI 0001.0000 32 slots 6 ports 1.5 Gbps 0x3f impl SATA mode
+[    1.052076] ahci 0000:00:1f.2: flags: 64bit ncq only 
+[    1.100068] scsi host0: ahci
+[    1.100614] scsi host1: ahci
+[    1.101203] scsi host2: ahci
+[    1.101673] scsi host3: ahci
+[    1.102241] scsi host4: ahci
+[    1.102806] scsi host5: ahci
+[    1.103192] ata1: SATA max UDMA/133 abar m4096@0xfea02000 port 0xfea02100 irq 26
+[    1.103950] ata2: SATA max UDMA/133 abar m4096@0xfea02000 port 0xfea02180 irq 26
+[    1.104700] ata3: SATA max UDMA/133 abar m4096@0xfea02000 port 0xfea02200 irq 26
+[    1.105459] ata4: SATA max UDMA/133 abar m4096@0xfea02000 port 0xfea02280 irq 26
+[    1.106281] ata5: SATA max UDMA/133 abar m4096@0xfea02000 port 0xfea02300 irq 26
+[    1.107401] ata6: SATA max UDMA/133 abar m4096@0xfea02000 port 0xfea02380 irq 26
+[    1.108626] Ethernet Channel Bonding Driver: v3.7.1 (April 27, 2011)
+[    1.109767] MII link monitoring set to 100 ms
+[    1.112351] igb: Intel(R) Gigabit Ethernet Network Driver - version 5.2.18-k
+[    1.113508] igb: Copyright (c) 2007-2014 Intel Corporation.
+[    1.414113] ata3: SATA link down (SStatus 0 SControl 320)
+[    1.415134] ata5: SATA link down (SStatus 0 SControl 320)
+[    1.417470] ata4: SATA link down (SStatus 0 SControl 320)
+[    1.418169] ata1: SATA link up 1.5 Gbps (SStatus 113 SControl 320)
+[    1.419139] ata2: SATA link down (SStatus 0 SControl 320)
+[    1.419719] ata1.00: ATA-7: QEMU HARDDISK, 2.5+, max UDMA/100
+[    1.420324] ata1.00: 1050624 sectors, multi 16: LBA48 NCQ (not used)
+[    1.421158] ata1.00: applying bridge limits
+[    1.421911] ata6: SATA link down (SStatus 0 SControl 320)
+[    1.423448] ata1.00: configured for UDMA/100
+[    1.424045] scsi 0:0:0:0: Direct-Access     ATA      QEMU HARDDISK    2.5+ PQ: 0 ANSI: 5
+[    1.425405] sd 0:0:0:0: [sda] 1050624 512-byte logical blocks: (537 MB/513 MiB)
+[    1.425439] sd 0:0:0:0: Attached scsi generic sg0 type 0
+[    1.426667] sd 0:0:0:0: [sda] Write Protect is off
+[    1.427152] sd 0:0:0:0: [sda] Write cache: enabled, read cache: enabled, doesn't support DPO or FUA
+[    1.428575]  sda: sda1 sda2
+[    1.429116] sd 0:0:0:0: [sda] Attached SCSI disk
+[    1.518545] igb 0000:01:00.0: added PHC on eth0
+[    1.519061] igb 0000:01:00.0: Intel(R) Gigabit Ethernet Network Connection
+[    1.519737] igb 0000:01:00.0: eth0: (PCIe:2.5Gb/s:Width x1) 52:54:00:02:26:01
+[    1.520483] igb 0000:01:00.0: eth0: PBA No: Unknown
+[    1.520958] igb 0000:01:00.0: Using MSI-X interrupts. 4 rx queue(s), 4 tx queue(s)
+[    1.967183] tsc: Refined TSC clocksource calibration: 2899.988 MHz
+[    1.968141] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x29cd37d08b9, max_idle_ns: 440795327070 ns
+[    2.025786] igb 0000:02:00.0: added PHC on eth1
+[    2.026291] igb 0000:02:00.0: Intel(R) Gigabit Ethernet Network Connection
+[    2.026954] igb 0000:02:00.0: eth1: (PCIe:2.5Gb/s:Width x1) 52:54:00:02:26:02
+[    2.027646] igb 0000:02:00.0: eth1: PBA No: Unknown
+[    2.028183] igb 0000:02:00.0: Using MSI-X interrupts. 4 rx queue(s), 4 tx queue(s)
+[    2.029032] PPP generic driver version 2.4.2
+[    2.029547] NET: Registered protocol family 24
+[    2.030182] usbcore: registered new interface driver usb-storage
+[    2.030977] mousedev: PS/2 mouse device common for all mice
+[    2.031677] rtc_cmos 00:04: RTC can wake from S4
+[    2.032401] rtc_cmos 00:04: rtc core: registered rtc_cmos as rtc0
+[    2.033165] rtc_cmos 00:04: alarms up to one day, y3k, 242 bytes nvram, hpet irqs
+[    2.033907] i2c /dev entries driver
+[    2.034615] i801_smbus 0000:00:1f.3: SMBus using PCI interrupt
+[    2.036573] iTCO_wdt: Intel TCO WatchDog Timer Driver v1.11
+[    2.037272] iTCO_wdt: Found a ICH9 TCO device (Version=2, TCOBASE=0x0660)
+[    2.038068] stop wdt
+[    2.038395] set timeout to 300 second
+[    2.039180] iTCO_wdt: initialized. heartbeat=300 sec (nowayout=0)
+[    2.039963] Driver for adding global hotspare has been loaded successfully
+[    2.040759] md: raid0 personality registered for level 0
+[    2.041371] md: raid1 personality registered for level 1
+[    2.041957] md: raid10 personality registered for level 10
+[    2.042563] md: raid6 personality registered for level 6
+[    2.043187] md: raid5 personality registered for level 5
+[    2.043750] md: raid4 personality registered for level 4
+[    2.044353] md: sraid personality registered for level 7
+[    2.044941] load sraid init
+[    2.045318] sdhci: Secure Digital Host Controller Interface driver
+[    2.046051] sdhci: Copyright(c) Pierre Ossman
+[    2.046587] hidraw: raw HID events driver (C) Jiri Kosina
+[    2.047422] usbcore: registered new interface driver usbhid
+[    2.048068] usbhid: USB HID core driver
+[    2.048479] RTL871X: module init start
+[    2.048948] RTL871X: rtl8188eu v4.3.0.8_13968.20150417
+[    2.049487] RTL871X: build time: Jul 14 2016 08:58:26
+[    2.050086] usbcore: registered new interface driver rtl8188eu
+[    2.050888] RTL871X: module init ret=0
+[    2.051610] oprofile: using NMI interrupt.
+[    2.052187] Initializing XFRM netlink socket
+[    2.052728] NET: Registered protocol family 10
+[    2.053529] sit: IPv6 over IPv4 tunneling driver
+[    2.054148] NET: Registered protocol family 17
+[    2.054590] lib80211: common routines for IEEE802.11 drivers
+[    2.055251] Key type dns_resolver registered
+[    2.056136] registered taskstats version 1
+[    2.057367] ALSA device list:
+[    2.057715]   No soundcards found.
+[    2.058502] md: Waiting for all devices to be available before autodetect
+[    2.059271] md: If you don't use raid, use raid=noautodetect
+[    2.060135] md: Autodetecting RAID arrays.
+[    2.060579] md: Scanned 0 and added 0 devices.
+[    2.061130] md: autorun ...
+[    2.061455] md: ... autorun DONE.
+[    2.061841] RAMDISK: gzip image found at block 0
+[    2.970736] clocksource: Switched to clocksource tsc
+[    5.613809] VFS: Mounted root (ext2 filesystem) on device 1:0.
+[    5.614678] devtmpfs: mounted
+[    5.616905] Freeing unused kernel memory: 920K (ffffffff81f06000 - ffffffff81fec000)
+[    5.617657] Write protecting the kernel read-only data: 14336k
+[    5.620771] Freeing unused kernel memory: 1124K (ffff8800018e7000 - ffff880001a00000)
+[    5.623612] Freeing unused kernel memory: 1016K (ffff880001d02000 - ffff880001e00000)
+INIT: version 2.86 booting
+[    5.637495] mount (1163) used greatest stack depth: 13104 bytes left
+[33m * Updating system information file ...       [39;49m[80G 
+[    5.810105] hwid2dev (1175) used greatest stack depth: 12488 bytes left
+Machine Type:  NVR6000
+Serial Number: Not Specified
+[74G[32m[ ok ]
+[39;49m[33m * Checking system partition 1 ...       [39;49m[80G 
+e2fsck 1.39 (29-May-2006)
+dom_bin: clean, 13/65536 files, 30735/65536 blocks
+[74G[32m[ ok ]
+[39;49m[33m * Checking system partition 2 ...       [39;49m[80G 
+e2fsck 1.39 (29-May-2006)
+dom_data: clean, 11/65536 files, 6162/65536 blocks
+[74G[32m[ ok ]
+[39;49m[33m * Mounting system partition 1 ...       [39;49m[80G 
+[    5.851563] kjournald starting.  Commit interval 1 seconds
+[    5.851713] EXT3-fs (sda1): using internal journal
+[74G[    5.851717] EXT3-fs (sda1): mounted filesystem with journal data mode
+[32m[ ok ]
+[39;49m[33m * Mounting system partition 2 ...       [39;49m[80G 
+[    5.863713] kjournald starting.  Commit interval 1 seconds
+[    5.863931] EXT3-fs (sda2): using internal journal
+[    5.863932] EXT3-fs (sda2): mounted filesystem with journal data mode
+[74G[32m[ ok ]
+[39;49m[33m * Updating default config files ...       [39;49m[80G 
+[74G[[31mfail[39;49m]
+[33m * Exporting config files ...       [39;49m[80G 
+[74G[[31mfail[39;49m]
+[33m * Reconfiguring HDMI audio ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Correcting hardware design ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Configuring product resources ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Checking if start multi processes sonia ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Showing logo ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Loading modules ...       [39;49m[80G 
+[    5.956784] rtusb init rt2870 --->
+[    5.957286] usbcore: registered new interface driver rt2870
+[    5.960135] 
+[    5.960135] ------------------------------------------------------------
+[    5.960962]  driverbox.ko SVN version:16143  build date: Thu, 14 Jul 2016 02:45:58 +0800
+[    5.962522] ------------------------------------------------------------
+[    5.963911] [0;32;32m[DRVBOX] X86: found sio-w83627 chip.
+[    5.965266] [m[0;32;32m[DRVBOX] sio w83627 init hwmon.
+[    5.967416] [m[0;32;32m[DRVBOX] x86: 83627 sio operator.
+[    5.969038] [m[0;32;32m[DRVBOX] X86 Q66/Q67 gpio driver is selected.
+[    5.969854] [m[0;32;32m[DRVBOX] X86 gpio init successfully
+[    5.970516] [m[mopen hwid config file failed
+[    5.971253] [m[mProlicyTable[0] = 0
+ [m[mProlicyTable[1] = 2
+ [m[mProlicyTable[2] = 1
+ [m[mProlicyTable[3] = 3
+ [m[mProlicyTable[4] = 0
+ [m[mProlicyTable[5] = 0
+ [m[mProlicyTable[6] = 0
+ [m[mProlicyTable[7] = 0
+ [mDH_NVR816_128_hwid_init
+[    5.974249] NVR624DR_128_4k_hwid_init
+[    5.974609] NVR608R_64_hwid_init
+[    5.974952] NVR608_32_4KS2_hwid_init
+[    5.975358] DH_NVR816_64_hwid_init
+[    5.975681] NVR724_256_4KS2_hwid_init
+[    5.976069] DH_NVR608_128_hwid_init
+[    5.976436] DH_NVR608_32_4K_hwid_init
+[    5.976842] DH_NVR608_64_hwid_init
+[    5.977211] NVR608H_32_4KS2_hwid_init
+[    5.977558] NVR616D_64_4KS2_hwid_init
+[    5.977932] NVR616DR_128_hwid_init
+[    5.978270] NVR608R_128_hwid_init
+[    5.978637] NVR616_128_4KS2_hwid_init
+[    5.979081] NVR608_16_4KS2_hwid_init
+[    5.979440] NVR624DR_128_4KS2_hwid_init
+[    5.979819] NVR624D_128_4KS2_hwid_init
+[    5.980244] NVR616D_128_4KS2_hwid_init
+[    5.980609] NVR624D_128_4k_hwid_init
+[    5.980984] NVR608_128_hwid_init
+[    5.981304] DH_NVR608_64_hwid_init
+[    5.981641] NVR608_64_4KS2_hwid_init
+[    5.982016] NVR616R_128_4KS2_hwid_init
+[    5.982370] NVR608_64_hwid_init
+[    5.982668] DH_NVR608R_128_hwid_init
+[    5.983066] NVR624_128_4KS2_hwid_init
+[    5.983455] NVR608_128_4KS2_hwid_init
+[    5.983840] NVR616_64_hwid_init
+[    5.984171] NVR616D_128_hwid_init
+[    5.984484] NVR608R_128_4KS2_hwid_init
+[    5.984867] NVR624R_128_4k_hwid_init
+[    5.985219] NVR602_16_16P_4K_hwid_init
+[    5.985612] NVR624_128_4k_hwid_init
+[    5.985975] NVR616D_64_hwid_init
+[    5.986286] NVR608R_64_4KS2_hwid_init
+[    5.986629] NVR602_32_16P_4K_hwid_init
+[    5.987021] NVR616DR_128_4KS2_hwid_init
+[    5.987383] NVR608_8_4KS2_hwid_init
+[    5.987848] DH_NVR808_32_hwid_init
+[    5.988320] NVR616R_64_hwid_init
+[    5.988631] NVR624R_128_4KS2_hwid_init
+[    5.989016] NVR616DR_64_4KS2_hwid_init
+[    5.989379] NVR616_128_hwid_init
+[    5.989683] NVR616R_128_hwid_init
+[    5.990027] NVR616_64_4KS2_hwid_init
+[    5.990382] NVR616DR_64_hwid_init
+[    5.990704] DH_NVR608R_64_hwid_init
+[    5.991066] NVR616R_64_4KS2_hwid_init
+[    5.991631] [0;32;32m[DRVBOX] Default product_pre_deal
+[    5.992170] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    5.993503] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    5.994299] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    5.995161] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    5.996128] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    5.997468] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    5.998217] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    5.999026] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    5.999932] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.001241] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.001971] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.002715] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.003634] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.004994] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.005689] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.006486] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.007402] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.008921] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.009624] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.010389] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.011309] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.012701] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.013449] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.014220] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.015198] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.016628] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.017370] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.018205] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.019223] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.020643] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.021516] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.022445] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.023471] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.024857] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.025622] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.026417] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.027444] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.028919] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.029678] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.030539] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.031518] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.032927] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.033686] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.034487] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.035398] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.037043] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.037926] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.038929] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.039888] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.041386] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.042255] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.043068] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.043984] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.045368] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.046107] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.046927] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.047856] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.049223] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.050016] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.050848] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.051822] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.053393] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.054118] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.054873] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.055807] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.057255] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.058052] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.058837] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.059865] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.061400] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.062219] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.063037] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.063931] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.065316] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.066093] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.066898] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.067822] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.069334] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.070135] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.071025] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.072186] [m[0;32;31m[DRVBOX] ERROR  (dmi_system_uuid|267): uuid Not Settable[m[0;32;31m[DRVBOX] ERROR  (dmi_table|333): get UUID failed.
+[    6.073733] [m[0;32;31m[DRVBOX] ERROR  (smbios_decode|234): dmi_table error.
+[    6.074522] [m[0;32;31m[DRVBOX] ERROR  (decode_biosbuf|386): not found any HWID.
+[    6.075469] [m[0;32;31m[DRVBOX] ERROR  (dh_decode_and_check_bios_hwid|412): decode_biosbuf failed.
+[    6.076479] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.080366] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.084087] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.087487] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.091721] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.098209] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.104064] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.108926] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.113648] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.118698] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.124317] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.129520] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.134518] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.139495] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.144337] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.149079] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.153440] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.157752] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.161891] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.166526] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.170566] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.174533] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.178339] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.182091] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.185742] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.189326] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.192881] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.196386] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.199819] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.203188] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.206524] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.209799] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.213057] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.216223] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.219337] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.222394] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.225440] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.228396] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.231324] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.234267] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.237129] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.239927] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.242687] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.245466] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.248275] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.251097] [m[0;32;32m[DRVBOX] Kernel I2cDevRes Hit, i2c handle=49324300...
+[    6.253872] [m[mdh_product_check: device has no hwid!
+[    6.256475] [m[1;33m[DRVBOX] WARN  (nvr_default_res_init|86): This default X86 NVR product resource file.
+[    6.257437] [m[0;32;32m[DRVBOX] our product ID: 0x0000007B
+[    6.258039] [m[0;32;32m[DRVBOX] our board   ID: 0x00001000
+[    6.258587] [m[0;32;32m[DRVBOX] our product Type: NVR60xx_103 
+[    6.259204] [mhost_hwid_value:[0x3600252222001771][0x8045102400001805]
+[    6.259852] [0;32;32m[DRVBOX] NICE, This System Has No I2c SwitchChips.
+[    6.260501] [m[0;32;32m[DRVBOX] NICE, This System Has No Signal Selector.
+[    6.261207] [m[0;32;32m[DRVBOX] X86 use stand /dev/watchdog. dog implented in libdvr.
+[    6.262238] [m[0;32;32m[DRVBOX] Total 0 spi bus registered
+[    6.262835] [m[m[ExpComDriver]: NICE, This System Has No ExpandComs.
+[    6.263481] [m[mThis Machine Has No Expand Coms.
+[    6.263977] [m[mThis Machine Has No LCD devices.
+[    6.264452] [m[m[INFRARED]: NICE, This Machine Doesn't Support INFRARED.
+[    6.265150] [m[1;33m[DRVBOX] WARN  (dh_misc_init_device|147): UNKONW TYPE. Using Default.
+[    6.265973] [m[1;33m[DRVBOX] WARN  (default_misc_init|63): Default default_misc_init
+[    6.266736] [m[mNICE, The Kernel Supports BPA, But We Don't Use it.
+[    6.267482] [m[mNICE, This System Has No EDMA FUNCTION.
+[    6.268044] [m[1;33m[DRVBOX] WARN  (plat_rtc_init|76): System has no SOC RTC module.
+[    6.268927] [m[mNo TouchScreen
+[    6.269349] [m[0;32;32m[DRVBOX] x86: uart configalt init.
+[    6.270007] [m[0;32;32m[DRVBOX] x86: 83627 sio uart configalt operator.
+[    6.270663] [m[0;32;32m[DRVBOX] [MBUS]: NICE, This Machine Doesn't Support MBUS.
+[    6.271476] [m[0;32;32m[DRVBOX] [PSTN]: NICE, This Machine Doesn't Support PSTN.
+[    6.272312] [m
+[    6.290892] [0;32;32m[AVS] AVS Version: 1.0 Svn: 14139 Compile at Jul 14 2016 03:08:54
+[    6.292369] [m[0;32;32m[AVS] Find product (id=0x7b, cpu index=0).
+[    6.293380] [m[0;32;32m[AVS] product resource found.
+[    6.294236] [m[0;32;32m[AVS] Found the product, and init successfully.
+[    6.295529] [minsmod: can't read '/lib/modules/4.2.0/fpga_pci.ko': No such file or directory
+[74G[[31mfail[39;49m]
+[33m			Welcome to Sparrow
+[39;49mPlease wait, booting ...
+device-mapper kernel module not loaded: can't create /dev/mapper/control.
+net.ipv4.ip_forward = 0
+net.ipv4.conf.default.rp_filter = 1
+net.ipv4.conf.default.accept_source_route = 0
+net.core.rmem_max = 524284
+kernel.core_uses_pid = 1
+vm.panic_on_oom = 2
+kernel.panic = 1
+vm.min_free_kbytes = 65536
+dev.raid.speed_limit_min = 1000
+dev.raid.speed_limit_max = 30000
+kernel.printk = 8 4 1 7
+mkdir: cannot create directory `/dev/snd': File exists
+/sbin/alsactl: init:1758: No soundcards found...
+INIT: Entering runlevel: 3
+[33m * Configuring network interfaces ...        [39;49m[80G 
+Setting up IP spoofing protection: rp_filter.
+NETINIT: System Going To Link /etc/resolv.conf...
+no interfaces file found
+NETINIT: System Going To Init Networking...
+[0;32m[SYSNET-14610] MSG LibSysNet Module Version 6
+[m[0;32;32m[LIBDVR] 
+Env Information:
+  1. only support read 'serial' from file
+  2. do not support write.
+[m[1;33m[LIBDVR] WARN  (EnvBIOSGet|150): unknow key(eth1addr), return -1.
+[m[0;32m[SYSNET-14610] MSG get mac1 from boot failed, ignore...
+[m[0;32m[SYSNET-14610] MSG ifconfig eth0 hw ether 52:54:00:02:26:01 Successful
+
+[    8.304535] IPv6: ADDRCONF(NETDEV_UP): eth0: link is not ready
+[m[0;32m[SYSNET-14610] MSG ifconfig eth1 hw ether 52:54:00:02:26:02 Successful
+[    8.758197] igb 0000:01:00.0 eth0: igb: eth0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX/TX
+[    9.049411] IPv6: ADDRCONF(NETDEV_UP): eth1: link is not ready
+[    9.050056] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[m[0;32;32m[LIBDVR] Cmos dev init success
+[m[0;32m[SYSNET-14610] MSG bond1 has no slaves
+[m[0;32m[SYSNET-14610] MSG bond3 has no slaves
+[m[0;32m[SYSNET-14610] MSG bond0 has no slaves
+[m[0;32m[SYSNET-14610] MSG bond2 has no slaves
+[m-----------------------------------------------------------------
+Version: 14610(Jul 14 2016 09:07:35)
+Usage: netinit [ethname] [Ipaddress] [Netmask] [Gateway]
+Example for set all(ip, netmask, gateway): 
+    netinit eth0 192.168.1.100 255.255.0.0 192.168.1.1
+Example for set ip : 
+    netinit 192.168.1.34
+Example for set netmask : 
+    netinit NULL 255.255.0.0(keep original ip)
+-----------------------------------------------------------------
+[0;31m[SYSNET-14610] ERR (net.c|_getConfig|302): Get eth0 ip failed
+[meth0
+[    9.080722] netinit uses obsolete (PF_INET,SOCK_PACKET)
+[0;32m[SYSNET-14610] MSG [eth0]mac     : 52-54-0-2-26-1
+[    9.504915] igb 0000:02:00.0 eth1: igb: eth1 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX/TX
+[   10.315255] IPv6: ADDRCONF(NETDEV_UP): eth0: link is not ready
+[   10.316060] IPv6: ADDRCONF(NETDEV_CHANGE): eth1: link becomes ready
+[m    ip      : 192.168.1.108
+    netmask : 255.255.255.0
+    gateway : 192.168.1.1
+    mtu     : 1500
+
+[0;31m[SYSNET-14610] ERR (net.c|_getConfig|302): Get eth1 ip failed
+[meth1
+[0;32m[SYSNET-14610] MSG [eth1]mac     : 52-54-0-2-26-2
+[m[0;32m[SYSNET-14610] MSG 1.eth1 RTM_DELROUTE 24 192.168.1.0.ret=-1.
+[   10.771160] igb 0000:01:00.0 eth0: igb: eth0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX/TX
+[   11.578451] IPv6: ADDRCONF(NETDEV_UP): eth1: link is not ready
+[   11.579140] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[m    ip      : 192.168.1.106
+    netmask : 255.255.255.0
+    gateway : 192.168.1.1
+    mtu     : 1500
+
+[0;32m[SYSNET-14610] MSG [eth0]mac     : 52-54-0-2-26-1
+[m[0;32m[SYSNET-14610] MSG 1.eth1 RTM_DELROUTE 24 192.168.1.0.ret=-1.
+[m[   11.612500] netinit (1792) used greatest stack depth: 12464 bytes left
+[74G[32m[ ok ]
+[39;49m[33m * Starting PPP ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting DHCP server daemon ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting periodic command scheduler...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting hotspare ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting iscsid ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[   11.711685] iscsid (1932): /proc/1932/oom_adj is deprecated, please use /proc/1932/oom_score_adj instead.
+Starting portmap daemon: portmap.
+[   12.033924] igb 0000:02:00.0 eth1: igb: eth1 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX/TX
+[   12.035508] IPv6: ADDRCONF(NETDEV_CHANGE): eth1: link becomes ready
+[33m * Starting all raid ...       [39;49m[80G 
+[   12.727407] mdadm (1949) used greatest stack depth: 11944 bytes left
+mdadm: scan_assemble: failed to get exclusive lock on mapfile
+mdadm: No arrays found in config file or automatically
+mdadm: No devices listed in conf file were found.
+[74G[32m[ ok ]
+[39;49m[33m * Starting syslogd/klogd:        [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting RAID monitoring service ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting SONIA ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting SONIA watchdog ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49mdisable frontboard watchdog fail
+disable frontboard watchdog fail
+hardware dog is enabled, skip to run feeddog daemon
+[33m * Starting DCS ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Starting DCS watchdog ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49mLog directory /mnt/dom_data/log does not exist, create it!
+
+
+Welcome to NVR System :)
+    Terminal: ttyS0
+    Date:     Monday, 28 December 2026, 19:09:20
+    Kernel:   4.2.0 on x86_64
+
+Storage login: [   15.485191] set timeout to 300 second
+[   15.485613] set timeout to 300 second
+[   17.717936] set timeout to 300 second
+[   17.718363] set timeout to 300 second
+[   19.751011] serial8250: too much work for irq3
+[   20.945240] set timeout to 300 second
+[   20.946551] set timeout to 300 second
+INIT: Switching to runlevel: 6
+INIT: Sending processes the TER[33m * Stopping DCS watchdog ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Stopping DCS ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49mdisable frontboard watchdog fail
+disable frontboard watchdog fail
+hardware dog is enabled, skip to run feeddog daemon
+[33m * Stopping SONIA watchdog ...       [39;49m[80G 
+no SONIA watchdog exist
+[33m * Stopping SONIA ...       [39;49m[80G 
+no SONIA exist
+[33m * Stopping RAID monitoring service ...       [39;49m[80G 
+stopped /sbin/mdadm (pid 1983)
+[74G[32m[ ok ]
+[39;49m[33m * Stopping periodic command scheduler...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Stopping hotspare ...       [39;49m[80G 
+[   27.529164] hotspare (1905) used greatest stack depth: 11640 bytes left
+[74G[32m[ ok ]
+[39;49m[33m * Stopping iscsid ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49mStopping portmap daemon: portmap/etc/rc6.d/K80portmap: line 36: pmap_dump: command not found
+.
+[33m * Stopping all raid ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Stopping syslogd/klogd:        [39;49m[80G 
+stopped syslogd (pid 1967)
+stopped klogd (pid 1969)
+[74G[32m[ ok ]
+[39;49mln: /etc/udhcpd.conf: File exists
+[33m * Stopping DHCP server daemon ...       [39;49m[80G 
+no DHCP server daemon exist
+[33m * Stopping PPP ...       [39;49m[80G 
+[74G[32m[ ok ]
+[39;49m[33m * Deconfiguring network interfaces ...        [39;49m[80G 
+[74G[32m[ ok ]
+[39;49mUmounting system data partition ...
+Umounting system binary partition ...
+Rebooting... [   32.614095] sd 0:0:0:0: [sda] Synchronizing SCSI cache
+[   32.615350] stop wdt
+[   32.627188] reboot: Restarting system
+[   32.627576] reboot: machine restart
+[   32.629010] ACPI MEMORY or I/O RESET_REG.

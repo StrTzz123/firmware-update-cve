@@ -1,0 +1,39 @@
+### www/cgi-bin/system-firmware.has:7-14
+    7  	if [ "$FORM_BUTTON" == "Upload" ]; then
+    8  		if test -n "$HASERL_uploadfile_path"; then 
+    9  		  filename=$FORM_uploadfile_name
+   10  		  savedfile=$HASERL_uploadfile_path
+   11  		  cp $savedfile /tmp/flash.bin
+   12  			rm -f $HASERL_uploadfile_path
+   13  		fi
+   14  	fi
+
+### www/cgi-bin/system-firmware.has:116-131
+  116  			if [ -z $parameters ]; then 
+  117  				sysupgrade -n -v /tmp/flash.bin
+  118  			else
+  119  				sysupgrade $parameters -v /tmp/flash.bin
+  120  			fi
+  121  
+  122      		
+  123  		  else
+  124  			if [ "$FORM_SETTINGS_ENABLE" == "checked" ]; then
+  125  				sysupgrade -v /tmp/flash.bin                      # Perform the firmware upgrade
+  126  			else
+  127  				sysupgrade -n -v /tmp/flash.bin                      # Perform the firmware upgrade
+  128  			fi 
+  129  		  fi
+  130  
+  131  			echo "<p class="impact">*** Sysupgrade terminated...</p>"   # Show Fail message if sysupgrade returns
+### sbin/sysupgrade:190-192
+  190  # hooks
+  191  sysupgrade_image_check="fwtool_check_image platform_check_image"
+  192  sysupgrade_pre_upgrade="fwtool_pre_upgrade"
+
+### lib/upgrade/platform.sh:210-215
+  210  	carambola2 )
+  211  		[ "$magic" != "2705" ] && {
+  212  			echo "Invalid image type."
+  213  			return 1
+  214  		}
+  215  		return 0

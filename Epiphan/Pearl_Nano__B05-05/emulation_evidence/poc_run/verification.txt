@@ -1,0 +1,41 @@
+B05-05 verification 2026-12-29T05:03:04+08:00  host=manakaao
+$ sha256sum <firmware>
+a34426e66894bd393a13d9d701b7505c6fe1d8f5ff3721e8c24900d793423582  <firmware>
+$ sha256sum rootfs.sfs / Image / qemu.dtb (Codex environment.txt: 666fb7ff.. / fdef9755.. / 7bdc0137..)
+666fb7ff7b0576669e57587976d6be653cf037a47c34b993051e70f943c74105  pkg/rootfs.sfs
+fdef97551f6000cd6a1294e5d726533fbbae86df3a71700b9539e6af80757dfc  Image
+7bdc0137a8088b41c1e533b82f89bd69066f89340d21fe851d66e2e4916eb162  qemu.dtb
+$ md5sum /etc/scripts/unlocked/up2date (as printed inside the guest: 7255e89e5d818ef7d029d843fdeb9561)
+7255e89e5d818ef7d029d843fdeb9561  etc/scripts/unlocked/up2date
+$ grep -n in rootfs (line numbers cited in README.md)
+10:# 5.  Execute up2date.pre from the new firmware
+14:# 9.  Execute up2date.post from the new firmware
+148:mount -o remount,rw,async ${CONFIG_PART} || err 10 "Failed to mount boot partition in write mode"
+170:awk -v WORK_DIR="$WORK_DIR" '{print $1"  "WORK_DIR"/"$2}' "$WORK_DIR"/md5sum | md5sum -c || err 5 "Failed to verify firmware"
+172:compare_platform FIRMWARE_PLATFORM
+173:compare_platform HARDWARE_PLATFORM
+182:        compare_platform DEVICEID
+185:    compare_platform DEVICEID
+197:[ -f "$WORK_DIR"/up2date.pre ] && . "$WORK_DIR"/up2date.pre
+218:find "$SRC_DIR" -type f -maxdepth 1 -exec mv {} ${DST_DIR}/ \;
+224:[ -f ${DST_DIR}/up2date.post ] &&  . ${DST_DIR}/up2date.post
+90:    $secret = 'fdeb8b01de0b89e2717ea927f8c5f3f6';   // Keep in sync with firmware update server
+91:    $checksum = hash_hmac('ripemd160', $digest, $secret);
+93:    $client = new GuzzleHttp\Client(['verify' => true]);
+99:        'verify' => true,
+266:        $client = new \GuzzleHttp\Client(['verify' => true]);
+39:$app->post('/', API::RW(ACFeature::SystemMaintenance), function () use ($app) {
+44:    $res = exec_ex('up2date', [$firmware['tmp_name'], 'flash'], EXEC_OPT_MSUDO | EXEC_OPT_NO_OUTPUT);
+47:            case 4: case 5: case 6: throw new Exception('Bad firmware: integrity check failed');
+66:            exec_ex('reboot -n', [], EXEC_OPT_MSUDO | EXEC_OPT_NO_OUTPUT);
+305:function installFirmwareFile(string $firmwareFile, string $version, bool $reboot) : void {
+306:    exec_ex('/sbin/up2date', [$firmwareFile], EXEC_OPT_THROW_ON_ERROR | EXEC_OPT_OUTPUT_STRING);
+533:                    installFirmwareFile($firmwareFile, $newVersion, !$autoInstallWithoutReboot);
+33:    is_phy 'Intel XWAY PHY11G' && ensure_min_version "$FIRMWARE_VERSION" '4.17.0'
+34:    is_phy 'KSZ9131' && ensure_min_version "$FIRMWARE_VERSION" '4.24.3'
+$ initramfs init (from image.ub): upgrade_rootfs
+214:upgrade_rootfs()
+256:    BOOT_STAGE=upgrade
+264:upgrade_rootfs || echo "Upgrade failed"
+$ leftover QEMU processes of this report:
+(none)

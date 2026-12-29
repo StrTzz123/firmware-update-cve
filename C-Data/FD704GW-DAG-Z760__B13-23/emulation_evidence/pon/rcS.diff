@@ -1,0 +1,25 @@
+--- firmware/etc/init.d/rcS
++++ initramfs/etc/init.d/rcS
+@@ -40,0 +41 @@
++	case "$i" in */S43BSPDriver|*/S99modules) echo "B13 no board drivers: $i"; continue;; esac
+@@ -81 +82 @@
+-pon_mode=`cat $PON_MODE_FILE | grep 'ponmode' | sed -e 's/^ponmode: /\1/'`
++pon_mode=8 # Guest choice: GPON
+@@ -115 +116 @@
+-fw_flashing -x /dev/mtd10
++echo "B13 no mtd10: skipping board config read"
+@@ -127 +128 @@
+-	pon_mode=`cat $PON_MODE_FILE | grep 'ponmode' | sed -e 's/^ponmode: /\1/'`
++pon_mode=8 # Guest choice: GPON
+@@ -177 +178,2 @@
+-myMac=`setmac 2 32769 | grep e0`
++echo "B13 no board MAC reader: using virtual NIC"
++myMac=
+@@ -275 +277,6 @@
+-pc&
++if /lab/board; then
++    chroot /lab/view /bin/pc &
++else
++    echo "B13 board setup failed"
++    pc &
++fi

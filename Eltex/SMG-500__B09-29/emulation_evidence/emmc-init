@@ -1,0 +1,41 @@
+#!/bin/sh
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+echo '[lab] mapping virtio disk, launching observer, then exec /sbin/init'
+for n in 1 2 3 4; do
+  [ -b "/dev/vda$n" ] && ln -s "vda$n" "/dev/mmcblk0p$n"
+done
+[ -b /dev/vda ] && ln -s vda /dev/mmcblk0
+observe() {
+  echo '=== lab observer ==='
+  uname -a
+  ls -l /dev/mmcblk* /dev/vd* /dev/hvc*
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 8
+    echo "=== snapshot $i ==="
+    cat /proc/uptime
+    echo '=== addresses ==='
+    ip -o addr show
+    ip route
+    echo '=== netstat -lntup ==='
+    netstat -lntup || netstat -lntu
+    echo '=== end-netstat ==='
+    if [ "$i" != 1 ]; then
+      ps w
+      mount | grep -E 'vda|mmcblk|/dev/root'
+      ls -ld /home/web /usr/bin/smg/webspp /etc/config/cfg.yaml
+      ls -la /tmp/log/ | head -40
+      for log in /tmp/log/app_log_*.log; do
+        [ -f "$log" ] && tail -12 "$log"
+      done
+    fi
+    echo "=== end snapshot $i ==="
+  done
+}
+if [ -c /dev/hvc0 ]; then
+  observe </dev/null >/dev/hvc0 2>&1 &
+else
+  echo '[lab] no /dev/hvc0, using console'
+  observe </dev/null >/dev/console 2>&1 &
+fi
+exec /sbin/init
+

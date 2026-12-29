@@ -1,0 +1,61 @@
+; usr/sbin/verify_image  (MIPS32 LE, uClibc)  main() at 0x400670, capstone listing
+; PLT imports (DT_JMPREL, 9 entries): printf __register_frame_info memcpy puts __deregister_frame_info strstr read open close
+; -> no digest, CRC or signature function is imported
+00400670:  addiu  $sp, $sp, -0xa8             ; main(argc, argv)
+00400674:  slti   $a0, $a0, 2                 
+00400678:  sw     $ra, 0xa4($sp)              
+0040067c:  sw     $s1, 0xa0($sp)              
+00400680:  beqz   $a0, 0x4006a4               
+00400684:  sw     $s0, 0x9c($sp)              
+00400688:  lui    $a0, 0x40                   
+0040068c:  jal    0x400b10                    
+00400690:  addiu  $a0, $a0, 0xa5c             
+00400694:  jal    0x400950                    
+00400698:  nop                                
+0040069c:  j      0x4006cc                    
+004006a0:  nop                                
+004006a4:  lw     $a0, 4($a1)                 ; argv[1] = image path
+004006a8:  move   $s0, $a1                    
+004006ac:  jal    0x400b50                    ; [open] PLT open   -> fd = open(argv[1], O_RDONLY)
+004006b0:  move   $a1, $zero                  
+004006b4:  bgez   $v0, 0x4006d4               
+004006b8:  move   $s1, $v0                    
+004006bc:  lui    $a0, 0x40                   
+004006c0:  lw     $a1, 4($s0)                 
+004006c4:  jal    0x400ae0                    ; [printf] PLT printf -> "Fails to open %s", then return 1
+004006c8:  addiu  $a0, $a0, 0xa74             
+004006cc:  j      0x400740                    
+004006d0:  addiu  $s0, $zero, 1               
+004006d4:  move   $a0, $v0                    
+004006d8:  addiu  $a1, $sp, 0x58              ; stack buffer for the file head
+004006dc:  jal    0x400b40                    ; [read] PLT read   -> read(fd, buf, 0x40): only the first 64 bytes are looked at
+004006e0:  addiu  $a2, $zero, 0x40            ; (delay slot) a2 = 0x40
+004006e4:  bgez   $v0, 0x40070c               
+004006e8:  addiu  $a2, $zero, 0x40            
+004006ec:  lw     $a1, 4($s0)                 
+004006f0:  lui    $a0, 0x40                   
+004006f4:  jal    0x400ae0                    ; [printf] PLT printf -> "Fails to read %s", then return 1
+004006f8:  addiu  $a0, $a0, 0xa88             
+004006fc:  jal    0x400b60                    ; [close]
+00400700:  move   $a0, $s1                    
+00400704:  j      0x4006cc                    
+00400708:  nop                                
+0040070c:  addiu  $a0, $sp, 0x18              
+00400710:  jal    0x400b00                    ; [memcpy] PLT memcpy -> copy of the 64-byte head (0x18..0x58)
+00400714:  addiu  $a1, $sp, 0x58              
+00400718:  lui    $a0, 0x40                   
+0040071c:  addiu  $a0, $a0, 0xa9c             ; a0 = 0x400a9c = "Image name is %s"
+00400720:  jal    0x400ae0                    ; [printf] PLT printf -> prints the name found at head+0x20
+00400724:  addiu  $a1, $sp, 0x38              ; (delay slot) a1 = 0x18 + 0x20 -> ih_name, offset 32 of the uImage header
+00400728:  lw     $a1, 8($s0)                 ; argv[2] = platform string ("MT7621"/"MT7628")
+0040072c:  jal    0x400b30                    ; [strstr] PLT strstr -> strstr(ih_name, argv[2])   <-- the whole "verification"
+00400730:  addiu  $a0, $sp, 0x38              
+00400734:  move   $a0, $s1                    
+00400738:  jal    0x400b60                    ; [close] PLT close
+0040073c:  sltiu  $s0, $v0, 1                 ; (delay slot) s0 = (strstr() == NULL) ? 1 : 0
+00400740:  lw     $ra, 0xa4($sp)              
+00400744:  move   $v0, $s0                    ; return s0: 0 = image accepted
+00400748:  lw     $s1, 0xa0($sp)              
+0040074c:  lw     $s0, 0x9c($sp)              
+00400750:  jr     $ra                         
+00400754:  addiu  $sp, $sp, 0xa8              

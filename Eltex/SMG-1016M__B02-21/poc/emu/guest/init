@@ -1,0 +1,29 @@
+#!/bin/sh
+# Lab init (auditor-written, NOT vendor code). Runs as PID 1 (rdinit=/lab/init) on an initramfs
+# made of the vendor rootfs (usr/local/scripts, busybox, libs are the vendor's files).
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+exec </dev/console >/dev/console 2>&1
+[ -d /sys ] || mkdir /sys
+[ -d /proc ] || mkdir /proc
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts
+# test_firmware L7-11 refuses to run unless the board device node exists. The lab kernel has no
+# driver for it, so create the node with the major:minor recorded in the vendor ext2 image (231:0).
+[ -e /dev/smg1016m ] || mknod /dev/smg1016m c 231 0
+for m in virtio_mmio failover net_failover virtio_net; do
+    insmod /lab/modules/$m.ko
+done
+sleep 1
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 192.168.1.2 netmask 255.255.255.0 up
+echo "[lab] $(cat /proc/version)"
+echo "[lab] /bin/sh -> $(readlink /bin/sh); libc: $(ls /lib/ld-2.*.so)"
+sh /lab/run_poc.sh
+echo
+echo "[lab] driver finished, powering off"
+sync
+poweroff -f
+sleep 10
+echo "[lab] poweroff did not work"

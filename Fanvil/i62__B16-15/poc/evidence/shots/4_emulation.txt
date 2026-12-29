@@ -1,0 +1,48 @@
+Level 2 (qemu-arm, firmware libota.so unmodified): vendor ota_file_upgrade_from_fp() writes the attacker-built rootfs into flash once the CRC32 fields match
+; poc/evidence/l2_full_chain/transcript_full.txt  (bash poc/run_l2_full.sh fs2296860 ota_full img . <out> t1_vendor t2_... t3_...)
+# host: Linux 6.18.52 x86_64; qemu-arm version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# sha256(fs2296860/lib/libota.so) = c0c548131ea9ec97687bf8e3a22d84e07dab6c895d06ba06f1a86b7a7d69f9ed
+; === vendor updater on t2_tampered_stale_crc.z: attacker rootfs, CRC32 fields left as shipped ===
+$ bwrap --bind / / --dev /dev --bind $FAKE/mtd* /dev/mtd* -- qemu-arm -L fs2296860 ota_full img/t2_tampered_stale_crc.z
+vendor ota_file_upgrade_from_fp() on img/t2_tampered_stale_crc.z (libota.so unmodified, uClibc 32-bit)
+; --- 104 transcript lines omitted ---
+active side 0
+; --- 41 transcript lines omitted ---
+flash_eraseall started for /dev/mtd14
+;    ... 0x750000 bytes of the tampered rootfs pwrite()n to /dev/mtd14 (rootfs1), then:
+  [shim] pwrite(fd=fd4, 0x10000 bytes @ 0x003f0000Software Upgrade Failed. rootfs CRC 0x27c45f8d write failed, should be 0xa78c9baa...
+) -> 65536
+Software Upgrade Failed - ota program bin error...
+; --- 1 transcript lines omitted ---
+[host] ota_file_upgrade_from_fp() returned -1
+exit status: 1
+$ mkfake.py verify $FAKE img/t2_tampered_stale_crc.z
+; --- 1 transcript lines omitted ---
+entry1 id=3 (rootfs, 7680000 bytes, sha256 8d8a1f27b1e55d52..): found byte-for-byte in partition(s) rootfs1 (/dev/mtd14)
+; --- 2 transcript lines omitted ---
+RESULT: 2 of 4 image entries written to flash exactly as supplied
+; === vendor updater on t3_tampered_restamped.z: same attacker rootfs, CRC32 fields recomputed with poc/craft.py ===
+$ bwrap --bind / / --dev /dev --bind $FAKE/mtd* /dev/mtd* -- qemu-arm -L fs2296860 ota_full img/t3_tampered_restamped.z
+vendor ota_file_upgrade_from_fp() on img/t3_tampered_restamped.z (libota.so unmodified, uClibc 32-bit)
+; --- 104 transcript lines omitted ---
+active side 0
+; --- 1 transcript lines omitted ---
+flash_eraseall started for /dev/mtd13
+  [shim] oSystem("flash_eraseall -q /dev/mtd13") -> 0 (erase command not executed in the stand-in)
+; --- 38 transcript lines omitted ---
+flash_eraseall started for /dev/mtd14
+; --- 2 transcript lines omitted ---
+  [shim] pwrite(fd=fd4, 0x10000 bytes @ 0x00000000) -> 65536
+;    ... (all four partitions programmed; lines omitted) ...
+Software Upgrade Failed. Cannot write control block...
+Software Upgrade Failed - ota switch sides error...
+; --- 1 transcript lines omitted ---
+[host] ota_file_upgrade_from_fp() returned -1
+exit status: 1
+;    ^ stand-in limit: the lab flash has no A/B control block, so ota_switch_side() fails here (see README)
+$ mkfake.py verify $FAKE img/t3_tampered_restamped.z
+entry0 id=1 (kernel, 2296488 bytes, sha256 3467633c92e3395f..): found byte-for-byte in partition(s) kernel1 (/dev/mtd13)
+entry1 id=3 (rootfs, 7680000 bytes, sha256 8d8a1f27b1e55d52..): found byte-for-byte in partition(s) rootfs1 (/dev/mtd14)
+entry2 id=5 (customer, 7446528 bytes, sha256 a8b69625a3f785b2..): found byte-for-byte in partition(s) customer1 (/dev/mtd15)
+entry3 id=6 (nvrservice, 3026944 bytes, sha256 e6a09b7523471bd5..): found byte-for-byte in partition(s) nvrservice1 (/dev/mtd16)
+RESULT: 4 of 4 image entries written to flash exactly as supplied

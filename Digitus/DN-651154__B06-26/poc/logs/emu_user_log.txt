@@ -1,0 +1,93 @@
+date   : 2026-12-29T07:44:35+08:00
+host   : Linux 6.18.52 x86_64   qemu-mips version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+tool   : ELF 32-bit MSB executable, MIPS, MIPS32 rel2 version 1 (SYSV), statically linked, BuildID[sha1]=9981b597870a8cb971ae12133967556a94edc326
+         sha256 6b551e8c8fea65da5fd0cf29ab90035801a1da34e4b05041b7de5688c15259de
+stand-in /proc/mtd: dev:    size   erasesize  name|mtd6: 01000000 00040000 "Image"|
+
+################################################################
+# 1. vendor image, untouched (reference)
+# image   : vendor.trx  (7070068 bytes, sha256 6347679d09330e7f...)
+# sandbox : bwrap --unshare-all --tmpfs / ; only qemu, the vendor tool and the image are bound in;
+#           /dev/console, /dev/mtd6 and /proc/mtd are stand-in files; PATH is empty
+# command : script -qec "bwrap ... /qemu-mips /tmp/runos_upgrade /tmp/linux.trx" /dev/null   (tty for stdout)
+#----------------------------------------------------------------
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+# exit status: 255   (stdout/stderr above; log written by the vendor tool to /dev/console below)
+file name=/tmp/linux.trx image_size=0x6be174 upgrade_status=0
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+
+################################################################
+# 2. ATTACKER IMAGE built from scratch by forge.py (PoC)
+# image   : attacker-image.trx  (2097216 bytes, sha256 fdf0a7ee5a5dfc8a...)
+# sandbox : bwrap --unshare-all --tmpfs / ; only qemu, the vendor tool and the image are bound in;
+#           /dev/console, /dev/mtd6 and /proc/mtd are stand-in files; PATH is empty
+# command : script -qec "bwrap ... /qemu-mips /tmp/runos_upgrade /tmp/linux.trx" /dev/null   (tty for stdout)
+#----------------------------------------------------------------
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+# exit status: 255   (stdout/stderr above; log written by the vendor tool to /dev/console below)
+file name=/tmp/linux.trx image_size=0x200040 upgrade_status=0
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+
+################################################################
+# 3. ATTACKER IMAGE with a foreign model name (model gate skipped: no NVRAM)
+# image   : attacker-image-othermodel.trx  (2097216 bytes, sha256 1f03fd9f7b0e9a15...)
+# sandbox : bwrap --unshare-all --tmpfs / ; only qemu, the vendor tool and the image are bound in;
+#           /dev/console, /dev/mtd6 and /proc/mtd are stand-in files; PATH is empty
+# command : script -qec "bwrap ... /qemu-mips /tmp/runos_upgrade /tmp/linux.trx" /dev/null   (tty for stdout)
+#----------------------------------------------------------------
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+/dev/nvram: No such file or directory
+# exit status: 255   (stdout/stderr above; log written by the vendor tool to /dev/console below)
+file name=/tmp/linux.trx image_size=0x200040 upgrade_status=0
+upgrade_percent=0% offset=0x0
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+ioctl erase flash: Inappropriate ioctl for device
+[main][145]Erase flash fail! offset=0x0
+
+################################################################
+# 4. negative control: vendor image, one payload byte flipped, CRC not restamped
+# image   : vendor-corrupted.trx  (7070068 bytes, sha256 b3b58836fbad2494...)
+# sandbox : bwrap --unshare-all --tmpfs / ; only qemu, the vendor tool and the image are bound in;
+#           /dev/console, /dev/mtd6 and /proc/mtd are stand-in files; PATH is empty
+# command : script -qec "bwrap ... /qemu-mips /tmp/runos_upgrade /tmp/linux.trx" /dev/null   (tty for stdout)
+#----------------------------------------------------------------
+/dev/nvram: No such file or directory
+qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+# exit status: 139   (stdout/stderr above; log written by the vendor tool to /dev/console below)
+crc check failed.
+
+################################################################
+# 5. negative control: valid CRC but only 1 MiB (below the 0x200040 floor)
+# image   : attacker-image-small.trx  (1048640 bytes, sha256 10148ad56454824c...)
+# sandbox : bwrap --unshare-all --tmpfs / ; only qemu, the vendor tool and the image are bound in;
+#           /dev/console, /dev/mtd6 and /proc/mtd are stand-in files; PATH is empty
+# command : script -qec "bwrap ... /qemu-mips /tmp/runos_upgrade /tmp/linux.trx" /dev/null   (tty for stdout)
+#----------------------------------------------------------------
+/dev/nvram: No such file or directory
+qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+# exit status: 139   (stdout/stderr above; log written by the vendor tool to /dev/console below)
+crc check failed.
+

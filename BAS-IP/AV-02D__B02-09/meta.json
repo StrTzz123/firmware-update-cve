@@ -1,0 +1,50 @@
+{
+  "id": "B02-09",
+  "vendor": "BAS-IP",
+  "product": "AV-02D",
+  "title": "Firmware update packages are protected only by a hard-coded ZIP password (no signature verification, OTA over plain HTTP)",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (CWE-798, CWE-319)",
+  "cvss31": "7.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "partially_confirmed",
+  "firmware": {
+    "file": "av-02d-3.14.2-2026-10-26.img",
+    "version": "3.14.2",
+    "sha256": "da34bf50acadb80c2d8226898b43b53104d2e39d7c6b815bf96c9c3597a94cdf",
+    "arch": "armel (Android 4.4 / Bionic, CramFS /dnake application partition)"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (32-bit ARM EABI5, Bionic) on qemu-system-arm -M virt,highmem=off -cpu cortex-a15 with the Debian armmp 6.1 kernel",
+    "command": "bash poc/emu/build_guest.sh <W> && python3 -I poc/emu/run_vm.py --work <W> --out <OUT> (QEMU argv in poc/emu/evidence/qemu-command.txt); stage /lab via bash poc/emu/push_files.sh <OUT> stage /lab poc/emu/guest_poc.sh <poc-ota.img> <ota.img> <vendor-ota.img>; guest via poc/emu/lab.sh: sh /lab/guest_poc.sh D ; bas_upd check ; bas_upd update-nck",
+    "observed": "Vendor stack boots unmodified (desktop HTTP 200 on :80, upgrade on :9800). /var/bin/bas_upd prints its usage incl. 'update-nck: update from file without check file and reboot'. Against a rogue plain-HTTP update server bas_upd downloads version.json (version 9.99.99) and the attacker-made ZipCrypto bundle poc-ota.img, decrypts version.json with the hard-coded password and prints \"check: 'version.json'\" / OK, then exits with rc=2 before printing a check line for ota.img (separately, bas_upd check on the smaller two-member test archive v8_small_img.img in emu_check_vendor_package.txt logs both \"check: 'version.json'\" / OK and \"check: 'pad.bin'\" / OK before rc=2). Control: on the genuine vendor bundle av-02d-3.14.2-ota.img from cdn.bas-ip.com, bas_upd check reads version.json ('ver 3.14.2 at 26.10.2026 model: AV-02D - Panel') and exits at the version-freshness gate with rc=34 (version not newer), while host Python zipfile with password 'Sheej2hu' decrypts both official members cleanly. NOT reproduced: the final write of the .img member to /dev/block/nande - bas_upd exits with code 2 before flashing, for the attacker bundle and for the genuine vendor package alike (update-nck), with /dev/block/nande as a regular file and as a virtio block disk; the flash step (0x7d0c) is therefore confirmed statically only.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "partially_confirmed: entry points, unauthenticated plain-HTTP download, hard-coded password and CRC-only check were reproduced dynamically with the unmodified vendor updater; the flashing step could not be reached in emulation because an updater precondition of the real NAND board is not met (also fails for the vendor's own package)."
+  },
+  "notes": "Core evidence: bin/bas_upd .init_array initializer at 0x2820-0x2840 sets password 'Sheej2hu' (string @0x28d8) and device /dev/block/nande; check routine 0x88f0 and burn routine 0x7d0c call unzOpenCurrentFilePassword (0x8a2e / 0x7ea6); only minizip CRC results are reported (strings 0x8b9c-0x8be8); no crypto imports. The password opens the genuine vendor OTA bundle (sha256 f866a6d4...) whose .img member equals the audited firmware (sha256 da34bf50...). Corrections vs the original analysis: bin/upgrade is a PIE using /system/bin/linker with no DT_NEEDED (not 'static'); the strcmp dispatch loop is at 0x9e20-0x9e50 (0x9ba4-0x9bec only builds the command table); the AV-02D OTA base string in bin/desktop is at 0x5238cf, not 0x6086. New facts: bundle = ZIP{version.json, *.img} with ZipCrypto (flag 0x9), bas_upd ignores work-dir files <= 0xFA000 bytes, OTA metadata/bundle are served over plain HTTP (HTTP 200 on 2026-12-29). Unverified: web-upload authentication, MQTT push path, ONVIF upgrade path, bootloader-level checks. Primary CVSS 7.1 (CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H) models adjacent-LAN MITM/DNS interception (AC:H) of an operator-initiated plain-HTTP OTA check (UI:R, POST system/firmware/update/server); if unattended background OTA polling is active (UI:N), the conditional score is 7.5 (CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H). [Verification note: the archived emulation log used an AV-02D package with members version.json + ota.img; craft_ota.py template metadata defaults should match ota.img when regenerating.]",
+  "poc": [
+    "poc/unpack_cramfs.py",
+    "poc/craft_ota.py",
+    "poc/elf_thumb_disasm.py",
+    "poc/emu/build_guest.sh",
+    "poc/emu/fetch_deps.sh",
+    "poc/emu/extract_android.py",
+    "poc/emu/init.sh",
+    "poc/emu/run_vm.py",
+    "poc/emu/lab.sh",
+    "poc/emu/push_files.sh",
+    "poc/emu/guest_poc.sh",
+    "poc/emu/make_shots.py",
+    "poc/emu/evidence/"
+  ]
+}

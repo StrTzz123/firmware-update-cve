@@ -1,0 +1,37 @@
+### case R1-unsigned_on_insecure_device: /proc/boardid Secure-keys=0, archive unsigned-poc.bsfw (1516 bytes), device firmware 8.2.82
+### archive members: applyfw.sh info_format info_machine info_vendor info_version v_ma_rootfs hash_sha256v 
+### archive sha256: 4aabab4347a99bf29062e5e0720e693ba5f9cacd8206bf70a56c6eaac4dd9ab3
+### updater under test: usr/bin/check-for-update (unmodified vendor binary, aarch64) sha256: 277a22daca5757407a00dfb549063bee40e6b56698fcdb2bd9513f72c06a617d
+### synthetic /proc/boardid:
+###   Family: malibu
+###   BOLT-version: 7.1.42
+###   ID: 6
+###   Secure-keys: 0
+###   Secure-boot: 0
+###   Secure-ID: 0
+### command: unshare -Urmnpf --kill-child python3 chroot_exec.py <jailed rootfs> --preload /tmp/ioctl_shim.so \
+###             --bind /dev/null:/dev/null -- /tmp/qemu-aarch64 -L / /usr/bin/check-for-update --scan /storage/usb
+### --- output of the vendor updater ---
+SRB not valid. Please run manufacturing test.
+Minimum firmware version not found in device tree!
+Allowing unsigned firmware update since this device is insecure.
+Applying update via fork+exec
+Execute firmware update returned 0
+
+Unexpected exception during update: Failed to execute firmware updater
+### --- exit status: 3 ---
+### /storage/usb after: unsigned-poc.bsfw 
+### /run after: apply-firmware-update.sh pwned_marker 
+### /var/run/apply-firmware-update.sh written by the updater (462 bytes, mode 755):
+###   | #!/bin/sh
+###   | # applyfw.sh taken from an UNSIGNED .bsfw (CVE report B07-14 PoC).
+###   | # check-for-update copies this member to /var/run/apply-firmware-update.sh (root-owned,
+###   | # executable: open() mode 0777 & ~umask) and executes it as root once the archive
+###   | # has been accepted.
+###   | echo "PWNED: applyfw.sh from an UNSIGNED .bsfw was executed" > /var/run/pwned_marker
+###   | echo "argv: $0 $*" >> /var/run/pwned_marker
+###   | echo "uid=$(id -u) machine=$(uname -m)" >> /var/run/pwned_marker
+### /var/run/pwned_marker (written by the attacker's applyfw.sh):
+###   > PWNED: applyfw.sh from an UNSIGNED .bsfw was executed
+###   > argv: /var/run/apply-firmware-update.sh /storage/usb/unsigned-poc.bsfw
+###   > uid=0 machine=aarch64

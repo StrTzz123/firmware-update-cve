@@ -1,0 +1,38 @@
+{
+  "id": "B10-08",
+  "vendor": "Conceptronic",
+  "product": "CH3HNAS (C05-328)",
+  "title": "Conceptronic CH3HNAS (C05-328) firmware 2.4.11: the firmware update is unauthenticated and unsigned - /cgi-bin/upload has no check at all, setup.cgi only requires the constant token Conceptronic2009 that the firmware's ajax.js appends to every request (the 'login' is a cookie checked by browser JavaScript), and each image is only compared with the .md5sum file shipped in the same uploaded tar before /bin/flashcp writes it to /dev/mtd1-3 as root",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature) - no signature check exists in the update path; secondary: CWE-306 (Missing Authentication for Critical Function), CWE-798 (Use of Hard-coded Credentials: static token Conceptronic2009), CWE-754 (fail-open model check)",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (ARMv5TE userland, uClibc 0.9.29, BusyBox v1.10.3): vendor bootfs initramfs + SquashFS /usr on qemu-system-arm 10.2.1 -M virt -cpu cortex-a15 (TCG) with the substitute kernel vmlinuz-6.1.0-50-armmp; the vendor uImage (Linux 2.6.24.4 OXNAS) gives no serial output on QEMU virt",
+    "command": "bash poc/emu/build_lab.sh C05-328_CH3HNAS_Firmware_Update_v2.4.11_Funplug.zip _work/lab && bash poc/emu/run_poc.sh _work/lab _work/lab/_work/unpack/Firmware/CH3HNAS-Funplug.2.4.11.bin _work/run   (exact QEMU argv: emulation_evidence/poc-run/qemu.argv; driver: poc/emu/run_poc.py)",
+    "observed": "Run 2026-12-29 11:40:01-11:43:02 CST, guest 192.168.0.35:80 forwarded to 127.0.0.1:46693, httpd Uid 0. Without any cookie or login: setup.cgi?Kernel_upgrade without the token -> login redirect; with &Conceptronic2009 -> passes the gate ('no'); login.cgi?webmaster -> 'admin:admin'; POST /cgi-bin/upload (forged.tar, 583,680 bytes, 63.1 s) -> document.location='/firmware_upgrade.htm?path=/tmp/forged.tar'; Decompression unpacks the 7 files and reads model CH3HNAS from the vendor bootfs; Kernel_upgrade -> '/bin/flashcp uImage.bin /dev/mtd1' with md5 114664fcbe312b4c29a380c17d35fc24 (16 KiB of the vendor uImage + marker, not a Conceptronic image) -> '-finish-'; Bootfs_upgrade -> flashcp bootfs.bin /dev/mtd2 -> '-finish-'; FileSystem_upgrade -> flashcp filesystem.bin /dev/mtd3 with md5 07b10bd56322d86b8383db0d6be3bd36 (2 KB of text) -> '-finish-'. Controls: forged kernel with the vendor uImage.md5sum -> 'error'; bootfs whose /etc/model is OTHERNAS -> model 'fail', Kernel_upgrade 'error'; same package plus a 'model/' directory entry in the tar -> Kernel_upgrade '-finish-' (fail-open). The real vendor flashcp ran each time and failed only because the VM has no /dev/mtdN ('While trying to open /dev/mtd1 for read/write access: No such file or directory', exit 1); a documented stand-in then emulated the successful write.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Unauthenticated upload, the static-token gate and the acceptance of forged images by the unmodified setup.cgi were confirmed in full-system QEMU. Lab shims, all listed in emulation_evidence/poc-run/lab/poc-lab-modifications.txt: 4 replaced lines in service_mount_system (no MTD in the VM: extracted SquashFS bind-mounted as /usr, volatile config), /bin/flashcp replaced by a stand-in that runs the real vendor binary first and emulates success only after it fails for lack of /dev/mtdN, and a /bin/mount shim for '-o loop' only (CONFIG_BLK_DEV_LOOP=m, no loop.ko) that exports etc/model of the uploaded bootfs with a small ext2 reader. Not verified: a real flash write and the boot of the forged images, the reboot step, the unquoted-path command injection, and a vendor-sized package (the emulated device accepts uploads at ~10 KB/s). The pre-existing Codex evidence (emulation_evidence/, 2026-12-29 04:24-04:34) only showed the boot and five static pages. The job ran directly on the Tsinghua server (this host); `ssh Tsinghua` is not available from here."
+  },
+  "notes": [
+    "Core finding (NO_VERIFY + static token) re-verified against the real archive: setup.cgi:44-49 (token gate), 53-55 (unquoted path), 505-529 (Decompression), 530-548/549-567/568-588 (Kernel/Bootfs/FileSystem_upgrade, flashcp at 539/558/577), 605-607 (reboot); ajax.js:62; global.js:7; login.js:17-35; login.cgi:23-24; service_http_start (httpd -h /var/www, no auth option). All line numbers of the original report are correct.",
+    "Correction 1 (model check): the original report says the fail-open case occurs when 'Decompression was not run or the mount failed'. Without Decompression the images are not unpacked ('no'), and when the loop mount fails the script still writes 'fail' and refuses. The verdict is missing only when it cannot be stored or read - which the attacker controls because it is written into the extraction directory; confirmed dynamically with a tar entry 'model/' (directory).",
+    "Correction 2 (httpd.conf): /etc/httpd.conf is a symlink into the config partition and only an enable flag for service_http_start; httpd is started without -c/-r, so no auth file is consulted at all. Conclusion unchanged.",
+    "Addition: the login mechanism was not described before - login.cgi?webmaster returns the stored user:password (factory default admin:admin) to any client that appends the token and login.js compares it in the browser. setup.cgi:4 only tells the browser to redirect and never stops the server-side processing.",
+    "Not done: /bin/upload was not disassembled (dynamically the client file name is used unchanged as /tmp/<name>); the path command-injection (original issue 5) was not tested and stays at medium confidence; U-Boot is not part of the archive, so a boot-time kernel verification could not be excluded.",
+    "poc/exploit.py (minimal exploit against a chosen target) was not run against the lab guest; the evidence run used poc/emu/run_poc.py, which sends the same requests (upload, Decompression, Kernel/Bootfs/FileSystem_upgrade) plus the gate and control requests. The reboot step was not sent.",
+    "Earlier attempts are kept in emulation_evidence/poc-run/discarded-runs/: runs 1-2 were stopped by a wait-loop bug in my own driver (the guest was not hanging), run 3 sent the gate requests only, run 4 used a vendor-sized upload that was too slow, run 5 was complete but made before the scripts were packaged, run 6 (first run of the packaged scripts) had a path bug in make_other_bootfs.sh so the 'other model' image had no /etc/model. The listed run is the last one and used only the shipped poc/ scripts.",
+    "The job ran directly on the Tsinghua server (this host); `ssh Tsinghua` is not available from here."
+  ]
+}

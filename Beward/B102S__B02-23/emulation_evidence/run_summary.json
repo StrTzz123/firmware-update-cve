@@ -1,0 +1,62 @@
+{
+  "sample_sha256": "9d16e71bf42f5dcc29e6cf88e2b2d1d0eace773a50acc4ed66b762adaf0ac715",
+  "harness": "NoWebDaemon",
+  "machine": "virt / cortex-a15 / TCG",
+  "kernel": "vmlinuz-6.1.0-50-armmp",
+  "vendor_kernel_boot_confirmed": false,
+  "supplements": [
+    "OpenWrt ARM libraries",
+    "Debian static BusyBox for helpers",
+    "inittab and /usr/run",
+    "tmpfs config",
+    "PL031 aliases",
+    "virtio modules"
+  ],
+  "firmware_busybox_pid1": true,
+  "app_reported_http": true,
+  "guest_ip": "192.168.0.99",
+  "host_bind": "127.0.0.1",
+  "host_forwarding_during_run": {
+    "80": 36253,
+    "5555": 48285,
+    "2000": 45445
+  },
+  "probes": [
+    {
+      "guest_port": 80,
+      "method": "GET",
+      "path": "/",
+      "file": "http-80.raw",
+      "bytes": 222,
+      "status": "HTTP/1.0 302 Redirect"
+    },
+    {
+      "guest_port": 80,
+      "method": "GET",
+      "path": "/login.asp",
+      "file": "login.raw",
+      "bytes": 14760,
+      "status": "HTTP/1.0 200 OK"
+    },
+    {
+      "guest_port": 5555,
+      "method": "GET",
+      "path": "/",
+      "file": "http-5555.raw",
+      "bytes": 269,
+      "status": "HTTP/1.1 404 Not Found"
+    },
+    {
+      "guest_port": 2000,
+      "method": "GET",
+      "path": "/",
+      "file": "http-2000.raw",
+      "bytes": 2971,
+      "status": "HTTP/1.1 405 Method Not Allowed"
+    }
+  ],
+  "upgrade_tested": false,
+  "login_attempted": false,
+  "qemu_powered_down": true,
+  "login_page_http_ok": true
+}

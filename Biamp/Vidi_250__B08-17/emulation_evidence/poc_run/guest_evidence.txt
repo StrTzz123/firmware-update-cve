@@ -1,0 +1,13 @@
+# Guest shell (vendor "telnetd -l sh" = root without password, reached via the QEMU hostfwd). Real capture:
+$ ls -l /dev/ttyS3 /dev/hidg0; ls -l /proc/$(pidof ipcamera)/fd | grep ttyS
+lrwxrwxrwx    1 root     root            10 Dec 28 23:35 /dev/hidg0 -> /dev/ttyS1
+lrwxrwxrwx    1 root     root            10 Dec 28 23:35 /dev/ttyS3 -> /dev/ttyS0
+lrwx------    1 root     root            64 Dec 28 23:36 3 -> /dev/ttyS0
+lrwx------    1 root     root            64 Dec 28 23:36 4 -> /dev/ttyS1
+#
+# Between the HID upload and the "file complete" frame: ipcamera upgrade state struct at 0x660158 (read via /proc/<pid>/mem)
+# +0x00 RAM buffer pointer | +0x04 announced size | +0x08 bytes received | +0x0c 8-bit sum of the image bytes
+$ dd if=/proc/$(pidof ipcamera)/mem bs=4096 skip=1631 count=3 of=/tmp/m 2>/dev/null; echo "== ipcame ...
+== ipcamera upgrade state struct @0x660158: buf ptr | size | bytes received | 8-bit checksum
+00001158  98 09 90 af f6 09 00 00  f6 09 00 00 44 00 00 00  |............D...|
+00001168  00 00 00 00 f6 09 00 00  00 00 00 00 00 00 00 00  |................|

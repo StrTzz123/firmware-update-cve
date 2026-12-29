@@ -1,0 +1,22 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X7__B10-17/image/2.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "rootfs/webroot/cgi-bin/ota-upgrade-cgi (ARM, file offset = address - 0x8000): main() / upgrade()",
+ "code": "; ---- ota-upgrade-cgi 0x9204-0x9230\n;      main(): the only request data read - no HTTP_AUTHORIZATION / HTTP_COOKIE / REMOTE_USER\n  9204:  ldr\tr0, [pc, #0x21c]        @ 0x9428\n  9208:  bl\t0x897c <getenv@plt>\n  920c:  mov\tr11, r0\n  9210:  ldr\tr0, [pc, #0x214]        @ 0x942c\n  9214:  bl\t0x897c <getenv@plt>\n  9218:  mov\tr9, r0\n  921c:  ldr\tr0, [pc, #0x20c]        @ 0x9430\n  9220:  bl\t0x897c <getenv@plt>\n  9224:  mov\tr4, r0\n  9228:  ldr\tr0, [pc, #0x204]        @ 0x9434\n  922c:  bl\t0x897c <getenv@plt>\n; ---- ota-upgrade-cgi 0x9250-0x9274\n;      query variables parsed: action, network, name (r7), section\n  9250:  ldr\tr1, [pc, #0x1e8]        @ 0x9440\n  9254:  mov\tr10, r0\n  9258:  mov\tr0, r4\n  925c:  bl\t0x8b30\n  9260:  ldr\tr1, [pc, #0x1dc]        @ 0x9444\n  9264:  mov\tr0, r4\n  9268:  bl\t0x8b30\n  926c:  ldr\tr1, [pc, #0x1d4]        @ 0x9448\n  9270:  mov\tr7, r0\n; ---- ota-upgrade-cgi 0x92c4-0x92e4\n;      flag = (query variable \"name\" == \"not_match\") -> r6 -> 2nd argument of upgrade()\n  92c4:  mov\tr0, r7\n  92c8:  ldr\tr1, [pc, #0x188]        @ 0x9458\n  92cc:  bl\t0x8cc8\n  92d0:  ldr\tr5, [pc, #0x140]        @ 0x9418\n  92d4:  ldr\tr4, [r5, #0x4]\n  92d8:  sub\tr3, r4, #1\n  92dc:  subs\tr6, r0, #0\n  92e0:  movne\tr6, #1\n; ---- ota-upgrade-cgi 0x933c-0x9370\n;      mode \"upgrade\": upgrade(reboot = 0, pidcheck = r6)\n  933c:  ldr\tr3, [pc, #0xd4]         @ 0x9418\n  9340:  ldr\tr3, [r3, #0x8]\n  9344:  cmp\tr3, #1\n  9348:  moveq\tr1, r6\n  934c:  moveq\tr0, #0\n  9350:  bne\t0x93e4\n  9354:  b\t0x936c\n  9358:  ldr\tr3, [pc, #0xb8]         @ 0x9418\n  935c:  ldr\tr0, [r3, #0x8]\n  9360:  cmp\tr0, #1\n  9364:  bne\t0x93e4\n  9368:  mov\tr1, r6\n  936c:  bl\t0x8eb8\n; ---- ota-upgrade-cgi 0x9004-0x9058\n;      upgrade(): ota_isValidTypeHdr_fanvil(stdin, hdr, err, pidcheck) -> partition table\n  9004:  ldr\tr5, [pc, #0x184]        @ 0x9190\n  9008:  mov\tr1, #256\n  900c:  add\tr0, sp, #836\n  9010:  ldr\tr2, [r5]\n  9014:  bl\t0x8cec\n  9018:  add\tr1, sp, #1232\n  901c:  mov\tr3, r8\n  9020:  ldr\tr0, [r5]\n  9024:  add\tr1, r1, #8\n  9028:  ldr\tr2, [pc, #0x170]        @ 0x91a0\n  902c:  bl\t0x89d0 <ota_isValidTypeHdr_fanvil@plt>\n  9030:  cmp\tr0, #0\n  9034:  beq\t0x917c\n  9038:  add\tr4, sp, #24\n  903c:  sub\tr4, r4, #12\n  9040:  mov\tr0, r4\n  9044:  bl\t0x894c <ota_flash_partition_get_table@plt>\n  9048:  cmp\tr0, #0\n  904c:  beq\t0x905c\n  9050:  ldr\tr0, [pc, #0x14c]        @ 0x91a4\n  9054:  bl\t0x8dc0\n; ---- ota-upgrade-cgi 0x908c-0x90c4\n;              -> ota_ProgramApp() writes kernel + rootfs, ota_switchSides() activates\n  908c:  bl\t0x89f4 <ota_ProgramApp@plt>\n  9090:  cmp\tr0, #0\n  9094:  bne\t0x917c\n  9098:  mov\tr0, r7\n  909c:  mov\tr1, #16384\n  90a0:  add\tr2, sp, #580\n  90a4:  bl\t0x8e38\n  90a8:  cmp\tr0, #0\n  90ac:  beq\t0x917c\n  90b0:  mov\tr1, r6\n  90b4:  ldr\tr0, [sp, #0x4e4]\n  90b8:  ldr\tr2, [pc, #0xe0]         @ 0x91a0\n  90bc:  bl\t0x891c <ota_switchSides@plt>\n  90c0:  cmp\tr0, #0\n; ---- ota-upgrade-cgi 0x9124-0x9130\n;              -> system(\"reboot\")\n  9124:  bl\t0x8d48\n  9128:  ldr\tr0, [pc, #0x8c]         @ 0x91bc\n  912c:  bl\t0x8994 <system@plt>",
+ "hl_lines": [
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  12,
+  13,
+  62,
+  68,
+  75,
+  87,
+  93
+ ]
+}

@@ -1,0 +1,74 @@
+
+=== product ===
+6924
+
+=== inittab ===
+# /etc/inittab
+#
+# Format for each entry: <id>:<runlevels>:<action>:<process>
+#
+# id        == tty to run on, or empty for /dev/console
+# runlevels == ignored
+# action    == one of sysinit, respawn, askfirst, wait, and once
+# process   == program to run
+
+# Startup the system
+null::sysinit:/bin/mount -o remount /
+null::sysinit:/bin/mount -t proc proc /proc
+null::sysinit:/etc/init.d/rc.modules start
+null::sysinit:/bin/mount -a
+
+# now run any rc scripts
+
+::sysinit:/etc/init.d/rcS start
+#Change ttyS0 to your targeted console port (ttyS0, ttyS1)
+ttyAMA0::askfirst:/bin/sh --login
+::restart:/sbin/init
+::shutdown:/etc/init.d/rcS stop
+null::shutdown:/bin/umount -a -r
+
+#
+# Only do this if we always want a bash shell available
+# on the USB connection. This requires the g_serial.ko
+# to be loaded.
+#ttygserial:2345:respawn:/sbin/getty -L -n -i -l /bin/sh ttygserial 115200 vt100
+
+=== init script excerpts ===
+etc/init.d/udev:17:    echo 0 > /var/run/postdetect 
+etc/init.d/udev:25:            echo 1 > /var/run/postdetect
+etc/init.d/network:37:		     ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+etc/init.d/network:40:		     ifconfig eth0 192.168.1.179 netmask 255.255.255.0
+etc/init.d/network:44:         ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+etc/init.d/onephone_apps:277:      #start XGUI 
+etc/init.d/onephone_apps:278:      #This is special command for X6, because the before starting x6 application need the endpoint driver,as there is no XGUI in other platform， this cmd will not influence other product
+etc/init.d/onephone_apps:279:        count=`cat /var/run/postdetect`
+etc/init.d/onephone_apps:286:          if [ -f /usr/sbin/httpd ]; then
+etc/init.d/onephone_apps:287:                     httpd -h /webroot -p 8080 &
+etc/init.d/onephone_apps:290:          if [ -f /usr/bin/XGUI ]; then
+etc/init.d/onephone_apps:292:              XGUI &
+etc/init.d/nvdata:20:mtdblock=/dev/mtdblock$mtdnum
+etc/init.d/nvdata:38:            mount -t ubifs ubi1:nvdata $NV_ROOT
+etc/init.d/nvdata:40:            mount -t jffs2 $mtdblock $NV_ROOT
+etc/init.d/nvdata:43:            mount -t jffs2 $mtdblock $NV_ROOT
+etc/init.d/nvdata:118:      	echo "              Error - /nvdata _NOT_ mounted!!!";
+etc/init.d/userdata:20:mtdblock=/dev/mtdblock$mtdnum
+etc/init.d/userdata:38:         #      mount -t ubifs ubi1:nvdata $UD_ROOT
+etc/init.d/userdata:40:         #      mount -t jffs2 $mtdblock $UD_ROOT
+etc/init.d/userdata:43:         #   mount -t jffs2 $mtdblock $UD_ROOT
+etc/init.d/userdata:46:         mount -t jffs2 $mtdblock $UD_ROOT
+etc/init.d/userdata:128:      	echo "              Error - /userdata _NOT_ mounted!!!";
+
+=== webroot/index.html ===
+<html>
+<meta http-equiv="Refresh"
+content="0;url=/html/top.html">
+Loading...
+</html>
+
+=== references in static HTML, no form submitted ===
+webroot/html/top.html:24:	<frame noresize="noresize" src="/html/banner.html" frameborder="0">
+webroot/html/top.html:27:    <frame noresize="noresize" src="/html/navi_gen.html" frameborder="0">
+webroot/html/top.html:28:		<frame noresize="noresize" src="/cgi-bin/webconfig?page=status" name="content_frame" frameborder="0">
+webroot/html/ota.html:110:<form id="upgradeForm" name="upgradeForm" enctype="multipart/form-data" action="/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit" method="post">
+webroot/html/ota.html:116:<IFRAME SRC="../cgi-bin/ota-upgrade-cgi" WIDTH=800 HEIGHT=250></IFRAME>
+webroot/html/upgrade.html:142:<form id="upgradeForm" name="upgradeForm" enctype="multipart/form-data" action="/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit" method="post">

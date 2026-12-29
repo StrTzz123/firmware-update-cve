@@ -1,0 +1,69 @@
+[1] container BD_3954_interAptiv_2.2.0F_103119.bin: 7121543 bytes sha256=7c7516f75031822fcda64b19d5125b4d2c7d84de1f48cd029c4ddd7a89b64491
+    header: magic=b'BDCO' ver=3 load=0x80010000 entry=0x80010000 packed=0x693d77 payload_off=0x2040 version=2.2.0F built=2022
+    chunk table 0x30..0x114: 57 RAR3 archives, sizes sum 0x693d77 == packed size
+    flash image: 29462720 bytes sha256=54155c1ac204828701565014bc1e84f24744e44e0ac683152e1d952bc9d35c18 (every RAR chunk length + CRC32 verified by unpack_bdco.py); VxWorks 6.5 MIPS32 BE, strings ['WIND version 2.10', 'VxWorks 6.5']
+    no Linux rootfs / squashfs / cpio / gzip markers: True
+
+[2] TLV tail from file offset 0x695db7: [u32 key BE][u32 len BE incl. header][value]
+    key= 0x1 len=  0x130 @0x695db7..0x695ee7  '!!!!!!!!!'
+    key= 0x2 len=0x349c8 @0x695ee7..0x6ca8af  '<address table>'
+    key= 0xc len=    0xc @0x6ca8af..0x6ca8bb  'øhÍ´'
+    key= 0xa len=   0x8b @0x6ca8bb..0x6ca946  'key=matrix-220F_3954_interAptiv'
+    key= 0xd len=  0x101 @0x6ca946..0x6caa47  '!'
+    SHA-256 field @0x6caa47 (last 64 bytes) = '57173699f1ec6f47c640fabfa998bc5cec5c4d29791936f09f6e733a2f6652c1'
+    hashlib.sha256(file[:0x6caa47])                  = '57173699f1ec6f47c640fabfa998bc5cec5c4d29791936f09f6e733a2f6652c1'  -> MATCH: plain digest, no key / signature
+
+[3] TLV 0xC @0x6ca8af (len 0xc): stored value f868cdb4
+    zlib.crc32(file[0:0x6ca8af]) ^ 0xffffffff = f868cdb4  -> MATCH: CRC-32 (poly 0xEDB88320, init 0xFFFFFFFF, no final xor) of everything before the TLV
+    (the original analysis could not reproduce this value; the range follows from the code at 0x8026623c)
+    range ends 0xc bytes before the end of the image part the validator accepts (0x6ca8bb); TLV 0xA, TLV 0xD and the SHA-256 field are outside the CRC range
+    signature / public key / certificate field anywhere in the container: none
+
+[4] data shipped inside the image (attacker-controllable once the digests are recomputed)
+    TLV 0x1 @0x695dbf: username admin password 0 admin
+    TLV 0x1 @0x695dbf: ip address 192.168.0.1 255.255.0.0
+    TLV 0x1 @0x695dbf: ip http server
+    TLV 0xd @0x6ca94e: username admin password 0 admin
+    TLV 0xd @0x6ca94e: ip address 192.168.0.1 255.255.0.0
+    TLV 0xd @0x6ca94e: ip http server
+    TLV 0xA (update metadata) @0x6ca8c3:
+        key=matrix-220F_3954_interAptiv
+        littleVer=103119
+        bigVer=2.2.0F
+        cmd=update switch
+        BD_3954_interAptiv_2.2.0F_103119.bin=switch.bin
+
+[5] image validator check_image() 0x80266044 (flash 0x256044): callers
+    jal callers in the flash image: none
+    32-bit pointers to it in the flash image: none
+    (so no in-image caller; it is reached from code outside this package, e.g. the BootROM, or is dead)
+    every 'BDCO' (0x4244434F) magic compare in the image:
+      0x802660c8  check_image() 0x80266044
+      0x8026679c  0x80266280 (header parser next to it)
+      0x80279054  boot-time image init (returns -9 otherwise)
+      0x802790d0  boot-time image init (byte-swapped magic)
+      0x803867ec  'update' module header reader 0x80386730 (update switch <file> / stack push): magic only
+      0x805f4ad4  0x805f4xxx
+
+[6] crc32() 0x80260810: init 0xFFFFFFFF, table 0x81665e70 (flash 0x1655e70), result returned without final xor
+    table == standard CRC-32 table (poly 0xEDB88320): True; table[1]=0x77073096 table[128]=0xedb88320
+    no key material: the only inputs are the buffer and its length
+
+[7] public-key primitives in the image (all on SSH / HTTPS / certificate paths, none in the image check)
+    RSA part of OpenSSL      1 occurrence(s)
+    RSA_verify               4 occurrence(s)
+    ECDSA_verify             0 occurrence(s)
+    X509_verify_cert         1 occurrence(s)
+    ssh_rsa_verify           8 occurrence(s)
+    SHA256 part of OpenSSL   0 occurrence(s)
+    SHA1 part of OpenSSL     1 occurrence(s)
+    strings matching 'signature verify|signed image|image sign|firmware sign': none
+    strings 'littleVer' / 'bigVer' (version fields of TLV 0xA) in code: 0 / 0 -> no version comparison / anti-rollback in the image
+
+[8] update entry points (decoded from the instruction words)
+    formDefine @0x8123b818: name 0x815a9d38 -> 'UpdateFirmware', handler 0x81208718 (first instruction 27bdffd8 = addiu $sp,$sp,-0x28)
+    handler 0x81208724: lui $v0,0x81a3; 0x81208728: lw $v1,0x4820($v0); 0x8120872c: bnez -> logged-in flag 0x81a34820
+    web module CLI template next to '/synchronize.asp': 'update switch %s\n' ('/synchronize.asp')
+    header reader 0x80386730: read(fd, hdr, 0x2040) @0x803867e0; magic compare 0x803867ec-0x803867f4; mismatch -> 0x803867fc (return NULL); match -> jal 0x80265b40 @0x8038685c (True)
+    per-piece crc: jal 0x802608a4 @0x803869c4 (0x802608a4); 0x802608a4 uses the same table (True)
+    bootrom path: printf 'Please wait for update Bootrom(%d bytes)...' @0x80385a1c; flash write jal 0x80343f88 @0x80385a2c, retried once (slti 2 @0x80385a50); no magic / CRC / digest test between the byte collection loop 0x803859d4-0x80385a0c and the write

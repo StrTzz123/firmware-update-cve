@@ -1,0 +1,36 @@
+# host: Linux 6.18.52 x86_64; qemu-arm version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# sha256(fs2296860/lib/libota.so) = c0c548131ea9ec97687bf8e3a22d84e07dab6c895d06ba06f1a86b7a7d69f9ed
+
+$ qemu-arm -L fs2296860 ota_check img/t1_vendor.z
+vendor libota.so integrity checks under qemu-arm (firmware code, unmodified; ARMv7 hard-float, uClibc)
+file   : img/t1_vendor.z
+TypeHdr: magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  -> accepted by ota_isValidTypeHdr
+BinHdr : crc(ota_CrcBinHdr)=0xc52e9515 crc(stored @+0x104)=0xc52e9515  -> accepted (header crc)
+entry0(id 1): size=0x00230aa8 crc32_noinv(payload)=0x21253224 crc(stored)=0x21253224  -> accepted (payload crc)
+entry1(id 3): size=0x00753000 crc32_noinv(payload)=0xa78c9baa crc(stored)=0xa78c9baa  -> accepted (payload crc)
+entry2(id 5): size=0x0071a000 crc32_noinv(payload)=0x66b25a3b crc(stored)=0x66b25a3b  -> accepted (payload crc)
+entry3(id 6): size=0x002e3000 crc32_noinv(payload)=0xa9851970 crc(stored)=0xa9851970  -> accepted (payload crc)
+RESULT : image passes every integrity check in libota.so (no signature is verified anywhere)
+exit status: 0
+
+$ qemu-arm -L fs2296860 ota_check img/t2_tampered_stale_crc.z
+vendor libota.so integrity checks under qemu-arm (firmware code, unmodified; ARMv7 hard-float, uClibc)
+file   : img/t2_tampered_stale_crc.z
+TypeHdr: magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  -> accepted by ota_isValidTypeHdr
+BinHdr : crc(ota_CrcBinHdr)=0xc52e9515 crc(stored @+0x104)=0xc52e9515  -> accepted (header crc)
+entry0(id 1): size=0x00230aa8 crc32_noinv(payload)=0x21253224 crc(stored)=0x21253224  -> accepted (payload crc)
+entry1(id 3): size=0x00753000 crc32_noinv(payload)=0x27c45f8d crc(stored)=0xa78c9baa  -> REJECT (payload crc mismatch)
+RESULT : image rejected by libota.so
+exit status: 1
+
+$ qemu-arm -L fs2296860 ota_check img/t3_tampered_restamped.z
+vendor libota.so integrity checks under qemu-arm (firmware code, unmodified; ARMv7 hard-float, uClibc)
+file   : img/t3_tampered_restamped.z
+TypeHdr: magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  -> accepted by ota_isValidTypeHdr
+BinHdr : crc(ota_CrcBinHdr)=0x2927941d crc(stored @+0x104)=0x2927941d  -> accepted (header crc)
+entry0(id 1): size=0x00230aa8 crc32_noinv(payload)=0x21253224 crc(stored)=0x21253224  -> accepted (payload crc)
+entry1(id 3): size=0x00753000 crc32_noinv(payload)=0x27c45f8d crc(stored)=0x27c45f8d  -> accepted (payload crc)
+entry2(id 5): size=0x0071a000 crc32_noinv(payload)=0x66b25a3b crc(stored)=0x66b25a3b  -> accepted (payload crc)
+entry3(id 6): size=0x002e3000 crc32_noinv(payload)=0xa9851970 crc(stored)=0xa9851970  -> accepted (payload crc)
+RESULT : image passes every integrity check in libota.so (no signature is verified anywhere)
+exit status: 0

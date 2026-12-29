@@ -1,0 +1,20 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/S2900-48P6X__B15-25/image/1.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "firmware.bin:0x256044 (VA 0x80266044) check_image(): BDCO magic + version!=0 + key-less CRC32 are the only checks",
+ "hl_lines": [
+  9,
+  11,
+  16,
+  18,
+  25,
+  27,
+  51,
+  57,
+  62,
+  64,
+  67
+ ],
+ "code": "; flash offset = VA - 0x80010000; image BD_3954_interAptiv_2.2.0F_103119.bin, 57 RAR chunks -> VxWorks MIPS32 BE\n; ---- check_image(buf, len) @ 0x80266044: header copy, 'BDCO' magic, format version ----\n0x802660b0  0c3e181e  jal        0x80f86078\n0x802660b4  24060028  addiu      $a2, $zero, 0x28\n0x802660b8  27c20020  addiu      $v0, $fp, 0x20\n0x802660bc  afc20048  sw         $v0, 0x48($fp)\n0x802660c0  8fc20048  lw         $v0, 0x48($fp)\n0x802660c4  8c430000  lw         $v1, ($v0)\n0x802660c8  3c024244  lui        $v0, 0x4244\n0x802660cc  3442434f  ori        $v0, $v0, 0x434f\n0x802660d0  10620004  beq        $v1, $v0, 0x802660e4\n0x802660d4  00000000  nop        \n0x802660d8  24020002  addiu      $v0, $zero, 2\n0x802660dc  0809989a  j          0x80266268\n0x802660e0  afc20058  sw         $v0, 0x58($fp)\n0x802660e4  8fc20048  lw         $v0, 0x48($fp)\n0x802660e8  8c420004  lw         $v0, 4($v0)\n0x802660ec  14400004  bnez       $v0, 0x80266100\n0x802660f0  00000000  nop        \n0x802660f4  24020003  addiu      $v0, $zero, 3\n0x802660f8  0809989a  j          0x80266268\n0x802660fc  afc20058  sw         $v0, 0x58($fp)\n        ...\n; ---- TLV walk: record key 0xC carries the stored CRC32; crc32() over buf[0 .. len-0xC] ----\n0x802661bc  8fc30050  lw         $v1, 0x50($fp)\n0x802661c0  2402000c  addiu      $v0, $zero, 0xc\n0x802661c4  1462000f  bne        $v1, $v0, 0x80266204\n0x802661c8  00000000  nop        \n0x802661cc  8fc30054  lw         $v1, 0x54($fp)\n0x802661d0  8fc2001c  lw         $v0, 0x1c($fp)\n0x802661d4  00621821  addu       $v1, $v1, $v0\n0x802661d8  8fc2006c  lw         $v0, 0x6c($fp)\n0x802661dc  0043102a  slt        $v0, $v0, $v1\n0x802661e0  10400004  beqz       $v0, 0x802661f4\n0x802661e4  00000000  nop        \n0x802661e8  2402fffd  addiu      $v0, $zero, -3\n0x802661ec  0809989a  j          0x80266268\n0x802661f0  afc20058  sw         $v0, 0x58($fp)\n0x802661f4  8fc2001c  lw         $v0, 0x1c($fp)\n0x802661f8  24420008  addiu      $v0, $v0, 8\n0x802661fc  08099886  j          0x80266218\n0x80266200  afc2001c  sw         $v0, 0x1c($fp)\n0x80266204  8fc2001c  lw         $v0, 0x1c($fp)\n0x80266208  8fc30054  lw         $v1, 0x54($fp)\n0x8026620c  00431021  addu       $v0, $v0, $v1\n0x80266210  08099848  j          0x80266120\n0x80266214  afc2001c  sw         $v0, 0x1c($fp)\n0x80266218  8fc30068  lw         $v1, 0x68($fp)\n0x8026621c  8fc2001c  lw         $v0, 0x1c($fp)\n0x80266220  00621021  addu       $v0, $v1, $v0\n0x80266224  8c420000  lw         $v0, ($v0)\n0x80266228  afc20010  sw         $v0, 0x10($fp)\n0x8026622c  8fc3006c  lw         $v1, 0x6c($fp)\n0x80266230  8fc20054  lw         $v0, 0x54($fp)\n0x80266234  00621023  subu       $v0, $v1, $v0\n0x80266238  8fc40068  lw         $a0, 0x68($fp)\n0x8026623c  0c098204  jal        0x80260810\n0x80266240  00402821  move       $a1, $v0\n0x80266244  afc20014  sw         $v0, 0x14($fp)\n0x80266248  8fc30010  lw         $v1, 0x10($fp)\n0x8026624c  8fc20014  lw         $v0, 0x14($fp)\n0x80266250  10620004  beq        $v1, $v0, 0x80266264\n0x80266254  00000000  nop        \n0x80266258  2402fffc  addiu      $v0, $zero, -4\n0x8026625c  0809989a  j          0x80266268\n0x80266260  afc20058  sw         $v0, 0x58($fp)\n0x80266264  afc00058  sw         $zero, 0x58($fp)\n0x80266268  8fc20058  lw         $v0, 0x58($fp)\n0x8026626c  03c0e821  move       $sp, $fp\n0x80266270  8fbf0064  lw         $ra, 0x64($sp)\n0x80266274  8fbe0060  lw         $fp, 0x60($sp)\n0x80266278  03e00008  jr         $ra\n0x8026627c  27bd0068  addiu      $sp, $sp, 0x68"
+}

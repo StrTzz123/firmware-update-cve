@@ -1,0 +1,15 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/3310B_EPON_ONU_BD_3314__B10-25/image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  12,
+  15,
+  21,
+  24,
+  30,
+  38
+ ],
+ "title": "Unicorn: vendor Boot ROM load_image() on vendor vs. tampered images (emu_loader.log)",
+ "code": "; Unicorn 2.1.4 (MIPS32 BE), poc/emu_loader.py - vendor load_image() 0x8400AB60 run on 4 images\n; (verbatim poc/evidence/emu_loader.log; open/read/malloc/printf are environment stand-ins)\n; bootstrap.bin 1019264 bytes sha256=d646ccecf7baa989... -> mapped at 0x84000000; unicorn 2.1.4 MIPS32 BE\nvendor code under test: load_image() 0x8400ab60, crc32() 0x8402ce30, block decoder 0x8400d0d4\n=== vendor_image.bin (5294531 bytes, sha256 dcfb1742794191d0...)\nevents          : [{'handoff_jalr': '80008000'}]\nmemory @0x80008000 (16683232 bytes): sha256=1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23\n  expected sha256 (decompressed image):\n  1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23  -> equal: True\n  bytes at patch VA 0x80d414b0: 'Password: '\nconsole (tail)  : '#\\n\\rDecompress 5286275 byte. Please wait system up...\\n\\r'\nVERDICT: ACCEPTED - reached hand-off `jalr $a0` (0x8400B168) with $a0 = 0x80008000   [25.4 s]\n=== tampered_stale.bin (5315685 bytes, sha256 14db02b97d21f4fc...)\nevents          : [{'block_checksum_error': 423}]\nconsole error   : Error: Block checksum error.\nmemory @0x80008000 (16683232 bytes): sha256=1b9a7356c72bc61c295cb6642c40b5b3236b3f6465962a0aa1f076f8deee0e23\n  expected sha256 (decompressed image):\n  df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b  -> equal: False\n  bytes at patch VA 0x80d414b0: 'Password: '\nconsole (tail)  : 'Error: Block checksum error.\\n\\r'\nVERDICT: REJECTED - Error: Block checksum error.   [20.4 s]\n=== tampered_blockcrc.bin (5315685 bytes, sha256 0f83df885c1e7de2...)\nevents          : [{'file_checksum_error': {'calculated': '845c4d6c', 'file': 'ce0d7aec'}}]\nconsole error   : Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.\nmemory @0x80008000 (16683232 bytes): sha256=df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b\n  expected sha256 (decompressed image):\n  df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b  -> equal: True\n  bytes at patch VA 0x80d414b0: 'Pwn3d!!!: '\nconsole (tail)  : 'Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.\\n\\r'\nVERDICT: REJECTED - Error: Checksum error, calculated=845c4d6c, file=ce0d7aec.   [24.7 s]\n=== tampered_recrc.bin (5315685 bytes, sha256 7d6fc64fac5dad1f...)\nevents          : [{'handoff_jalr': '80008000'}]\nmemory @0x80008000 (16683232 bytes): sha256=df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b\n  expected sha256 (decompressed image):\n  df0f16bda25c13fc8affe16268215d7a211038047aba48eeaf98cd11374ee84b  -> equal: True\n  bytes at patch VA 0x80d414b0: 'Pwn3d!!!: '\nconsole (tail)  : '#\\n\\rDecompress 5307429 byte. Please wait system up...\\n\\r'\nVERDICT: ACCEPTED - reached hand-off `jalr $a0` (0x8400B168) with $a0 = 0x80008000   [24.6 s]"
+}

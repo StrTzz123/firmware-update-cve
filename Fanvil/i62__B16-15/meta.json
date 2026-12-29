@@ -1,0 +1,71 @@
+{
+  "id": "B16-15",
+  "vendor": "Fanvil",
+  "product": "i62 (video door phone, /etc/product 3941; SigmaStar SoC, Linux 4.9.84, ARMv7 hard-float, uClibc 1.0.26)",
+  "title": "Fanvil i62 firmware V0.2.2-2.12.56-2524-D0.29.0: the firmware update chain never verifies a signature (CRC32 only); the unauthenticated maintenance CGI /cgi-bin/ota-upgrade-cgi hands attacker-built images to libota.so, which programs them into the inactive A/B bank",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); related: CWE-306 (Missing Authentication for Critical Function), CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_16/fanvil/I62-fanvil-3941-full-V0.2.2-2.12.56-2524-D0.29.0-T2026-11-03-09.23.11.z",
+  "firmware_version": "V0.2.2-2.12.56-2524-D0.29.0 (built 2026-11-03)",
+  "sha256": "5f5353e6836ef906aac36cb3118f4f4e5f33a5c97f11714c287da5424d41179e",
+  "file_url": "https://download.fanvil.com/Firmware/Release/i62/20261113/I62-fanvil-3941-full-V0.2.2-2.12.56-2524-D0.29.0-T2026-11-03-09.23.11.z",
+  "report_date": "2026-12-29",
+  "attack_model": "(1) LAN attacker while the device is in maintenance mode: POST to /cgi-bin/ota-upgrade-cgi on BusyBox httpd :8080 needs no credential (confirmed in full-system QEMU). (2) Web-UI administrator (I10V :80) uploading an image on the 'Upgrade Software' page (static evidence; default credentials not verified for this model). (3) TR-069 ACS / FDPS provisioning infrastructure or an impersonator of it: I10V downloads the image and calls the same libota routine; HTTPS protects the transport, the image itself is never authenticated (static evidence).",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "lib/libota.so ota_isValidTypeHdr (0x4ccc) + ota_CrcTypeHdr / ota_CrcBinHdr: magic and CRC32 are the only authenticity checks",
+    "image/2.png": "lib/libota.so ota_ProgramBin (0x5828) / ota_ProgramImage (0x4dfd): header CRC32, flash_eraseall + pwrite to /dev/mtdN, payload CRC32 compared only after the write",
+    "image/3.png": "webroot/cgi-bin/ota-upgrade-cgi basePacketHeaderCheck (0x10d74) and upgrade handler (0x11990): magic, '1001'/'1002' product-id skip, 'BINN', then straight into libota - no authentication call",
+    "image/4_emulation.png": "Level 2: the unmodified vendor ota_file_upgrade_from_fp() under qemu-arm writes the attacker-built rootfs into rootfs1 once the CRC32 fields match (transcript)",
+    "image/5_emulation.png": "Level 1: full-system QEMU - unauthenticated uploads to /cgi-bin/ota-upgrade-cgi reach libota; the attacker-built firmware boots as uid 0"
+  },
+  "emulation": {
+    "level": "full_system",
+    "levels": [
+      "full_system",
+      "user_mode"
+    ],
+    "status": "confirmed",
+    "arch": "armhf (ARMv7 LE hard-float, uClibc 1.0.26 /lib/ld-uClibc.so.0); qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a15 with Debian vmlinuz-6.1.0-50-armmp (Level 1) and qemu-arm 10.2.1 user mode (Level 2)",
+    "command": "L1: bash poc/emu/stage.sh . ~/datasets/kernels/arm_virt maintenance && python3 poc/emu/vm_poc.py --cpio guest.cpio.gz --kernel vmlinuz-6.1.0-50-armmp --img img --out <evidence>/l1_fullsystem --guest-cmd   [qemu-system-arm -name B16-15-poc -machine virt,highmem=off -cpu cortex-a15 -m 512 -accel tcg -nodefaults -display none -monitor none -no-reboot -kernel vmlinuz-6.1.0-50-armmp -initrd guest.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/init panic=3' -netdev user,id=nic,restrict=on,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:<port>-192.168.1.179:8080 -device virtio-net-device,netdev=nic -device virtio-rng-device -serial stdio]; second VM: ROOTFS=pocfs stage.sh normal + vm_poc.py --boot-only. L2 (full chain): sh poc/build_ota_full.sh fs2296860 ota_full && bash poc/run_l2_full.sh fs2296860 ota_full img . <out> t1_vendor t2_tampered_stale_crc t3_tampered_restamped  -> bwrap --bind / / --dev /dev --bind $FAKE/mtd* /dev/mtd* -- qemu-arm -L fs2296860 ota_full img/<image>.z ; L2 (CRC functions): sh poc/run_l2.sh fs2296860 ota_check img <out> -> qemu-arm -L fs2296860 ota_check img/<image>.z",
+    "observed": "L2 full chain (libota.so unmodified, sha256 c0c548131ea9ec97687bf8e3a22d84e07dab6c895d06ba06f1a86b7a7d69f9ed): t1_vendor.z -> 'active side 0', 'flash_eraseall started for /dev/mtd13..16', 315 pwrite() calls, all 4 entries then found byte-for-byte in kernel1/rootfs1/customer1/nvrservice1; t2_tampered_stale_crc.z (attacker rootfs, CRC32 fields as shipped) -> kernel1 and rootfs1 written (154 pwrite), then 'Software Upgrade Failed. rootfs CRC 0x27c45f8d write failed, should be 0xa78c9baa...' and 'ota program bin error', 2 of 4 entries in flash; t3_tampered_restamped.z (CRC32 fields recomputed, sha256 6c2d1963...) -> identical to the vendor image, 4 of 4 entries written incl. the attacker rootfs (sha256 8d8a1f27...). For all three, ota_switchSides() then fails on the stand-in ('Unknown flash (not normal NAND)', 'Software Upgrade Failed. Cannot write control block...', 'ota switch sides error...', return -1) because the lab flash has no A/B control block. L2 CRC functions: t1 accepted (TypeHdr crc 33134a12, BinHdr crc c52e9515), t2 rejected at entry1 payload CRC (0x27c45f8d != 0xa78c9baa), t3 accepted (BinHdr crc 2927941d). L1: maintenance httpd answers 12.1 s after boot; GET /cgi-bin/webconfig?page=upgrade -> HTTP 200, 5563 bytes, no credentials; POST /cgi-bin/ota-upgrade-cgi?page=upgrade_and_reboot&action=submit (multipart field 'filename', no Cookie/Authorization): 4 KB random -> 'basePacketHeaderCheck the file magic error!'; t2, t1, t3 (20,450,332 bytes, 7.9-8.6 s) -> 'get_partition_table: parse env error' / 'cant get partition tables' and console 'OTA started (upgrade_and_reboot) from 192.168.1.2 (null)', 'OTA Error: Software Upgrade Failed - cannot read partition table...' (VM has no /dev/mtd*); guest: postdetect=1, '180 root ... httpd -h /webroot -p 8080' LISTEN 0.0.0.0:8080. Second VM booted from the attacker-built rootfs: serial console 'B16-15 POC: attacker-built firmware running, uid=0'.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed dynamically: (a) the firmware's complete update entry point ota_file_upgrade_from_fp() accepts an attacker-built rootfs image as soon as its plain CRC32 fields match and programs every entry into the target-bank partitions; (b) a tampered image with the shipped CRC32 is written first and rejected afterwards; (c) the maintenance CGI processes uploads without any authentication and the forged image reaches libota; (d) the attacker-built firmware boots with root privileges. Not exercised: the A/B control-block switch and reboot activation on real NAND (stand-in flash has no control block), the Web UI / TR-069 / FDPS paths of I10V (the application crashes in QEMU without the SoC drivers), default Web credentials, bootloader checks. Lab deviations: generic 6.1 kernel instead of the vendor 4.9.84; RAM initramfs with /, /customer, /config pre-mounted and a lab /init; demo.sh line 126 (getFirstEvent) replaced by a fixed value only in the maintenance-mode run; file-backed stand-in for the NAND partitions with ioctl/oSystem/pwrite shims in the user-mode harness. No vendor binary was modified.",
+    "evidence": "poc/evidence/l2_full_chain/transcript_full.txt, poc/evidence/l2_qemu_user/transcript.txt, poc/evidence/l1_driver_stdout.txt, poc/evidence/l1_fullsystem/ (argv.txt, summary.json, *.http, *.console.txt, guest_state.console.txt, console.log), poc/evidence/l1_forged_boot/ (marker.txt, console.log), poc/evidence/craft.txt, poc/evidence/static/ (annotated listings, symbol tables, hashes, boot scripts), poc/evidence/shots/ (sources of the screenshots)",
+    "complements": "emulation_evidence/README_run.md (earlier record by the emulation pass: harness ReachOK in 20.4 s, maintenance boot httpd :8080, read-only GETs only, no upload)"
+  },
+  "poc": [
+    "poc/craft.py",
+    "poc/mk_poc_rootfs.sh",
+    "poc/ota_check.c",
+    "poc/build_ota_check.sh",
+    "poc/run_l2.sh",
+    "poc/ota_full.c",
+    "poc/build_ota_full.sh",
+    "poc/mkfake.py",
+    "poc/run_l2_full.sh",
+    "poc/emu/stage.sh",
+    "poc/emu/guest-init.sh",
+    "poc/emu/vm_poc.py",
+    "poc/emu/run_l1.sh",
+    "poc/tools/mkshots.py"
+  ],
+  "poc_images": {
+    "t3_tampered_restamped.z sha256": "6c2d1963608fa497c2fcb92dd7a2a4a77d3b241d564704c1f4c504a0ba644c16",
+    "t2_tampered_stale_crc.z sha256": "89d0383bd39ff6653960980986883f7601a8fd8c33681382b758f96af3f59e22",
+    "rootfs_poc.sqfs sha256": "8d8a1f27b1e55d526d8393092c76d86eaa93cc574bb6d53ea1cd421ac179e10e",
+    "note": "not shipped (20 MB each); reproducible with the commands in poc/README.md (fixed -mkfs-time, deterministic)"
+  },
+  "notes": "Re-verified 2026-12-29 against the firmware file (read-only, sha256 equals the queue entry) by unpacking the three SquashFS partitions (offsets 2296860 / 9976860 / 17423388), annotated llvm-objdump listings, CRC32 recomputation and four emulation runs. Confirmed from analysis_batch_16/runs/B16-15/report.md: update entry points, demo.sh:124-137, sigmastar_init.sh:11-21, absent /etc/httpd.conf and /etc/groupId, MaterialVersion=\\x01\\x00\\x00\\x00, CGI call sites 0x11bac/0x11bfe/0x11c60/0x11c94 and strings 0x12294/0x11d5c/0x11da0, libota addresses 0x4ccc/0x4dfd/0x5828/0x5c90 and pwrite 0x55f2, no crypto imports, write-then-check order, verdict NO_VERIFY. Corrections to the analysis report: (1) BinHdr[+0x104] is NOT 0 - file offset 0x170 holds 0xc52e9515, the correct CRC32 of the byte-swapped 0x104-byte header, and ota_ProgramBin enforces it at 0x5892-0x58a2 (the report read file offset 0x104 inside the zero padding; BinHdr starts at 0x6c); ota_CrcBinHdr is at 0x64ec, not 0x5c14, and has no 'skip when the CRC table is NULL' branch - the header CRC gate is real (but is only CRC32). (2) The BinHdr holds 11 x 12-byte {crc32,size,id} records with numeric ids (terminator {0xffffffff,0,11}), not 'up to 10 TypeHdrs of 32 bytes with partition names'; partition names come from libota's exported OtaRegister map (id 1 kernel, 3 rootfs, 5 customer, 6 nvrservice; type 1 = A/B banked, target bank number appended) and the partition table comes from a U-Boot environment on /dev/mtd8 (mtdparts=). (3) 'Do not need to check this Product ID' is printed when the image product-id field equals \"1001\"/\"1002\" (0x10dd4-0x10dea), not when /etc/groupId is missing; with the file absent the helper returns 0, so an image id of 0 passes as a group-ID match. (4) libtr069Manager.so and libvcore_fdmp.so contain no upgrade/firmware strings; the TR-069 (dmcMethodUpgradeFile/Complete) and FDPS (otaRequest/otaFdpsStart) upgrade logic is in I10V, which imports ota_file_upgrade_from_fp. (5) Factory-default Web credentials were not verified for the i62 (I10V does not run in QEMU), so the Web path is described as administrator-authenticated. Not verified: A/B control-block switch and reboot on hardware, Web UI upload, TR-069/FDPS download, bootloader checks, duration of the maintenance-mode window, other Fanvil models sharing libota. The CGI's material-version gate (0x11820) is a hardware downgrade guard that fails open when /etc/material.conf cannot be opened. [CVSS context: Unauthenticated maintenance-mode CGI on TCP 8080; AC:H because the device must be in maintenance mode (boot-time key event, demo.sh:124-138). With a Web-UI administrator account (I10V, port 80, imports ota_file_upgrade_from_fp): 7.2 AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H. Impact assumes the flashed image is activated (ota_switchSides + reboot), which was verified statically but not exercised in emulation.]",
+  "deviation": "The prompt asks to work through 'ssh -o BatchMode=yes Tsinghua'; this session runs on the Tsinghua server itself (hostname manakaao, no such SSH alias), so all files were written directly to the server filesystem."
+}

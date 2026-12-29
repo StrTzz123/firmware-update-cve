@@ -1,0 +1,40 @@
+{
+  "id": "B09-26",
+  "vendor": "DCN",
+  "product": "DCWS-6028-R2",
+  "title": "DCN DCWS-6028-R2 firmware 7.5.3.0(R0100.0053): the serial console boots an unauthenticated root shell (initramfs /etc/inittab line 2 `console::respawn:-/bin/sh`, no getty/login) and the CLI front-end nos_console executes system(\"/bin/sh\") (or exits to the root shell via 0x1e 'lsh') through hidden paths: Ctrl-C before the CLI server answers, 0x1e 'ma', and the six-step signal sequence Ctrl-C/Ctrl-Z/3 s idle/Ctrl-C/Ctrl-C/Ctrl-Z (backdoor_key[] = {3,29,29,32,35,61}); 0x1e 'bcm' relays the console to 127.0.0.1:8989 when nos's single-session Broadcom shell listener is active.",
+  "cwe": "CWE-306 (Missing Authentication for Critical Function); secondary: CWE-912 (Use of Hidden Functionality)",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armeb: ARMv7 BE8 vendor initramfs (root.cpio sha256 436ec456e2c97e75d9786f95c4be5ea0cd7d721b383948cf0c9e42627df467d8) on qemu-system-arm 10.2.1 -M virt -cpu cortex-a15 (TCG) with the lab-built Linux 6.6.90 BE8 kernel emulation_evidence/virt-be8.uImage; the vendor 3.6.5 Broadcom iProc kernel cannot boot on QEMU",
+    "command": "python3 -I poc/unpack.py <firmware.zip> _work/fw && python3 -I poc/emu/vm_console_poc.py _work/run2 emulation_evidence/virt-be8.uImage _work/fw/root.cpio   (archived evidence run in poc/emu/run1/; exact QEMU argv and per-step results: poc/emu/run1/qemu.json)",
+    "observed": "11/11 steps pass (66 s, run of 2026-12-29T11:52:09+0800). Boot ends at the '/ # ' prompt with no login/password/'press Enter' text; id -> uid=0 gid=0, shell is a child of init on the console tty. ./nos_console: Ctrl-C while it still loops on connect(127.0.0.1:8686) -> nested shell uid=0 with ancestry sh<-sh<-nos_console<-sh<-init. Attached to a stand-in CLI socket: 0x1e 'ma' -> nested shell uid=0(root) (bytes not forwarded); ^C ^Z ^C ^C ^Z typed quickly -> no shell (control); ^C ^Z <3 s idle> ^C ^C ^Z -> nested shell uid=0(root), log shows the forwarded values 03 1a 00 03 03; 0x1e 'bcm' -> the line typed next arrives on a stand-in listener at 127.0.0.1:8989, 0x1e 'exit' ends it; 0x1e 'lsh' -> 'nos_console status=255' and the console root shell returns.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Console root shell and all nos_console escapes were reproduced with the unmodified vendor initramfs and the unmodified vendor nos_console binary. Lab stand-ins typed at the guest console (no vendor file patched): a regular file as /dev/reservedramdrv (Broadcom driver cannot load), a root line in /etc/passwd (busybox inetd needs one), busybox inetd on tcp/8686 and tcp/8989 running dd of=/tmp/*.log in place of the two servers inside nos, which dies with SIGSEGV in QEMU. Not exercised: the vendor kernel, the dcnos CLI login, the BCM shell itself, the real console baud rate, and replacing the flash image (static finding of the batch report)."
+  },
+  "notes": [
+    "Re-verified against the firmware (sha256 ff550d802166bbaba599fdb63518754ee6886cb3195d83368df4554b0c38fe1a): files re-extracted with poc/unpack.py and hashed; /etc/inittab, /etc/profile, /etc/init.sh read; nos_console (12456 bytes, sha256 8a9323d01ee1f06d03552a9bf61e635146ae1c4fbd99f6ab1c09bd36fabc8310) disassembled with capstone (BE8: little-endian instructions, big-endian data) - listings in poc/static/.",
+    "Correction 1 (original issue 2): backdoor_key is an array of six int32 running sums {3,29,29,32,35,61} at vaddr 0x11970 (file offset 0x1970), compared in the signal handler sig_ctrl (0x92e0); it is not a six-key sequence {0x03,0x1d,0x1d,0x20,0x23,0x3d}. The inputs are SIGINT(+3), SIGTSTP(+26), a 3 s SIGALRM tick (+0), SIGINT, SIGINT, SIGTSTP; 0x1d = 29 is a sum.",
+    "Correction 2: main() (0x8cd4) does not call dcn_bcm_shell on a key hit; the call at 0x9114 follows the byte sequence 0x1e 'bcm'. dcn_bcm_shell (0x94f4) does not exec /bin/sh: it connects to 127.0.0.1:8989 (0x231d) and relays console bytes until 0x1e 'exit'.",
+    "Correction 3: system(\"/bin/sh\") is called at main+0x4f8 (0x91cc, after 0x1e 'ma'), sig_ctrl+0x194 (0x9474, any handled signal while the CLI channel is not yet attached) and sig_ctrl+0x1e4 (0x94c4, after backdoor_key matched); system(\"reboot\") at 0x94ec when nos has died.",
+    "Additions: Ctrl-C before the CLI server answers already gives a root shell (dynamically confirmed); 0x1e 'lsh' makes nos_console return -1 to the inittab root shell (dynamically confirmed); inside nos, init_shell_msg_task (0x01565258) binds 127.0.0.1:8686 and calls dcn_linux_bcm_shell (0x01565110, binding 127.0.0.1:8989 for a single accepted connection running sh_process(-1,\"BCM\",1) before closing its sockets) from 0x0156542c only after an undecoded 4-byte message on 8686, so 0x1e 'bcm' in nos_console reaches BCM> on hardware only when 8989 has already been triggered.",
+    "Line 2 of initramfs /etc/inittab is confirmed verbatim as 'console::respawn:-/bin/sh' ('console' is the tty id field; '2:' in grep -n output is the line number). In emulation (BusyBox v1.20.2) no 'Please press Enter' or login text appears before the first prompt.",
+    "The Codex emulation_evidence/ run only proved boot to the console prompt (vendor kernel stops in early boot; nos SIGSEGV; no HTTP). Its lab kernel virt-be8.uImage was reused; the console escapes were first exercised here (poc/emu/run1/, driver poc/emu/vm_console_poc.py, screenshots by poc/make_shots.py).",
+    "Discarded lab runs: four earlier passes had the same console behaviour but failed on harness details (busybox 1.20.2 inetd passes the service arguments as argv without the program name, so the stand-in service never ran and nos_console spun in a SIGPIPE loop at SCHED_FIFO priority, freezing the guest; later only regex/escaping errors in the step-11 log check). The saved run is the clean one.",
+    "The job ran directly on the Tsinghua server (this host); `ssh Tsinghua` is not available from here. No QEMU process was left behind and _work/ was deleted.",
+    "The documented PoC commands were re-run verbatim (relative paths, fresh _work/, run of 2026-12-29 11:58 CST) with the same result: 11/11 steps ok in 65.7 s, no QEMU process left behind."
+  ]
+}

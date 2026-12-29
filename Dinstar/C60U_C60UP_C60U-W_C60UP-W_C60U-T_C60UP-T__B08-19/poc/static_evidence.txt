@@ -1,0 +1,22 @@
+$ readelf --dyn-syms -W basic/bin/upgrader | grep -E 'SHA256|AES|RSA|EVP_|ECDSA|DSA_|tea_' | awk '{print $8}'   # crypto imports
+SHA256_Final@OPENSSL_1_1_0 SHA256_Update@OPENSSL_1_1_0 tea_crypt_decrypt tea_crypt_encrypt SHA256_Init@OPENSSL_1_1_0 
+(total 5 matches; MD5Init/MD5Update/MD5Final/MD5Calc are built-in licence code)
+
+$ readelf --dyn-syms -W basic/bin/upgrader | grep -c -E 'RSA_|EVP_Verify|EVP_DigestVerify|RSA_public|ECDSA'
+0
+
+$ grep -l -a -E 'RSA_verify|EVP_VerifyFinal|EVP_DigestVerify' basic/bin/* basic/lib/*.so app/bin/* app/lib/*.so
+app/lib/libssh2.so
+
+$ sha256sum 2.60.11.13.4_1797915206.rom
+f1b10f8f61180875b02ebb3d6b660225987d51cfe2f3292d9565beca9591fa6e
+$ python3 poc/morr_forge.py info <rom>
+file roms/fw.rom: 15842576 bytes, header_size=0x80, partition_num=0x6, rom_size=0xf1bc70
+header[0x08] (rom_header_checksum field) = 0x1635c01b, header[0x28] (rom_checksum field) = 0x2eb2df1e
+TAPR@0x08c id=0   size=0x4f000   data@0x194     stored=0x81852ee7 xor32(data)=0x81852ee7 OK | xor of 11 TAPR words=0x52504174
+TAPR@0x0b8 id=2   size=0x236434  data@0x4f194   stored=0xf66ac884 xor32(data)=0xf66ac884 OK | xor of 11 TAPR words=0x52504174
+TAPR@0x0e4 id=3   size=0xc20000  data@0x2855c8  stored=0x0987a8c6 xor32(data)=0x0987a8c6 OK | xor of 11 TAPR words=0x52504174
+TAPR@0x110 id=4   size=0x1c330   data@0xea55c8  stored=0x41459275 xor32(data)=0x41459275 OK | xor of 11 TAPR words=0x52504174
+TAPR@0x13c id=6   size=0x40000   data@0xec18f8  stored=0x1fdd4db5 xor32(data)=0x1fdd4db5 OK | xor of 11 TAPR words=0x52504174
+TAPR@0x168 id=255 size=0x1a404   data@0xf018f8  stored=0x0e424e7b xor32(data)=0x0e424e7b OK | xor of 11 TAPR words=0x52504174
+header[0x28] (rom_checksum field) = 0x2eb2df1e ; xor of stored TAPR checksums = 0x2eb2df1e

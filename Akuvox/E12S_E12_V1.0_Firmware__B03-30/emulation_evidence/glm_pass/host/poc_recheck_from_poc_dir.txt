@@ -1,0 +1,39 @@
+### romtool parse
+magic            = 52524F4D (b'MORR')
+hdr_size  @0x04  = 0x80   hdr_sum @0x08 = 084EBFE1
+rom_size  @0x24  = 0xd38fe8 (13864936)   file size = 13865076
+body_sum  @0x28  = 7E04C8D3
+calc hdr_sum     = 084EBFE1 -> MATCH
+calc body_sum    = 7E04C8D3 -> MATCH
+### forge (reproducibility)
+forged.rom        13860980 bytes  hdr_sum=58F8A457 body_sum=2EB22365
+tampered.rom      13860980 bytes  hdr_sum=084EBFE1 body_sum=7E04C8D3 (both stale)
+tampered_body.rom 13860980 bytes  hdr_sum=084E4FE1 body_sum=7E04C8D3 (body stale)
+c210e0e2c816448571aba7fffa22366fda9ea9c3d2e8aa3adc8d7432c962d6e7  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Akuvox/E12S_E12_V1.0_Firmware__B03-30/_work/poc_check/roms/forged.rom
+c210e0e2c816448571aba7fffa22366fda9ea9c3d2e8aa3adc8d7432c962d6e7  /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Akuvox/E12S_E12_V1.0_Firmware__B03-30/_work/roms/forged.rom
+### l2_run.sh forged
+rc=124
+ | UPGRADER Version:2.0.0.1| wait lock upgrader_process| locked upgrader_process| rom_type:0 process_type:0x1 partition_num:0x5 device_id:12 oem_id:0x1f rom_version:12.30.2.102| rom_size:13860840| check device id:0| check sum| check process_type| partition_id:0 partition_type:0 partition_version:1.0.0.16 partition_size:212332| partition_id:2 partition_type:0 partition_version:12.0.1.0 partition_size:391736| partition_id:3 partition_type:0 partition_version:1.0.0.8 partition_size:1902440| partition_id:4 partition_type:0 partition_version:12.0.1.0 partition_size:1937408| partition_id:5 partition_type:0 partition_version:1.0.0.0 partition_size:9416704| | open /dev/mtd0 fail| open /dev/mtd0 fail| open /dev/mtd2 fail| open /dev/mtd2 fail| open /dev/mtd3 fail| open /dev/mtd3 fail| open /dev/mtd4 fail| open /dev/mtd4 fail| open /dev/mtd5 fail| open /dev/mtd5 fail| rebooted ..|[harness] qemu-mipsel -cpu 24Kf /app/bin/upgradetool /tmp/poc.rom -> exit 124 (rom sha256 c210e0e2c816448571aba7fffa22366fda9ea9c3d2e8aa3adc8d7432c962d6e7)|
+### l2_run.sh tampered_body
+rc=0
+ nRomCheckSum:0x2eb22365 old:0x7e04c8d3 
+[harness] qemu-mipsel -cpu 24Kf /app/bin/upgradetool /tmp/poc.rom -> exit 0 (rom sha256 f06ad9ce38a0294fadc2393a8771fb9b48d637c051c95ee73991c5a401e0717a)
+### l1_run.py forged
+{"tag": "01_forged", "runner": "test", "app_tree": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Akuvox/E12S_E12_V1
+=== LAB B03-30 start; kernel 4.19.0-21-4kc-malta; TEST=/lab/forged.rom ===
+    tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      236/lighttpd
+    tcp        0      0 0.0.0.0:443             0.0.0.0:*               LISTEN      236/lighttpd
+    tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN      281/fcgiserver.fcgi
+    tcp        0      0 127.0.0.1:9001          0.0.0.0:*               LISTEN      284/onvif.fcgi
+    tcp        0      0 127.0.0.1:9002          0.0.0.0:*               LISTEN      322/api.fcgi
+2d309552f184a81fb65f358d47eb2c1f  /lab/forged.rom
+=== LAB RUN (in chroot): /app/bin/upgradetool /lab/forged.rom   (unmodified vendor ELF, md5 below) ===
+ check sum
+ check process_type
+ partition_id:5 partition_type:0 partition_version:1.0.0.0 partition_size:9416704
+ open /dev/mtd5 fail
+ open /dev/mtd5 fail
+ rebooted ..
+[   27.248365] reboot: Restarting system
+### done
+Tue Dec 29 04:01:18 AM CST 2026

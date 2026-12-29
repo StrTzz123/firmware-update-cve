@@ -1,0 +1,52 @@
+# Fanvil X210 (B10-16) in full-system QEMU: qemu-system-arm -M virt -cpu cortex-a15 -m 512M, Linux 6.1.0-50-armmp,
+# firmware rootfs as initramfs, vendor /sbin/init and /etc/init.d/rcS. Guest serial console, service-mode branch
+# (etc/init.d/udev sets postdetect=1 when a key is pressed 3 s after power-on; forced in the lab):
+    + echo [LAB] simulate postdetect=1 for this run only
+    + [ 1 = 1 ]
+    + [ -f /usr/sbin/httpd ]
+    + httpd -h /webroot -p 8080
+    tcp        0      0 :::8080                 :::*                    LISTEN      353/httpd
+      353 root       0:00 httpd -h /webroot -p 8080
+# etc/httpd.conf of the firmware (its only access rule: Basic auth for the /html prefix):
+    *.php:/bin/php
+    /html:root:*winline
+
+# Host -> 127.0.0.1:<hostfwd> -> phone TCP 8080. Raw responses as received by poc/emu/vm_poc.py:
+# request 1 (raw HTTP/1.1 socket sent by vm_poc.py, no Authorization header, no Cookie); curl equivalent:
+$ curl -i http://<phone>:8080/html/upgrade.html
+    HTTP/1.0 401 Unauthorized
+    WWW-Authenticate: Basic realm="Web Server Authentication"
+        [... other httpd header lines omitted ...]
+    <HTML><HEAD><TITLE>401 Unauthorized</TITLE></HEAD>
+    <BODY><H1>401 Unauthorized</H1>
+    </BODY></HTML>
+
+# request 2 (raw HTTP/1.1 socket sent by vm_poc.py, no Authorization header, no Cookie); curl equivalent:
+$ curl -isS -X POST -F 'file=@garbage.bin' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'
+    HTTP/1.0 200 OK
+        [... other httpd header lines omitted ...]
+    Software Upgrade Failed - Invalid OTA file header
+
+# request 3 (raw HTTP/1.1 socket sent by vm_poc.py, no Authorization header, no Cookie); curl equivalent:
+$ curl -isS -X POST -F 'file=@vendor-inner.bin' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'
+    HTTP/1.0 200 OK
+        [... other httpd header lines omitted ...]
+    Software Upgrade Failed - cannot read partition table...
+
+# request 4 (raw HTTP/1.1 socket sent by vm_poc.py, no Authorization header, no Cookie); curl equivalent:
+$ curl -isS -X POST -F 'file=@forged-inner.bin' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit'
+    HTTP/1.0 200 OK
+        [... other httpd header lines omitted ...]
+    Software Upgrade Failed - cannot read partition table...
+
+# request 5 (raw HTTP/1.1 socket sent by vm_poc.py, no Authorization header, no Cookie); curl equivalent:
+$ curl -isS -X POST -F 'file=@forged.z' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match'
+    HTTP/1.0 200 OK
+        [... other httpd header lines omitted ...]
+    Software Upgrade Failed - cannot read partition table...
+
+# request 6 (raw HTTP/1.1 socket sent by vm_poc.py, no Authorization header, no Cookie); curl equivalent:
+$ curl -isS -X POST -F 'file=@forged-wrongpid.z' 'http://<phone>:8080/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match'
+    HTTP/1.0 200 OK
+        [... other httpd header lines omitted ...]
+    Software Upgrade Failed -PID not match (57575757)...

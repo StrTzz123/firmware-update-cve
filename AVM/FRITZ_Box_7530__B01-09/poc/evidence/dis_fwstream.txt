@@ -1,0 +1,140 @@
+==== fwstream_main  bin/fwstream  0xf54-0x1184
+     f54:  push     {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+     f58:  mov      r6, r2
+     f5c:  ldr      sl, [pc, #0x1b0]   ; [0x1114]=0x1ff0
+     f60:  sub      sp, sp, #0x1000
+     f64:  ldr      r2, [pc, #0x1ac]   ; [0x1118]=0x88
+     f68:  sub      sp, sp, #0x3c
+     f6c:  add      sl, pc, sl   ; sl=0x2f64 "l-"
+     f70:  mov      r5, r1
+     f74:  add      r1, sp, #0x1000
+     f78:  cmp      r3, #0
+     f7c:  ldr      r2, [sl, r2]
+     f80:  add      r1, r1, #0x34
+     f84:  lslne    sb, r3, #0xa
+     f88:  mov      r4, r0
+     f8c:  str      r2, [sp, #0xc]
+     f90:  ldr      r2, [r2]
+     f94:  str      r2, [r1]
+     f98:  bne      #0xfa4
+     f9c:  bl       #0xbcc   ; -> boxenv_MaxUpdateFileSize
+     fa0:  mov      sb, r0
+     fa4:  mov      r1, r5
+     fa8:  mov      r0, r4
+     fac:  bl       #0xbf0   ; -> signature_stream_init
+     fb0:  cmp      r6, #0
+     fb4:  moveq    r7, r6
+     fb8:  beq      #0xfd0
+     fbc:  ldr      r1, [pc, #0x158]   ; [0x111c]=0x170
+     fc0:  mov      r0, r6
+     fc4:  add      r1, pc, r1   ; r1=0x113c "w"
+     fc8:  bl       #0xbe4   ; -> fopen64
+     fcc:  mov      r7, r0
+     fd0:  add      r5, sp, #0x38
+     fd4:  mov      r8, #0
+     fd8:  sub      fp, r5, #4
+     fdc:  mov      r2, #0x1000
+     fe0:  mov      r1, fp
+     fe4:  mov      r0, #0
+     fe8:  bl       #0xb9c   ; -> read
+     fec:  subs     r4, r0, #0
+     ff0:  ble      #0x10f0
+     ff4:  add      r8, r8, r4
+     ff8:  cmp      sb, r8
+     ffc:  blo      #0x10fc
+    1000:  cmp      r7, #0
+    1004:  beq      #0x101c
+    1008:  mov      r3, r7
+    100c:  mov      r2, r4
+    1010:  mov      r1, #1
+    1014:  mov      r0, fp
+    1018:  bl       #0xbc0   ; -> fwrite
+    101c:  mov      r2, r4
+    1020:  mov      r1, fp
+    1024:  mov      r0, #1
+    1028:  bl       #0xc08   ; -> signature_stream_write
+    102c:  cmp      r4, r0
+    1030:  beq      #0xfdc
+    1034:  mov      fp, #2
+    1038:  mov      sb, #0xd3
+    103c:  cmp      sb, #0
+    1040:  lsreq    r4, r4, #0x1f
+    1044:  movne    r4, #0
+    1048:  cmp      r4, #0
+    104c:  movne    fp, #1
+    1050:  movne    sb, #0xd3
+    1054:  cmp      r7, #0
+    1058:  beq      #0x1064
+    105c:  mov      r0, r7
+    1060:  bl       #0xc20   ; -> fclose
+    1064:  cmp      sb, #0
+    1068:  cmpne    r6, #0
+    106c:  beq      #0x1078
+    1070:  mov      r0, r6
+    1074:  bl       #0xba8   ; -> unlink
+    1078:  mov      r0, #1
+    107c:  sub      r5, r5, #0x28
+    1080:  bl       #0xc2c   ; -> signature_stream_exit
+    1084:  mov      r0, r5
+    1088:  bl       #0xb54   ; -> signature_get_crc
+    108c:  ldr      r3, [pc, #0x8c]   ; [0x1120]=0x80
+    1090:  mov      r2, r8
+    1094:  ldr      r1, [pc, #0x88]   ; [0x1124]=0x8e
+    1098:  ldr      r0, [sl, r3]
+    109c:  mov      r3, sb
+    10a0:  str      r5, [sp, #4]
+    10a4:  str      fp, [sp]
+    10a8:  add      r1, pc, r1   ; r1=0x113e "total=%u ret=%d sub_ret=%d sigcrc=%s
+"
+    10ac:  ldr      r0, [r0]
+    10b0:  bl       #0xb3c   ; -> fprintf
+    10b4:  cmp      sb, #0
+    10b8:  beq      #0x10cc
+    10bc:  ldr      r0, [pc, #0x64]   ; [0x1128]=0x98
+    10c0:  mov      r1, #0
+    10c4:  add      r0, pc, r0   ; r0=0x1164 "killall tar"
+    10c8:  bl       #0xbb4   ; -> cexec_execsh
+    10cc:  add      r3, sp, #0x1000
+    10d0:  mov      r0, sb
+    10d4:  add      r3, r3, #0x34
+    10d8:  ldr      r2, [r3]
+    10dc:  ldr      r3, [sp, #0xc]
+    10e0:  ldr      r3, [r3]
+    10e4:  cmp      r2, r3
+    10e8:  beq      #0x1108
+    10ec:  bl       #0xb90   ; -> __stack_chk_fail
+    10f0:  mov      fp, #0
+    10f4:  mov      sb, fp
+    10f8:  b        #0x103c
+    10fc:  mov      fp, #0
+    1100:  mov      sb, #0xca
+    1104:  b        #0x103c
+    1108:  add      sp, sp, #0x1000
+    110c:  add      sp, sp, #0x3c
+    1110:  pop      {r4, r5, r6, r7, r8, sb, sl, fp, pc}
+    1114:  strdeq   r1, r2, [r0], -r0
+    1118:  andeq    r0, r0, r8, lsl #1
+    111c:  andeq    r0, r0, r0, ror r1
+    1120:  andeq    r0, r0, r0, lsl #1
+    1124:  andeq    r0, r0, lr, lsl #1
+    1128:  muleq    r0, r8, r0
+    112c:  mov      ip, sp
+    1130:  push     {r4, r5, r6, r7, r8, sb, sl, fp, ip, lr, pc}
+    1134:  sub      fp, ip, #4
+    1138:  ldmdb    fp, {r4, r5, r6, r7, r8, sb, sl, fp, sp, pc}
+    113c:  svcvs    #0x740077
+    1140:  stcllo   p1, c6, [ip, #-0x1d0]!
+    1144:  eorvc    r7, r0, #0x9400000
+    1148:  ldrhs    r7, [sp, #-0x465]!
+    114c:  ldrbvc   r2, [r3, #-0x64]!
+    1150:  ldrbvs   r5, [r2, #-0xf62]!
+    1154:  strtvs   r3, [r5], #-0xd74
+    1158:  strbvs   r7, [sb, -r0, lsr #6]!
+    115c:  stcllo   p2, c7, [r3, #-0x18c]!
+    1160:  andeq    r7, sl, r5, lsr #6
+    1164:  stclvs   p9, c6, [ip], #-0x1ac
+    1168:  rsbhs    r6, ip, r1, ror #24
+    116c:  rsbseq   r6, r2, r4, ror r1
+    1170:  blo      #0x195df4c
+    1174:  cmnvc    r7, #32, #12
+

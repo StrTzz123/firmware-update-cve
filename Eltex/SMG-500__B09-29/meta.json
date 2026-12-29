@@ -1,0 +1,38 @@
+{
+  "id": "B09-29",
+  "vendor": "Eltex",
+  "product": "SMG-500",
+  "title": "Eltex SMG-500 firmware 3.20.5.4900: firmware update packages are not signed - /usr/local/scripts/test_firmware only compares image/image.hash (an unkeyed MD5 shipped inside the package) with `cat * | md5sum`, so an attacker-built package is written to /boot/image and the persistent application partitions and its install script runs as root at every boot; reachable without credentials through SNMP smgUpdateFw with the factory-default write community `private` (TFTP fetch) and through the cleartext / unvalidated-HTTPS auto-update paths",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary: CWE-798 (factory-default SNMP write community `private`), CWE-321/CWE-295 (auto-update over cleartext TFTP/FTP/HTTP and HTTPS with --no-check-certificate)",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64: vendor kernel smg500_kernel (Linux 4.4.52) + vendor ext2 initrd on qemu-system-aarch64 10.2.1 (-M virt -cpu cortex-a72, TCG); eMMC emulated by four ext4 partitions on virtio-blk",
+    "command": "python3 poc/forge.py smg500_firmware_3.20.5.4900.bin _work/pkgs && bash poc/emu/build_lab.sh smg500_firmware_3.20.5.4900.bin _work/lab _work/pkgs poc/emu && python3 poc/emu/run_poc.py _work/lab _work/run1   (exact QEMU argv: emulation_evidence/poc-run/boot1/qemu.cmd)",
+    "observed": "Boot 1, unmodified vendor /usr/local/scripts/test_firmware (md5 f7eff79622604aacd1168e813ea6a96f) as root in the fully booted vendor system: tampered package with the vendor image.hash -> 'Bad Hash', exit 3; same package with the recomputed image.hash -> 'Hash correct', 'Save Kernel/DevTree/Ramdisk/Filesystem/Filesystem-upd', 'Firmware installed', exit 0; /boot/image/buildinfo carries PATCHED_BY=attacker-B09-29-PoC, /tmp/fs/install is the attacker-modified script (md5 68f622ef298dfaa017f22e0537263a2f). Guest ran reboot -f; boot 2 on the same disk: ATTACKER_MARKER content: uid=0 origin=attacker-fs-install, webspp listening on 80/443.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Installer acceptance and boot-time execution of the payload were confirmed in full-system QEMU. Not exercised: the delivery steps (SNMP SET smgUpdateFw + TFTP fetch, web upload, auto-update downloads). The vendor SNMP agent runs in the lab (inittab -> /sbin/snmpd.sh -> /usr/bin/smg/snmpd -f -c /etc/config/snmpd.conf) but opens no socket there (no :161 entry in /proc/net/udp of the guest, no socket descriptors; a hand-started second instance neither; cause not found - emulation_evidence/poc-run/diag-snmpd.log), so the package was staged on the data partition and the installer was invoked the way snmpd/webspp/get_firmware invoke it; booting the forged kernel/initrd from /boot/image. emu_boot_probe.py cannot profile this firmware (UCI parser ValueError on cfg.yaml), QEMU was driven directly. The pre-existing Codex evidence (emulation_evidence/, 2026-12-28 20:21 UTC) only showed boot and the web login page."
+  },
+  "notes": [
+    "Core finding (NO_VERIFY, unkeyed MD5 only) re-verified against the real firmware: test_firmware L135-151/L279, rc.params L5-19, rc.emmc L53-56, upd_bootloader L33-42, snmpd.conf L4-5, cfg.yaml L2881-2882 and L3175-3190, command strings in fs/snmpd, fs/networkd, fs/webspp and usr/bin/bootloader.",
+    "Correction 1: the HTTPS firmware-download string in fs/networkd is at file offset 0x36f58, not 0x36f08 (0x36f08 is the 'cfg_upld_tmp.yaml' config download).",
+    "Correction 2: cfg.yaml AutoUpdate defaults are enable: yes and update_config_onboot: yes but update_firmware: no and update_config: no. The DHCP 66/67/43 handler (networkd vaddr 0x422600) checks only AutoUpdate enable and the interface ID; whether it installs firmware without an operator enabling update_firmware was not established (static analysis only).",
+    "Correction 3: test_firmware has 300 lines (original report: 307). Line numbers cited by the original report are otherwise accurate.",
+    "The SNMP trigger was not executed against any device; poc/snmp_set_updatefw.py was only round-trip tested against a loopback decoder (--selftest). Web upload authentication was not analysed.",
+    "PoC packaging bugs cost two discarded lab runs (forge.py first wrote the vendor hash into both variants, then truncated the repacked fs/install because the tar member size was not updated); the shipped poc/ scripts are the corrected ones and the saved poc-run logs are from the clean run of 2026-12-29 09:26-09:29 CST.",
+    "The job ran directly on the Tsinghua server (this host); `ssh Tsinghua` is not available from here. Lab restrictions: initcall_blacklist=device_init_module,pcmex_init_module, hook /verify-init added to the initrd copy, QEMU -kernel/-initrd from the host.",
+    "The documented PoC commands were re-run verbatim (relative paths, from a clean directory) with the same result. The guest transcript, serial log and QEMU command lines of the evidence run are in emulation_evidence/poc-run/."
+  ]
+}

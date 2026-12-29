@@ -1,0 +1,67 @@
+; webroot/cgi-bin/ota-upgrade-cgi (stripped, non-PIE)  main+0x3c: the only environment looked at
+    9204:      	ldr	r0, [pc, #0x21c]        @ 0x9428 = 0x0000976b
+    9208:      	bl	0x897c <getenv@plt>
+    920c:      	mov	r11, r0
+    9210:      	ldr	r0, [pc, #0x214]        @ 0x942c = 0x0000977a
+    9214:      	bl	0x897c <getenv@plt>
+    9218:      	mov	r9, r0
+    921c:      	ldr	r0, [pc, #0x20c]        @ 0x9430 = 0x00009789
+    9220:      	bl	0x897c <getenv@plt>
+    9224:      	mov	r4, r0
+    9228:      	ldr	r0, [pc, #0x204]        @ 0x9434 = 0x00009796
+    922c:      	bl	0x897c <getenv@plt>
+
+; sub_8eb8 (called for page=upgrade / upgrade_and_reboot, POST, action=submit):
+    9004:      	ldr	r5, [pc, #0x184]        @ 0x9190 = 0x00011a40
+    9008:      	mov	r1, #256
+    900c:      	add	r0, sp, #836
+    9010:      	ldr	r2, [r5]
+    9014:      	bl	0x8cec
+    9018:      	add	r1, sp, #1232
+    901c:      	mov	r3, r8
+    9020:      	ldr	r0, [r5]
+    9024:      	add	r1, r1, #8
+    9028:      	ldr	r2, [pc, #0x170]        @ 0x91a0 = 0x00008dc0
+    902c:      	bl	0x89d0 <ota_isValidTypeHdr_fanvil@plt>
+    9030:      	cmp	r0, #0
+    9034:      	beq	0x917c
+    9038:      	add	r4, sp, #24
+    903c:      	sub	r4, r4, #12
+    9040:      	mov	r0, r4
+    9044:      	bl	0x894c <ota_flash_partition_get_table@plt>
+    9048:      	cmp	r0, #0
+    904c:      	beq	0x905c
+    9050:      	ldr	r0, [pc, #0x14c]        @ 0x91a4 = 0x0000962b
+    9054:      	bl	0x8dc0
+    9058:      	b	0x917c
+    905c:      	ldr	r3, [sp, #0x4dc]
+    9060:      	add	r6, sp, #1088
+    9064:      	cmp	r3, #0
+    9068:      	add	r6, r6, #4
+    906c:      	bne	0x90dc
+    9070:      	add	r12, sp, #1248
+    9074:      	ldr	r0, [r5]
+    9078:      	add	r12, r12, #4
+    907c:      	mov	r3, r4
+    9080:      	ldr	r1, [pc, #0x120]        @ 0x91a8 = 0x00008d48
+    9084:      	ldr	r2, [pc, #0x114]        @ 0x91a0 = 0x00008dc0
+    9088:      	stm	sp, {r6, r12}
+    908c:      	bl	0x89f4 <ota_ProgramApp@plt>
+    9090:      	cmp	r0, #0
+    9094:      	bne	0x917c
+    9098:      	mov	r0, r7
+    909c:      	mov	r1, #16384
+    90a0:      	add	r2, sp, #580
+    90a4:      	bl	0x8e38
+    90a8:      	cmp	r0, #0
+    90ac:      	beq	0x917c
+    90b0:      	mov	r1, r6
+    90b4:      	ldr	r0, [sp, #0x4e4]
+    90b8:      	ldr	r2, [pc, #0xe0]         @ 0x91a0 = 0x00008dc0
+    90bc:      	bl	0x891c <ota_switchSides@plt>
+    90c0:      	cmp	r0, #0
+    90c4:      	bne	0x917c
+
+    9124:      	bl	0x8d48
+    9128:      	ldr	r0, [pc, #0x8c]         @ 0x91bc = 0x000097e9
+    912c:      	bl	0x8994 <system@plt>

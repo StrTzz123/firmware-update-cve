@@ -1,0 +1,111 @@
+### genuine vendor image
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/genuine.bin
+MD5 check OK!
+header: Return OK
+[header exit status: 0]
+first 4 bytes after header -x:  d0 0d fe ed
+$ qemu-arm -L rootfs rootfs/usr/bin/dumpimage -l /work/genuine.bin
+FIT description: Flashing nand 800 20000
+Created:         Fri Dec  3 08:12:29 2021
+ Image 0 (script)
+  Description:  flash.scr
+  Created:      Fri Dec  3 08:12:29 2021
+  Type:         Script
+  Compression:  uncompressed
+  Data Size:    1997 Bytes = 1.95 kB = 0.00 MB
+  Hash algo:    crc32
+  Hash value:   3a2bacd1
+ Image 1 (ubi-dcf446f473bdf8423189a762d6c5ec0934f6b021)
+  Description:  openwrt-ipq-ipq807x-ubi-root.img
+  Created:      Fri Dec  3 08:12:29 2021
+  Type:         Firmware
+  Compression:  uncompressed
+  Data Size:    25559040 Bytes = 24960.00 kB = 24.38 MB
+  Architecture: ARM
+  Load Address: unavailable
+  Hash algo:    crc32
+  Hash value:   ec996396
+ Image 2 (wififw_ubi_v2-876b7d705660200fafbf3fb68f7fea78a2bf3146)
+  Description:  senao_wifi_fw_ubi_v2.img
+  Created:      Fri Dec  3 08:12:29 2021
+  Type:         Firmware
+  Compression:  uncompressed
+  Data Size:    2621440 Bytes = 2560.00 kB = 2.50 MB
+  Architecture: ARM
+  Load Address: unavailable
+  Hash algo:    crc32
+  Hash value:   18bc0bce
+[dumpimage -l exit status: 0]
+### attacker-built image (modified rootfs, recomputed MD5/crc32)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/forged.bin
+MD5 check OK!
+header: Return OK
+[header exit status: 0]
+first 4 bytes after header -x:  d0 0d fe ed
+$ qemu-arm -L rootfs rootfs/usr/bin/dumpimage -l /work/forged.bin
+FIT description: Flashing nand 800 20000
+Created:         Fri Dec  3 08:12:29 2021
+ Image 0 (script)
+  Description:  flash.scr
+  Created:      Fri Dec  3 08:12:29 2021
+  Type:         Script
+  Compression:  uncompressed
+  Data Size:    1997 Bytes = 1.95 kB = 0.00 MB
+  Hash algo:    crc32
+  Hash value:   3a2bacd1
+ Image 1 (ubi-dcf446f473bdf8423189a762d6c5ec0934f6b021)
+  Description:  openwrt-ipq-ipq807x-ubi-root.img
+  Created:      Fri Dec  3 08:12:29 2021
+  Type:         Firmware
+  Compression:  uncompressed
+  Data Size:    25559040 Bytes = 24960.00 kB = 24.38 MB
+  Architecture: ARM
+  Load Address: unavailable
+  Hash algo:    crc32
+  Hash value:   1150e44c
+ Image 2 (wififw_ubi_v2-876b7d705660200fafbf3fb68f7fea78a2bf3146)
+  Description:  senao_wifi_fw_ubi_v2.img
+  Created:      Fri Dec  3 08:12:29 2021
+  Type:         Firmware
+  Compression:  uncompressed
+  Data Size:    2621440 Bytes = 2560.00 kB = 2.50 MB
+  Architecture: ARM
+  Load Address: unavailable
+  Hash algo:    crc32
+  Hash value:   18bc0bce
+[dumpimage -l exit status: 0]
+### damaged copy of the attacker-built image (1 flipped byte, stale MD5)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/corrupted.bin
+MD5 check OK!
+Checksum check failed!
+[header exit status: 255]
+first 4 bytes after header -x: head: cannot open '/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/EnGenius/EWS377AP_v3__B07-16/_work/jail/work/corrupted.bin' for reading: No such file or directory
+$ qemu-arm -L rootfs rootfs/usr/bin/dumpimage -l /work/corrupted.bin
+/rootfs/usr/bin/dumpimage: Can't open "/work/corrupted.bin": No such file or directory
+[dumpimage -l exit status: 1]
+### single header fields of the genuine image altered (offsets: chksum 0x58, magic 0x5c, md5sum 0x28, vendor_id 0x04, filesize 0x20)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/badsum.bin
+MD5 check OK!
+header: Return OK
+[header exit status: 0]
+(image kept, 28185216 bytes)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/badmagic.bin
+MD5 check OK!
+header: Return OK
+[header exit status: 0]
+(image kept, 28185216 bytes)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/badmd5.bin
+MD5 check OK!
+Checksum check failed!
+[header exit status: 255]
+(image DELETED by the tool)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/badvid.bin
+MD5 check OK!
+header: Return OK
+[header exit status: 0]
+(image kept, 28185216 bytes)
+$ qemu-arm -L rootfs rootfs/bin/header -x /work/badlen.bin
+MD5 check OK!
+header: Return OK
+[header exit status: 0]
+(image kept, 28185216 bytes)

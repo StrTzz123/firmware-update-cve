@@ -1,0 +1,249 @@
+qemu-i386 --version: qemu-i386 version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+
+=== case 1: official upgrade image (package type 3, valid RSA-2048 signature) on vendor class 1 (D-Link NetDefendOS)
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_official.img (19395929 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 3
+[emu] *err = 0x00000001
+[emu] package bytes read by the verifier = 19395929 / 19395929
+[emu] RESULT: ACCEPTED (return value = package type 3)
+
+=== case 2: official image with ONE byte of fwcore.cfx flipped, CRC entry corrected (type 3, signature no longer valid)
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_tampered_type3.img (19395929 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 0
+[emu] *err = 0x000000c9
+[emu] package bytes read by the verifier = 19395929 / 19395929
+[emu] RESULT: REJECTED
+
+=== case 3: FORGED package: type 2, NO signature entry, CRC corrected, fwcore.cfx/fwloader.cfx/bootmenu.cfx replaced by attacker payloads
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_forged_type2.fpkg (6367 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 2
+[emu] *err = 0x00000001
+[emu] package bytes read by the verifier = 6367 / 6367
+[emu] RESULT: ACCEPTED (return value = package type 2)
+
+=== case 4: FORGED package: type 3 with a garbage 256-byte signature entry (control)
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_forged_type3_badsig.fpkg (6651 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 0
+[emu] *err = 0x000000c9
+[emu] package bytes read by the verifier = 6651 / 6651
+[emu] RESULT: REJECTED
+
+=== case 5: forged type-2 package (platform attribute 2 = D-Link) on vendor class 0 (Clavister)
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 0, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_forged_type2.fpkg (6367 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 0
+[emu] *err = 0x000000ca
+[emu] package bytes read by the verifier = 107 / 6367
+[emu] RESULT: REJECTED
+
+=== case 6: forged type-2 package (platform attribute 1 = Clavister) on vendor class 0 (Clavister)
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 0, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_forged_type2_clavister_platform.fpkg (6367 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 2
+[emu] *err = 0x00000001
+[emu] package bytes read by the verifier = 6367 / 6367
+[emu] RESULT: ACCEPTED (return value = package type 2)
+
+=== case 7: FORGED package: unknown package type 7, NO signature entry (D-Link)
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_forged_type7.fpkg (6367 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 7
+[emu] *err = 0x00000001
+[emu] package bytes read by the verifier = 6367 / 6367
+[emu] RESULT: ACCEPTED (return value = package type 7)
+
+=== case 8: forged type-2 package through the ENTRY INSTALLER (fwcore VA 0x1075D820), cOS file API replaced by a fake flash VFS
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_forged_type2.fpkg (6367 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 2
+[emu] *err = 0x00000001
+[emu] package bytes read by the verifier = 6367 / 6367
+[emu] RESULT: ACCEPTED (return value = package type 2)
+[emu] calling fwcore VA 0x1075D820 (entry installer), handle=1; cOS file API replaced by the fake flash VFS
+  [vfs] fopen("fwcore.cfx", "rb+") = 0x00407398
+  [vfs] fclose("fwcore.cfx") = 0, file size now 6146765
+  [vfs] fopen("fwloader.cfx", "rb+") = 0x004073e8
+  [vfs] fclose("fwloader.cfx") = 0, file size now 204850
+  [vfs] fopen("bootmenu.cfx", "rb+") = 0x00407460
+  [vfs] fclose("bootmenu.cfx") = 0, file size now 55026
+  [vfs] free-space(8) = 67108864
+  [vfs] free-space(8) = 67108864
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 4096 bytes) = 4096
+  [vfs] fclose("odm.tmp") = 0, file size now 4096
+  [vfs] commit: odm.tmp installed as fwcore.cfx (4096 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 1024 bytes) = 1024
+  [vfs] fclose("odm.tmp") = 0, file size now 1024
+  [vfs] commit: odm.tmp installed as fwloader.cfx (1024 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 1024 bytes) = 1024
+  [vfs] fclose("odm.tmp") = 0, file size now 1024
+  [vfs] commit: odm.tmp installed as bootmenu.cfx (1024 bytes)
+  [vfs] handle-close-stub
+[emu] installer() returned 1
+[emu] *out = 3
+[emu] *err = 0x00000001
+[emu] fake flash after install:
+  [flash] fwcore.cfx: 4096 bytes written, content starts: "MZ..............................................................ATTACKER-CONTROLLED FIRMWARE CORE (unsigned, C"
+  [flash] fwloader.cfx: 1024 bytes written, content starts: "MZ..............................................................ATTACKER-CONTROLLED CORE LOADER..AAAAAAAAAAAAA"
+  [flash] bootmenu.cfx: 1024 bytes written, content starts: "MZ..............................................................ATTACKER-CONTROLLED BOOT MENU..AAAAAAAAAAAAAAA"
+
+--- sha256 of the payloads inside pkgs/pkg_forged_type2.fpkg vs. the files written to the fake flash
+MATCH   fwcore.cfx  4096 bytes  sha256 4376d0cfeef12393ebeffa0cf6fbf1708fae942f766dee6a57b8a388355b8e43
+MATCH   fwloader.cfx  1024 bytes  sha256 893d522646738b7c17fc1d84cf7c42fb49ebd1f5f938dc9e520353efe938540a
+MATCH   bootmenu.cfx  1024 bytes  sha256 33ae1cbaa55286a821535f3adffe81f2aad0710c0092d267048d9baeac685300
+
+=== case 9: control: official type-3 package through the same entry installer
+[emu] fwcore.cfx PE32 mapped at 0x10000000 (24739840 bytes of virtual image), 39 FWLoader imports stubbed
+[emu] device identity: vendor class 1, model 'DFL-870', product 'NetDefendOS'
+[emu] package: pkgs/pkg_official.img (19395929 bytes)
+[emu] handle self-test: lock(1,0x10000)=1 read(buf,12,1)=12 magic=0x474b5046
+ unlock(1)=1
+[emu] calling fwcore VA 0x1075CBA0 (FPKG verifier), handle=1
+[emu] verify() returned 3
+[emu] *err = 0x00000001
+[emu] package bytes read by the verifier = 19395929 / 19395929
+[emu] RESULT: ACCEPTED (return value = package type 3)
+[emu] calling fwcore VA 0x1075D820 (entry installer), handle=1; cOS file API replaced by the fake flash VFS
+  [vfs] fopen("qmbundle.cfx", "rb+") = 0x004072f8
+  [vfs] fclose("qmbundle.cfx") = 0, file size now 3429991
+  [vfs] fopen("qmbundle.pdb", "rb+") = 0x00407320
+  [vfs] fclose("qmbundle.pdb") = 0, file size now 1025736
+  [vfs] fopen("timezone.db", "rb+") = 0x00407348
+  [vfs] fclose("timezone.db") = 0, file size now 503802
+  [vfs] fopen("change.log", "rb+") = 0x00407370
+  [vfs] fclose("change.log") = 0, file size now 865
+  [vfs] fopen("fwcore.cfx", "rb+") = 0x00407398
+  [vfs] fclose("fwcore.cfx") = 0, file size now 6146765
+  [vfs] fopen("webui.rc", "rb+") = 0x004073c0
+  [vfs] fclose("webui.rc") = 0, file size now 7198383
+  [vfs] fopen("fwloader.cfx", "rb+") = 0x004073e8
+  [vfs] fclose("fwloader.cfx") = 0, file size now 204850
+  [vfs] fopen("cli.cfx", "rb+") = 0x00407410
+  [vfs] fclose("cli.cfx") = 0, file size now 16142
+  [vfs] fopen("editor.cfx", "rb+") = 0x00407438
+  [vfs] fclose("editor.cfx") = 0, file size now 47950
+  [vfs] fopen("bootmenu.cfx", "rb+") = 0x00407460
+  [vfs] fclose("bootmenu.cfx") = 0, file size now 55026
+  [vfs] fopen("sslvpn.exe", "rb+") = 0x00407488
+  [vfs] fclose("sslvpn.exe") = 0, file size now 765688
+  [vfs] free-space(8) = 67108864
+  [vfs] free-space(8) = 67108864
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 3429991
+  [vfs] commit: odm.tmp installed as qmbundle.cfx (3429991 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 1025736
+  [vfs] commit: odm.tmp installed as qmbundle.pdb (1025736 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 503802
+  [vfs] commit: odm.tmp installed as timezone.db (503802 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 6146765
+  [vfs] commit: odm.tmp installed as fwcore.cfx (6146765 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 7198383
+  [vfs] commit: odm.tmp installed as webui.rc (7198383 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 204850
+  [vfs] commit: odm.tmp installed as fwloader.cfx (204850 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 16142
+  [vfs] commit: odm.tmp installed as cli.cfx (16142 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 47950
+  [vfs] commit: odm.tmp installed as editor.cfx (47950 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 55026
+  [vfs] commit: odm.tmp installed as bootmenu.cfx (55026 bytes)
+  [vfs] remove("odm.tmp")
+  [vfs] fopen("odm.tmp", "wb+") = 0x004074b0
+  [vfs] fwrite("odm.tmp", first chunk 8192 bytes) = 8192
+  [vfs] fclose("odm.tmp") = 0, file size now 765688
+  [vfs] commit: odm.tmp installed as sslvpn.exe (765688 bytes)
+  [vfs] handle-close-stub
+[emu] installer() returned 1
+[emu] *out = 3
+[emu] *err = 0x00000001
+[emu] fake flash after install:
+  [flash] qmbundle.cfx: 3429991 bytes written, content starts: "...........%....ixEngine......+......BZh91AY&SY[.........................................bo........{.....l..'."
+  [flash] qmbundle.pdb: 1025736 bytes written, content starts: "...........z......................w2...............4...........Y.n.8..s."........_.E-.....a.I6....!k......]+m."
+  [flash] timezone.db: 503802 bytes written, content starts: "...~..GMT....TZif2.............................................GMT...TZif2...................................."
+  [flash] fwcore.cfx: 6146765 bytes written, content starts: "...........W....Clavister Firewall Core....... .....SYSTEM.....FWLoader;SYSTEM.........BZh11AY&SYY.&..L=......"
+  [flash] webui.rc: 7198383 bytes written, content starts: "RESFILE..Error.IPMissingInHA....@An address has to be specified when High Availability is enabledError.Referen"
+  [flash] fwloader.cfx: 204850 bytes written, content starts: "...........2....Clavister Core Loader.............MZ......................@..................................."
+  [flash] cli.cfx: 16142 bytes written, content starts: "...........F...*Clavister Firewall Command Line Interface.............BZh11AY&SYT..+.........................."
+  [flash] editor.cfx: 47950 bytes written, content starts: "...........-....Clavister Editor.............BZh11AY&SY..z..R........................................K....e.6."
+  [flash] bootmenu.cfx: 55026 bytes written, content starts: ".........../....Clavister Bootmenu.............BZh91AY&SY...........................................>...4.7.W."
+  [flash] sslvpn.exe: 765688 bytes written, content starts: "MZ......................@...............................................!..L.!This program cannot be run in DO"
+
+--- sha256 of the payloads inside pkgs/pkg_official.img vs. the files written to the fake flash
+MATCH   qmbundle.cfx  3429991 bytes  sha256 e0e42124e434943e17825cd5b2c9a5a93d863b60f1128e3c429b5e99a69afda0
+MATCH   qmbundle.pdb  1025736 bytes  sha256 481eafba071e8b3bf6124c344dbd7dd8239a7b71d20480312d2fcf30d1b70a66
+MATCH   timezone.db  503802 bytes  sha256 416d9db1ddcde282b61aa3797df89fd424c8fe4a20d44dae277beff0b2ff0927
+MATCH   fwcore.cfx  6146765 bytes  sha256 d027bbeebb66330824bfc0e6596b3f44fbcf77a6dcdcff2ccaa890531fcc9629
+MATCH   webui.rc  7198383 bytes  sha256 656de61e58cfe22ce1162494eb47ca135b069c17e8568fc89c84275459fe6db1
+MATCH   fwloader.cfx  204850 bytes  sha256 7d5661201734782d11cb745bf4db24cbb613351017b87e01b3d3b5e386bf5095
+MATCH   cli.cfx  16142 bytes  sha256 5a2c36bfb33a5712d806dad5e60f194bcedd5541fde77bd267cc4e19640537e9
+MATCH   editor.cfx  47950 bytes  sha256 c62921c0bce6babfeae5bf0a9483078fdb5ac111c8792f30e4f31b3837d9079f
+MATCH   bootmenu.cfx  55026 bytes  sha256 c5fdd11e20d03f0a2c03025b698e8e8a25e006ea6d244737e39790f0346edadc
+MATCH   sslvpn.exe  765688 bytes  sha256 ada71494c235863bd22aa11c5d09ec9bec15d022730a4c7ee67b177e039e2cea
+

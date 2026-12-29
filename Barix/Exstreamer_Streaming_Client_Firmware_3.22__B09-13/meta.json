@@ -1,0 +1,29 @@
+{
+  "id": "B09-13",
+  "vendor": "Barix",
+  "product": "Exstreamer (Streaming Client Firmware 3.22)",
+  "title": "Barix Exstreamer Streaming Client 3.22 — firmware update has no signature verification: only a forgeable 16-bit additive checksum guards the bootloader HTTP upload page, TFTP/Intel-HEX loaders and the plain-HTTP in-app updater",
+  "cwe": "CWE-347 (primary), CWE-306, CWE-319",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "i386 16-bit real mode (bare-metal x86; qemu-system-i386 pc for the full-system replay, Unicorn UC_MODE_16 for the vendor gate code)",
+    "command": "export PATH=$HOME/.conda/envs/iotverify/bin:$PATH; PY=~/.conda/envs/iotverify/bin/python; unzip -q streaming_client_kit_v322_20220308.zip -d <kit-dir>; KIT=<kit-dir>/streaming_client_kit_v322_20220308; $PY -I poc/verify_static.py \"$KIT\" poc/verify_static.log; python3 -I poc/forge_image.py \"$KIT/update_rescue/stream.rom\" 2a EBFE stream_forged.rom; $PY -I poc/emu_gate.py \"$KIT\" poc/emu_gate_transcript.txt; full-system replay: bash poc/emu/lab_replay.sh (stages emulation_evidence/ dependencies into a scratch dir and runs commands.sh)",
+    "observed": "Unicorn, unmodified UNIFULL.SPB/rupdate.rom code: routine 0xae03 returns AX=0 for all seven official module images (stream.rom, rupdate.rom, fs.bin, sg.bin, bclio.bin, xt05.bin, FBOOT module). stream.rom with the entry point patched to EB FE and the checksum word recomputed (sha256 10d0420e31ce73350df4f64664098da7f4a74559637edf5f835db247bd9fb595, 4 bytes differ) -> AX=0; POST upload handler 0x2708: error code 0; end of upload 0x2917: reached 0x4d9b (flash routine); TFTP path 0x6f14: reached 0x4d9b. Same patch with the checksum left untouched -> AX=0xcaf1, handler error 8, TFTP path rejected and reset. Control rupdate.rom (type UP) in a 2K session -> error 7. rupdate.rom routine 0x9952 is byte-identical and gives the same results. Full-system replay of the earlier harness (2026-12-29 00:36:28 UTC): vendor bootloader hands off to stream.rom, DHCP ACK 10.0.2.15, eight HTTP 200 OK responses on 127.0.0.1:44313 (byte-identical to emulation_evidence/), /uiupdate.html shows Firmware V03.22, Bootloader V99.28, Updater module V01.01; rupdate.rom started alone broadcasts 'Starting automatic remote update process' / 'Downloading update meta file.' / 'ERROR: Cannot download the update meta file. Aborting the update process.'; B09-13 QEMU processes left: 0. Not done: an upload to the bootloader's own HTTP server (its update-mode network stack is not modelled), the updater's HTTP transaction (no update server in the sandbox), a flash write or reboot into the forged image.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Decisive check is component-level: the target is 16-bit real-mode code that qemu-user cannot run, so the vendor's checksum routine and its call sites were executed under Unicorn without patching (user_mode). emu_boot_probe.py reports UnsupportedArch (no Linux rootfs); the full-system QEMU boot was replayed from the earlier Codex harness as supporting evidence."
+  },
+  "notes": "Re-verified from the ZIP (sha256 ce42f1ea...5592, 147 files) with poc/verify_static.py. Primary CVSS 7.2 (CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H) reflects entering bootloader mode via stream.rom when HTTP Basic authentication is configured (PR:H); conditional vectors are 7.5 (CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) for adjacent MITM against rupdate.rom's cleartext HTTP download and 8.1 (CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H) when the target is already in bootloader mode or has no application password set. Corrections to analysis_batch_09/runs/B09-13/report.md (whose triage category NO_VERIFY — lack of cryptographic verification — is confirmed at gate-function level): (1) the checksum range is 16*word0 bytes (loop of 4*word0 iterations over two LE16 words at UNIFULL.SPB 0xae16-0xae20), not 8*word0; with the correct range all seven official images verify and the reported mismatch of sg.bin/bclio.bin/xt05.bin was an artefact of the wrong formula. (2) Header layout: +2 version (BCD minor/major), +4 type tag, +6 entry IP (not the version), +8 length, +12 magic 0xa762, +14 checksum. (3) Call site 0xa869 belongs to the Intel-HEX loader 0xa7b6..0xa885 (waits for ':' records), not to the TFTP path; the TFTP gate is 0x6f18 (routine copy 0x6f54) followed by call 0x4d9b at 0x6f2d. (4) The Web upload checks the report could not locate are at 0x2739 (type test + checksum, errors 7/8) and 0x2927 (final checksum before call 0x4d9b) inside the multipart POST handler 0x2209..0x2944. (5) rupdate.rom carries the identical routine at 0x9952 (calls at 0x2d29 after the firmware write and 0x910e in the page scan), closing the report's open point about the updater. (6) compound.bin starts with an RST1 Seg:FFFF marker record. Not established: the exact meaning of the 'target' form field; the updater's version comparison operator (rupdate_version.txt:21 only); the bootloader page's lack of authentication rests on the absence of Authorization/WWW-Authenticate/401 strings in UNIFULL.SPB. The bootloader mode is entered by the application page uirupdate.html with GET /rc.cgi?L=uifloader.html&c=100. Emulation deviations: PC machine instead of the Barix board (EEPROM, timer and PCnet ring modelled through GDB-stub breakpoints, flash window in RAM, synthetic MAC); the Codex scripts were re-run unchanged except for the lab path and a relative GDB socket path (AF_UNIX 108-byte limit). ssh Tsinghua is not usable from this host because the job runs on the Tsinghua server itself; all work was done locally in report_dir."
+}

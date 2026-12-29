@@ -1,0 +1,37 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Akuvox/E12S_E12_V1.0_Firmware__B03-30/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "title": "/app/bin/upgradetool @ VA 0x405A2C (caller), 0x404F04 (TAPR parser) and 0x405580 (flash loop): accepted bytes are written as-is",
+ "code": "# /app/bin/upgradetool: what happens after the two XOR checks (no signature, no per-partition hash)\n# (a) caller VA 0x405A2C: check() == 0 -> flash (0x405450); anything else -> system(\"reboot -f\"), no flash\n00405a2c  0c101409  jal      0x405024\n00405a30  00000000  nop\n00405a34  1040001a  beqz     $v0, 0x405aa0\n00405a38  00000000  nop\n00405a3c  3c040044  lui      $a0, 0x44\n00405a40  0c1000d0  jal      0x400340\n00405a44  24840a18  addiu    $a0, $a0, 0xa18 ; $a0 = 0x440a18 \"reboot -f\"\n# \n# (b) TAPR parser VA 0x404F04: process_type == 1 (the vendor image sets 1) -> need_flash = 1 for every\n#     partition (0x404F1C), the strcmp version comparison at 0x404F34 is only reached when process_type != 1\n00404f04  93c30009  lbu      $v1, 9($fp)\n00404f08  ae02001c  sw       $v0, 0x1c($s0)\n00404f0c  10600009  beqz     $v1, 0x404f34\n00404f10  ae040018  sw       $a0, 0x18($s0)\n00404f14  8e420014  lw       $v0, 0x14($s2)\n00404f18  26310001  addiu    $s1, $s1, 1\n00404f1c  a2140014  sb       $s4, 0x14($s0)\n# \n# (c) flash loop VA 0x405580/0x405594: write_mtd(record, rom + record->offset, record->size) - raw bytes\n0040554c  00c21021  addu     $v0, $a2, $v0\n00405580  8e460000  lw       $a2, ($s2)\n00405584  8e220018  lw       $v0, 0x18($s1)\n00405588  8e250000  lw       $a1, ($s1)\n0040558c  8e27001c  lw       $a3, 0x1c($s1)\n00405590  00c23021  addu     $a2, $a2, $v0\n00405594  0c101249  jal      0x404924\n00405598  02402021  move     $a0, $s2\n",
+ "hl_lines": [
+  [
+   3,
+   3
+  ],
+  [
+   5,
+   5
+  ],
+  [
+   8,
+   9
+  ],
+  [
+   13,
+   13
+  ],
+  [
+   15,
+   15
+  ],
+  [
+   19,
+   19
+  ],
+  [
+   26,
+   29
+  ]
+ ]
+}

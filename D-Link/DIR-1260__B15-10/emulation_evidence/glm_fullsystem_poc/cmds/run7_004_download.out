@@ -1,0 +1,21 @@
+##### 004_download  2026-12-29T01:59:09+0800  rc=1  (27.2s)
+lab> T="/lab/busybox timeout"
+lab> D() { printf '%s\n' "$*" > /tmp/dmsc.s; $T 120 dmsc -s /tmp/dmsc.s </dev/null 2>&1; echo "dmsc rc=$?"; }
+lab> echo "== step 5: the download the wizard's 'Yes' button requests (jRPC Download, FileType=Firmware, URL=FirmwareURL) =="
+lab> D "download firmware http://fwupdate.dlink.ru/pub/router/DIR-1260/DIR_1260_MT7621D_NON4RU_9.9.9_release.bin"
+lab> sleep 20
+lab> echo "== vendor log (download / signature / upgrade) =="
+lab> logread | grep -a -i -E 'signature|upgrade|download|MD5|magic|Too small|layout|Firmware' | tail -40
+lab> echo "== staged files =="; ls -la /tmp | grep -i -E 'fw|bin|firmware|dload|download'
+== step 5: the download the wizard's 'Yes' button requests (jRPC Download, FileType=Firmware, URL=FirmwareURL) ==
+[9002] Internal error: Wget cannot download file.
+URL: "http://fwupdate.dlink.ru/pub/router/DIR-1260/DIR_1260_MT7621D_NON4RU_9.9.9_release.bin"
+dmsc rc=255
+== vendor log (download / signature / upgrade) ==
+#00308 Jun 19 16:06:58 [ ERR] file_download[874]: curl_easy_perform() failed 7: Error
+#00309 Jun 19 16:06:58 [ ERR] file_download[874]: Failed to connect to fwupdate.dlink.ru port 80: No route to host
+#00311 Jun 19 16:07:07 [ ERR] d_firmware_open[948]: init firmware chunks failed
+#00312 Jun 19 16:07:22 [ ERR] file_download[1019]: curl_easy_perform() failed 7: Error
+#00313 Jun 19 16:07:22 [ ERR] file_download[1019]: Failed to connect to fwupdate.dlink.ru port 80: No route to host
+== staged files ==
+@@RC=1@@

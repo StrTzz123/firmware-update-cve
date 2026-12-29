@@ -1,0 +1,353 @@
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 15563
+Connection: close
+Date: Mon, 28 Dec 2026 15:18:16 GMT
+Server: EasyHttpServer
+X-Frame-Options: SAMEORIGIN
+
+﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta http-equiv="Cache-Control" content="no-cache" />
+<title>Door Phone</title>
+<script src="../js/jquery-1.4.2.min.js"></script>
+<script src="../css/description.js"></script>
+</head>
+
+<script>var PLATFORMID=7;var MODELID=12;var OEMID=30;web_version="5c079c20336d11c01c481a8dabd47c73"</script><script src='../lang/ENGLISH.js?ver=5c079c20336d11c01c481a8dabd47c73'></script>
+<script type='text/javascript'>
+	var ThisPage="";	
+	document.write('<script src="../js/version.js?ver='+web_version+'"></s'+'cript>')
+	document.write('<script src="../lang/LANGUAGELIST.js"></s'+'cript>')
+</script>
+
+<script type='text/javascript'>
+	
+var PageRefDesURL = 'do?id=1&id=0';	
+
+var gStrLoginPasswd = "";
+var SetLoginPasswd = function(str){gStrLoginPasswd = str;};
+
+document.onreadystatechange = newF;
+function newF()
+{
+	if(document.readyState == "complete")
+	{
+		document.getElementById("div_1").style.display = "none";
+	}
+}	
+	
+var check=function(e, destURL){	e = e||window.event;
+					   if((e.which||e.keyCode)==116){
+						 	if(e.preventDefault) {	e.preventDefault();	}
+						 	else {	event.keyCode = 0;	e.returnValue=false;	}
+					   }
+			}
+
+function StripTailSpace(desStr)
+{
+	return desStr;
+	// return desStr.replace(/\s+$/g, "");
+}
+
+function onRemCookies()
+{
+	var userName = getCookie("UserName");
+	var onRemCookieSt = getCookie("onRemCookie");
+	if("true" == onRemCookieSt)
+	{
+		document.getElementById("cCheckSaveCookie").checked = true;
+		document.getElementById("username").value = unescape(userName);
+	}
+	else
+	{
+		document.getElementById("cCheckSaveCookie").checked = false;
+		document.getElementById("password").value = "";
+	}
+}
+function LoadCfg()
+{
+	//TouchDivInnerHTML("divLogin");
+	var arrWebLangListTemp = document.getElementById("hcWebLanguageList").value;
+	var arrWebLangList = arrWebLangListTemp.split(SplitSymbol);
+	var WebLangNum = document.getElementById("hcWebLanguageNum").value;
+	for(var i=0; i<WebLangNum; i++)
+	{
+		var j;
+		for(j=0; j<(arrLangStringMap.length/3); j++)
+		{
+			if(arrWebLangList[2*i+1] == arrLangStringMap[3*j+1])
+			{
+				document.getElementById("cWebLanguage").options.add(new Option(arrLangStringMap[3*j], arrWebLangList[2*i]));
+				break;
+			}
+		}
+	}
+	
+	document.getElementById("cWebLanguage").value = document.getElementById("hcWebLanguage").value;
+	
+	for(var i=0; i < PwdKeyFirst.length; i++) { PwdKeyFirst[i] = true; }
+	LoadLang();
+	
+	if(document.getElementById("hcLoginStatus")
+	&& "-1" == document.getElementById("hcLoginStatus").value)
+	{
+		ResetDivInnerHTML("divLogin");
+		document.getElementById("tLoginStatus").innerHTML = LoginStatus;
+		document.getElementById("cLoginResult").innerHTML = LoginFailedWarning;
+		//delCookie("UserName");
+		//delCookie("Password");
+	}
+	else if(document.getElementById("hcLoginStatus")
+	&& "-2" == document.getElementById("hcLoginStatus").value)
+	{
+		//限制登录
+		alert(LoginOverTimeWarning);
+	}
+	
+	onRemCookies();
+	delCookie("LogOutCookieFlag");
+	DelayShow();
+	Cursor();
+}
+function Cursor()
+{
+	document.getElementById("username").focus();
+}
+function LoadLang()
+{
+	LoadCompLabel();
+	document.getElementById("tUserName").innerHTML = UserName;
+	document.getElementById("tPassword").innerHTML = PasswordLabel;
+	document.getElementById("tSave").innerHTML = SaveUserNamePwd;
+	document.getElementById("tHelp").innerHTML = Help;
+	document.getElementById("tHelpContent").innerHTML = LoginPage;
+	document.getElementById("tInnerTitle").innerHTML = LoginLabel;
+	document.getElementById("Login").value = LoginLabel;
+	document.getElementById("tLoginStatus").innerHTML = LoginStatus;
+	document.getElementById("tWebLanguage").innerHTML = Language;
+	AttachKeyEvent();
+}
+
+function OnLogin()
+{
+	var userName = document.getElementById("username").value;
+	// var pwd = document.getElementById("password").value;
+	var onRemCookieSt = document.getElementById("cCheckSaveCookie").checked;
+	//var destRequest = "/fcgi/do?id=8&Operation=CreateSession&DivName=divLogin";
+	if(false == document.getElementById("cCheckSaveCookie").checked || 
+		getCookie("UserName")!=userName)
+	{
+		delCookie("UserName");
+		delCookie("Password");
+		delCookie("onRemCookie");
+		EncryptCookie(userName, gStrLoginPasswd, "s2", true);
+	}
+	else
+	{
+		if(!PwdKeyFirst[0])
+		{
+			EncryptCookie(userName, gStrLoginPasswd, UserNameExistTime, true);
+			return;
+		}
+
+		var f3 = document.getElementById("submit_form");
+		var strSubmData = "begin";
+		strSubmData = strSubmData + "&Operation=CreateSession";
+		strSubmData = strSubmData + "&DestURL=" + document.getElementById("hcDestURL").value;
+		strSubmData = strSubmData + "&SubmitData=end";
+		f3.SubmitData.value = strSubmData;
+		f3.submit();
+	}
+	
+}
+
+function OnCheckSaveCookie()
+{
+	if(true == document.getElementById("cCheckSaveCookie").checked)
+	{
+		var userName = document.getElementById("username").value;
+		// var pwd = document.getElementById("password").value;
+		EncryptCookie(userName, gStrLoginPasswd, UserNameExistTime, false);
+	}
+	else
+	{
+		delCookie("UserName");
+		delCookie("Password");
+		document.getElementById("password").value = "";
+	}
+	var onRemCookieSt = document.getElementById("cCheckSaveCookie").checked;
+	setCookie("onRemCookie",onRemCookieSt, UserNameExistTime);
+}
+
+function ChangeLangRemCookies()
+{
+	var userName = document.getElementById("username").value;
+	// var pwd = document.getElementById("password").value;
+
+	if("" != userName || "" != gStrLoginPasswd)
+	{
+		setCookie("UserName", StripTailSpace(userName), "s2");
+		setCookie("Password", gStrLoginPasswd, "s2");
+	}
+}
+
+function ChangeLang()
+{		
+	var userName = getCookie("UserName");
+	// var pwd = getCookie("Password");	
+	
+	var f3 = document.getElementById("submit_form");
+	var strSubmData = "begin";
+	var targetCfg = "cWebLanguage";
+
+	strSubmData = strSubmData + "&cWebLanguage=" + document.getElementById(targetCfg).value;
+	
+	strSubmData = strSubmData + "&Password=" + document.getElementById("password").value;
+	strSubmData = strSubmData + "&UserName=" + document.getElementById("username").value;
+	
+	strSubmData = strSubmData + "&Operation=Submit";
+	strSubmData = strSubmData + "&SubmitData=end";
+	f3.SubmitData.value = strSubmData;
+
+	DoForm3Submit(f3);
+	
+	ChangeLangRemCookies();
+}
+
+/********************************************
+* author:Zalman
+* function:encrypt password befor set cookie
+********************************************/
+function EncryptCookie(UserName, PassWord, cookieTime, submitFlag)
+{	
+	ResetDivInnerHTML("divEncryptRes");
+	request="do?action=Encrypt&UserName="+PostEncode(UserName)+"&Password="+PostEncode(PassWord);
+	$.ajax({  
+		url: request,  
+		cache: false, 
+		success: function(html){
+					$(divEncryptRes).append(html);
+			var f2 = document.forms["hiddenValForm_Div"];
+			if(document.getElementById("hcSingleResult"))
+			{
+				if("-1" == document.getElementById("hcSingleResult").value)
+				{
+					//do nothing
+				}
+				else
+				{
+					if(submitFlag)
+					{
+						setCookie("UserName", StripTailSpace(UserName), cookieTime);
+						setCookie("Password", document.getElementById("hcSingleResult").value, cookieTime);						
+						var f3 = document.getElementById("submit_form");
+						var strSubmData = "begin";
+						strSubmData = strSubmData + "&Operation=CreateSession";
+						strSubmData = strSubmData + "&DestURL=" + document.getElementById("hcDestURL").value;
+						strSubmData = strSubmData + "&SubmitData=end";
+						f3.SubmitData.value = strSubmData;
+						f3.submit();
+					}
+					else
+					{
+						setCookie("UserName", StripTailSpace(UserName), cookieTime);
+						setCookie("Password", document.getElementById("hcSingleResult").value, cookieTime);						
+					}
+					setCookie("RebootUserName", PostEncode(UserName), "s3600");
+				}
+			}
+		}
+	});	
+}
+</script>
+
+<body onLoad="LoadCfg()" onkeypress="if(event.keyCode == 13){OnLogin();}">
+<div id="div_1" style="width:105%; height:105%; z-index:999; position:absolute; background-color:#FFFFFF;"></div>
+<div class="phone1">
+	<div id="Login_Top" class="top"></div>
+	<div id="Login_Head" class="head"></div>
+<div class="main">
+	<div id="Login_LeftMenu" class="left"><div id="wrapper"></div></div>
+	<div class="corner"></div>
+	<div id="Login_MidWhole" class="mid">
+		<div id="Login_MidTop" class="mid_top"><label id="tInnerTitle"></label></div>		
+		<div class="mid_cont" id="mid_cont2">
+			<div class="logo"></div>
+			<table id="LoginTable">
+				<tr><td class="Login_td1"><label id="tUserName"></label></td><td class="Login_td2"><input class="login_input" type="text" id="username" /><br /></td></tr>
+				<tr><td class="Login_td1"><label id="tPassword"></label></td><td class="Login_td2"><input class="login_input" type="text" id="password" value="********" oncontextmenu="KeyFirstDelete(this.id, 0)" oninput="OnPasswdInput(this.id, SetLoginPasswd, gStrLoginPasswd)" onKeyDown="KeyFirstDelete(this.id, 0)"/><br></td></tr>
+				<tr id="Login_ChangeLang"><td class="Login_td1"><label id='tWebLanguage'></label></td><td class="Login_td2"><select style='width:155px;' class="Select_format" id="cWebLanguage" onChange="ChangeLang()"></select></td></tr>
+				<tr id="Login_CheckSaveCookie"><td class="Login_td1"></td><td class="Login_td2"><input id='cCheckSaveCookie' type='checkbox' onClick='OnCheckSaveCookie()' /><label id="tSave"></label></td></tr>
+				<tr><td class="Login_td1"></td><td class="Login_td2"><input class="Login_Btn" type="submit" id="Login" value="Login" onClick ="OnLogin()" /><br /></td></tr>
+				<tr id="trOfLoginResult"><td class="Login_td1"><label style="display:none" id="tLoginStatus"></label></td><td font-weight: bold;" class="Login_td2"><label id="cLoginResult"></label></td></tr>
+			</table>
+		</div>
+	</div>
+	<div id="Login_Right" class="right">
+		<div class="right_top"><label id="tHelp"></label></div>
+		<div id="rightHelpCont" style="text-align:center" class="right_cont"><label style="text-align:center" id="tHelpContent"></label></div>
+	</div>
+	<div class="corner_mir"></div>
+	<div id="rightMir" class="right_mir"></div>		
+</div>
+<div id="Login_Bottom" class="bottom"><label style="display:none;" id="tCompanyLabel"></label></div>
+</div>
+<form method="post" id="submit_form" name="submit_form" action="">
+	<input type="hidden" name="SubmitData" value="" />
+</form>
+<div id="divLogin"></div>
+<div id="divEncryptRes" style="display:none"></div>
+<div id="ModifyPage_cover" style="background: #000;position: fixed;left: 0px;top: 0px;width: 100%;height: 100%;filter: alpha(opacity=30);opacity: 0.3;z-index: 100;display: none;"></div>
+<form id="modify_psw_page_form">
+    <div id="divModifyPage_ModifyPanel" style="position: absolute;left: 30%;top: 20%;z-index: 101;box-shadow: 10px 10px 10px rgba(0,0,0,0.2);display: none;">
+        <div style="height: 30px;background-image: linear-gradient( #fbd073 10%,#ffb411 60%,#ffb20c 30%);">
+            <table style="width: 100%;">
+                <tr style="height: 30px;">
+                    <td><label id='tModifyPage_WebPasswordModify' style="margin-left: 20px;font-size: 16px;line-height: 30px;font-weight: bold;height: 100%;"></label></td>
+                    <td align="right"><input type="button" value="×" onClick="OnModifyPageClickIgnoreButton()" style="background:transparent;border-width:0px;outline:none;font-size: 25px;"></input></td>
+                </tr>
+            </table>
+        </div>
+        <div style="background-color: #f2f2f2;">
+        <div style="text-align: left;width: 85%;margin-left: 34px;padding-top: 2%;padding-bottom: 3%;"><label id="tModifyPage_ChangeAlert" style="font-size: 13px;"></label></div>
+        <table style="height: 30px;margin-left:120px;border-collapse:separate; border-spacing:40px 25px;">		
+            <tr><td><label id='tModifyPage_UserName'></label></td> <td><label id='cModifyPage_UserName' style="padding-left: 10px;"></label></td></tr>
+            <tr id="trModifyPage_OldPassword"><td><label id='tModifyPage_OldPasswd'></label></td><td><input type="password" id="cModifyPage_OldPasswd"  maxlength="20" style="height: 26px;width: 249px;border:#717171 1px solid;"/></td></tr>
+            <tr><td><label id='tModifyPage_NewPasswd'></label></td> <td><input type="password" name="cModifyPage_NewPasswd"  id="cModifyPage_NewPasswd" onkeyup="OnModifyPageNewPswChange()"  maxlength="20" style="height: 26px;width: 249px;border: #717171 1px solid;"/></td></tr >
+            
+            <tr id="trModifyPage_Condition0" style="color: #fa4747; display: none;line-height: 0px;"><td></td><td><label id="tModifyPage_Condition0"></label><label id="trModifyPage_ConditionFlag0">&ensp;×</label></td></tr>
+            <tr id="trModifyPage_Condition1" style="color: #fa4747; display: none;line-height: 0px;"><td></td><td><label id="tModifyPage_Condition1"></label><label id="trModifyPage_ConditionFlag1">&ensp;×</label></td></tr>
+            <tr id="trModifyPage_Condition2" style="color: #fa4747; display: none;line-height: 0px;"><td></td><td><label id="tModifyPage_Condition2"></label><label id="trModifyPage_ConditionFlag2">&ensp;×</label></td></tr>
+            <tr id="trModifyPage_Condition3" style="color: #fa4747; display: none;line-height: 0px;"><td></td><td><label id="tModifyPage_Condition3"></label><label id="trModifyPage_ConditionFlag3">&ensp;×</label></td></tr>
+    
+            <tr><td><label id='tModifyPage_ConfirmPasswd'></label></td> <td><input type="password" id="cModifyPage_ConfirmPasswd" disabled="disabled" style="height: 26px;width: 249px;border:#717171 1px solid;"  maxlength="20" onkeyup="OnModifyPageConfirmNewPswChange()" /></td></tr>
+            <tr id="trModifyPage_MatchAlert" style="color: #fa4747; display: none;line-height: 0px;"><td></td><td><label id="tModifyPage_ConfirmPswAlert"></label></td></tr>
+        </table>
+        <div style="margin-top: 2%;padding-bottom: 2%;" align="center">
+            <input type="button" style="background-image: linear-gradient(#ebebeb 15%,#d6d6d6 85%);border:#717171 1px solid;width: 100px;height: 30px;" id="cModifyPage_Ignore" onClick="OnModifyPageClickIgnoreButton()"></input>
+            <input type="button" style="margin-left: 15%;background-image: linear-gradient(#ebebeb 15%,#d6d6d6 85%);border:#717171 1px solid;width: 100px;height: 30px;" id="cModifyPage_Change" onClick="OnModifyPageClickChangeButton()"></input>
+        </div>
+        </div>
+    </div>
+</form>
+<div id="divModifyPage_ModifyPasswordRes" style="display:none"></div><form name='hiddenValForm'>
+<input id=hcDestURL type=hidden value='id`C1'>
+<input id=hcLoginStatus type=hidden value='0'>
+<input id=hcResetFactoryFlag type=hidden value='1'>
+<input id=hcSelfTestingFlag type=hidden value='-1'>
+<input id=hcWebLanguage type=hidden value='0'>
+<input id=hcWebLanguageList type=hidden value='0&ENGLISH&14&TURKISH&'>
+<input id=hcWebLanguageNum type=hidden value='2'>
+<input id=hcVideoIndicator type=hidden value='0'>
+<input id=hcCardIndicator type=hidden value='0'>
+<input id=hcICCardIndicator type=hidden value='1'>
+<input id=hcIDCardIndicator type=hidden value='1'>
+<input id=hcGolbalHDVersion type=hidden value=''>
+<input id=hcBLEIndicator type=hidden value='0'>
+<input id=hcIsSV82X type=hidden value='0'>
+</form>
+</body>
+</html>

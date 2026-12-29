@@ -1,0 +1,6 @@
+#!/bin/sh
+echo "[lab] rc.d reached S99zz_lab after stock scripts, action=$1" >/dev/console
+if [ ! -e /var ] && [ ! -L /var ] && [ -S /tmp/run/ubus.sock ]; then
+    ln -s tmp /var && echo '[lab] restored missing /var -> tmp from original SquashFS' >/dev/console
+fi
+cat /proc/uptime >/lab/rc-done

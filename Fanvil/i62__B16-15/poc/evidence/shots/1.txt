@@ -1,0 +1,43 @@
+lib/libota.so: ota_isValidTypeHdr (0x4ccc) + ota_CrcTypeHdr / ota_CrcBinHdr - the only authenticity checks are a fixed magic and CRC32 values stored in the image itself
+; lib/libota.so  (sha256 c0c54813...)  ARMv7 Thumb-2 shared object of the i62 firmware; addresses = ELF offsets
+; int ota_isValidTypeHdr(FILE *fp, TypeHdr *hdr, int (*log)(const char *, ...))            @ 0x4ccc
+;    fread(fp, 12) -> ota_ntoh_TypeHdr(hdr) -> the three comparisons below (no key, no signature):
+4dac  ldr r0, [r7, #0x8]
+4dae  blx 0x1adc <ota_ntoh_TypeHdr@plt>
+4db2  ldr r3, [r7, #0x8]
+4db4  ldr r2, [r3]
+4db6  movw r3, #0x8001
+4dba  movt r3, #0x7d9f
+4dbe  cmp r2, r3
+4dc0  bne 0x4dda <ota_isValidTypeHdr+0x10e>
+4dc2  ldr r0, [r7, #0x8]
+4dc4  blx 0x1dac <ota_CrcTypeHdr@plt>
+4dc8  mov r2, r0
+4dca  ldr r3, [r7, #0x8]
+4dcc  ldr r3, [r3, #0x8]
+4dce  cmp r2, r3
+4dd0  bne 0x4dda <ota_isValidTypeHdr+0x10e>
+4dd2  ldr r3, [r7, #0x8]
+4dd4  ldr r3, [r3, #0x4]
+4dd6  cmp r3, #0x0
+4dd8  beq 0x4de8 <ota_isValidTypeHdr+0x11c>
+4dda  ldr r3, [r7, #0x4]
+4ddc  ldr r2, [pc, #0x18] @ 0x4df8 <ota_isValidTypeHdr+0x12c>
+4dde  add r2, pc -> 0x785c 'Software Upgrade Failed - Invalid OTA file header\n'
+4de0  mov r0, r2
+4de2  blx r3
+4de4  movs r3, #0x0
+4de6  b 0x4dea <ota_isValidTypeHdr+0x11e>
+4de8  movs r3, #0x1
+; u32 ota_CrcTypeHdr(const void *hdr)        @ 0x64cc
+64d4  mov.w r0, #0xffffffff
+64d8  ldr r1, [r7, #0x4]
+64da  movs r2, #0x8
+64dc  blx 0x1cbc <ota_crc32_noinv@plt>
+64e0  mov r3, r0
+; u32 ota_CrcBinHdr(const void *hdr)          @ 0x64ec   (called by ota_ProgramBin, compared with hdr[0x104])
+64f4  mov.w r0, #0xffffffff
+64f8  ldr r1, [r7, #0x4]
+64fa  mov.w r2, #0x104
+64fe  blx 0x1cbc <ota_crc32_noinv@plt>
+; ota_crc32_noinv @ 0x6478 = table-driven CRC-32 (poly 0xEDB88320, init 0xFFFFFFFF, no final xor) = zlib.crc32(data) ^ 0xFFFFFFFF

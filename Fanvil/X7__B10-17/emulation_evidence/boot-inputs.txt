@@ -1,0 +1,86 @@
+=== boot inputs and vendor scripts (selected lines) ===
+Regular files: 686
+Symlinks: 197
+Directories: 129
+7f28b7df36a6b9df273eaccbda74de7cb7ed539cc5e876b564ab5fa32a86a71f  bin/busybox
+b617ea0d273d6daf527bfbf5b47836a001002a7d9da4c294ffb0a0eaa3b39a7d  usr/bin/XGUI
+d036ece3b5d7a5bd7f1e67df203e4c6b1e42f5d380e84e754145ca08510142e5  usr/bin/post
+1977cc0b7a335674694e28d010b15f755799bb254929a4867daed7d2d884b83b  webroot/index.html
+/etc/inittab
+11:null::sysinit:/bin/mount -o remount /
+12:null::sysinit:/bin/mount -t proc proc /proc
+13:null::sysinit:/etc/init.d/rc.modules start
+14:null::sysinit:/bin/mount -a
+18:::sysinit:/etc/init.d/rcS start
+20:ttyAMA0::askfirst:/bin/sh --login
+21:::restart:/sbin/init
+22:::shutdown:/etc/init.d/rcS stop
+23:null::shutdown:/bin/umount -a -r
+/etc/rc.d
+lrwxrwxrwx 1 tangzhizhuo users 15 May  9  2020 etc/rc.d/S001pause -> ../init.d/pause
+lrwxrwxrwx 1 tangzhizhuo users 14 May  9  2020 etc/rc.d/S009udev -> ../init.d/udev
+lrwxrwxrwx 1 tangzhizhuo users 12 May  9  2020 etc/rc.d/S010fs -> ../init.d/fs
+lrwxrwxrwx 1 tangzhizhuo users 13 May  9  2020 etc/rc.d/S020log -> ../init.d/log
+lrwxrwxrwx 1 tangzhizhuo users 21 May  9  2020 etc/rc.d/S030proc-config -> ../init.d/proc-config
+lrwxrwxrwx 1 tangzhizhuo users 16 May  9  2020 etc/rc.d/S035nvdata -> ../init.d/nvdata
+lrwxrwxrwx 1 tangzhizhuo users 18 May  9  2020 etc/rc.d/S036userdata -> ../init.d/userdata
+lrwxrwxrwx 1 tangzhizhuo users 21 May  9  2020 etc/rc.d/S037udev-finish -> ../init.d/udev-finish
+lrwxrwxrwx 1 tangzhizhuo users 17 May  9  2020 etc/rc.d/S040network -> ../init.d/network
+lrwxrwxrwx 1 tangzhizhuo users 27 May  9  2020 etc/rc.d/S065modprobe_after_vc -> ../init.d/modprobe_after_vc
+lrwxrwxrwx 1 tangzhizhuo users 14 May  9  2020 etc/rc.d/S090apps -> ../init.d/apps
+lrwxrwxrwx 1 tangzhizhuo users 23 May  9  2020 etc/rc.d/S095onephone_apps -> ../init.d/onephone_apps
+lrwxrwxrwx 1 tangzhizhuo users 15 May  9  2020 etc/rc.d/S099local -> ../init.d/local
+/etc/init.d/udev
+    14	function_get_first_event() 
+    15	{
+    16	    echo 0 > /var/run/fwdog.disable
+    17	    echo 0 > /var/run/postdetect 
+    18	    if [ -x /usr/bin/getFirstEvent ]; then
+    19		    set +e
+    20	        echo "Press pond key in 3 seconds to stop the fanvil wdog......"
+    21	        getFirstEvent /dev/input/event0
+    22			result=$?
+    23	        if [ "$result" == "1" ]; then
+    24	            echo 1 > /var/run/fwdog.disable
+    25	            echo 1 > /var/run/postdetect
+    26	        fi
+    27	    fi
+    28	}
+    29	
+/etc/init.d/network
+37:		     ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+38:		     ifconfig eth0 hw ether $MAC
+40:		     ifconfig eth0 192.168.1.179 netmask 255.255.255.0
+41:		     route add default gw 192.168.1.1 dev eth0
+44:         ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+/etc/init.d/onephone_apps
+   277	      #start XGUI 
+   278	      #This is special command for X6, because the before starting x6 application need the endpoint driver,as there is no XGUI in other platform， this cmd will not influence other product
+   279	        count=`cat /var/run/postdetect`
+   280	
+   281	        if [ $count = 1 ]; then 
+   282	          if [ -f /usr/bin/post ]; then
+   283	                     killall vGui_daemon.sh
+   284	                     post -p x7 &
+   285	          fi
+   286	          if [ -f /usr/sbin/httpd ]; then
+   287	                     httpd -h /webroot -p 8080 &
+   288	          fi
+   289	        else
+   290	          if [ -f /usr/bin/XGUI ]; then
+   291	              source /etc/profile
+   292	              XGUI &
+   293	          fi
+   294	        fi
+/etc/init.d/nvdata and /etc/init.d/userdata
+etc/init.d/nvdata:18:mtdnum=`cat /proc/mtd |grep nvdata | awk '{print $1}' | sed -e 's/mtd//' | sed -e 's/://'`
+etc/init.d/nvdata:40:            mount -t jffs2 $mtdblock $NV_ROOT
+etc/init.d/nvdata:43:            mount -t jffs2 $mtdblock $NV_ROOT
+etc/init.d/userdata:18:mtdnum=`cat /proc/mtd |grep userdata | awk '{print $1}' | sed -e 's/mtd//' | sed -e 's/://'`
+etc/init.d/userdata:46:         mount -t jffs2 $mtdblock $UD_ROOT
+/webroot/index.html
+<html>
+<meta http-equiv="Refresh"
+content="0;url=/html/top.html">
+Loading...
+</html>

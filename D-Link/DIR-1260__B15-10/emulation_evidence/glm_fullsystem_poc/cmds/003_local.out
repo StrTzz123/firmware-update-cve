@@ -1,0 +1,39 @@
+##### 003_local  2026-12-29T02:04:36+0800  rc=0  (17.2s)
+lab> H=/lab/busybox
+lab> T="$H timeout"
+lab> D() { printf '%s\n' "$*" > /tmp/dmsc.s; $T 60 dmsc -s /tmp/dmsc.s </dev/null 2>&1; echo "dmsc rc=$?"; }
+lab> L() { logread | $H grep -a -v -E 'SIGSEGV|epc =|ra  =|do_page_fault'; }
+lab> echo "== local check through the same RPC handler: control image (modified, ORIGINAL trailer) =="
+lab> $H md5sum /lab/fw/control.bin /lab/fw/evil.bin
+lab> D "upgrade file:///lab/fw/control.bin"
+lab> sleep 6
+lab> L | $H tail -4
+lab> echo "== local check: forged image (modified, trailer re-stamped with the hardcoded key) =="
+lab> D "upgrade file:///lab/fw/evil.bin"
+lab> sleep 6
+lab> L | $H tail -6
+== local check through the same RPC handler: control image (modified, ORIGINAL trailer) ==
+md5sum: can't open '/lab/fw/control.bin': No such file or directory
+md5sum: can't open '/lab/fw/evil.bin': No such file or directory
+[9002] Internal error: RPC logic is incorrect, something unexpected happened (assert).
+File: "jrpc_srv/rpc/rpc_download.c"
+Function: "update_firmware"
+Line: 480
+dmsc rc=255
+#00309 Jun 19 16:06:44 [NOTE] AUTOUPDATE[842]: This device DIR_1260_MT7621D_NON4RU is not supported
+#00310 Jun 19 16:06:56 [ ERR] syslog: libmtd (_mtd_get_size_ex): get info err
+#00311 Jun 19 16:06:56 [ ERR] firmware_check_size[915]: mtdsize <= 0
+#00312 Jun 19 16:07:26 [ ERR] d_firmware_open[1095]: init firmware chunks failed
+== local check: forged image (modified, trailer re-stamped with the hardcoded key) ==
+[9002] Internal error: RPC logic is incorrect, something unexpected happened (assert).
+File: "jrpc_srv/rpc/rpc_download.c"
+Function: "update_firmware"
+Line: 480
+dmsc rc=255
+#00308 Jun 19 16:06:31 [INFO] init[103]: Boot time (phase 2): 5.79 sec (kernel), 31.36 (user)
+#00309 Jun 19 16:06:44 [NOTE] AUTOUPDATE[842]: This device DIR_1260_MT7621D_NON4RU is not supported
+#00310 Jun 19 16:06:56 [ ERR] syslog: libmtd (_mtd_get_size_ex): get info err
+#00311 Jun 19 16:06:56 [ ERR] firmware_check_size[915]: mtdsize <= 0
+#00312 Jun 19 16:07:26 [ ERR] d_firmware_open[1095]: init firmware chunks failed
+#00313 Jun 19 16:07:32 [ ERR] d_firmware_open[1143]: init firmware chunks failed
+@@RC=0@@

@@ -1,0 +1,53 @@
+Unicorn x86 16-bit real-mode emulation of the unmodified vendor code
+UNIFULL.SPB sha256 1c589f77d4a1f7b8ff1ca646517e8e02fef740d0a0409c809ef448f4c8b2fe6e (63488 bytes)
+image under test: segment 4000h in [06d74h]; session expects type "2K"
+
+== 1. vendor routine 0xae03 executed on every official module image (valid <=> AX == 0)
+  update_rescue/stream.rom   type=2K   bytes=65536  word0=4096  range=16*word0=65536  AX=0x0000 valid
+  update_rescue/rupdate.rom  type=UP   bytes=65536  word0=4096  range=16*word0=65536  AX=0x0000 valid
+  update_rescue/fs.bin       type=XX   bytes=32768  word0=2048  range=16*word0=32768  AX=0x0000 valid
+  update_rescue/sg.bin       type=XX   bytes=88681  word0=3536  range=16*word0=56576  AX=0x0000 valid
+  update_rescue/bclio.bin    type=XX   bytes=51243  word0=2048  range=16*word0=32768  AX=0x0000 valid
+  update_rescue/xt05.bin     type=XX   bytes=23294  word0=1024  range=16*word0=16384  AX=0x0000 valid
+  gold_unit/FBOOT            type=1E   bytes=48896  word0=3056  range=16*word0=48896  AX=0x0000 valid
+
+== 2. forged firmware through the gates (victim image: update_rescue/stream.rom, V03.22)
+   entry point (header +6) = 0x2a, vendor bytes there: fa 33 ff 8e
+   [a] original stream.rom
+       sha256 4f3139ddb78eef12b0d364491a268a7bed3521a5817f88f0ff1f689604628970
+       header 00 10 22 03 32 4b 2a 00 2d 0f 00 00 62 a7 e1 ec
+       bytes that differ from vendor stream.rom: 0
+       A  call 0xae03                  -> AX=0x0000
+       B  POST handler 0x2708          -> error code 0
+       C  POST handler 0x2917          -> reached 0x4d9b (flash routine): ACCEPTED
+       D  TFTP path 0x6f14             -> reached 0x4d9b (flash routine): ACCEPTED
+   [b] entry patched to EB FE, checksum word left untouched
+       sha256 40130a48e4b64c7cf94c93cbd3e34973168a44396df3122427e3d5a857107b57
+       header 00 10 22 03 32 4b 2a 00 2d 0f 00 00 62 a7 e1 ec
+       bytes that differ from vendor stream.rom: 2 (+0x2a, +0x2b)
+       A  call 0xae03                  -> AX=0xcaf1
+       B  POST handler 0x2708          -> error code 8
+       C  POST handler 0x2917          -> not reached (header test aborted the upload)
+       D  TFTP path 0x6f14             -> REJECTED (TFTP error sender 0ac95h); then reset via 033dh
+   [c] entry patched to EB FE and checksum word recomputed
+       sha256 10d0420e31ce73350df4f64664098da7f4a74559637edf5f835db247bd9fb595
+       header 00 10 22 03 32 4b 2a 00 2d 0f 00 00 62 a7 f0 21
+       bytes that differ from vendor stream.rom: 4 (+0xe, +0xf, +0x2a, +0x2b)
+       A  call 0xae03                  -> AX=0x0000
+       B  POST handler 0x2708          -> error code 0
+       C  POST handler 0x2917          -> reached 0x4d9b (flash routine): ACCEPTED
+       D  TFTP path 0x6f14             -> reached 0x4d9b (flash routine): ACCEPTED
+   [d] control: rupdate.rom (type "UP", valid checksum) in a "2K" session
+       sha256 d38cbc973f2f617ad8c344db5515ce16b09712395b534daa4fdfd26ad7e5de9b
+       header 00 10 01 01 55 50 2a 00 98 09 00 00 62 a7 18 07
+       bytes that differ from vendor stream.rom: 63413 (+0x2, +0x3, +0x4, +0x5)
+       A  call 0xae03                  -> AX=0x0000
+       B  POST handler 0x2708          -> error code 7
+       C  POST handler 0x2917          -> not reached (header test aborted the upload)
+       D  TFTP path 0x6f14             -> reached 0x4d9b (flash routine): ACCEPTED
+
+== 3. the updater module rupdate.rom V01.01 carries the identical routine at 0x9952
+   bytes 0x9952..0x9972 == UNIFULL.SPB 0xae03..0xae23: True
+   call 0x9952, [a] original stream.rom                              -> AX=0x0000
+   call 0x9952, [b] entry patched to EB FE, checksum word left untouched -> AX=0xcaf1
+   call 0x9952, [c] entry patched to EB FE and checksum word recomputed -> AX=0x0000

@@ -1,0 +1,107 @@
+{
+ "rootfs": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/D-Link/DIR-878__B12-05/_work/rootfs",
+ "arch": "mipsel",
+ "libc": [
+  "uClibc"
+ ],
+ "bus_mode": "cfm",
+ "web_daemon": "/usr/sbin/anweb",
+ "init_daemons": [
+  "/usr/bin/dmsc"
+ ],
+ "kernel": "/home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta",
+ "boot": {
+  "ok": false,
+  "boot_outcome": "BootFail",
+  "family_id": "auto_dir_878_mt7621at",
+  "firmware_id": "auto_dir_878_mt7621at",
+  "arch": "mipsel",
+  "bus_mode": "cfm",
+  "boot_s": 25.941,
+  "qemu_boot_s": 7.800437242724001,
+  "host_port": 39243,
+  "guest_ip": "192.168.0.1",
+  "port_forwards": {
+   "80": 39243,
+   "443": 49099,
+   "8080": 43875
+  },
+  "tracefs_available": true,
+  "readiness": {
+   "ready": false,
+   "tcp_listening": false,
+   "http_status": null,
+   "body_bytes": 0,
+   "hollow": true,
+   "reason": "no TCP listener on guest port 80"
+  },
+  "shims_failed": [],
+  "daemons_failed_count": 0,
+  "resource_closure_ledger": {
+   "recovered_count": 0,
+   "attempted_dirty_count": 0,
+   "rejected_count": 0,
+   "recovered": [],
+   "attempted_dirty_paths": [],
+   "rejected": [],
+   "closure_residual_entries": []
+  },
+  "snapshots": [
+   "Snap_init",
+   "Snap_pre"
+  ],
+  "vendor_binaries_modified": 0,
+  "witness_probes_registered": 0,
+  "witness_probes_failed": 0,
+  "error_code": "E_BOOT_READINESS_FAILED"
+ },
+ "guest": [
+  {
+   "name": "env",
+   "cmd": "cat /proc/version; cat /proc/mtd 2>&1; ls /dev/mtd* 2>&1; ls -l /ro_verifier",
+   "rc": 0,
+   "seconds": 0.1,
+   "output": "Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)\ncat: can't open '/proc/mtd': No such file or directory\nls: /dev/mtd*: No such file or directory\n-r-xr-xr-x    1 0        0             4500 arbitrary.bin\n-rwxr-xr-x    1 0        0          3014839 busd\n-r-xr-xr-x    1 0        0          9700288 forged.bin\n-r-xr-xr-x    1 0        0          9700288 forged_rootfs.bin\n-r-xr-xr-x    1 0        0             6572 fwcheck_shim.so\ndrwxr-xr-x    2 0        0                0 modules\n-r-xr-xr-x    1 0        0          9700288 official.bin\n-r-xr-xr-x    1 0        0              949 run_fwcheck.sh\n-r-xr-xr-x    1 0        0          9700288 tampered.bin\n-r--r--r--    1 0        0           135092 vendor_integrity.json"
+  },
+  {
+   "name": "run",
+   "cmd": "sh /ro_verifier/run_fwcheck.sh",
+   "rc": 0,
+   "seconds": 4.7,
+   "output": "sh /ro_verifier/run_fwcheck.sh\n# sh /ro_verifier/run_fwcheck.sh\nDec 28 08:36:46 firmware_check_signature[161]: Check signature in the firmware\nDec 28 08:36:46 firmware_check_signature[161]: Signature OK!\nDec 28 08:36:46 firmware_check_signature[161]: Check signature in the firmware\nDec 28 08:36:46 firmware_check_signature[161]: Wrong signature!\nDec 28 08:36:46 firmware_check_signature[161]: Check signature in the firmware\nDec 28 08:36:47 firmware_check_signature[161]: Signature OK!\nDec 28 08:36:47 firmware_check_signature[161]: Check signature in the firmware\nDec 28 08:36:47 firmware_check_signature[161]: Signature OK!\nDec 28 08:36:47 firmware_check_signature[161]: Check signature in the firmware\nDec 28 08:36:47 firmware_check_signature[161]: Signature OK!\n# echo __RC_3569[   21.761987] random: crng init done\n[   21.762144] random: 18 urandom warning(s) missed due to ratelimiting\n790_42__=$?"
+  },
+  {
+   "name": "harness_out",
+   "cmd": "cat /tmp/fwcheck.out",
+   "rc": 0,
+   "seconds": 0.0,
+   "output": "cat /tmp/fwcheck.out\n# cat /tmp/fwcheck.out\n[harness] fwcheck_shim loaded into vendor /usr/bin/dmsc (libglobal.so)\n[harness] file=/ro_verifier/official.bin size=9700288\n[harness] d_mtd_get_size(arg=0x00000000) -> 16777216 (shim: guest has no /dev/mtd)\n[harness] d_firmware_check() returned 2  (2 = accepted)\n[harness] file=/ro_verifier/tampered.bin size=9700288\n[harness] d_mtd_get_size(arg=0x00000000) -> 16777216 (shim: guest has no /dev/mtd)\n[harness] d_firmware_check() returned 0  (0 = rejected)\n[harness] file=/ro_verifier/forged.bin size=9700288\n[harness] d_mtd_get_size(arg=0x00000000) -> 16777216 (shim: guest has no /dev/mtd)\n[harness] d_firmware_check() returned 2  (2 = accepted)\n[harness] file=/ro_verifier/forged_rootfs.bin size=9700288\n[harness] d_mtd_get_size(arg=0x00000000) -> 16777216 (shim: guest has no /dev/mtd)\n[harness] d_firmware_check() returned 2  (2 = accepted)\n[harness] file=/ro_verifier/arbitrary.bin size=4500\n[harness] d_mtd_get_size(arg=0x00000000) -> 16777216 (shim: guest has no /dev/mtd)\n[harness] d_firmware_check() returned 2  (2 = accepted)\nharness exit code: 0\n--- md5sum of the images checked in the guest ---\n54d9fdc0efa88adf598aae747c6286d8  /ro_verifier/official.bin\n9672705985b1dbae52ea404c98adef38  /ro_verifier/tampered.bin\ne248fd8de53f669d27c884bb7982c17e  /ro_verifier/forged.bin\na4a72dab6de2bdc964e9174f934c559d  /ro_verifier/forged_rootfs.bin\n379a596578896e7f23c81945c57659c0  /ro_verifier/arbitrary.bin"
+  },
+  {
+   "name": "syslog",
+   "cmd": "cat /tmp/syslog.log /tmp/syslogd.err 2>&1",
+   "rc": 1,
+   "seconds": 0.0,
+   "output": "cat /tmp/syslog.log /tmp/syslogd.err 2>&1\n=$?\ncat: can't open '/tmp/syslog.log': No such file or directory\nsyslogd: bind: Read-only file system"
+  },
+  {
+   "name": "ps",
+   "cmd": "ps; netstat -ltn 2>/dev/null",
+   "rc": 12,
+   "seconds": 0.1,
+   "output": "PID USER       VSZ STAT COMMAND\n    1 0         1856 S    /bin/sh\n    2 0            0 SW   [kthreadd]\n    3 0            0 IW<  [rcu_gp]\n    4 0            0 IW<  [rcu_par_gp]\n    5 0            0 IW   [kworker/0:0-eve]\n    6 0            0 IW<  [kworker/0:0H-ev]\n    7 0            0 IW   [kworker/u2:0-ev]\n    8 0            0 IW<  [mm_percpu_wq]\n    9 0            0 SW   [ksoftirqd/0]\n   10 0            0 IW   [rcu_sched]\n   11 0            0 IW   [rcu_bh]\n   12 0            0 SW   [migration/0]\n   13 0            0 IW   [kworker/0:1-eve]\n   14 0            0 SW   [cpuhp/0]\n   15 0            0 SW   [kdevtmpfs]\n   16 0            0 IW<  [netns]\n   17 0            0 SW   [kauditd]\n   18 0            0 SW   [khungtaskd]\n   19 0            0 SW   [oom_reaper]\n   20 0            0 IW<  [writeback]\n   21 0            0 SW   [kcompactd0]\n   22 0            0 SWN  [ksmd]\n   23 0            0 IW<  [crypto]\n   24 0            0 IW<  [kintegrityd]\n   25 0            0 IW<  [kblockd]\n   26 0            0 IW<  [ata_sff]\n   27 0            0 IW<  [devfreq_wq]\n   28 0            0 SW   [watchdogd]\n   29 0            0 IW<  [kworker/0:1H-ev]\n   30 0            0 SW   [kswapd0]\n   45 0            0 IW<  [kthrotld]\n   46 0            0 IW<  [ipv6_addrconf]\n   47 0            0 IW   [kworker/u2:1]\n   49 0            0 IW   [kworker/u2:2-ev]\n   57 0            0 IW<  [kstrp]\n  106 0         520m S    /ro_verifier/busd --sock /vendor_root/var/cfm_socket\n  130 0        27712 S    /usr/sbin/anweb\n  167 0         1840 R    ps"
+  }
+ ],
+ "http": [
+  {
+   "probe": "GET /",
+   "bytes": 55,
+   "head": "HTTP/1.1 303 See other\r\nLocation: /admin/index.html\r\n\r\n"
+  },
+  {
+   "probe": "GET /fwupgrade?action=upgrade",
+   "bytes": 106,
+   "head": "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"error\": {\"code\": 10005, \"message\": \"Request denied\"}}"
+  }
+ ]
+}

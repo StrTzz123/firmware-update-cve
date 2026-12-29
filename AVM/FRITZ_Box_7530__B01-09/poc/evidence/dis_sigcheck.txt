@@ -1,0 +1,226 @@
+==== signature_check  lib/libfwupdate.so.0.0.0  0x52d0-0x5488
+    52d0:  ldr      r3, [pc, #0x184]   ; [0x545c]=0x2b80
+    52d4:  ldr      r2, [pc, #0x184]   ; [0x5460]=0x194
+    52d8:  add      r3, pc, r3   ; r3=0x7e60 "p|"
+    52dc:  push     {r4, r5, r6, r7, r8, sb, lr}
+    52e0:  mov      r6, r0
+    52e4:  ldr      r7, [r3, r2]
+    52e8:  sub      sp, sp, #0xcc
+    52ec:  ldr      r1, [pc, #0x170]   ; [0x5464]=0x1480
+    52f0:  add      r5, sp, #0x44
+    52f4:  ldr      r0, [pc, #0x16c]   ; [0x5468]=0x147e
+    52f8:  ldr      r3, [r7]
+    52fc:  add      r1, pc, r1   ; r1=0x6784 "w"
+    5300:  add      r0, pc, r0   ; r0=0x6786 "/var/tmp/fwsign.log"
+    5304:  str      r3, [sp, #0xc4]
+    5308:  bl       #0x23e4   ; -> fopen64
+    530c:  ldr      r3, [pc, #0x158]   ; [0x546c]=0x2e30
+    5310:  mov      r2, #0x80
+    5314:  mov      r1, #0
+    5318:  add      r3, pc, r3   ; r3=0x8150
+    531c:  str      r0, [r3, #0x288]
+    5320:  mov      r0, r5
+    5324:  bl       #0x22d0   ; -> memset
+    5328:  ldr      r1, [pc, #0x140]   ; [0x5470]=0x138b
+    532c:  mov      r0, r6
+    5330:  add      r1, pc, r1   ; r1=0x66c3 "r"
+    5334:  bl       #0x23e4   ; -> fopen64
+    5338:  subs     r4, r0, #0
+    533c:  beq      #0x5424
+    5340:  mov      r3, r4
+    5344:  mov      r2, #0x80
+    5348:  mov      r1, #1
+    534c:  mov      r0, r5
+    5350:  bl       #0x2264   ; -> fread
+    5354:  cmp      r0, #0x80
+    5358:  movne    r8, #0
+    535c:  bne      #0x537c
+    5360:  mov      r2, #1
+    5364:  mov      r3, r4
+    5368:  mov      r1, r2
+    536c:  add      r0, sp, #7
+    5370:  bl       #0x2264   ; -> fread
+    5374:  subs     r8, r0, #1
+    5378:  movne    r8, #1
+    537c:  mov      r0, r4
+    5380:  bl       #0x2498   ; -> fclose
+    5384:  cmp      r8, #0
+    5388:  beq      #0x5424
+    538c:  ldr      sb, [pc, #0xe0]   ; [0x5474]=0x13fa
+    5390:  mov      r6, #1
+    5394:  add      r8, sp, #8
+    5398:  add      sb, pc, sb   ; sb=0x679a "/etc/avm_firmware_public_key%u"
+    539c:  mov      r3, r6
+    53a0:  mov      r2, sb
+    53a4:  mov      r1, #0x3c
+    53a8:  mov      r0, r8
+    53ac:  add      r6, r6, #1
+    53b0:  bl       #0x2240   ; -> snprintf
+    53b4:  mov      r1, r5
+    53b8:  mov      r0, r8
+    53bc:  bl       #0x4030
+    53c0:  sxth     r4, r0
+    53c4:  cmp      r6, #9
+    53c8:  cmple    r4, #0
+    53cc:  beq      #0x539c
+    53d0:  cmp      r4, #0
+    53d4:  bne      #0x53ec
+    53d8:  ldr      r0, [pc, #0x98]   ; [0x5478]=0x13d1
+    53dc:  mov      r1, r5
+    53e0:  add      r0, pc, r0   ; r0=0x67b9 "/etc/plugin_global_key.pem"
+    53e4:  bl       #0x4030
+    53e8:  sxth     r4, r0
+    53ec:  ldr      r5, [pc, #0x88]   ; [0x547c]=0x2d58
+    53f0:  add      r5, pc, r5   ; r5=0x8150
+    53f4:  ldr      r0, [r5, #0x288]
+    53f8:  cmp      r0, #0
+    53fc:  beq      #0x540c
+    5400:  bl       #0x2498   ; -> fclose
+    5404:  mov      r3, #0
+    5408:  str      r3, [r5, #0x288]
+    540c:  ldr      r2, [sp, #0xc4]
+    5410:  mov      r0, r4
+    5414:  ldr      r3, [r7]
+    5418:  cmp      r2, r3
+    541c:  beq      #0x5454
+    5420:  bl       #0x2270   ; -> __stack_chk_fail
+    5424:  ldr      r3, [pc, #0x54]   ; [0x5480]=0x2d20
+    5428:  add      r3, pc, r3   ; r3=0x8150
+    542c:  ldr      r0, [r3, #0x288]
+    5430:  cmp      r0, #0
+    5434:  moveq    r4, r0
+    5438:  beq      #0x53ec
+    543c:  ldr      r1, [pc, #0x40]   ; [0x5484]=0x1384
+    5440:  mov      r2, r6
+    5444:  mov      r4, #0
+    5448:  add      r1, pc, r1   ; r1=0x67d4 "failed to read %s
+"
+    544c:  bl       #0x2198   ; -> fprintf
+    5450:  b        #0x53ec
+    5454:  add      sp, sp, #0xcc
+    5458:  pop      {r4, r5, r6, r7, r8, sb, pc}
+    545c:  andeq    r2, r0, r0, lsl #23
+    5460:  muleq    r0, r4, r1
+    5464:  andeq    r1, r0, r0, lsl #9
+    5468:  andeq    r1, r0, lr, ror r4
+    546c:  andeq    r2, r0, r0, lsr lr
+    5470:  andeq    r1, r0, fp, lsl #7
+    5474:  strdeq   r1, r2, [r0], -sl
+    5478:  ldrdeq   r1, r2, [r0], -r1
+    547c:  andeq    r2, r0, r8, asr sp
+    5480:  andeq    r2, r0, r0, lsr #26
+    5484:  andeq    r1, r0, r4, lsl #7
+
+==== check_with_key  lib/libfwupdate.so.0.0.0  0x4030-0x41a0
+    4030:  ldr      r3, [pc, #0xf0]   ; [0x4128]=0x3e20
+    4034:  ldr      r2, [pc, #0xf0]   ; [0x412c]=0x194
+    4038:  add      r3, pc, r3   ; r3=0x7e60 "p|"
+    403c:  push     {r4, r5, r6, r7, r8, sb, lr}
+    4040:  mov      sb, r1
+    4044:  ldr      r6, [r3, r2]
+    4048:  sub      sp, sp, #0x294
+    404c:  ldr      r1, [pc, #0xdc]   ; [0x4130]=0x2667
+    4050:  ldr      r3, [r6]
+    4054:  add      r1, pc, r1   ; r1=0x66c3 "r"
+    4058:  str      r3, [sp, #0x28c]
+    405c:  bl       #0x23e4   ; -> fopen64
+    4060:  subs     r4, r0, #0
+    4064:  beq      #0x4118
+    4068:  add      r5, sp, #0x8c
+    406c:  mov      r2, r4
+    4070:  mov      r1, #0x200
+    4074:  mov      r0, r5
+    4078:  bl       #0x24bc   ; -> fgets
+    407c:  cmp      r0, r5
+    4080:  mov      r7, r0
+    4084:  bne      #0x410c
+    4088:  add      r5, sp, #0xc
+    408c:  mov      r2, r4
+    4090:  mov      r1, #0x80
+    4094:  mov      r0, r5
+    4098:  bl       #0x24bc   ; -> fgets
+    409c:  cmp      r0, r5
+    40a0:  mov      r8, r0
+    40a4:  bne      #0x410c
+    40a8:  mov      r0, r4
+    40ac:  bl       #0x2498   ; -> fclose
+    40b0:  mov      r1, r8
+    40b4:  mov      r0, r7
+    40b8:  bl       #0x230c   ; -> ac_build_public_rsa_key_from_hexstrings
+    40bc:  mov      r4, r0
+    40c0:  bl       #0x2420   ; -> EVP_md5
+    40c4:  ldr      r1, [pc, #0x68]   ; [0x4134]=0x4074
+    40c8:  mov      r3, #0x80
+    40cc:  str      r3, [sp]
+    40d0:  mov      r2, #0x10
+    40d4:  add      r1, pc, r1   ; r1=0x8150
+    40d8:  mov      r3, sb
+    40dc:  str      r4, [sp, #4]
+    40e0:  add      r1, r1, #0x200
+    40e4:  bl       #0x20fc   ; -> ac_check_signature
+    40e8:  mov      r5, r0
+    40ec:  mov      r0, r4
+    40f0:  bl       #0x2258   ; -> EVP_PKEY_free
+    40f4:  ldr      r2, [sp, #0x28c]
+    40f8:  mov      r0, r5
+    40fc:  ldr      r3, [r6]
+    4100:  cmp      r2, r3
+    4104:  beq      #0x4120
+    4108:  bl       #0x2270   ; -> __stack_chk_fail
+    410c:  mov      r0, r4
+    4110:  mov      r4, #0
+    4114:  bl       #0x2498   ; -> fclose
+    4118:  mov      r5, r4
+    411c:  b        #0x40ec
+    4120:  add      sp, sp, #0x294
+    4124:  pop      {r4, r5, r6, r7, r8, sb, pc}
+    4128:  andeq    r3, r0, r0, lsr #28
+    412c:  muleq    r0, r4, r1
+    4130:  andeq    r2, r0, r7, ror #12
+    4134:  andeq    r4, r0, r4, ror r0
+    4138:  push     {r4, r5, r6, r7, r8, lr}
+    413c:  mov      r4, r0
+    4140:  mov      r0, r1
+    4144:  mov      r7, r1
+    4148:  bl       #0x2144   ; -> strlen
+    414c:  cmp      r4, #0
+    4150:  mov      r5, r0
+    4154:  ldreq    r4, [pc, #0x6c]   ; [0x41c8]=0x3ff0
+    4158:  addeq    r4, pc, r4
+    415c:  ldr      r6, [pc, #0x68]   ; [0x41cc]=0x3fe8
+    4160:  add      r6, pc, r6   ; r6=0x8150
+    4164:  sub      r3, r6, r4
+    4168:  add      r3, r3, r5
+    416c:  cmp      r3, #0
+    4170:  bge      #0x41a8
+    4174:  mov      r0, r4
+    4178:  bl       #0x2144   ; -> strlen
+    417c:  add      r2, r0, #1
+    4180:  mov      r1, r4
+    4184:  add      r0, r6, r5
+    4188:  bl       #0x215c   ; -> memmove
+    418c:  ldr      r0, [pc, #0x3c]   ; [0x41d0]=0x3fb0
+    4190:  mov      r2, r5
+    4194:  mov      r1, r7
+    4198:  add      r0, pc, r0   ; r0=0x8150
+    419c:  bl       #0x23fc   ; -> memcpy
+
+==== signature_set_crc  lib/libfwupdate.so.0.0.0  0x522c-0x5270
+    522c:  ldr      r3, [pc, #0x8c]   ; [0x52c0]=0x2c24
+    5230:  ldr      r2, [pc, #0x8c]   ; [0x52c4]=0x194
+    5234:  add      r3, pc, r3   ; r3=0x7e60 "p|"
+    5238:  push     {r0, r1, r4, r5, r6, r7, r8, sb, sl, lr}
+    523c:  mov      r7, r0
+    5240:  ldr      r6, [r3, r2]
+    5244:  ldr      r3, [r6]
+    5248:  str      r3, [sp, #4]
+    524c:  bl       #0x2144   ; -> strlen
+    5250:  cmp      r0, #0x20
+    5254:  bne      #0x52a4
+    5258:  ldr      r4, [pc, #0x68]   ; [0x52c8]=0x2ee0
+    525c:  mov      r5, #0x1e
+    5260:  ldr      sb, [pc, #0x64]   ; [0x52cc]=0x1507
+    5264:  mov      sl, sp
+    5268:  add      r4, pc, r4   ; r4=0x8150
+    526c:  mov      r8, #0
+

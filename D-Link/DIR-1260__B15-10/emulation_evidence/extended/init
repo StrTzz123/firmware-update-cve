@@ -1,0 +1,32 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib:/usr/lib:/lib/private
+echo '[B15] QEMU bootstrap'
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+insmod /lab/mii.ko
+insmod /lab/pcnet32.ko
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 192.168.0.1 netmask 255.255.255.0 up
+ifconfig -a
+ulimit -c 0
+case "$(cat /proc/cmdline)" in
+  *lab.vendor*)
+    umount /sys
+    umount /proc
+    /bin/sh /lab/observe.sh </dev/null >/dev/ttyS1 2>&1 &
+    echo '[B15] exec /sbin/init as PID 1'
+    exec /sbin/init
+    ;;
+  *)
+    mount -t tmpfs tmpfs /tmp
+    mount -t tmpfs tmpfs /system
+    mount -t tmpfs tmpfs /dev/shm
+    mount -t devpts devpts /dev/pts
+    mkdir -p /tmp/var/run /tmp/var/log /tmp/var/lock /tmp/etc /tmp/default /tmp/mnt /tmp/dev /tmp/resolv.conf.d
+    /bin/sh /lab/observe.sh </dev/null >/dev/ttyS1 2>&1 &
+    echo '[B15] manual anweb'
+    /usr/sbin/anweb -D &
+    while :; do sleep 100; done
+    ;;
+esac

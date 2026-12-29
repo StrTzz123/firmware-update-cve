@@ -1,0 +1,101 @@
+## emu_boot_probe.py --rootfs _work/unpacked --probe "GET /"  (emulation_evidence/boot.log, exit 1)
+{
+ "rootfs": "/home/tangzhizhuo/lab_runs/B15-25/_work/unpacked",
+ "arch": "unknown",
+ "libc": [
+  "unknown"
+ ],
+ "bus_mode": "none",
+ "web_daemon": "",
+ "supported_by_substrate": false,
+ "outcome": "UnsupportedArch"
+}
+
+
+## qemu-system-mips full-system boot of the extracted VxWorks image (emulation_evidence/clock_long.run, line 1, folded at 150 chars)
+qemu-system-mips -machine malta -cpu 24Kc -m 256M -accel tcg -smp 1 -display none -nic none -no-reboot -monitor none -qmp stdio -S -icount
+         shift=6,align=off,sleep=off -rtc clock=vm -serial file:/home/tangzhizhuo/lab_runs/B15-25/out/clock_long/console.log -serial
+         file:/home/tangzhizhuo/lab_runs/B15-25/out/clock_long/serial1.log -serial file:/home/tangzhizhuo/lab_runs/B15-25/out/clock_long/serial2.log
+         -chardev file,id=tx,path=/home/tangzhizhuo/lab_runs/B15-25/out/clock_long/uart2000.log -device isa-serial,iobase=0x2000,irq=5,chardev=tx
+         -kernel /home/tangzhizhuo/lab_runs/B15-25/_work/clock.elf -d in_asm,int,guest_errors,unimp -D /dev/stderr
+
+## serial console of that VM (emulation_evidence/console.log, CR removed)
+old idle is 846c1820,new idle is 0
+
+Unsupport device ID, 0xffffff
+
+bootrom_init failed,rc:-9.
+
+System startup OK
+
+product_info_init error
+
+Exception Type:9-breakpoint exception 
+
+TaskID=86f094f0, TaskName=root
+
+zero			at			v0			v1
+
+00000000		fffffffe		82180000		81de0000		
+
+a0			a1			a2			a3
+
+82200000		00000000		ffda0000		00000000		
+
+t0			t1			t2			t3
+
+0000ff00		ffff00ff		8226ebd8		86f09530		
+
+t4			t5			t6			t7
+
+00000000		00000000		86f09420		86f094f0		
+
+s0			s1			s2			s3
+
+00000001		00000000		00000000		00000000		
+
+s4			s5			s6			s7
+
+00000000		00000000		00000000		00000000		
+
+t8			t9			k0			k1
+
+00000004		81eb0000		00000000		00000000		
+
+gp			sp			s8			ra
+
+81c310b0		86f09490		00000000		801947f0		
+
+pc
+
+80194810
+
+sr    = 1000ff01
+
+cause = 00000024
+
+BreakNum: 1, Offset: 0xafffe000
+
+System is rebooting, flag=0xf0004
+
+System reboot stub done
+
+
+
+## runs: name pid qemu_exit captured_serial_bytes trace_bytes (emulation_evidence/vms.txt)
+run pid QEMU_exit captured_serial_bytes trace_bytes
+malta24 367573 0 0 186055
+pic 643462 0 0 141827
+masked 734793 0 0 375952
+clock24 1315491 0 0 582594
+clock_uart 2108676 0 96 582594
+clock_bsp 2474227 0 96 630455
+clock_long 2904504 0 845 1205630
+clock_net 4070694 0 845 1207030
+
+
+## HTTP probes against 127.0.0.1:36761 -> 10.0.2.15:80 (emulation_evidence/probes.exit)
+t=20s curl_exit=28
+t=30s curl_exit=28
+t=40s curl_exit=28
+

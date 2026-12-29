@@ -1,0 +1,27 @@
++ mkdir -p _work/check/_work _work/check/out
++ cd _work/check
++ cp /home/tangzhizhuo/lab_runs/B02-09/sample.fw /home/tangzhizhuo/lab_runs/B02-09/emu_boot_probe.py .
++ cp /home/tangzhizhuo/lab_runs/B02-09/out/metadata.py /home/tangzhizhuo/lab_runs/B02-09/out/layout.sh /home/tangzhizhuo/lab_runs/B02-09/out/init.sh /home/tangzhizhuo/lab_runs/B02-09/out/build.sh /home/tangzhizhuo/lab_runs/B02-09/out/zone.sh out/
++ 7z l sample.fw
++ 7z x -o_work/rootfs -y sample.fw
++ python out/metadata.py
++ bash out/layout.sh
+++ tail -n+2 /home/tangzhizhuo/lab_runs/B02-09/out/layout.txt
++ diff -u /dev/fd/63 /dev/fd/62
+++ tail -n+2 out/layout.txt
++ cp -a /home/tangzhizhuo/lab_runs/B02-09/_work/system _work/
++ for p in bb extra system.img
++ ln -s /home/tangzhizhuo/lab_runs/B02-09/_work/bb _work/bb
++ for p in bb extra system.img
++ ln -s /home/tangzhizhuo/lab_runs/B02-09/_work/extra _work/extra
++ for p in bb extra system.img
++ ln -s /home/tangzhizhuo/lab_runs/B02-09/_work/system.img _work/system.img
++ mkdir -p _work/guest
++ cp -a /home/tangzhizhuo/lab_runs/B02-09/_work/guest/diag _work/guest/
++ bash out/zone.sh
+debugfs 1.47.2 (1-Jan-2025)
+c89bd488077b3d03660a3e484700bfb30b191210340ff46b11b9ea7ef5ed683d  _work/system/usr/share/zoneinfo/tzdata
++ bash out/build.sh
++ diff -qr --no-dereference /home/tangzhizhuo/lab_runs/B02-09/_work/guest _work/guest
++ echo 'OK: repeated extraction matches saved layout, repeated staging matches final guest, including init'
+OK: repeated extraction matches saved layout, repeated staging matches final guest, including init

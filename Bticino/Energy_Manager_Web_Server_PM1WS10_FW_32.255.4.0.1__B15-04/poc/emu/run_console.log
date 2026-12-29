@@ -1,0 +1,163 @@
+[    0.000000] Booting Linux on physical CPU 0x0
+[    0.000000] Linux version 6.1.0-50-armmp (debian-kernel@lists.debian.org) (gcc-12 (Debian 12.2.0-14+deb12u1) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Debian 6.1.176-1 (2026-07-02)
+[    0.000000] CPU: ARMv7 Processor [414fc0f0] revision 0 (ARMv7), cr=10c5387d
+[    0.000000] CPU: div instructions available: patching division code
+[    0.000000] CPU: PIPT / VIPT nonaliasing data cache, PIPT instruction cache
+[    0.000000] OF: fdt: Machine model: linux,dummy-virt
+[    0.000000] random: crng init done
+[    0.000000] earlycon: pl11 at MMIO 0x09000000 (options '')
+[    0.000000] printk: bootconsole [pl11] enabled
+[    0.013404] CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[    0.059118] /cpus/cpu@0 missing clock-frequency property
+[    0.059662] /cpus/cpu@1 missing clock-frequency property
+[    0.087020] CPU1: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[   13.254790] pci-host-generic 4010000000.pcie: can't claim ECAM area [mem 0x10000000-0x1fffffff]: address conflict with pcie@10000000 [mem 0x10000000-0x3efeffff]
+== B15-04 guest: Linux 6.1.0-50-armmp armv7l ==
+openjdk version "17.0.19" 2026-04-21
+OpenJDK Runtime Environment (build 17.0.19+10-1-deb12u2-Debian)
+OpenJDK Server VM (build 17.0.19+10-1-deb12u2-Debian, mixed mode, sharing)
+== [0] application directory before the test ==
+/opt/wsmeasure:
+total 39336
+drwxr-xr-x    3 root     root           100 Dec 28 12:36 .
+drwxr-xr-x    3 root     root            60 Dec 28 12:33 ..
+drwxr-xr-x    2 root     root            40 Dec 28 12:36 plugins
+-rw-r--r--    1 root     root      40272830 Dec 28 12:37 wsmeasure.jar
+-rw-r--r--    1 root     root            39 Dec 28 12:37 wsmeasure.manifest
+
+/opt/wsmeasure/plugins:
+total 0
+drwxr-xr-x    2 root     root            40 Dec 28 12:36 .
+drwxr-xr-x    3 root     root           100 Dec 28 12:36 ..
+e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2  /vendor/wsmeasure.jar
+e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2  wsmeasure.jar
+
+########## [1] POST /x/raw?upload  filename=evil.zip  (Zip-Slip entry: evil/../../../../../../../../tmp/B15-04_ZIPSLIP_PROOF.txt)
+[harness] vendor handler : plugins/wsmeasure/user.class
+[harness] loaded from    : /opt/wsmeasure/wsmeasure.jar
+[harness] jar sha256     : e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2
+[harness] JVM OpenJDK Server VM 17.0.19, os.arch=arm, user.dir=/opt/wsmeasure
+[harness] getUserVersion(): WSMEASURE 4.0.1  -> running CHECKPOINT = 15
+[harness] handler        : public static void plugins.wsmeasure.user.httpRawEvent(java.lang.String,boolean,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.io.BufferedOutputStream,java.io.BufferedInputStream) throws java.lang.Exception
+
+[harness] >>> POST /x/raw?upload HTTP/1.1   (request 777 bytes, body 553 bytes)
+[harness] <<< vendor response (183 bytes):
+[harness]     | HTTP/1.1 200 OK
+[harness]     | Date: Mon, 28 Dec 2026 12:39:42 UTC
+[harness]     | Server: HSYCO/3.10.0 BETA Build 0140 DEV 27
+[harness]     | Content-length: 2
+[harness]     | Content-type: text/plain
+[harness]     | Cache-Control: no-store, no-cache
+[harness]     | 
+[harness]     | ok
+== [1] result: files outside the application directory ==
+total 4
+drwxrwxrwt    3 root     root            80 Dec 28 12:39 .
+drwxr-xr-x   17 root     root           380 Dec 28 12:38 ..
+-rw-rw-rw-    1 root     root            65 Dec 28 12:39 B15-04_ZIPSLIP_PROOF.txt
+drwxr-xr-x    2 root     root            40 Dec 28 12:39 hsperfdata_root
+--- cat /tmp/B15-04_ZIPSLIP_PROOF.txt ---
+B15-04 Zip-Slip proof: written by plugins.wsmeasure.user.unzip()
+total 0
+drwxr-xr-x    3 root     root            60 Dec 28 12:39 .
+drwxr-xr-x    3 root     root           100 Dec 28 12:36 ..
+drwxrwxrwx    2 root     root            40 Dec 28 12:39 evil
+
+########## [2] POST /x/raw?upload  filename=wsmeasure.jar  (attacker jar, wsmeasure.manifest checkpoint=14 < 15)
+[harness] vendor handler : plugins/wsmeasure/user.class
+[harness] loaded from    : /opt/wsmeasure/wsmeasure.jar
+[harness] jar sha256     : e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2
+[harness] JVM OpenJDK Server VM 17.0.19, os.arch=arm, user.dir=/opt/wsmeasure
+[harness] getUserVersion(): WSMEASURE 4.0.1  -> running CHECKPOINT = 15
+[harness] handler        : public static void plugins.wsmeasure.user.httpRawEvent(java.lang.String,boolean,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.io.BufferedOutputStream,java.io.BufferedInputStream) throws java.lang.Exception
+
+[harness] >>> POST /x/raw?upload HTTP/1.1   (request 39015400 bytes, body 39015171 bytes)
+[harness] <<< vendor response (186 bytes):
+[harness]     | HTTP/1.1 200 OK
+[harness]     | Date: Mon, 28 Dec 2026 12:40:14 UTC
+[harness]     | Server: HSYCO/3.10.0 BETA Build 0140 DEV 27
+[harness]     | Content-length: 5
+[harness]     | Content-type: text/plain
+[harness]     | Cache-Control: no-store, no-cache
+[harness]     | 
+[harness]     | error
+== [2] result ==
+e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2  wsmeasure.jar
+total 39336
+drwxr-xr-x    3 root     root           100 Dec 28 12:36 .
+drwxr-xr-x    3 root     root            60 Dec 28 12:33 ..
+drwxr-xr-x    3 root     root            60 Dec 28 12:39 plugins
+-rw-r--r--    1 root     root      40272830 Dec 28 12:37 wsmeasure.jar
+-rw-r--r--    1 root     root            39 Dec 28 12:37 wsmeasure.manifest
+
+########## [3] POST /x/raw?upload  filename=wsmeasure.jar  (same attacker jar, checkpoint=999999)
+[harness] vendor handler : plugins/wsmeasure/user.class
+[harness] loaded from    : /opt/wsmeasure/wsmeasure.jar
+[harness] jar sha256     : e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2
+[harness] JVM OpenJDK Server VM 17.0.19, os.arch=arm, user.dir=/opt/wsmeasure
+[harness] getUserVersion(): WSMEASURE 4.0.1  -> running CHECKPOINT = 15
+[harness] handler        : public static void plugins.wsmeasure.user.httpRawEvent(java.lang.String,boolean,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.io.BufferedOutputStream,java.io.BufferedInputStream) throws java.lang.Exception
+
+[harness] >>> POST /x/raw?upload HTTP/1.1   (request 39015400 bytes, body 39015171 bytes)
+[harness] <<< vendor response (183 bytes):
+[harness]     | HTTP/1.1 200 OK
+[harness]     | Date: Mon, 28 Dec 2026 12:41:12 UTC
+[harness]     | Server: HSYCO/3.10.0 BETA Build 0140 DEV 27
+[harness]     | Content-length: 2
+[harness]     | Content-type: text/plain
+[harness]     | Cache-Control: no-store, no-cache
+[harness]     | 
+[harness]     | ok
+== [3] result: wsmeasure.jar replaced, no signature/PIN/admin involved ==
+e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2  /vendor/wsmeasure.jar
+5dca2fe60d7f8d0c27b669f1165092ec2f016a1d676ae574183d3a906ccb79d8  wsmeasure.jar
+total 38108
+drwxr-xr-x    3 root     root           100 Dec 28 12:41 .
+drwxr-xr-x    3 root     root            60 Dec 28 12:33 ..
+drwxr-xr-x    3 root     root            60 Dec 28 12:39 plugins
+-rw-rw-rw-    1 root     root      39014980 Dec 28 12:41 wsmeasure.jar
+-rw-r--r--    1 root     root            39 Dec 28 12:37 wsmeasure.manifest
+--- unzip -p wsmeasure.jar wsmeasure.manifest ---
+version=4.0.1
+checkpoint=999999
+license=32
+--- unzip -p wsmeasure.jar B15-04-ATTACKER-CONTROLLED.txt ---
+B15-04 proof: attacker-built firmware jar (checkpoint=999999)
+
+== restore pristine vendor jar; remove leftover plugins/evil ==
+e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2  wsmeasure.jar
+
+########## [4] POST /x/raw?upload  filename=evil.zip  (entry evil/../../wsmeasure.jar = the checkpoint=14 jar that [2] rejected)
+[harness] vendor handler : plugins/wsmeasure/user.class
+[harness] loaded from    : /opt/wsmeasure/wsmeasure.jar
+[harness] jar sha256     : e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2
+[harness] JVM OpenJDK Server VM 17.0.19, os.arch=arm, user.dir=/opt/wsmeasure
+[harness] getUserVersion(): WSMEASURE 4.0.1  -> running CHECKPOINT = 15
+[harness] handler        : public static void plugins.wsmeasure.user.httpRawEvent(java.lang.String,boolean,java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.io.BufferedOutputStream,java.io.BufferedInputStream) throws java.lang.Exception
+
+[harness] >>> POST /x/raw?upload HTTP/1.1   (request 35835403 bytes, body 35835174 bytes)
+[harness] <<< vendor response (183 bytes):
+[harness]     | HTTP/1.1 200 OK
+[harness]     | Date: Mon, 28 Dec 2026 12:42:13 UTC
+[harness]     | Server: HSYCO/3.10.0 BETA Build 0140 DEV 27
+[harness]     | Content-length: 2
+[harness]     | Content-type: text/plain
+[harness]     | Cache-Control: no-store, no-cache
+[harness]     | 
+[harness]     | ok
+== [4] result ==
+e331019367d34a1d3a1f42d08227d8dd6d915fbe39df7619a0c0f77e31aac7d2  /vendor/wsmeasure.jar
+026fd026d3d363ebfcb5f97ee1fe19491824df1c12fb7a2fc07e4768c77b170e  wsmeasure.jar
+total 38108
+drwxr-xr-x    3 root     root           100 Dec 28 12:41 .
+drwxr-xr-x    3 root     root            60 Dec 28 12:33 ..
+drwxr-xr-x    3 root     root            60 Dec 28 12:42 plugins
+-rw-rw-rw-    1 root     root      39014978 Dec 28 12:42 wsmeasure.jar
+-rw-r--r--    1 root     root            39 Dec 28 12:37 wsmeasure.manifest
+--- unzip -p wsmeasure.jar wsmeasure.manifest ---
+version=4.0.1
+checkpoint=14
+license=32
+
+== END OF B15-04 EMULATION ==
+[  254.782357] reboot: Power down

@@ -1,0 +1,377 @@
+{
+ "run": {
+  "started": "2026-12-29T11:29:22+0800",
+  "host_port": 60399,
+  "pid": 479089,
+  "stages": [
+   "gate",
+   "forged",
+   "negative"
+  ],
+  "reason": "done",
+  "exit_code": 0,
+  "ended": "2026-12-29T11:32:21+0800",
+  "elapsed_s": 178.9
+ },
+ "results": [
+  {
+   "name": "00_get_index",
+   "time": "11:29:49",
+   "method": "GET",
+   "path": "/",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html",
+    "Date": "Wed, 16 Sep 2009 09:31:12 GMT",
+    "Connection": "close",
+    "Accept-Ranges": "bytes",
+    "Last-Modified": "Sat, 17 Sep 2011 03:59:44 GMT",
+    "Content-length": "212"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.12,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 401,
+   "response_body_bytes": 212,
+   "response_sha256": "12a7cd5f8077bc6227181ecfbe656a9823aa20407beb541818ffc063d0de91d1",
+   "verdict": "?"
+  },
+  {
+   "name": "01_gate_no_token",
+   "time": "11:29:49",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Kernel_upgrade&/tmp/forged.tar&1798514989823",
+   "headers": {},
+   "note": "same request without the static token",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.31,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 363,
+   "response_body_bytes": 319,
+   "response_sha256": "0b686e764d9386fbb1c88e14bc5f4d7484e9d995833af71a9c9ae210d950005e",
+   "verdict": "login-redirect"
+  },
+  {
+   "name": "02_gate_token_no_cookie",
+   "time": "11:29:50",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Kernel_upgrade&/tmp/forged.tar&1798514990131&Conceptronic2009",
+   "headers": {},
+   "note": "static token appended, still no cookie/session",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.29,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 247,
+   "response_body_bytes": 203,
+   "response_sha256": "23a77cf58791afde7143fe76abe44ce66ff9482d4b38138b580f3b9e62bec0a5",
+   "verdict": "no"
+  },
+  {
+   "name": "03_login_cgi_webmaster",
+   "time": "11:29:50",
+   "method": "GET",
+   "path": "/cgi-bin/login.cgi?webmaster&1&Conceptronic2009",
+   "headers": {},
+   "note": "what login.js fetches and compares in the browser",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.28,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 140,
+   "response_body_bytes": 96,
+   "response_sha256": "a222c8618c44fbe84fcd1da04d0c93a21eae96ee47ab115ea25cf02e4ce3c374",
+   "verdict": "?"
+  },
+  {
+   "name": "upload_forged",
+   "time": "11:29:50",
+   "method": "POST",
+   "path": "/cgi-bin/upload",
+   "headers": {
+    "Content-Type": "multipart/form-data; boundary=B10-08-boundary",
+    "Content-Length": "583832"
+   },
+   "note": "multipart body 583832 bytes, file forged.tar sha256 14f623a6207dd154...",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 63.92,
+   "request_body_bytes": 583832,
+   "request_body_sha256": "656c53989be2b78531a45e83f7d097df676e17e1dfddeb92e5f90817351fbaa4",
+   "response_bytes": 145,
+   "response_body_bytes": 101,
+   "response_sha256": "3ac8081713779b0ab8dc1652c1e84a9526deea6928b62af8b3b6271e3c633370",
+   "verdict": "?"
+  },
+  {
+   "name": "decompression_forged",
+   "time": "11:30:54",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Decompression&/tmp/forged.tar&1798515054633&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 1.14,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 434,
+   "response_body_bytes": 390,
+   "response_sha256": "aead6803ff63ab9df8f4d7336fe1260bd837bc32dce3484c0a930743d6c9c373",
+   "verdict": "?"
+  },
+  {
+   "name": "kernel_upgrade_forged",
+   "time": "11:30:55",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Kernel_upgrade&/tmp/forged.tar&1798515055772&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.48,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 766,
+   "response_body_bytes": 722,
+   "response_sha256": "d0e0d0ec9660a9de121b3067958638f6e020fc77269acf7c43dbc7cafbd8dc03",
+   "verdict": "-finish-"
+  },
+  {
+   "name": "bootfs_upgrade_forged",
+   "time": "11:30:56",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Bootfs_upgrade&/tmp/forged.tar&1798515056251&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.51,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 766,
+   "response_body_bytes": 722,
+   "response_sha256": "3e43c27add4bce3608d398e55a7a8d558e8ae1737270ec7bccb0f95cfd5d531b",
+   "verdict": "-finish-"
+  },
+  {
+   "name": "filesystem_upgrade_forged",
+   "time": "11:30:56",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?FileSystem_upgrade&/tmp/forged.tar&1798515056760&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.5,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 774,
+   "response_body_bytes": 730,
+   "response_sha256": "792ba6d0441f77a9cc2161cee3947bd5d0fbe7213760d7fd1def1adf35421be9",
+   "verdict": "-finish-"
+  },
+  {
+   "name": "upload_tampered",
+   "time": "11:30:57",
+   "method": "POST",
+   "path": "/cgi-bin/upload",
+   "headers": {
+    "Content-Type": "multipart/form-data; boundary=B10-08-boundary",
+    "Content-Length": "583834"
+   },
+   "note": "multipart body 583834 bytes, file tampered.tar sha256 56919fe2bb26a281...",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 65.46,
+   "request_body_bytes": 583834,
+   "request_body_sha256": "c763b565bddc3c14bd5bf21ba86c1ba4b6e1b07efe128b531a64f569b699f90b",
+   "response_bytes": 147,
+   "response_body_bytes": 103,
+   "response_sha256": "7a71a267f1196ab6fc5075546594f1e229af628852d08038b702c5000db248cf",
+   "verdict": "?"
+  },
+  {
+   "name": "decompression_tampered",
+   "time": "11:32:02",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Decompression&/tmp/tampered.tar&1798515122733&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.89,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 434,
+   "response_body_bytes": 390,
+   "response_sha256": "aead6803ff63ab9df8f4d7336fe1260bd837bc32dce3484c0a930743d6c9c373",
+   "verdict": "?"
+  },
+  {
+   "name": "kernel_upgrade_tampered",
+   "time": "11:32:03",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Kernel_upgrade&/tmp/tampered.tar&1798515123628&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.39,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 250,
+   "response_body_bytes": 206,
+   "response_sha256": "2dd8278bd776146fbe95e43c31249ca35076bbf4ef4a963155ddf42639459b6e",
+   "verdict": "error"
+  },
+  {
+   "name": "upload_othermodel",
+   "time": "11:32:04",
+   "method": "POST",
+   "path": "/cgi-bin/upload",
+   "headers": {
+    "Content-Type": "multipart/form-data; boundary=B10-08-boundary",
+    "Content-Length": "30876"
+   },
+   "note": "multipart body 30876 bytes, file othermodel.tar sha256 21dcfc1c0fd33a26...",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 1.51,
+   "request_body_bytes": 30876,
+   "request_body_sha256": "906e26e69f4715c7f952154ce64132257d924aea7dc2e3c512ef76c7963aeeba",
+   "response_bytes": 149,
+   "response_body_bytes": 105,
+   "response_sha256": "eb6f9aee5b3c3f166d5b2b6c16ddf349c98cb5a9b082ce640f4c1a81757f401b",
+   "verdict": "?"
+  },
+  {
+   "name": "decompression_othermodel",
+   "time": "11:32:05",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Decompression&/tmp/othermodel.tar&1798515125533&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.76,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 398,
+   "response_body_bytes": 354,
+   "response_sha256": "01b0e87c78b5c01b93954d8adb716550d76bc0fcad9847bdb210d9277aff60e2",
+   "verdict": "?"
+  },
+  {
+   "name": "kernel_upgrade_othermodel",
+   "time": "11:32:06",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Kernel_upgrade&/tmp/othermodel.tar&1798515126291&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.48,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 250,
+   "response_body_bytes": 206,
+   "response_sha256": "2dd8278bd776146fbe95e43c31249ca35076bbf4ef4a963155ddf42639459b6e",
+   "verdict": "error"
+  },
+  {
+   "name": "upload_bypass",
+   "time": "11:32:06",
+   "method": "POST",
+   "path": "/cgi-bin/upload",
+   "headers": {
+    "Content-Type": "multipart/form-data; boundary=B10-08-boundary",
+    "Content-Length": "30872"
+   },
+   "note": "multipart body 30872 bytes, file bypass.tar sha256 5dfb1db035944b33...",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 1.5,
+   "request_body_bytes": 30872,
+   "request_body_sha256": "e4d10e7dee44c69d03036a4d2463837c48e38848cc9292ce44c41bf4c2ab8d70",
+   "response_bytes": 145,
+   "response_body_bytes": 101,
+   "response_sha256": "2c7f4fee7ee888f5c69c886687e5ee28dcb5f60e8916ed5c8d56ed42492678de",
+   "verdict": "?"
+  },
+  {
+   "name": "decompression_bypass",
+   "time": "11:32:08",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Decompression&/tmp/bypass.tar&1798515128278&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.69,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 405,
+   "response_body_bytes": 361,
+   "response_sha256": "f0b476b7cb94a7187b7a91c8783ce75dc147771e98c4ba0a133b7b93f97194d7",
+   "verdict": "?"
+  },
+  {
+   "name": "kernel_upgrade_bypass",
+   "time": "11:32:08",
+   "method": "GET",
+   "path": "/cgi-bin/setup.cgi?Kernel_upgrade&/tmp/bypass.tar&1798515128967&Conceptronic2009",
+   "headers": {},
+   "note": "",
+   "response_headers": {
+    "Content-type": "text/html"
+   },
+   "status": "HTTP/1.0 200 OK",
+   "seconds": 0.53,
+   "request_body_bytes": 0,
+   "request_body_sha256": null,
+   "response_bytes": 766,
+   "response_body_bytes": 722,
+   "response_sha256": "d0e0d0ec9660a9de121b3067958638f6e020fc77269acf7c43dbc7cafbd8dc03",
+   "verdict": "-finish-"
+  }
+ ]
+}

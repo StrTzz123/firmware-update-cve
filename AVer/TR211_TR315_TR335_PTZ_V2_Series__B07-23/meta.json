@@ -1,0 +1,35 @@
+{
+  "id": "B07-23",
+  "vendor": "AVer",
+  "product": "TR211/TR315/TR335/PTZ V2 Series",
+  "title": "AVer TR211/TR315/TR335/PTZ V2 (v0.0.0000.78): the firmware update chain has no signature verification - the flasher 'thanos' decrypts every partition image with a 7-Zip password hardcoded in its own .data ('AVer3669', XOR-0x22 key + AES-128-ECB blob) and only compares an unkeyed MD5 shipped in plaintext in the same package; behind lighttpd Basic auth with the factory credential admin:admin a root FastCGI untars the upload and starts the flasher; an attacker-built package (appfs with a backdoor line in /aver/go.sh, MD5s recomputed) is written to the inactive eMMC slot and the boot slot is flipped (reproduced with the unmodified vendor binaries in qemu-system-aarch64 -M virt)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-321 (Use of Hard-coded Cryptographic Key), CWE-798 (Use of Hard-coded Credentials)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "cvss31_note": "Primary score 7.2 (PR:H) reflects administrator-authenticated web upload (POST /system/): /etc/lighttpd/plain.pwd ships only 'admin:admin' and no separate low-privileged web account role was verified. If lower-privileged web accounts exist and lighttpd 'valid-user' permits them to reach POST /system/, PR:L yields 8.8 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H). Authenticating with the factory default admin:admin still requires administrator privileges under CVSS 3.1 (PR:H; default credentials are a separate CWE-798 finding). The USB-CDC/NDI channel (ladon) needs physical/host-side access and was not scored.",
+  "status": "confirmed",
+  "status_original": "NO_VERIFY (queue tier C_restore; queue issues list empty, verdict.json lists NO_VERIFY #1 and OTHER_AUTH #2-#4); #1 and #2 confirmed by static re-verification and full-system emulation",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_07/aver/TR211+TR315+(N)+TR335+(N)+PTZV2+series+Firmware+v0.0.0000.78+and+release+note.zip",
+  "sha256": "7526852a47673d162ed5c3ad81753f07cc054c38ea2de5bf3d0bb8ad255737f6",
+  "file_url": "https://communication.aver.com/DownloadFile.aspx?n=6031%7C117649E2-B69A-4D1B-AD0D-F4247338487D&t=ServiceDownload",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1_thanos_hardcoded_password.png",
+    "image/2_thanos_md5_only_gate.png",
+    "image/3_web_entry_system_fcgi.png",
+    "image/4_emulation_forged_update.png",
+    "image/5_emulation_control_result.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64",
+    "command": "qemu-system-aarch64 -name B07-23-aver-virt -machine virt -cpu cortex-a57 -accel tcg -smp 2 -m 2048 -kernel $W/Image -initrd $W/lab.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/lab/init panic=-1 loglevel=4' -display none -monitor none -serial file:$W/run1/console.log -serial null -serial null -no-reboot -pidfile $W/run1/qemu.pid (guest: /mnt/update/update/ISP/Bin/thanos go on the attacker-built package; run of 2026-12-29 06:27-06:32 CST, qemu exit 0 after 292 s; poc/vm_run.py, poc/emu/console.log)",
+    "observed": "Unmodified vendor flasher in the vendor userland (ramdisk.dat cpio + /usr overlay): boot_part_cur=1, '7za enabled', md5 /dev/mmcblk2p8|p14|p4|p5 ok (vendor images), then for the forged appfs '7za x /mnt/update/update/ISP/Kernel/appfs.dat -pAVer3669 -o/mnt/sky' -> SUCCESS (password derived by thanos itself), 'simg2img ... /dev/mmcblk2p6' -> SUCCESS, 'compare_integrity 225, md5_build=b1b0a9bfc95d56805109135d164d2fb3, result=b1b0a9bf... size=201326592', 'update_ext4_partition: 476 md5 /dev/mmcblk2p6 ok', '[nvt] isp done', 'echo -n aver-boot-part:2 > /mnt/var/partition.cfg' (boot slot flipped). 2 lines of the injected POC-BACKDOOR marker found in the flashed appfs partition. Negative control in the same VM (fdt.md5 not recomputed): 'md5 /dev/mmcblk2p8 fail', '[nvt] isp error', partition.cfg untouched.",
+    "screenshots": [
+      "image/4_emulation_forged_update.png",
+      "image/5_emulation_control_result.png"
+    ],
+    "reason": "Vendor Novatek NT98530 kernel/hardware are not available in QEMU: generic arm64 Linux 6.8 kernel (Ubuntu 6.8.0-31-generic Image) with the shipped vendor userland; /dev/mmcblk2pN are plain files, MCU UARTs are a spare pl011 port and a virtual console, LD_LIBRARY_PATH set as in vendor /etc/profile. The flasher chain (thanos, 7za, simg2img, busybox, libcrypto) is the unmodified vendor code. The HTTP upload itself (lighttpd + system FastCGI + ladon) was not replayed: the lab ran the same 'tar -C /mnt/update -xvf <package>' the CGI runs and then 'thanos go'. The flasher's MCU/Toshiba threads keep retrying without the chips, so it was killed 15 s after 'isp done' (on the camera this is the reboot). emu_boot_probe.py reports UnsupportedArch for aarch64; the earlier emulation_evidence/ (previous pass, no password) is superseded."
+  },
+  "notes": "Re-verified against the real firmware: .data bytes 0x41a1b0/0x41a1c0, AES key 'v003003--wecan#1', password 'AVer3669' (poc/keycheck.py); 7z t -pAVer3669 OK for all seven containers and all nine MD5 values match (*.md5 = MD5 of the decrypted file, *.full.md5 = MD5 of the expanded ext4 image); thanos imports only MD5/AES_decrypt/AES_set_decrypt_key; disassembly at 0x401604, 0x401758, 0x4023fc, 0x401fa8, 0x4026a0-0x402c60, 0x4028a0-0x402910; system FastCGI main@0x401cb8; /etc/lighttpd/plain.pwd = admin:admin; auth.conf; go.sh:219 spawn-fcgi without -u. Corrections to the original report: (1) thanos in this build writes only fdt, kernel, ramdisk, rootfs(rw) and appfs - atf.dat/uboot.dat are shipped but never extracted (no such string in thanos or ladon), so 'forged uboot/ATF' does not apply to this flasher; (2) exact call sites: FCGI_fopen 0x401ffc, system(rm -rf) 0x402454, system(tar) 0x4024a8; (3) *.md5 files are compared as raw 32-char strings (no newline). Not determined: Novatek secure-boot eFuse state (RSA code present in u-boot), cloud OTA preconditions, role model of web accounts."
+}

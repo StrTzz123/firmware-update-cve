@@ -1,0 +1,37 @@
+--- /home/tangzhizhuo/lab_runs/B10-17/_work/fs/4294967295/rootfs/etc/init.d/nvdata	2017-03-07 11:49:19.000000000 +0800
++++ /home/tangzhizhuo/lab_runs/B10-17/_work/overlay/etc/init.d/nvdata	2026-12-29 04:54:38.384859394 +0800
+@@ -37,10 +37,10 @@
+             ubiattach /dev/ubi_ctrl -m $mtdnum
+             mount -t ubifs ubi1:nvdata $NV_ROOT
+          else
+-            mount -t jffs2 $mtdblock $NV_ROOT
++            mount -t tmpfs tmpfs $NV_ROOT
+          fi
+          else
+-            mount -t jffs2 $mtdblock $NV_ROOT
++            mount -t tmpfs tmpfs $NV_ROOT
+          fi
+          if [ $? = 0 ]; then
+             echo "$NV_ROOT mounted successfully"
+--- /home/tangzhizhuo/lab_runs/B10-17/_work/fs/4294967295/rootfs/etc/init.d/userdata	2017-03-07 11:49:19.000000000 +0800
++++ /home/tangzhizhuo/lab_runs/B10-17/_work/overlay/etc/init.d/userdata	2026-12-29 04:54:38.387859397 +0800
+@@ -43,7 +43,7 @@
+          #   mount -t jffs2 $mtdblock $UD_ROOT
+          #fi
+          
+-         mount -t jffs2 $mtdblock $UD_ROOT
++         mount -t tmpfs tmpfs $UD_ROOT
+          
+          if [ $? = 0 ]; then
+             echo "$UD_ROOT mounted successfully"
+--- /home/tangzhizhuo/lab_runs/B10-17/_work/fs/4294967295/rootfs/etc/init.d/onephone_apps	2020-05-09 20:33:18.000000000 +0800
++++ /home/tangzhizhuo/lab_runs/B10-17/_work/overlay/etc/init.d/onephone_apps	2026-12-29 04:54:38.390859401 +0800
+@@ -289,7 +289,7 @@
+         else
+           if [ -f /usr/bin/XGUI ]; then
+               source /etc/profile
+-              XGUI &
++              ( XGUI; echo "LAB XGUI exit=$?" ) &
+           fi
+         fi
+ 	  

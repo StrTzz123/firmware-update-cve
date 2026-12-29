@@ -1,0 +1,24 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+echo '[lab] ARM virt, SMG1016M initramfs'
+ulimit -c 0
+mkdir -p /dev/pts /dev/shm
+mount -t tmpfs tmpfs /dev/shm
+# Match the vendor ext2 inode. There is no corresponding hardware driver.
+mknod /dev/smg1016m c 231 0
+for module in virtio_mmio failover net_failover virtio_net virtio_console; do
+  echo "[lab] loading $module"
+  insmod /lab/$module.ko
+done
+sleep 1
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 192.168.1.2 netmask 255.255.255.0 up
+if [ -c /dev/hvc0 ]; then
+  /lab/observe </dev/null >/dev/hvc0 2>&1 &
+else
+  /lab/observe </dev/null >/dev/console 2>&1 &
+fi
+echo '[lab] exec /sbin/init'
+exec /sbin/init

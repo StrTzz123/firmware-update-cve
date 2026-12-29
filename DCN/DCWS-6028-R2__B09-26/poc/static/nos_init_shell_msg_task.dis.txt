@@ -1,0 +1,169 @@
+init_shell_msg_task: vaddr 0x1565258 size 672
+  01565258: mov      ip, sp                              
+  0156525c: ldr      r2, [pc, #0x290]                    
+  01565260: push     {r4, r5, r6, r7, r8, sb, sl, fp, ip, lr, pc}
+  01565264: sub      fp, ip, #4                          
+  01565268: sub      sp, sp, #0x5c                       
+  0156526c: sub      ip, fp, #0x64                       
+  01565270: mov      lr, r2                              
+  01565274: ldr      r0, [r2]                            
+  01565278: mov      r4, #0                              
+  0156527c: ldr      r1, [r2, #4]                        
+  01565280: sub      r3, fp, #0x58                       
+  01565284: ldr      r2, [r2, #8]                        
+  01565288: movw     r8, #0x5450                         
+  0156528c: str      r4, [fp, #-0x70]                    
+  01565290: movt     r8, #0x39b                          
+  01565294: str      r4, [fp, #-0x6c]                    
+  01565298: stm      ip!, {r0, r1, r2}                   
+  0156529c: ldr      r0, [lr, #0xc]!                     
+  015652a0: str      r4, [fp, #-0x68]                    
+  015652a4: ldr      r1, [lr, #4]                        
+  015652a8: ldr      r2, [lr, #8]                        
+  015652ac: strb     r4, [fp, #-0x75]                    
+  015652b0: stm      r3!, {r0, r1, r2}                   
+  015652b4: mov      r2, r4                              
+  015652b8: mov      r0, #0x400                          
+  015652bc: mov      r1, #1                              
+  015652c0: bl       #0x9522ac                           ; -> vos_msg_q_init
+  015652c4: cmp      r0, r4                              
+  015652c8: str      r0, [r8, #0x14]                     
+  015652cc: beq      #0x156547c                          
+  015652d0: bl       #0x9138e8                           ; -> dcnMsgQOpen
+  015652d4: movw     sb, #0x2d4c                         
+  015652d8: cmp      r0, #0                              
+  015652dc: movt     sb, #0x349                          
+  015652e0: str      r0, [sb, #8]                        
+  015652e4: blt      #0x15654e0                          
+  015652e8: bl       #0x953ab4                           ; -> get_stream_sock_type
+  015652ec: mov      r2, r4                              
+  015652f0: mov      r1, r0                              
+  015652f4: mov      r0, #2                              
+  015652f8: bl       #0x586128                           ; -> socket@@GLIBC_2.4
+  015652fc: cmn      r0, #1                              
+  01565300: mov      sl, r0                              
+  01565304: beq      #0x15654cc                          
+  01565308: mov      r3, #1                              
+  0156530c: mov      lr, #2                              
+  01565310: movt     r3, #0x7f00                         
+  01565314: movw     ip, #0x21ee                         
+  01565318: sub      r1, fp, #0x4c                       
+  0156531c: mov      r2, #0x10                           
+  01565320: str      r3, [fp, #-0x48]                    
+  01565324: strh     lr, [fp, #-0x4c]                    
+  01565328: strh     ip, [fp, #-0x4a]                    
+  0156532c: bl       #0x585b94                           ; -> bind@@GLIBC_2.4
+  01565330: cmn      r0, #1                              
+  01565334: beq      #0x15654b0                          
+  01565338: mov      r0, sl                              
+  0156533c: mov      r1, #5                              
+  01565340: bl       #0x585f9c                           ; -> listen@@GLIBC_2.4
+  01565344: cmn      r0, #1                              
+  01565348: beq      #0x1565494                          
+  0156534c: mov      r6, r4                              
+  01565350: mov      r3, #0x10                           
+  01565354: mov      r0, sl                              
+  01565358: sub      r1, fp, #0x3c                       
+  0156535c: sub      r2, fp, #0x74                       
+  01565360: str      r3, [fp, #-0x74]                    
+  01565364: bl       #0x585dbc                           ; -> accept@@GLIBC_2.4
+  01565368: cmn      r0, #1                              
+  0156536c: mov      r5, r0                              
+  01565370: movne    r7, #0                              
+  01565374: beq      #0x1565464                          
+  01565378: mov      r0, r5                              
+  0156537c: sub      r1, fp, #0x70                       
+  01565380: mov      r2, #1                              
+  01565384: mov      r3, #0                              
+  01565388: bl       #0x586598                           ; -> recv@@GLIBC_2.4
+  0156538c: cmp      r0, #1                              
+  01565390: bne      #0x1565440                          
+  01565394: ldrb     r3, [fp, #-0x70]                    
+  01565398: cmp      r3, #0                              
+  0156539c: beq      #0x1565378                          
+  015653a0: sub      r1, fp, #0x2c                       
+  015653a4: strb     r3, [fp, #-0x75]                    
+  015653a8: add      r2, r1, r4                          
+  015653ac: ldrb     r2, [r2, #-0x2c]                    
+  015653b0: cmp      r2, r3                              
+  015653b4: beq      #0x1565414                          
+  015653b8: add      r2, r1, r6                          
+  015653bc: ldrb     r2, [r2, #-0x38]                    
+  015653c0: cmp      r2, r3                              
+  015653c4: beq      #0x15653fc                          
+  015653c8: ldr      ip, [sb, #8]                        
+  015653cc: mov      r2, r0                              
+  015653d0: str      r7, [sp]                            
+  015653d4: sub      r1, fp, #0x75                       
+  015653d8: mov      r3, #0                              
+  015653dc: mov      r0, ip                              
+  015653e0: bl       #0x913970                           ; -> dcnMsgQSend
+  015653e4: ldr      r4, [r8, #0x18]                     
+  015653e8: mov      r2, r0                              
+  015653ec: cmp      r4, #0                              
+  015653f0: bne      #0x156544c                          
+  015653f4: mov      r6, r4                              
+  015653f8: b        #0x1565378                          
+  015653fc: add      r6, r6, #1                          
+  01565400: mov      r4, #0                              
+  01565404: cmp      r6, #4                              
+  01565408: bne      #0x1565378                          
+  0156540c: bl       #0x15650ec                          ; -> dcnos_exit
+  01565410: b        #0x15653f4                          
+  01565414: add      r4, r4, #1                          
+  01565418: cmp      r4, #4                              
+  0156541c: bne      #0x1565378                          
+  01565420: movw     r0, #0xd718                         
+  01565424: movt     r0, #0x26a                          
+  01565428: bl       #0x58621c                           ; -> puts@@GLIBC_2.4
+  0156542c: bl       #0x1565110                          ; -> dcn_linux_bcm_shell
+  01565430: movw     r0, #0xd734                         
+  01565434: movt     r0, #0x26a                          
+  01565438: bl       #0x58621c                           ; -> puts@@GLIBC_2.4
+  0156543c: b        #0x1565378                          
+  01565440: mov      r0, r5                              
+  01565444: bl       #0x585d74                           ; -> close@@GLIBC_2.4
+  01565448: b        #0x1565350                          
+  0156544c: movw     r0, #0xd750                         
+  01565450: ldrb     r1, [fp, #-0x75]                    
+  01565454: movt     r0, #0x26a                          
+  01565458: mov      r4, #0                              
+  0156545c: bl       #0x58617c                           ; -> printf@@GLIBC_2.4
+  01565460: b        #0x15653f4                          
+  01565464: movw     r0, #0xd6b4                         
+  01565468: movt     r0, #0x26a                          
+  0156546c: bl       #0x58617c                           ; -> printf@@GLIBC_2.4
+  01565470: mov      r0, #1                              
+  01565474: bl       #0x9515d8                           ; -> vos_sleep_sec
+  01565478: b        #0x1565350                          
+  0156547c: movw     r0, #0xd6d4                         
+  01565480: movt     r0, #0x26a                          
+  01565484: bl       #0x58621c                           ; -> puts@@GLIBC_2.4
+  01565488: mvn      r0, #0                              
+  0156548c: sub      sp, fp, #0x28                       
+  01565490: ldm      sp, {r4, r5, r6, r7, r8, sb, sl, fp, sp, pc}
+  01565494: movw     r0, #0xd698                         
+  01565498: movt     r0, #0x26a                          
+  0156549c: bl       #0x91407c                           ; -> printh
+  015654a0: mov      r0, sl                              
+  015654a4: bl       #0x585d74                           ; -> close@@GLIBC_2.4
+  015654a8: mov      r0, r4                              
+  015654ac: b        #0x156548c                          
+  015654b0: movw     r0, #0xd680                         
+  015654b4: movt     r0, #0x26a                          
+  015654b8: bl       #0x58617c                           ; -> printf@@GLIBC_2.4
+  015654bc: mov      r0, sl                              
+  015654c0: bl       #0x585d74                           ; -> close@@GLIBC_2.4
+  015654c4: mov      r0, r4                              
+  015654c8: b        #0x156548c                          
+  015654cc: movw     r0, #0xd668                         
+  015654d0: movt     r0, #0x26a                          
+  015654d4: bl       #0x91407c                           ; -> printh
+  015654d8: mov      r0, r4                              
+  015654dc: b        #0x156548c                          
+  015654e0: movw     r0, #0xd6f8                         
+  015654e4: movt     r0, #0x26a                          
+  015654e8: bl       #0x58621c                           ; -> puts@@GLIBC_2.4
+  015654ec: mvn      r0, #0                              
+  015654f0: b        #0x156548c                          
+  015654f4: eorsvs   r3, sb, r2                          

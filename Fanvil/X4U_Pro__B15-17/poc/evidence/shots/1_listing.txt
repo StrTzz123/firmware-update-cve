@@ -1,0 +1,79 @@
+; lib/libota.so (sha256 47c2e2fd...), stripped, ARMv7 Thumb-2; addresses are ELF offsets
+; int ota_isValidTypeHdr(FILE *fp, TypeHdr *hdr, int (*log)(const char *, ...))   @ 0x5283
+    534a  ldr	r3, [r7, #0xc]
+    534c  movs	r2, #0xc
+    534e  movs	r1, #0x1
+    5350  ldr	r0, [r7, #0x8]
+    5352  bl	0x5182 <otaGetPartMap+0x146>    ; fread(hdr, 1, 12, fp)  (robust-read wrapper 0x5183)
+    5356  mov	r3, r0
+    5358  str.w	r3, [r7, #0x98]
+    535c  ldr.w	r3, [r7, #0x98]
+    5360  cmp	r3, #0xc
+    5362  beq	0x5376 <ota_isValidTypeHdr+0xf4>
+    5364  ldr	r3, [r7, #0x4]
+    5366  ldr.w	r2, [r7, #0x98]
+    536a  movs	r1, #0xc
+    536c  ldr	r0, [pc, #0x4c]         @ 0x53bc <ota_isValidTypeHdr+0x13a>
+    536e  add	r0, pc    ; -> 0x8ae0 'Software Upgrade Failed - Cannot read OTA file header...sz=%d items=%d\n'
+    5370  blx	r3
+    5372  movs	r3, #0x0
+    5374  b	0x53b4 <ota_isValidTypeHdr+0x132>
+    5376  ldr	r0, [r7, #0x8]
+    5378  blx	0x2370 <ota_ntoh_TypeHdr@plt>    ; ntohl() the three words
+    537c  ldr	r3, [r7, #0x8]
+    537e  ldr	r2, [r3]
+    5380  movw	r3, #0x8001    ; expected magic 0x7d9f8001
+    5384  movt	r3, #0x7d9f
+    5388  cmp	r2, r3
+    538a  bne	0x53a4 <ota_isValidTypeHdr+0x122>
+    538c  ldr	r0, [r7, #0x8]
+    538e  blx	0x210c <ota_CrcTypeHdr@plt>    ; ota_CrcTypeHdr(hdr) = crc32_noinv(0xffffffff, hdr, 8)
+    5392  mov	r2, r0
+    5394  ldr	r3, [r7, #0x8]
+    5396  ldr	r3, [r3, #0x8]
+    5398  cmp	r2, r3
+    539a  bne	0x53a4 <ota_isValidTypeHdr+0x122>
+    539c  ldr	r3, [r7, #0x8]
+    539e  ldr	r3, [r3, #0x4]
+    53a0  cmp	r3, #0x0
+    53a2  beq	0x53b2 <ota_isValidTypeHdr+0x130>
+    53a4  ldr	r3, [r7, #0x4]
+    53a6  ldr	r2, [pc, #0x18]         @ 0x53c0 <ota_isValidTypeHdr+0x13e>
+    53a8  add	r2, pc    ; -> 0x8b28 'Software Upgrade Failed - Invalid OTA file header\n'
+    53aa  mov	r0, r2
+    53ac  blx	r3
+    53ae  movs	r3, #0x0
+    53b0  b	0x53b4 <ota_isValidTypeHdr+0x132>
+    53b2  movs	r3, #0x1    ; return 1  (header accepted)
+    53b4  mov	r0, r3
+    53b6  adds	r7, #0xb0
+    53b8  mov	sp, r7
+    53ba  pop	{r7, pc}
+
+; u32 ota_CrcTypeHdr(TypeHdr *h)   @ 0x73dd                    u32 ota_CrcBinHdr(BinHdr *h)   @ 0x73fb
+    73dc  push	{r7, lr}
+    73de  sub	sp, #0x8
+    73e0  add	r7, sp, #0x0
+    73e2  str	r0, [r7, #0x4]
+    73e4  movs	r2, #0x8    ; len = 8  -> crc32_noinv
+    73e6  ldr	r1, [r7, #0x4]
+    73e8  mov.w	r0, #0xffffffff
+    73ec  blx	0x2238 <ota_crc32_noinv@plt>
+    73f0  mov	r3, r0
+    73f2  mov	r0, r3
+    73f4  adds	r7, #0x8
+    73f6  mov	sp, r7
+    73f8  pop	{r7, pc}
+    73fa  push	{r7, lr}
+    73fc  sub	sp, #0x8
+    73fe  add	r7, sp, #0x0
+    7400  str	r0, [r7, #0x4]
+    7402  mov.w	r2, #0x104    ; len = 0x104 -> crc32_noinv
+    7406  ldr	r1, [r7, #0x4]
+    7408  mov.w	r0, #0xffffffff
+    740c  blx	0x2238 <ota_crc32_noinv@plt>
+    7410  mov	r3, r0
+    7412  mov	r0, r3
+    7414  adds	r7, #0x8
+    7416  mov	sp, r7
+    7418  pop	{r7, pc}

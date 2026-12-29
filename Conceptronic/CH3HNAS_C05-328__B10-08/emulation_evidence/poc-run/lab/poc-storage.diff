@@ -1,0 +1,28 @@
+--- /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/rootfs/etc/sysconfig/libexec/modules/service/service_mount_system	2011-09-17 11:59:46.000000000 +0800
++++ /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Conceptronic/CH3HNAS_C05-328__B10-08/_work/lab2/_work/guest-poc/etc/sysconfig/libexec/modules/service/service_mount_system	2026-12-29 11:33:39.824459416 +0800
+@@ -1,13 +1,13 @@
+ service_mount_system(){
+-/bin/dd if=/dev/mtdblock3 of=/dev/ram1 > /dev/null 2>&1
+-/bin/mount -t squashfs /dev/ram1 /usr
++echo "[lab] using extracted SquashFS and volatile config"
++/lab/early bind /lab/payload /usr
+ [ $? -eq 0 ] || {
+  echo "sys_led clear" > /proc/mp_leds
+  echo "error_led set" > /proc/mp_leds
+  exit
+  }
+ 
+-/bin/mount -t jffs2 /dev/mtdblock4 /mnt
++/lab/early bind /lab/cfg /mnt
+ [ $? -eq 0 ] || {
+  echo "sys_led clear" > /proc/mp_leds
+  echo "error_led set" > /proc/mp_leds
+@@ -45,7 +45,7 @@
+ service_modify_system_config >/dev/null 2>&1
+ 
+ /bin/umount /mnt
+-/bin/mount -t jffs2 /dev/mtdblock4 /etc/sysconfig/config
++/lab/early bind /lab/cfg /etc/sysconfig/config
+ /bin/rm -f /etc/sysconfig/config/touch
+ 
+ scsi_list=/etc/sysconfig/config/scsi.list

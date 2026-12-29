@@ -1,0 +1,391 @@
+HTTP/1.0 200 OK
+Server: httpd
+Date: Fri, 01 Jan 1971 00:00:37 GMT
+X-UA-Compatible: IE=edge
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Expires: -1
+Content-Type: text/html
+Connection: close
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta HTTP-EQUIV="Pragma" CONTENT="no-cache">
+    <meta HTTP-EQUIV="Expires" CONTENT="-1">
+    <link rel="stylesheet"  href="bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet"  href="bootstrap/css/index.css" />
+    <script src="bootstrap/js/jquery-1.12.4.min.js"></script>
+<style>
+html,body {
+	height: 100%;
+	margin: 0;
+}
+
+.box {
+	background: #fff;
+	margin: 0 auto;
+	width: 100%;
+	height: 100%;
+}
+
+.login-box {
+	margin: 160px auto;
+	width:500px;
+	height: 440px;
+	color: #ebebeb;
+	font: 12px Arial, Helvetica, sans-serif;
+	background: url(bootstrap/img/login-box-backg.png) no-repeat left top;
+}
+
+.input-group {
+	margin: 0px 0px 30px 0px !important;
+	width:100%;
+}
+
+.form-control {
+	height: 40px;
+	padding-left:40px;
+	border-radius: 4px !important;
+	transition:none;
+	-webkit-transition:none;
+}
+
+.form-group {
+	margin-bottom: 0px !important;
+}
+.glyphicon{
+	position: absolute;
+	top:12px;
+	left:15px ;
+	z-index: 99999;
+}
+
+#submit{
+	filter:progid:DXImageTransform.Microsoft.gradient(startColorstr='#0288CF', endColorstr='#01449B'); /*  IE */
+	background-image:linear-gradient(top, #0288CF 0%, #006BB9 50%, #01449B 100%);
+	background-image:-o-linear-gradient(top, #0288CF 0%, #006BB9 50%, #01449B 100%);
+	background-image:-moz-linear-gradient(top, #0288CF 0%, #006BB9 50%, #01449B 100%);
+	background-image:-webkit-linear-gradient(top, #0288CF 0%, #006BB9 50%, #01449B 100%);
+	background-image:-ms-linear-gradient(top, #0288CF 0%, #006BB9 50%, #01449B 100%);
+}
+
+.form-control:-webkit-autofill,
+.form-control:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+	-webkit-box-shadow: 0 0 0 1000px white inset;
+}
+.form-control[type=text]:focus, .form-control[type=password]:focus, textarea:focus {
+	-webkit-box-shadow: 0 0 0 1000px white inset;
+}
+.input-group-addon{
+	background: #fff;
+	border-right: none;
+}
+.icon{
+	color:  #005CBF;
+}
+
+.langBtn {
+	float: right;
+	padding: 3px 12px;
+}
+
+#remember_password{
+	color:#A0A0A0;
+	font-weight:normal;
+	font-size: 13px;
+	display: inline-block;
+	margin-left: 5px;
+	vertical-align: middle;
+}
+
+#logo_img small{
+	font-size: 30px;
+	font-weight: bold;
+}
+
+#logo_img small span{
+	display: inline-block;
+	font-size: 14px;
+	vertical-align: top;
+}
+</style>
+</head>
+<body>
+<div class="box">
+    <form method="post" name="form" action="login.cgi" target="" id="ruleForm">
+        <input type="hidden" name="group_id" value="">
+        <input type="hidden" name="action_mode" value="">
+        <input type="hidden" name="action_script" value="">
+        <input type="hidden" name="action_wait" value="5">
+        <input type="hidden" name="current_page" value="login.html">
+        <input type="hidden" name="next_page" value="login.html">
+        <input type="hidden" name="login_authorization" value="">
+		<input type="hidden" id="pas" value="" style="width: 16px; height: 16px;"/>
+		
+		<div class="login-box">
+			<div style="display:inline-block; margin:70px 100px; width:300px;">
+				<div style="font: 30px Arial, Helvetica, sans-serif; font-weight: bold; text-align:center;">
+					User Login
+				</div>
+				
+				<div class="input-group" style="top: 40px;">
+					<span class="glyphicon glyphicon-user icon"></span>
+					<input type="text" id="login_username" name="login_username" class="form-control" value="" maxlength="16" onblur="checkStr(this)" tabindex="1" autocapitalize="off" autocomplete="off" placeholder="User Name">
+				</div>
+				
+				<div class="input-group" style="top: 40px;">
+					<span class="glyphicon glyphicon-lock icon"></span>
+					<input type="password" id="login_passwd" name="login_passwd" class="form-control" tabindex="2" value="" maxlength="16" autocapitalize="off" autocomplete="off" placeholder="Password">
+				</div>
+
+				<div class="input-group" style="top: 40px;">
+					<div class="btn btn-block btn-info button" id="submit" onclick="login();">Login</div>
+				</div>
+			</div>
+		</div>
+    </form>
+</div>
+</body>
+
+<script>
+    /* add Array.prototype.forEach() in IE8 */
+    if(typeof Array.prototype.forEach != 'function'){
+        Array.prototype.forEach = function(callback){
+            for(var i = 0; i < this.length; i++){
+                callback.apply(this, [this[i], i, this]);
+            }
+        };
+    }
+    var lock_time = '';
+    var remaining_time = 60 - lock_time;
+    var countdownid, rtime_obj;
+    var redirect_page = '';
+    var isRouterMode = ('<% nvram_get("sw_mode"); %>' == '1') ? true : false;
+    var ROUTERHOSTNAME = '<% nvram_get("local_domain"); %>';
+    var iAmAlive = function(ret){if(ret.isdomain) top.location.href=top.location.href.replace(location.hostname, ROUTERHOSTNAME)+"?page="+redirect_page};
+    var oUser = document.getElementById('login_username');
+    var oPswd = document.getElementById('login_passwd');
+    var oRemember = document.getElementById('pas');
+    //(function(){
+    //	var locationOrigin = window.location.protocol + "//" + ROUTERHOSTNAME + (window.location.port ? ':' + window.location.port : '');
+    //	if(location.hostname !== ROUTERHOSTNAME && ROUTERHOSTNAME != "" && isRouterMode){
+    //		setTimeout(function(){
+    //		var s=document.createElement("script");s.type="text/javascript";s.src=locationOrigin+"/httpd_check.json?hostname="+location.hostname;;var h=document.getElementsByTagName("script")[0];h.parentNode.insertBefore(s,h);
+    //		}, 1);
+    //	}
+    //})();
+    function login_safe() { return 0; }
+function login_ip_str() { return ''; }
+function login_mac_str() { return ''; }
+
+
+    function checkStr(s){
+        var reg = /^[0-9a-zA-Z]+$/;
+        var val = s.value;
+        if(!reg.test(val)){
+            s.value='';
+        }
+    }
+    function initial(){
+        var flag = '0';
+        if (flag == -1) {
+            $('.error_hint').show().html("User name or Password error").css('color', 'red');
+        }
+        if(getCookie('login_username') && getCookie('login_passwd')){
+            oUser.value = getCookie('login_username');
+            oPswd.value = getCookie('login_passwd');
+            oRemember.checked = true;
+        }
+        //cookie
+        oRemember.onchange = function(){
+            if(!this.checked){
+                delCookie('login_username');
+                delCookie('login_passwd');
+            }
+        };
+
+        document.form.login_username.focus();
+
+        /*register keyboard event*/
+        document.form.login_username.onkeyup = function(e){
+            e=e||event;
+            if(e.keyCode == 13){
+                document.form.login_passwd.focus();
+                return false;
+            }
+        };
+        document.form.login_username.onkeypress = function(e){
+            e=e||event;
+            if(e.keyCode == 13){
+                return false;		}
+        };
+
+        document.form.login_passwd.onkeyup = function(e){
+            e=e||event;
+            if(e.keyCode == 13){
+
+                login();
+                return false;
+            }
+        };
+        document.form.login_passwd.onkeypress = function(e){
+            e=e||event;
+            if(e.keyCode == 13){
+                return false;
+            }
+        };
+
+        if(history.pushState != undefined) history.pushState("", document.title, window.location.pathname);
+    }
+
+    initial();
+
+    function countdownfunc(){
+        rtime_obj.innerHTML=remaining_time;
+        if (remaining_time==0){
+            clearInterval(countdownid);
+            setTimeout("top.location.href='/login.html';", 2000);
+        }
+        remaining_time--;
+    }
+
+    function login(){
+        var trim = function(val){//
+            val = val+'';
+            for (var startIndex=0;startIndex<val.length && val.substring(startIndex,startIndex+1) == ' ';startIndex++);
+            for (var endIndex=val.length-1; endIndex>startIndex && val.substring(endIndex,endIndex+1) == ' ';endIndex--);
+            return val.substring(startIndex,endIndex+1);
+        }
+
+        if(!window.btoa){
+            window.btoa = function(input){
+                var keyStr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+                var output = "";
+                var chr1, chr2, chr3, enc1, enc2, enc3, enc4;
+                var i = 0;
+                var utf8_encode = function(string) {
+                    string = string.replace(/\r\n/g,"\n");
+                    var utftext = "";
+                    for (var n = 0; n < string.length; n++) {
+                        var c = string.charCodeAt(n);
+                        if (c < 128) {
+                            utftext += String.fromCharCode(c);
+                        }
+                        else if((c > 127) && (c < 2048)) {
+                            utftext += String.fromCharCode((c >> 6) | 192);
+                            utftext += String.fromCharCode((c & 63) | 128);
+                        }
+                        else {
+                            utftext += String.fromCharCode((c >> 12) | 224);
+                            utftext += String.fromCharCode(((c >> 6) & 63) | 128);
+                            utftext += String.fromCharCode((c & 63) | 128);
+                        }
+                    }
+                    return utftext;
+                };
+                input = utf8_encode(input);
+                while (i < input.length) {
+                    chr1 = input.charCodeAt(i++);
+                    chr2 = input.charCodeAt(i++);
+                    chr3 = input.charCodeAt(i++);
+                    enc1 = chr1 >> 2;
+                    enc2 = ((chr1 & 3) << 4) | (chr2 >> 4);
+                    enc3 = ((chr2 & 15) << 2) | (chr3 >> 6);
+                    enc4 = chr3 & 63;
+                    if (isNaN(chr2)) {
+                        enc3 = enc4 = 64;
+                    }
+                    else if (isNaN(chr3)) {
+                        enc4 = 64;
+                    }
+                    output = output +
+                            keyStr.charAt(enc1) + keyStr.charAt(enc2) +
+                            keyStr.charAt(enc3) + keyStr.charAt(enc4);
+                }
+                return output;
+            };
+        }
+        document.form.login_username.value = trim(document.form.login_username.value);
+        document.form.login_authorization.value = btoa(document.form.login_username.value + ':' + document.form.login_passwd.value);
+        //document.form.login_username.disabled = true;
+        document.form.login_passwd.disabled = true;
+		
+        try{
+            if(redirect_page == ""
+                    || redirect_page == "Logout.asp"
+                    || redirect_page == "index.html"
+                    || redirect_page.indexOf(" ") != -1
+                    || (redirect_page.indexOf(".asp") == -1 && redirect_page.indexOf(".htm") == -1)
+            ){
+                document.form.next_page.value = "index.html";
+            }
+            else{
+                document.form.next_page.value = redirect_page;
+            }
+        }
+        catch(e){
+            document.form.next_page.value = "index.html";
+        }
+//	var data = $('#ruleForm').serialize();
+//	$.ajax({
+//		url : "login.cgi",
+//		data : data,
+//		type: "post",
+//		success: function(msg){
+//			saveCookie();
+//		}
+//	});
+//cookie
+        if(document.getElementById('pas').checked){
+            setCookie('login_username', oUser.value, 7); //cookie7
+            setCookie('login_passwd', oPswd.value, 7); //cookie7
+        }
+        document.form.submit();
+    }
+
+    function disable_input(val){
+        var disable_input_x = document.getElementsByClassName('form_input');
+        for(i=0;i<disable_input_x.length;i++){
+            if(val == 0)
+                disable_input_x[i].disabled = true;
+            else
+                disable_input_x[i].style.display = "none";
+        }
+    }
+
+    function disable_button(val){
+        if(val == 0)
+            document.getElementsByClassName('button')[0].disabled = true;
+        else
+            document.getElementsByClassName('button')[0].style.display = "none";
+    }
+
+    //cookie
+    function setCookie(name,value,day){
+        var date = new Date();
+        date.setDate(date.getDate() + day);
+        document.cookie = name + '=' + value + ';expires='+ date;
+    };
+    //cookie
+    function getCookie(name){
+        var reg = RegExp(name+'=([^;]+)');
+        var arr = document.cookie.match(reg);
+        if(arr){
+            return arr[1];
+        }else{
+            return '';
+        }
+    };
+    //cookie
+    function delCookie(name){
+        setCookie(name,null,-1);
+    };
+</script>
+</html>
+

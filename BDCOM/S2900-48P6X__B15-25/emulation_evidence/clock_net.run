@@ -1,0 +1,15 @@
+qemu-system-mips -machine malta -cpu 24Kc -m 256M -accel tcg -smp 1 -display none -netdev user,id=labnet,restrict=on,hostfwd=tcp:127.0.0.1:36761-10.0.2.15:80 -device pcnet,netdev=labnet -object filter-dump,id=labframes,netdev=labnet,file=/home/tangzhizhuo/lab_runs/B15-25/out/clock_net/lab.pcap -no-reboot -monitor none -qmp stdio -S -icount shift=6,align=off,sleep=off -rtc clock=vm -serial file:/home/tangzhizhuo/lab_runs/B15-25/out/clock_net/console.log -serial file:/home/tangzhizhuo/lab_runs/B15-25/out/clock_net/serial1.log -serial file:/home/tangzhizhuo/lab_runs/B15-25/out/clock_net/serial2.log -chardev file,id=tx,path=/home/tangzhizhuo/lab_runs/B15-25/out/clock_net/uart2000.log -device isa-serial,iobase=0x2000,irq=5,chardev=tx -kernel /home/tangzhizhuo/lab_runs/B15-25/_work/clock.elf -d in_asm,int,guest_errors,unimp -D /dev/stderr
+0.05 ['CPU#0', 'pc=0x80fc9fb8 HI=0x00000000 LO=0x00000400 ds 0010 80fc9fb8 1']
+0.3 ['CPU#0', 'pc=0x80fd9cd8 HI=0x00000000 LO=0x00000288 ds 0010 80fcf9dc 0']
+1 ['CPU#0', 'pc=0x80f7eb78 HI=0x00000000 LO=0x00000000 ds 0010 80f7ead8 0']
+3 ['CPU#0', 'pc=0x8072775c HI=0x00000000 LO=0x00000000 ds 0010 8072775c 0']
+7 ['CPU#0', 'pc=0x8072775c HI=0x00000000 LO=0x00000000 ds 0010 8072775c 0']
+12 ['CPU#0', 'pc=0x80f7cacc HI=0x00000000 LO=0x00000bb8 ds 0010 80263f34 1']
+20 ['CPU#0', 'pc=0x80010cd8 HI=0x00000000 LO=0x00000bb8 ds 0010 80010cd4 1']
+20 ss -lntp 'sport = :36761' curl -q --noproxy '*' --http1.1 --connect-timeout 1 --max-time 3 -v -i -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:36761/
+25 ['CPU#0', 'pc=0x80010cd4 HI=0x00000000 LO=0x00000bb8 ds 0010 80010cd4 1']
+30 ['CPU#0', 'pc=0x802698c8 HI=0x0000010e LO=0x66666753 ds 0010 802698c8 1']
+30 ss -lntp 'sport = :36761' curl -q --noproxy '*' --http1.1 --connect-timeout 1 --max-time 3 -v -i -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:36761/
+40 ['CPU#0', 'pc=0x802698c8 HI=0x0000010e LO=0x66666753 ds 0010 802698c8 1']
+40 ss -lntp 'sport = :36761' curl -q --noproxy '*' --http1.1 --connect-timeout 1 --max-time 3 -v -i -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:36761/
+50 ['CPU#0', 'pc=0x802698c8 HI=0x0000010e LO=0x66666753 ds 0010 802698c8 1']

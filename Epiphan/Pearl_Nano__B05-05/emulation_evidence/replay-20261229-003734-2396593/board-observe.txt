@@ -1,0 +1,159 @@
+/
+    compatible 'xlnx,zynqmp'
+    #address-cells 00000002
+    #size-cells 00000002
+    model 'Epiphan X3'
+/cpus
+    #address-cells 00000001
+    #size-cells 00000000
+/cpus/cpu@0
+    compatible 'arm,cortex-a53\x00arm,armv8'
+    device_type 'cpu'
+    enable-method 'psci'
+    reg 00000000
+    phandle 00000041
+/cpus/cpu@1
+    compatible 'arm,cortex-a53\x00arm,armv8'
+    device_type 'cpu'
+    enable-method 'psci'
+    reg 00000001
+    phandle 00000042
+/cpus/cpu@2
+    compatible 'arm,cortex-a53\x00arm,armv8'
+    device_type 'cpu'
+    enable-method 'psci'
+    reg 00000002
+    phandle 00000043
+/cpus/cpu@3
+    compatible 'arm,cortex-a53\x00arm,armv8'
+    device_type 'cpu'
+    enable-method 'psci'
+    reg 00000003
+    phandle 00000044
+/psci
+    compatible 'arm,psci-0.2'
+    method 'smc'
+/timer
+    compatible 'arm,armv8-timer'
+    interrupt-parent 00000004
+    interrupts 00000001 0000000d 00000f08 00000001 0000000e 00000f08 00000001 0000000b 00000f08 00000001 0000000a 00000f08
+/amba_apu@0
+    compatible 'simple-bus'
+    #address-cells 00000002
+    #size-cells 00000001
+    ranges 00000000 00000000 00000000 00000000 ffffffff
+    phandle 00000060
+/amba_apu@0/interrupt-controller@f9010000
+    compatible 'arm,gic-400\x00arm,cortex-a15-gic'
+    #interrupt-cells 00000003
+    reg 00000000 f9010000 00010000 00000000 f9020000 00020000 00000000 f9040000 00020000 00000000 f9060000 00020000
+    interrupt-controller 
+    interrupt-parent 00000004
+    interrupts 00000001 00000009 00000f04
+    num_cpus 00000002
+    num_interrupts 00000060
+    phandle 00000004
+/amba
+    compatible 'simple-bus'
+    u-boot,dm-pre-reloc 
+    #address-cells 00000002
+    #size-cells 00000002
+    ranges 
+    phandle 00000061
+/amba/ethernet@ff0b0000
+    compatible 'cdns,zynqmp-gem\x00cdns,gem'
+    status 'okay'
+    interrupt-parent 00000004
+    interrupts 00000000 00000039 00000004 00000000 00000039 00000004
+    reg 00000000 ff0b0000 00000000 00001000
+    clock-names 'pclk\x00hclk\x00tx_clk\x00rx_clk\x00tsu_clk'
+    #address-cells 00000001
+    #size-cells 00000000
+    #stream-id-cells 00000001
+    phandle 00000078
+    clocks 00001064 00001064 0000107d 0000107d 000010c8
+    phy-mode 'rgmii-id'
+    local-mac-address 5254 00050505
+/amba/rtc@ffa60000
+    compatible 'xlnx,zynqmp-rtc'
+    status 'okay'
+    reg 00000000 ffa60000 00000000 00000100
+    interrupt-parent 00000004
+    interrupts 00000000 0000001a 00000004 00000000 0000001b 00000004
+    interrupt-names 'alarm\x00sec'
+    calibration 00008000
+    phandle 00000085
+/amba/mmc@ff160000
+    u-boot,dm-pre-reloc 
+    compatible 'arasan,sdhci-8.9a'
+    status 'okay'
+    interrupt-parent 00000004
+    interrupts 00000000 00000030 00000004
+    reg 00000000 ff160000 00000000 00001000
+    clock-names 'clk_xin\x00clk_ahb'
+    xlnx,device_id 00000000
+    #stream-id-cells 00000001
+    clock-frequency 02faf080
+    bus-width 00000004
+    no-1-8-v 
+    phandle 00000089
+    clocks 00001032 00001064
+    non-removable 
+    max-frequency 017d7840
+    sdhci-caps-mask 00000007 00200000
+/amba/serial@ff000000
+    u-boot,dm-pre-reloc 
+    compatible 'cdns,uart-r1p12\x00xlnx,xuartps'
+    status 'okay'
+    interrupt-parent 00000004
+    interrupts 00000000 00000015 00000004
+    reg 00000000 ff000000 00000000 00001000
+    clock-names 'uart_clk\x00pclk'
+    cts-override 
+    device_type 'serial'
+    port-number 00000000
+    phandle 00000091
+    clocks 00001064 00001064
+/chosen
+    stdout-path 'serial0:115200n8'
+/aliases
+    serial0 '/amba/serial@ff000000'
+    ethernet0 '/amba/ethernet@ff0b0000'
+    mmc0 '/amba/mmc@ff160000'
+    serial1 '/amba/serial@ff010000'
+/memory
+    device_type 'memory'
+    reg 00000000 00000000 00000000 7ff00000
+/clock-50
+    compatible 'fixed-clock'
+    #clock-cells 00000000
+    clock-frequency 02faf080
+    phandle 00001032
+/clock-100
+    compatible 'fixed-clock'
+    #clock-cells 00000000
+    clock-frequency 05f5e100
+    phandle 00001064
+/clock-125
+    compatible 'fixed-clock'
+    #clock-cells 00000000
+    clock-frequency 07735940
+    phandle 0000107d
+/clock-200
+    compatible 'fixed-clock'
+    #clock-cells 00000000
+    clock-frequency 0bebc200
+    phandle 000010c8
+/amba/serial@ff010000
+    u-boot,dm-pre-reloc 
+    compatible 'cdns,uart-r1p12\x00xlnx,xuartps'
+    status 'okay'
+    interrupt-parent 00000004
+    interrupts 00000000 00000016 00000004
+    reg 00000000 ff010000 00000000 00001000
+    clock-names 'uart_clk\x00pclk'
+    cts-override 
+    device_type 'serial'
+    port-number 00000001
+    phandle 00000092
+    clocks 00001064 00001064

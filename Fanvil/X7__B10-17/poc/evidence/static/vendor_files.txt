@@ -1,0 +1,65 @@
+# vendor files cited in the report (unmodified, from the extracted UBIFS rootfs)
+===== etc/httpd.conf
+*.php:/bin/php
+/html:root:*winline
+===== etc/product
+6926
+===== etc/init.d/udev:14-28,128
+function_get_first_event() 
+{
+    echo 0 > /var/run/fwdog.disable
+    echo 0 > /var/run/postdetect 
+    if [ -x /usr/bin/getFirstEvent ]; then
+	    set +e
+        echo "Press pond key in 3 seconds to stop the fanvil wdog......"
+        getFirstEvent /dev/input/event0
+		result=$?
+        if [ "$result" == "1" ]; then
+            echo 1 > /var/run/fwdog.disable
+            echo 1 > /var/run/postdetect
+        fi
+    fi
+}
+    function_get_first_event
+===== etc/init.d/onephone_apps:277-294
+      #start XGUI 
+      #This is special command for X6, because the before starting x6 application need the endpoint driver,as there is no XGUI in other platform， this cmd will not influence other product
+        count=`cat /var/run/postdetect`
+
+        if [ $count = 1 ]; then 
+          if [ -f /usr/bin/post ]; then
+                     killall vGui_daemon.sh
+                     post -p x7 &
+          fi
+          if [ -f /usr/sbin/httpd ]; then
+                     httpd -h /webroot -p 8080 &
+          fi
+        else
+          if [ -f /usr/bin/XGUI ]; then
+              source /etc/profile
+              XGUI &
+          fi
+        fi
+===== etc/init.d/network:37-44
+		     ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+		     ifconfig eth0 hw ether $MAC
+		     #wan.sh
+		     ifconfig eth0 192.168.1.179 netmask 255.255.255.0
+		     route add default gw 192.168.1.1 dev eth0
+         #if_setup.sh up
+      else
+         ifconfig lo 127.0.0.1 netmask 255.0.0.0 up
+===== webroot/html/ota.html:78-86,110,116,123,128
+function upgrade()
+{
+	// check reboot flag
+	if(document.upgradeForm.reboot.checked == true) {
+		document.upgradeForm.action = '/cgi-bin/ota-upgrade-cgi?page=upgrade_and_reboot&action=submit';
+		}
+		
+	document.getElementById('progress').style.display = 'block';
+	document.getElementById('upgradeForm').submit();
+<form id="upgradeForm" name="upgradeForm" enctype="multipart/form-data" action="/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit" method="post">
+<IFRAME SRC="../cgi-bin/ota-upgrade-cgi" WIDTH=800 HEIGHT=250></IFRAME>
+	<input type=file name="filename" size=110 title="New Image" name="upgrade/newimage" value="$upgrade/newimage$" /></td>
+    <td><input type="checkbox" title="" name="reboot" value="reboot" checked /> Reboot after successful upgrade</td>

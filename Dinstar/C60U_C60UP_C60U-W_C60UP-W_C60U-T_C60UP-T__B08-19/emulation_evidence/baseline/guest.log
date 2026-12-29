@@ -1,0 +1,315 @@
+=== OBSERVE baseline ===
+=== SNAP first ===
+14.58 15.80
+    1 0         1876 S    init
+    2 0            0 SW   [kthreadd]
+    3 0            0 IW<  [rcu_gp]
+    4 0            0 IW<  [rcu_par_gp]
+    5 0            0 IW<  [slub_flushwq]
+    6 0            0 IW<  [netns]
+    7 0            0 IW   [kworker/0:0-rcu]
+    8 0            0 IW<  [kworker/0:0H-ev]
+    9 0            0 IW   [kworker/u4:0-ev]
+   10 0            0 IW<  [mm_percpu_wq]
+   11 0            0 IW   [rcu_tasks_rude_]
+   12 0            0 IW   [rcu_tasks_trace]
+   13 0            0 SW   [ksoftirqd/0]
+   14 0            0 IW   [rcu_sched]
+   15 0            0 SW   [migration/0]
+   16 0            0 IW   [kworker/0:1-eve]
+   17 0            0 SW   [cpuhp/0]
+   18 0            0 SW   [cpuhp/1]
+   19 0            0 SW   [migration/1]
+   20 0            0 SW   [ksoftirqd/1]
+   21 0            0 IW   [kworker/1:0]
+   22 0            0 IW<  [kworker/1:0H-ev]
+   23 0            0 SW   [kdevtmpfs]
+   24 0            0 IW<  [inet_frag_wq]
+   25 0            0 IW   [kworker/1:1-eve]
+   26 0            0 SW   [kauditd]
+   27 0            0 SW   [khungtaskd]
+   28 0            0 SW   [oom_reaper]
+   29 0            0 IW   [kworker/u4:1-ev]
+   30 0            0 IW<  [writeback]
+   31 0            0 SW   [kcompactd0]
+   32 0            0 SWN  [ksmd]
+   33 0            0 IW<  [kintegrityd]
+   34 0            0 IW<  [kblockd]
+   35 0            0 IW<  [blkcg_punt_bio]
+   36 0            0 IW<  [tpm_dev_wq]
+   37 0            0 IW<  [devfreq_wq]
+   38 0            0 SW   [watchdogd]
+   39 0            0 IW<  [kworker/1:1H]
+   40 0            0 IW   [kworker/u4:2]
+   41 0            0 SW   [kswapd0]
+   47 0            0 IW<  [kthrotld]
+   49 0            0 SW   [kapmd]
+   50 0            0 IW<  [mld]
+   51 0            0 IW<  [ipv6_addrconf]
+   56 0            0 IW<  [kstrp]
+   61 0            0 IW<  [zswap-shrink]
+   62 0            0 IW<  [kworker/u5:0]
+   78 0            0 IW   [kworker/0:2-eve]
+   85 0            0 IW   [kworker/1:2-eve]
+   89 0            0 SW   [hwrng]
+   96 0         1876 S    sh /lab/observe
+  105 0            0 IW<  [kworker/0:1H]
+  117 0         1876 S    /sbin/syslogd -n
+  120 0         1876 S    /sbin/klogd -n
+  215 0         1876 S    -/bin/sh
+  217 0         1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT first ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+=== ENDNET first ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/117/fd/: lrwx------    1 0        0               64 Dec 28 19:09 0 -> socket:[228]
+/proc/120/fd/: lrwx------    1 0        0               64 Dec 28 19:09 3 -> socket:[10519]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+rootfs /etc rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+ls: /etc/init.d/S40_network_init: No such file or directory
+ls: /etc/init.d/S81phone: No such file or directory
+ls: /config/Web/lighttp/custom_new.conf: No such file or directory
+ls: /dev/configdata: No such file or directory
+=== ENDSNAP first ===
+=== SNAP auto ===
+26.94 40.08
+    1 0         1876 S    init
+    2 0            0 SW   [kthreadd]
+    3 0            0 IW<  [rcu_gp]
+    4 0            0 IW<  [rcu_par_gp]
+    5 0            0 IW<  [slub_flushwq]
+    6 0            0 IW<  [netns]
+    7 0            0 IW   [kworker/0:0-rcu]
+    8 0            0 IW<  [kworker/0:0H-ev]
+    9 0            0 IW   [kworker/u4:0-ev]
+   10 0            0 IW<  [mm_percpu_wq]
+   11 0            0 IW   [rcu_tasks_rude_]
+   12 0            0 IW   [rcu_tasks_trace]
+   13 0            0 SW   [ksoftirqd/0]
+   14 0            0 IW   [rcu_sched]
+   15 0            0 SW   [migration/0]
+   16 0            0 IW   [kworker/0:1-eve]
+   17 0            0 SW   [cpuhp/0]
+   18 0            0 SW   [cpuhp/1]
+   19 0            0 SW   [migration/1]
+   20 0            0 SW   [ksoftirqd/1]
+   21 0            0 IW   [kworker/1:0]
+   22 0            0 IW<  [kworker/1:0H-ev]
+   23 0            0 SW   [kdevtmpfs]
+   24 0            0 IW<  [inet_frag_wq]
+   25 0            0 IW   [kworker/1:1-mm_]
+   26 0            0 SW   [kauditd]
+   27 0            0 SW   [khungtaskd]
+   28 0            0 SW   [oom_reaper]
+   29 0            0 IW   [kworker/u4:1-ev]
+   30 0            0 IW<  [writeback]
+   31 0            0 SW   [kcompactd0]
+   32 0            0 SWN  [ksmd]
+   33 0            0 IW<  [kintegrityd]
+   34 0            0 IW<  [kblockd]
+   35 0            0 IW<  [blkcg_punt_bio]
+   36 0            0 IW<  [tpm_dev_wq]
+   37 0            0 IW<  [devfreq_wq]
+   38 0            0 SW   [watchdogd]
+   39 0            0 IW<  [kworker/1:1H]
+   40 0            0 IW   [kworker/u4:2]
+   41 0            0 SW   [kswapd0]
+   47 0            0 IW<  [kthrotld]
+   49 0            0 SW   [kapmd]
+   50 0            0 IW<  [mld]
+   51 0            0 IW<  [ipv6_addrconf]
+   56 0            0 IW<  [kstrp]
+   61 0            0 IW<  [zswap-shrink]
+   62 0            0 IW<  [kworker/u5:0]
+   78 0            0 IW   [kworker/0:2-eve]
+   85 0            0 IW   [kworker/1:2-eve]
+   89 0            0 SW   [hwrng]
+   96 0         1876 S    sh /lab/observe
+  105 0            0 IW<  [kworker/0:1H]
+  117 0         1876 S    /sbin/syslogd -n
+  120 0         1876 S    /sbin/klogd -n
+  215 0         1876 S    -/bin/sh
+  230 0         1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT auto ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+=== ENDNET auto ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/117/fd/: lrwx------    1 0        0               64 Dec 28 19:09 0 -> socket:[228]
+/proc/120/fd/: lrwx------    1 0        0               64 Dec 28 19:09 3 -> socket:[10519]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+rootfs /etc rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+ls: /etc/init.d/S40_network_init: No such file or directory
+ls: /etc/init.d/S81phone: No such file or directory
+ls: /config/Web/lighttp/custom_new.conf: No such file or directory
+ls: /dev/configdata: No such file or directory
+=== ENDSNAP auto ===
+=== PROBE auto ===
+=== SNAP last ===
+39.25 64.30
+    1 0         1876 S    init
+    2 0            0 SW   [kthreadd]
+    3 0            0 IW<  [rcu_gp]
+    4 0            0 IW<  [rcu_par_gp]
+    5 0            0 IW<  [slub_flushwq]
+    6 0            0 IW<  [netns]
+    7 0            0 IW   [kworker/0:0-rcu]
+    8 0            0 IW<  [kworker/0:0H-ev]
+    9 0            0 IW   [kworker/u4:0-ev]
+   10 0            0 IW<  [mm_percpu_wq]
+   11 0            0 IW   [rcu_tasks_rude_]
+   12 0            0 IW   [rcu_tasks_trace]
+   13 0            0 SW   [ksoftirqd/0]
+   14 0            0 IW   [rcu_sched]
+   15 0            0 SW   [migration/0]
+   16 0            0 IW   [kworker/0:1-eve]
+   17 0            0 SW   [cpuhp/0]
+   18 0            0 SW   [cpuhp/1]
+   19 0            0 SW   [migration/1]
+   20 0            0 SW   [ksoftirqd/1]
+   21 0            0 IW   [kworker/1:0]
+   22 0            0 IW<  [kworker/1:0H-ev]
+   23 0            0 SW   [kdevtmpfs]
+   24 0            0 IW<  [inet_frag_wq]
+   25 0            0 IW   [kworker/1:1-mm_]
+   26 0            0 SW   [kauditd]
+   27 0            0 SW   [khungtaskd]
+   28 0            0 SW   [oom_reaper]
+   29 0            0 IW   [kworker/u4:1-ev]
+   30 0            0 IW<  [writeback]
+   31 0            0 SW   [kcompactd0]
+   32 0            0 SWN  [ksmd]
+   33 0            0 IW<  [kintegrityd]
+   34 0            0 IW<  [kblockd]
+   35 0            0 IW<  [blkcg_punt_bio]
+   36 0            0 IW<  [tpm_dev_wq]
+   37 0            0 IW<  [devfreq_wq]
+   38 0            0 SW   [watchdogd]
+   39 0            0 IW<  [kworker/1:1H]
+   40 0            0 IW   [kworker/u4:2]
+   41 0            0 SW   [kswapd0]
+   47 0            0 IW<  [kthrotld]
+   49 0            0 SW   [kapmd]
+   50 0            0 IW<  [mld]
+   51 0            0 IW<  [ipv6_addrconf]
+   56 0            0 IW<  [kstrp]
+   61 0            0 IW<  [zswap-shrink]
+   62 0            0 IW<  [kworker/u5:0]
+   78 0            0 IW   [kworker/0:2-eve]
+   85 0            0 IW   [kworker/1:2-eve]
+   89 0            0 SW   [hwrng]
+   96 0         1876 S    sh /lab/observe
+  105 0            0 IW<  [kworker/0:1H]
+  117 0         1876 S    /sbin/syslogd -n
+  120 0         1876 S    /sbin/klogd -n
+  215 0         1876 S    -/bin/sh
+  243 0         1876 R    ps
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel qlen 1000
+    link/ether 52:54:00:08:19:01 brd ff:ff:ff:ff:ff:ff
+    inet 192.168.76.10/24 brd 192.168.76.255 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe08:1901/64 scope link 
+       valid_lft forever preferred_lft forever
+192.168.76.0/24 dev eth0 scope link  src 192.168.76.10 
+=== NETSTAT last ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+=== ENDNET last ===
+--- /proc/net/tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- /proc/net/tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- /proc/net/udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- /proc/net/udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+/proc/117/fd/: lrwx------    1 0        0               64 Dec 28 19:09 0 -> socket:[228]
+/proc/120/fd/: lrwx------    1 0        0               64 Dec 28 19:09 3 -> socket:[10519]
+rootfs / rootfs rw,size=223224k,nr_inodes=55806 0 0
+devtmpfs /dev devtmpfs rw,relatime,size=223224k,nr_inodes=55806,mode=755 0 0
+proc /proc proc rw,relatime 0 0
+sysfs /sys sysfs rw,relatime 0 0
+tmpfs /tmp tmpfs rw,relatime 0 0
+var /var tmpfs rw,relatime 0 0
+none /sys/kernel/debug debugfs rw,relatime 0 0
+devpts /dev/pts devpts rw,relatime,mode=600,ptmxmode=000 0 0
+cgroup_root /sys/fs/cgroup tmpfs rw,relatime 0 0
+cpuset /sys/fs/cgroup/cpuset cgroup rw,relatime,cpuset,clone_children 0 0
+rootfs /app/factory rootfs rw,size=223224k,nr_inodes=55806 0 0
+rootfs /etc rootfs rw,size=223224k,nr_inodes=55806 0 0
+tmpfs /var tmpfs rw,relatime 0 0
+ls: /etc/init.d/S40_network_init: No such file or directory
+ls: /etc/init.d/S81phone: No such file or directory
+ls: /config/Web/lighttp/custom_new.conf: No such file or directory
+ls: /dev/configdata: No such file or directory
+=== ENDSNAP last ===
+=== COMPLETE ===

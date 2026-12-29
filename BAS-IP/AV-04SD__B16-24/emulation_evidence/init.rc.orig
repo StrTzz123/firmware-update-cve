@@ -1,0 +1,100 @@
+#!/system/bin/sh
+
+# uncomment if need hw_version = 0
+#mount -t debugfs nodev /sys/kernel/debug
+
+# disable vm swap
+echo 0 > /proc/sys/vm/swappiness
+
+mkdir /data/system
+cp /dnake/etc/wifi/* /data/misc/wifi/
+
+mkdir /var
+mkdir /var/bin
+mkdir /var/etc
+mkdir /var/run
+mkdir /var/lock
+
+ln -s /system/bin/busybox /sbin/dmesg
+ln -s /system/bin/busybox /sbin/clear
+ln -s /system/bin/busybox /sbin/killall
+ln -s /system/bin/busybox /sbin/fsync
+ln -s /system/bin/busybox /sbin/vi
+ln -s /system/bin/busybox /sbin/telnetd
+
+stop adbd
+
+mount.ext4 /dev/block/nandf /dnake/data
+
+#if [ -e /dnake/data/tz.txt ]
+#then
+#    export TZ=`/system/bin/cat /dnake/data/tz.txt`
+#else
+    export TZ=GMT0
+#fi
+
+cp /dnake/bin/monitor /var/bin/
+cp /dnake/bin/upgrade /var/bin/
+cp /dnake/bin/bas_upd /var/bin/
+cp /dnake/bin/prepare-fs /var/bin/
+
+# for curl & openssl & prepare-fs
+export LD_LIBRARY_PATH=/dnake/lib:$LD_LIBRARY_PATH
+
+/var/bin/prepare-fs wait_mount path=/dnake/data
+#/var/bin/prepare-fs level=1 run &
+/var/bin/prepare-fs level=1 watch
+
+insmod /dnake/drv/disp.ko
+insmod /dnake/drv/sunxi_gpio.ko
+insmod /dnake/drv/sunxi_codec.ko
+insmod /dnake/drv/sunxi_codecdma.ko
+insmod /dnake/drv/sunxi_sndcodec.ko
+insmod /dnake/drv/snd-pcm-oss.ko
+insmod /dnake/drv/sun8iw8_sndcodec.ko
+
+insmod /dnake/drv/cfg80211.ko
+
+# USB����
+insmod /dnake/drv/mii.ko
+insmod /dnake/drv/usbnet.ko
+insmod /dnake/drv/dm9601.ko
+
+#insmod /dnake/drv/cdc_ether.ko
+#insmod /dnake/drv/rndis_host.ko
+
+#wait storage
+echo "Wait storage" > /dev/kmsg
+#while [ ! -e /var/storage_ready ]; do
+for i in {1..10}; do
+  if [ -e /var/storage_ready ]; then
+      break
+  fi
+  sleep 1
+done
+echo "Storage ready" > /dev/kmsg
+
+mkdir -p /var/nfs
+ln -s /dnake/bin/cert /var/nfs/cert
+#mount -o bind /dnake/data/cert /dnake/bin/cert
+echo "BasIpVoip v2.0" >/var/etc/user_agent
+
+/var/bin/monitor &
+
+sleep 2
+
+insmod /dnake/drv/gslX680.ko
+insmod /dnake/drv/NS2009.ko
+
+#/dnake/bin/mini_httpd -T utf-8 -u root -d /dnake/httpd -c **.cgi
+
+export PATH=/dnake/bin:$PATH
+#/sbin/telnetd -p 9900 -l /dnake/bin/login
+#if [ -f /dnake/data/enable_vendor_telnet ]
+#then
+#	telnetd -p 9900 -l /dnake/bin/login
+#fi
+
+dropbear -p 58822 -e -r /dnake/bin/.ssh/session_key
+
+#/dnake/data/ex_init.sh

@@ -1,0 +1,49 @@
+::sysinit:/etc/init.d/rcS
+::respawn:/sbin/getty 115200 ttyS0 -n -l etc/autologin
+#!/bin/sh
+mount -a
+mkdir -p /dev/shm
+mkdir -p /dev/pts
+mkdir -p /var/lock
+mkdir /var/empty
+
+mount devpts
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+/sbin/mdev -s
+/sbin/sysctl -p
+
+mount -t sysfs none /sys
+mount -t tmpfs mdev /dev
+mount -t debugfs none /sys/kernel/debug/
+mdev -s
+
+export LD_LIBRARY_PATH=/lib
+export PATH=$PATH:/config
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/app/lib
+
+srv_upgrade >> /dev/ttyS0
+guide_param >> /dev/ttyS0
+
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+
+/app/shell/start.sh
+1:ubiattach /dev/ubi_ctrl -m 13 -d 0
+2:mount -t ubifs ubi0 /log
+9:ln -snf /app/miservice/config /config
+43:    result=$(grep -i "mma_heap=mma_heap_name0,miu=0,sz=0x8000000" /proc/cmdline)
+61:    result=$(grep -i "mma_heap=mma_heap_name0,miu=0,sz=0x500000" /proc/cmdline)
+151:ifconfig lo 127.0.0.1 mtu 131072 up
+155:telnetd -p 11023
+178:mount -t vfat /dev/mmcblk0 /mnt/mmc
+207:/app/service/systemCtrl &
+208:/app/service/appmain >/dev/console &
+209:/app/service/ViscaOverIp &
+211:/app/bin/nopoll-listener &
+212:/app/bin/httpd 80 443 >/dev/console &
+217:if [ ! -f "/parameter0/MACAddress" ]; then
+218:    echo "文件 /parameter0/MACAddress 不存在。"
+225:mac_address=$(cat /parameter0/MACAddress)
+229:    echo "文件 /parameter0/MACAddress 中的 MAC 地址不合法。"
+lrwxrwxrwx 1 tangzhizhuo users 11 Oct 17  2025 init -> bin/busybox
+lrwxrwxrwx 1 tangzhizhuo users 17 Oct 17  2025 usr/sbin/httpd -> ../../bin/busybox

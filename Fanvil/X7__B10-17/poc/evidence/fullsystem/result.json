@@ -1,0 +1,147 @@
+{
+ "tag": "poc",
+ "host_port": 38271,
+ "qemu": [
+  "/usr/bin/qemu-system-arm",
+  "-name",
+  "B10-17-poc",
+  "-no-user-config",
+  "-nodefaults",
+  "-display",
+  "none",
+  "-monitor",
+  "none",
+  "-serial",
+  "stdio",
+  "-no-reboot",
+  "-accel",
+  "tcg",
+  "-M",
+  "virt,highmem=off",
+  "-cpu",
+  "cortex-a15",
+  "-m",
+  "512M",
+  "-smp",
+  "1",
+  "-kernel",
+  "/home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp",
+  "-initrd",
+  "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Fanvil/X7__B10-17/_work/vm2/post.cpio",
+  "-append",
+  "console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/lab-init panic=-1",
+  "-netdev",
+  "user,id=n0,restrict=on,ipv6=off,net=192.168.1.0/24,host=192.168.1.1,hostfwd=tcp:127.0.0.1:38271-192.168.1.179:8080",
+  "-device",
+  "virtio-net-device,netdev=n0,mac=52:54:00:10:17:01"
+ ],
+ "probes": [
+  {
+   "n": 1,
+   "name": "control_401",
+   "method": "GET",
+   "path": "/html/top.html",
+   "credentials_sent": false,
+   "status": 401,
+   "headers": {
+    "Content-type": "text/html",
+    "Date": "Tue, 29 Dec 2026 04:18:29 GMT",
+    "Connection": "close",
+    "WWW-Authenticate": "Basic realm=\"Web Server Authentication\""
+   },
+   "body_bytes": 99,
+   "body": "<HTML><HEAD><TITLE>401 Unauthorized</TITLE></HEAD>\n<BODY><H1>401 Unauthorized</H1>\n\n</BODY></HTML>\n",
+   "seconds": 0.02
+  },
+  {
+   "n": 2,
+   "name": "cgi_status",
+   "method": "GET",
+   "path": "/cgi-bin/ota-upgrade-cgi",
+   "credentials_sent": false,
+   "status": 200,
+   "headers": {
+    "Content-Type": "text/html;charset=iso-8859-1"
+   },
+   "body_bytes": 254,
+   "body": "<html><title>Linux OTA upgrade</title><body>Cannot read partition table\n\n<br>boot1 version string not found\n\n<br>Cannot read partition table\n\n<br>boot2 version string not found\n\n<br>ota_GetCtrlBlock failed\n\n<br>ota_GetCtrlBlock failed\n\n<br></body></html>",
+   "seconds": 0.32
+  },
+  {
+   "n": 3,
+   "name": "post_garbage",
+   "method": "POST",
+   "path": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match",
+   "credentials_sent": false,
+   "status": 200,
+   "headers": {
+    "Content-Type": "text/html;charset=iso-8859-1"
+   },
+   "body_bytes": 77,
+   "body": "<h2 id='heading'>\nSoftware Upgrade Failed -PID not match (65656565)...\n</h2>\n",
+   "seconds": 0.07
+  },
+  {
+   "n": 4,
+   "name": "post_otherpid",
+   "method": "POST",
+   "path": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match",
+   "credentials_sent": false,
+   "status": 200,
+   "headers": {
+    "Content-Type": "text/html;charset=iso-8859-1"
+   },
+   "body_bytes": 77,
+   "body": "<h2 id='heading'>\nSoftware Upgrade Failed -PID not match (54575055)...\n</h2>\n",
+   "seconds": 5.27
+  },
+  {
+   "n": 5,
+   "name": "post_vendor",
+   "method": "POST",
+   "path": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match",
+   "credentials_sent": false,
+   "status": 200,
+   "headers": {
+    "Content-Type": "text/html;charset=iso-8859-1"
+   },
+   "body_bytes": 80,
+   "body": "<h2 id='heading'>\nSoftware Upgrade Failed - cannot read partition table...</h2>\n",
+   "seconds": 5.01
+  },
+  {
+   "n": 6,
+   "name": "post_forged",
+   "method": "POST",
+   "path": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit&name=not_match",
+   "credentials_sent": false,
+   "status": 200,
+   "headers": {
+    "Content-Type": "text/html;charset=iso-8859-1"
+   },
+   "body_bytes": 80,
+   "body": "<h2 id='heading'>\nSoftware Upgrade Failed - cannot read partition table...</h2>\n",
+   "seconds": 4.45
+  },
+  {
+   "n": 7,
+   "name": "post_forged_inner",
+   "method": "POST",
+   "path": "/cgi-bin/ota-upgrade-cgi?page=upgrade&action=submit",
+   "credentials_sent": false,
+   "status": 200,
+   "headers": {
+    "Content-Type": "text/html;charset=iso-8859-1"
+   },
+   "body_bytes": 80,
+   "body": "<h2 id='heading'>\nSoftware Upgrade Failed - cannot read partition table...</h2>\n",
+   "seconds": 5.02
+  }
+ ],
+ "pid": 537414,
+ "http_ready": true,
+ "http_ready_after_s": 23.1,
+ "console_marker_seen": true,
+ "qemu_exit": 0,
+ "elapsed_s": 61.46
+}

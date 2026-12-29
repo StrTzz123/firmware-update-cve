@@ -1,0 +1,42 @@
+{
+  "id": "B05-06",
+  "vendor": "Epiphan",
+  "product": "Pearl Mini",
+  "title": "Firmware update package (.bfrm) is never signature-verified: up2date only runs md5sum -c against a manifest shipped inside the same archive, copies unlisted files such as up2date.post to /boot and sources them as root, and the initramfs /init writes the staged rootfs.sfs onto the root device with no check; confirmed end to end in QEMU",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (secondary CWE-345 Insufficient Verification of Data Authenticity, CWE-494 Download of Code Without Integrity Check)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": "frm-4-24-7-PearlMini-261110_79698d4-G3.bfrm (Firmware 4.24.7, revision 261110_79698d4, G3 platform, x86_64, kernel 4.19.325, SquashFS rootfs)",
+  "sha256": "a3d8735f4a2f5a8fe04ace357a3404a69be7cba9877a27898088cf2ee5724a9c",
+  "file_url": "https://updates.epiphan.com/downloads/firmware/G3_PearlMini/frm-4-24-7-PearlMini-261110_79698d4-G3.bfrm",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "rootfs/etc/scripts/unlocked/up2date:166-229 — md5sum -c against the in-package manifest (170) is the only gate; up2date.pre sourced as root (197), every top-level file moved to /boot (218), up2date.post sourced as root (224). One long comment line (214) is cut for width",
+    "image/2.png": "rootfs/wui/wwwroot/api/system.firmware.php:39-67 — POST /api/system/firmware (read-write system.maintenance) runs the uploaded file through the vendor updater as root via msudo and reboots by default",
+    "image/3.png": "built-in initramfs /init:214-249 (inside linux) upgrade_rootfs() — '#TODO: check md5sum before proceeding' then cat rootfs.sfs > ROOTDEV",
+    "image/4_emulation.png": "QEMU full system, boot 1 serial console.log:344-428 — vendor /sbin/up2date as root: [A] stale MD5 rejected with exit 5; [B] crafted package (modified bootlogo.ppm with recomputed MD5 + unlisted up2date.post) accepted, hook runs as uid=0(root), exit 0. Four over-long payload echo lines are cut",
+    "image/5_emulation.png": "QEMU full system, boot 2 (cold boot) serial console.log:321-382 — stock /init writes the staged rootfs.sfs to /dev/sda2 with no check, system boots, marker of the root payload and up2date.post persist in /boot"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "x86_64 (glibc) — qemu-system-x86_64 10.2.1, q35, KVM, -cpu host, 2 vCPU, 2048 MiB; unmodified vendor bzImage 4.19.325 with built-in initramfs, unmodified vendor SquashFS rootfs, BusyBox init and services; virtual SATA disk (1 GiB ext4 boot/config partition + 256 MiB root partition); slirp restrict=on with guest port 80 forwarded to 127.0.0.1 only. tools/emu/emu_boot_probe.py returns UnsupportedArch for this rootfs, so QEMU was driven directly",
+    "command": "cd <report_dir> && bash poc/reproduce.sh [firmware.bfrm]   # poc/build_poc.py (two crafted packages) + poc/mkdisk.py + poc/run_vm.py boot1 + poc/run_vm.py boot2 + poc/readback.py; ~50 s; the guest runs '/sbin/up2date /boot/b05-06-control.bfrm' and '/sbin/up2date /boot/b05-06-poc.bfrm' as root through the lab hook poc/boot.cfg + poc/lab.sh (boot.cfg is sourced by the stock /init at line 166)",
+    "observed": "boot1 console.log: [A] control package (modified bootlogo.ppm, official MD5 line kept): '/tmp/update/bootlogo.ppm: FAILED', 'md5sum: WARNING: 1 of 4 computed checksums did NOT match', 'Failed to verify firmware', exit code 5. [B] PoC package (modified bootlogo.ppm with recomputed MD5 line + unlisted up2date.post): six manifest lines OK, 'Substituting files. Do NOT interrupt...', 'B05-06-POC up2date.post: running as uid=0(root) gid=0(root) on PLM00050601, uptime 20.27s', 'Update completed successfully. You can reboot the system.', exit code 0; /boot afterwards holds up2date.post (root:root 0755) and the marker file; GET / -> HTTP/1.1 302 Found. boot2 (cold boot of the same disk): stock /init prints 'Upgrade rootfs (/.boot/rootfs.sfs) found' / 'Writing new rootfs to device /dev/sda2: OK' for the image up2date staged, system boots to sysinit, GET / -> 302, marker still present. Host read-back (debugfs): /dev/sda2[0:174972928] sha256 652a11b0...4884680 == rootfs.sfs of the package; up2date.post 629 bytes uid 0; qemu exit 0 both boots, no QEMU process left",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence_dir": "emulation_evidence/up2date_run/ (this run; README_run.md, commands.sh, poc_build.txt, disk.log, boot1/, boot2/, readback.txt, emu_boot_probe.log) and emulation_evidence/ (earlier stock-boot record)",
+    "limits": "The HTTP upload (POST /api/system/firmware), the OTA download and HTTPS were not exercised — the updater was invoked directly, which is what both vendor entry points do. The kernel and rootfs carried by the PoC package are byte-identical to the vendor's; only bootlogo.ppm and the added hook differ, so a content-modified kernel/rootfs was shown for the staging and activation path, not for a rebuilt image. Q35 lacks the G3 FPGA/GPIO hardware (vendor tools log assertion failures, boot continues)",
+    "reason": ""
+  },
+  "notes": "Static analysis report (analysis_batch_05/runs/B05-06, verdict NO_VERIFY) re-verified on the real image: tar members (VERSIONS, bootlogo.ppm, grub.cfg, linux, rootfs.sfs, up2date.pre, md5sum; no signature data, last 1 KiB zero), manifest lists six files and not itself; rootfs/etc/scripts/unlocked/up2date lines 170 (md5sum -c of in-package manifest), 197, 218, 224, run_plugins line 104 with /etc/up2date.d absent; wui/wwwroot/api/system.firmware.php:39-46 and 62-66; wui/wwwroot/api/app.php:1073; service/frm_updater/updater:266 (TLS verify), 286 (optional md5 from server JSON), 306 (exec /sbin/up2date), 609 (version compare, OTA only); kernel config: CONFIG_MODULE_SIG not set, EFI_STUB not set, no dm-verity/lockdown/IMA entries; built-in initramfs extracted from linux (gzip payload 0x42C8, initramfs at vmlinux offset 0x1571B50, 26 members). Corrections vs. the original report: the SRC_DIR move is at lines 204-206 (not 207-212) and the MD-15832 downgrade comment at lines 212-216 (not 202-208); conclusions unchanged. Additions: the initramfs /init upgrade_rootfs() (lines 214-262) has '#TODO: check md5sum before proceeding' (231) before 'cat $ROOTFS_UPGRADE >$ROOTDEV' (244) — direct code evidence that activation performs no check; up2date.post runs after cleanup remounted /boot read-only (root can remount). The first_hit (unlisted up2date.post skips even MD5 and is executed as root) is confirmed dynamically. The lab command channel (stock /init sourcing boot.cfg from the boot partition, line 166) is a vendor feature used only to run the updater and is not claimed as part of the vulnerability."
+}

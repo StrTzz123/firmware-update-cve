@@ -1,0 +1,32 @@
+# python3 -I poc/verify_offline.py _work/unpack/pkg _work/unpack/rootfs/etc   (+ ls / strings of the firmware)
+$ ls -l <rootfs>/etc/image.crt <rootfs>/etc/*official*.crt <rootfs>/etc/developer.crt
+-rw-r--r-- 1 tangzhizhuo users 4480 Dec 28 18:18 etc/developer.crt
+lrwxrwxrwx 1 tangzhizhuo users   12 Dec 28 18:18 etc/image.crt -> official.crt
+-rw-r--r-- 1 tangzhizhuo users 2240 Dec 28 18:18 etc/official.crt
+$ grep -c 'BEGIN CERTIFICATE' <rootfs>/etc/official.crt <rootfs>/etc/developer.crt
+etc/developer.crt:2
+etc/official.crt:1
+$ strings -a -t x <rootfs>/usr/bin/ISS.exe | grep -E 'go-cnMatrix|allow_dev_key'
+2795e24 boot allow_dev_key
+2795e38 no boot allow_dev_key
+27b4a78 set variable dev_key
+27dc680 boot Modify system boot parameters | allow_dev_key set variable dev_key | <CR>
+27dc6d4 no Disables the configuration / resets to default value | boot Modify system boot parameters | allow_dev_key set variable dev_key | <CR>
+28a8118 go-cnMatrix
+2b17a3c go-cnMatrix
+
+$ python3 (cryptography, x509): parse the shipped certificates and verify the shipped image.sign
+official.crt:
+  cert#1 CN='cnMatrix Official Image Signing Certificate'
+        RSA-4096, sha256WithRSAEncryption, self-signed, pubkey-sha256=4e3e260e145dda23
+        image.sign over the shipped .img (36339948 bytes): VALID
+        image.sign over a tampered copy of the .img : INVALID (InvalidSignature)
+developer.crt:
+  cert#1 CN='cnMatrix Official Image Signing Certificate'
+        RSA-4096, sha256WithRSAEncryption, self-signed, pubkey-sha256=4e3e260e145dda23
+        image.sign over the shipped .img (36339948 bytes): VALID
+        image.sign over a tampered copy of the .img : INVALID (InvalidSignature)
+  cert#2 CN='cnMatrix Developer Image Signing Certificate'
+        RSA-4096, sha256WithRSAEncryption, self-signed, pubkey-sha256=b7ff0e4300031d82
+        image.sign over the shipped .img (36339948 bytes): INVALID (InvalidSignature)
+        image.sign over a tampered copy of the .img : INVALID (InvalidSignature)

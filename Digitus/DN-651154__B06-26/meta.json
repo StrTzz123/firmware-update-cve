@@ -1,0 +1,50 @@
+{
+  "id": "B06-26",
+  "vendor": "Digitus",
+  "product": "DN-651154 (firmware V3.0.6.1_20260616.trx; U-Boot uImage 'S2100_4GP_2F_V1', Realtek SDK switch platform, Linux 3.18.24 initramfs, MIPS32r2 big-endian, uClibc 0.9.33)",
+  "title": "Digitus DN-651154 firmware V3.0.6.1: the firmware update chain (web POST /upgrade.cgi, CLI 'firmware upgrade tftp|ftp', /sbin/upgrade.sh) validates a .trx image only with the uImage magic, a model-name string, the file length and two plain CRC32 values - no signature, MAC or vendor key anywhere; the unmodified flasher runos_upgrade accepts an image built from scratch, so an on-path attacker during a TFTP/FTP upgrade or a client with management credentials can flash arbitrary kernel + rootfs code",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); related: CWE-354 (Improper Validation of Integrity Check Value), CWE-798 (Use of Hard-coded Credentials, factory admin/admin and fallback 'duleking' - reported as related weaknesses only)",
+  "cvss31": "7.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss31_score": 7.1,
+  "cvss31_note": "Scored for the credential-free variant: an adjacent/on-path (or spoofing) attacker replaces the image of an administrator-initiated TFTP/FTP upgrade (sbin/upgrade.sh fetches vmlinux.bix with plain TFTP from nvram tftp_server_ip; the CLI 'firmware upgrade tftp|ftp' download step could not be confirmed to work in this build because /sbin/tftp_upgrade.sh and /sbin/ftp_upgrade.sh are absent). With management credentials the web upload gives AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H = 7.2. Impact assumes the accepted image is written to the 'Image' partition and booted: the erase/write/read-back loop and reboot are traced statically only, because the emulated MTD stand-in cannot be erased.",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_06/digitus/DN-651154_firmware_mul_Firmware V3.0.6.1_20260616.trx",
+  "sha256": "6347679d09330e7f8ef6f9bd7dee7504cdf0f989680da301bcffba511c3348d7",
+  "firmware_id": "B06-26",
+  "report_date": "2026-12-29",
+  "original_verdict": "NO_VERIFY",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_titles": {
+    "image/1.png": "runos_upgrade crc_check() @0x4022c8 - disassembly: the only 'integrity' check is two plain CRC32 compares (red boxes)",
+    "image/2.png": "runos_upgrade main() @0x4004f4-0x400780 - disassembly: two gates, then straight to flash_mtd_open/MEMERASE, no signature step",
+    "image/3.png": "update entry points: httpd system() calls after the upload, www/firmware_upgrade.html:36, sbin/upgrade.sh TFTP fetch",
+    "image/4_emulation.png": "Level 1 full-system QEMU serial console: vendor runos_upgrade run natively inside the vendor initramfs - attacker image accepted, corrupted control rejected",
+    "image/5_emulation.png": "Level 2 qemu-user matrix (qemu-mips in a bwrap sandbox) + syscall trace of the PoC run"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipseb (MIPS32r2 big-endian, uClibc 0.9.33; /runos/bin/runos_upgrade is a static binary, sha256 6b551e8c8fea65da5fd0cf29ab90035801a1da34e4b05041b7de5688c15259de)",
+    "command": "cd <report_dir>; python3 -I poc/unpack.py '<firmware.trx>' _work; mkdir -p _work/img && cp '<firmware.trx>' _work/img/vendor.trx; python3 -I poc/forge.py _work/img/vendor.trx _work/img;  L1: python3 -I poc/run_fullsystem.py _work/initramfs.cpio poc/logs/fullsystem _work/img/vendor.trx _work/img/attacker-image.trx _work/img/attacker-image-othermodel.trx _work/img/vendor-corrupted.trx   [= qemu-system-mips -name B06-26-poc -M malta -cpu 24Kf -m 256 -accel tcg -kernel ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd vm.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/init panic=-1 quiet loglevel=3' -display none -monitor none -serial file:... -nic none -no-reboot];  L2: bash poc/run_emu.sh _work/rootfs _work/img poc/logs   [= bwrap --unshare-all --tmpfs / ... -- /qemu-mips /tmp/runos_upgrade /tmp/linux.trx];  shots: python3 -I poc/make_shots.py _work/rootfs poc/logs .",
+    "observed": "L1 (serial console of the vendor initramfs, 7-9 s per boot): vendor.trx -> 'file name=/tmp/linux.trx image_size=0x6be174 upgrade_status=0', 'upgrade_percent=0% offset=0x0', erase step reached, '[main][145]Erase flash fail! offset=0x0', exit 255; attacker-image.trx (2097216 bytes, sha256 fdf0a7ee5a5dfc8a04d0895a0f0b5d4dadbbeb05e6e0cc10df8e29bdae44fc98, built from scratch by forge.py) -> identical lines with image_size=0x200040, i.e. ACCEPTED by every check of the unmodified flasher; attacker-image-othermodel.trx (ih_name OTHER_MODEL_X) -> ACCEPTED as well because the model gate is skipped without /dev/nvram; vendor-corrupted.trx (one payload byte flipped, CRC not restamped) -> 'crc check failed.' + 'Segmentation fault' (vendor fclose(NULL) on its error path), exit 139. L2 (qemu-mips 10.2.1, same binary, sandbox): same results for five images incl. attacker-image-small.trx (1 MiB -> 'crc check failed.'); strace of the PoC run: read(5,...,256)=256 header check, open('/dev/nvram')=-1, mmap(NULL,2097216,PROT_READ,MAP_SHARED,5,0) CRC pass, open('/dev/mtd6',O_RDWR)=6, ioctl(6,0x80084d02 /*MEMERASE*/)= -1 ENOTTY, exit_group(-1). Earlier Codex full-system runs (emulation_evidence/, re-checked by hashes): vendor httpd answers HTTPS 200 to GET / and the login page; emu_boot_probe.py outcome NoWebDaemon.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "level2_user_mode": {
+      "status": "confirmed",
+      "arch": "mipseb (qemu-mips 10.2.1 user mode, static runos_upgrade inside a bubblewrap sandbox with stand-in /dev/console, /dev/mtd6 and /proc/mtd)",
+      "screenshots": [
+        "image/5_emulation.png"
+      ]
+    },
+    "reason": "The acceptance decision of the vendor flasher is confirmed dynamically at both levels with negative controls. Not exercised: the physical erase/write/read-back loop and the reboot (the stand-in 'Image' device is a plain file, so MEMERASE returns ENOTTY and the tool stops with 'Erase flash fail!', exit 255) - statically traced only; the vendor kernel 3.18.24, NVRAM and Realtek switch hardware are not emulated (generic Debian 4.19 Malta kernel); the web upload path (POST /upgrade.cgi) was not driven (httpd auth not bypassed, never logged in); whether a forged image boots on real hardware was not tested."
+  },
+  "notes": "Evidence re-verified against the firmware on 2026-12-29 (stdlib unpack: uImage header OK, LZMA kernel 9453672 bytes, nested LZMA newc cpio 30849536 bytes / 712 entries at kernel offset 0x38c0d8). Matches the original analysis (NO_VERIFY): gate addresses 0x401f20 / 0x402130 / 0x4022c8 / main 0x40043c, fail-open model gate (beqz at 0x401fac), entry-point strings, factory admin password (crypt('admin','T7') == T7zGEc4PIaOYk), empty root hash, hard-coded 'duleking' at file offset 0x19e98, no crypto strings in runos_upgrade. Corrections to the original report: (1) the CRC32 table used by crc32() @0x4027d0 is at 0x4198c0 (zlib polynomial/table), not 0x419c00; (2) 'Firmware image size is invalid!' has two conditions - below 0x200040 or larger than the 'Image' partition (mtd_part_size('Image') @0x402388) - the original lists only the lower bound; (3) /sbin/upgrade.sh is a manual helper (no init script calls it) and the CLI tftp/ftp download could not be confirmed (helper scripts absent from the image); (4) new finding: on every failed check the exit path calls fclose(NULL) at 0x400c98 and crashes (reproduced: exit 139), and the result of flash_mtd_open() is never checked; (5) httpd URL authorisation (401 'URL was Unauthorized.' at 0x4107d8) verified statically, protection of upgrade.cgi itself not verified dynamically. The flasher was run unmodified; the forged image is synthetic (no vendor code), which is sufficient because the only checks are magic + model string + length + CRC32."
+}

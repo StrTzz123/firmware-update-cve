@@ -1,0 +1,32 @@
+bootstrap.bin sha256=d646ccecf7baa9897ef3bce0946662dc414c500a6e0f61586b9674237899bdff; rom.bin 524288 bytes sha256=d9e499a70c9175380de83efb3fd0968a78aebac7616589e625ab32587dfabdc9 (vendor Boot ROM module, file 0x50C9CB..)
+vendor code under test: 0x8401f4e0; stand-ins: header offset 0x8402b99c->0x10, device switch type 0x8402aca0, device hw version 0x8402acd0, console line reader 0x840979dc (supplies the typed answer), printf/putchar captured
+
+--- match / match (no prompt)
+device: switch type 0x10e5 hw 0x00 | rom.bin: switch type 0x10e5 hw 0x00 | typed answer: ''
+  rc = 0
+
+--- switch type mismatch, operator answers n
+device: switch type 0x1234 hw 0x00 | rom.bin: switch type 0x10e5 hw 0x00 | typed answer: 'n'
+  console: Old switch type is 0x1234, new switch type is 0x10e5
+  console: Switch type is mismatch, do you want to continue(y/n)?
+  rc = -2
+
+--- switch type mismatch, operator answers y
+device: switch type 0x1234 hw 0x00 | rom.bin: switch type 0x10e5 hw 0x00 | typed answer: 'y'
+  console: Old switch type is 0x1234, new switch type is 0x10e5
+  console: Switch type is mismatch, do you want to continue(y/n)?
+  rc = 0
+
+--- hw version mismatch, operator answers n
+device: switch type 0x10e5 hw 0x01 | rom.bin: switch type 0x10e5 hw 0x00 | typed answer: 'n'
+  console: Old hardware version is 0x1, new hardware version is 0x0
+  console: Hardware version is mismatch, do you want to continue(y/n)?
+  rc = -3
+
+--- hw version mismatch, operator answers y
+device: switch type 0x10e5 hw 0x01 | rom.bin: switch type 0x10e5 hw 0x00 | typed answer: 'y'
+  console: Old hardware version is 0x1, new hardware version is 0x0
+  console: Hardware version is mismatch, do you want to continue(y/n)?
+  rc = 0
+
+wrote /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BDCOM/3310B_EPON_ONU_BD_3314__B10-25/poc/evidence/emu_typecheck.json

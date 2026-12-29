@@ -1,0 +1,45 @@
+17:::sysinit:/sbin/swapoff -a
+18:::sysinit:/bin/mount -t tmpfs tmpfs /dev
+19:::sysinit:/bin/mkdir -p /dev/pts
+20:::sysinit:/bin/mkdir -p /dev/shm
+21:::sysinit:/bin/mount -a
+22:::sysinit:/bin/hostname -F /etc/hostname
+25:::sysinit:/etc/init.d/rcS
+29:console::respawn:-/bin/sh
+35:::shutdown:/bin/umount -a -r
+32:mount -t squashfs /dev/mtdblock5 /app/
+35:mount -t jffs2 /dev/mtdblock6 /data/
+40:    mount -t jffs2 /dev/mtdblock6 /data/
+50:mount --bind /data/config /config/
+53:mount --bind /data/backup /backup/
+59:    /app/scripts/init.sh &
+19:/app/scripts/app.sh
+29:/app/scripts/drivers.sh
+35:/app/scripts/tools.sh
+44:sh /app/scripts/pmonitor.sh  &
+73:sh /app/scripts/pmonitor.sh  &
+19:cp -f /app/config/web/group /etc
+etc/group
+group=root gid=0
+app/config/web/group
+group=Admin gid=1004
+group=Root gid=0
+17:var.server_root = "/app/resources/www"
+88:server.port = 80
+105:server.groupname = "root"
+115:server.document-root = server_root + "/htdocs"
+411:   $SERVER["socket"] == "0.0.0.0:443" {
+15:fastcgi.server = ( "/fcgi" =>
+16:   (( "host" => "127.0.0.1",
+17:      "bin-path" => "/app/bin/fcgiserver.fcgi",
+20:      "port" => 9000,
+23:  "/onvif" =>                                                                          
+24:   (( "host"        => "127.0.0.1",                                                     
+25:      "bin-path"    => "/app/bin/onvif.fcgi",                                           
+28:      "port"        => 9001,                                                            
+32:   (( "host"        => "127.0.0.1",
+33:      "bin-path"    => "/app/bin/api.fcgi",
+36:      "port"        => 9002,
+10:	setTimeout("location.replace('" + "fcgi/do?id=1" + "')", 500);
+lrwxrwxrwx 1 tangzhizhuo users 14 Aug 19  2022 sbin/init -> ../bin/busybox
+lrwxrwxrwx 1 tangzhizhuo users 17 Aug 19  2022 usr/sbin/httpd -> ../../bin/busybox

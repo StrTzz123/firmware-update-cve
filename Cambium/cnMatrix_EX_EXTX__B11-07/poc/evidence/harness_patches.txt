@@ -1,0 +1,23 @@
+# poc/emu/make_harness.py <rootfs>/usr/bin/ISS.exe ISS_harness.bin
+source /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Cambium/cnMatrix_EX_EXTX__B11-07/_work/unpack/rootfs/usr/bin/ISS.exe
+output /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Cambium/cnMatrix_EX_EXTX__B11-07/_work/emu/ISS_harness.bin
+  0x0089d638: 10482de908b08de21cd04de218000be51c100be520200be51c301be5000053e30100001a0130a0e3800000ea10329fe533ff2fe114000be514301be5000053e30100001a0130a0e3780000ea14201be5e83001e3033092e7050053e30100001a0130a0e3710000ea14201be5d4319fe50330d2e7000053e30200000a14001be5c4319fe533ff2fe118301be5000053e30300000ab4019fe518101be5b0319fe533ff2fe114201be5703401e30010a0e3b31082e10030a0e310300be5510000ea1c201be510301be5034082e014301be5fc3f93e514001be533ff2fe10030a0e17330efe60030c4e51c201be510301be5033082e00030d3e57330afe60a0053e3 -> 30402de90140a0e10250a0e10020a0e30230d0e7000053e30100000a012082e2faffffea0010a0e10100a0e30470a0e3000000ef0000a0e30410a0e1012045e20370a0e3000000ef000050e30000a0b30000c4e7012040e2000052e3080000ba0230d4e70a0053e30100000a0d0053e30300001a0030a0e30230c4e7010040e2f3ffffea0000a0e33040bde81eff2fe104e02de50100a0e10020a0e30230d0e7000053e30100000a012082e2faffffea0010a0e10100a0e30470a0e3000000ef0000a0e304f09de41eff2fe108309de50010a0e3000053e30010d315301041e20000a0e310309fe533ff2fe10010a0e10100a0e30170a0e3000000ef48f5b201  I/O stubs replace body of CliReadPassword
+  file 0x00000018: dc545000             -> 04d78900              ELF header e_entry 0x005054dc -> stub_entry 0x0089d704
+  0x01b2f65c: 8c9e8d00                 -> c8d68900                  handler literal CliPrintf 0x008d9e8c -> stub_print 0x0089d6c8
+  0x01b2f66c: 80ac8d00                 -> 00d78900                  handler literal CliFlush 0x008dac80 -> stub_flush 0x0089d700
+  stub addresses: read_password=0x0089d638 print=0x0089d6c8 flush=0x0089d700 entry=0x0089d704 (end 0x0089d738)
+  handler body 0x01b2f548-0x01b2f648 untouched: True
+
+# cmp -l ISS_harness.bin <rootfs>/usr/bin/ISS.exe | wc -l
+237
+
+# poc/emu/make_verify_harness.py <rootfs>/usr/bin/ISS.exe ISS_verify.bin
+driver: 1392 bytes (data 700 at 0x0089d638 + code 692 at 0x0089d8f4, file 0x0088d638), replacing the bodies of CliReadPassword/CliGetChar/CliChangePath (were 10482de908b08de2 ...)
+ELF e_entry 0x005054dc -> 0x0089d8f4
+
+# cmp -l ISS_verify.bin <rootfs>/usr/bin/ISS.exe : differing bytes and range
+1293
+0x18 .. 0x88dba7
+
+# sha256 usr/bin/ISS.exe (firmware): fafc6c322bc195fb8f559b535ea58abb54b0be6e3bdbe3670e3a648790335d7e
+# sha256 usr/bin/ISS.exe (harness copy actually used for the qemu-arm runs): 4359ce92bc211f43f06e673f01a4c58768378e5b8bfed33d5a34cecc4d956a3b

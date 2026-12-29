@@ -1,0 +1,38 @@
+
+===== 07_steps [2026-12-29T02:39:14+08:00] =====
+$ export PATH=/var/bin:/dnake/bin:$PATH
+export LD_LIBRARY_PATH=/dnake/lib:/system/lib
+: > /tmp/ota/httpd.log
+echo "== [4] bas_upd download (step by step)"
+bas_upd download http://127.0.0.1:8080/version.json > /tmp/ota/dl.txt 2>&1; echo "[rc=$?]"
+tr '\r' '\n' < /tmp/ota/dl.txt | grep -v "^$" | tail -25
+echo "== workdir"; ls -l /dnake/data/update/
+echo "== vendor curl by hand"
+/dnake/bin/curl --connect-timeout 3 --output /dnake/data/update/poc-ota.img http://127.0.0.1:8080/poc-ota.img > /tmp/ota/curl.txt 2>&1; echo "[rc=$?]"
+tr '\r' '\n' < /tmp/ota/curl.txt | grep -v "^$" | tail -8
+ls -l /dnake/data/update/
+== [4] bas_upd download (step by step)
+[rc=0]
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100   379  100   379    0     0  16577      0 --:--:-- --:--:-- --:--:-- 18950
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100 32892  100 32892    0     0   678k      0 --:--:-- --:--:-- --:--:--  803k
+ver 9.99.99 at 29.12.2026 model: AV-02D - Panel
+url: http://127.0.0.1:8080/poc-ota.img
+/dnake/bin/curl --connect-timeout 3 --output /dnake/data/update/poc-ota.img http://127.0.0.1:8080/poc-ota.img
+== workdir
+total 36
+-rw-r--r--    1 root     root         32892 Dec 28 18:39 poc-ota.img
+== vendor curl by hand
+[rc=0]
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100 32892  100 32892    0     0  1155k      0 --:--:-- --:--:-- --:--:-- 1460k
+total 36
+-rw-r--r--    1 root     root         32892 Dec 28 18:39 poc-ota.img
+@@END_1798483154811@@

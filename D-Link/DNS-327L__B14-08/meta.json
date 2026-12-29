@@ -1,0 +1,42 @@
+{
+  "id": "B14-08",
+  "vendor": "D-Link",
+  "product": "DNS-327L",
+  "title": "Firmware update has no signature verification: upload_firmware only compares four forgeable 32-bit XOR words stored in the image header (plus magic and product ID), so a modified image is accepted, staged for nandwrite on /dev/mtd1-3 and can run embedded commands as root during installation",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); CWE-347 (Improper Verification of Cryptographic Signature); related: CWE-78 (extension dir/name placed in system() command lines), CWE-321 (add-on packages: hard-coded Blowfish key in libapkg2.so)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "armel (ARMv7 EABI5, glibc; Marvell Armada-370 board). PoC path: qemu-arm 10.2.1 user mode inside a bubblewrap jail (root = initrd mtd2 + SquashFS mtd3 at /usr/local/modules). Web surface: full-system qemu-system-arm -M virt -cpu cortex-a15 -accel tcg with Debian vmlinuz-6.1.0-50-armmp (Codex record in emulation_evidence/)",
+    "command": "gcc -static -O1 -o xh poc/emu/xh.c; bash poc/emu/jail_build.sh <ramdisk-root> <squashfs-root> xh <jail>; TMO=200 bash poc/emu/run_case.sh <jail> xh <image> <out>   # = bwrap --unshare-all --uid 0 --ro-bind <jail> / --tmpfs /usr/local/upload ... /tmp/qemu-arm -L / bin/busybox sh -c '... /usr/local/modules/usrsbin/upload_firmware -D -n firmware'   (images: official, tampered_stale.bin, tampered_fixed.bin, tampered_fixed_ext.bin from poc/emu/forge.py). Full system: qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -accel tcg -m 768M -kernel vmlinuz-6.1.0-50-armmp -initrd run.cpio.gz -netdev user,...,hostfwd=tcp:127.0.0.1:52327-10.0.2.15:80 -device virtio-net-device; curl -i http://127.0.0.1:52327/",
+    "observed": "Vendor upload_firmware (unmodified): official image accepted (baseline); tampered_stale.bin -> 'CH checksum 3 = 267E000' vs 'calculate checksum_3 = 267E0FF', 'error3', 'Checksum error!' (rejected); tampered_fixed.bin -> 'CH checksum 3 = 267E0FF' = 'calculate checksum_3 = 267E0FF', 'OK: id the the same', 'write kernel/ramdisk/image.cfs/default.tar.gz ok!', then flash_eraseall /dev/mtd1-3 and nandwrite --markbad -p /dev/mtdN /usr/local/upload/* are executed (ENOENT: no NAND in the jail); staged /usr/local/upload/image.cfs sha256 58e6da61f91ffa977d2e75f6e9ad1a1bc9622261e84c15970617a2e2d113ecd5 = tampered segment; tampered_fixed_ext.bin -> entry /tmp/poc.sh exec=1: 'create /tmp/poc.sh', 'chmod 755', 'execute /tmp/poc.sh', payload wrote 'poc: uid=0(root) gid=0 groups=65534,0,65534, argv0=/tmp/poc.sh'. Full system: firmware's own init reaches boot_finished, lighttpd serves the firmware login page over HTTP on port 80 (200 OK, body sha256 = web/pages/login.html).",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Vulnerability (no authenticity check: forged image accepted by the vendor updater) confirmed by running the real vendor binary under qemu-arm; the full-system QEMU boot (Codex record, emu_boot_probe.py itself cannot boot this firmware) confirms the plain-HTTP web surface but did not drive the HTTP upload. Not exercised: the actual NAND write/boot of the forged image (no /dev/mtd in the jail; updater's post-flash nanddump read-back loop never returns, so accepted runs were stopped by the harness timeout, exit 124, after all decisive output) and the web login/multipart POST (static evidence only). Harness notes: vendor __lxstat() fails on CephFS files, so the image is staged on a tmpfs; chmod/mv/uname are standalone binaries in this firmware and are reached through launcher shims (xh.c); the payload's 'date: Exec format error' is a harness limitation (no shim for date). upload_firmware's exit code is 0 for accepted and rejected images alike."
+  },
+  "firmware": {
+    "file": "DNS-327L_FW_v1.10.zip",
+    "inner": "DLINK_DNS327L.1.10b02(3.13.0319.2018) (45147704 bytes, sha256 d02c3a3ea5c0a38462e87f91d8254746f4c20287ab1d3329d62ebc1f02210d4e)",
+    "version": "v1.10b02 (2018-03-19), upload_firmware v1.02.20130409",
+    "url": "https://ftp.dlink.ru/pub/NAS/DNS-327L/Firmware/DNS-327L_FW_v1.10.zip",
+    "components": {
+      "upload_firmware": "image.cfs:/usr/local/modules/usrsbin/upload_firmware sha256 e511b526fabc2fe81b25cf337c158d4b47d9b1fa7df8f8b3a6532055c0c05ea7 (BuildID a4dfe624f94b1328635be52e3f4da55b3e092e7a)",
+      "system_mgr.cgi": "image.cfs:/usr/local/modules/cgi/system_mgr.cgi sha256 1c37a1dc67d17e2db7ecb562f8eb43490c144e6c166618cf57a31187aacca493",
+      "libapkg2.so": "image.cfs:/usr/local/modules/usrlib/libapkg2.so sha256 14946588878f156be8bacb398eccabf00ee14315b036faf7493d4bee5b9dbbe4",
+      "default_lighttpd.conf": "image.cfs:/usr/local/modules/web/config/default_lighttpd.conf sha256 ed89bfd208a711aaaaff766a5a52ee2579126d291054909c16ec65d8664a6af8"
+    }
+  },
+  "notes": "Re-verified against the firmware (read-only): header layout (4 x off/len, 4 XOR words at +0x20, magic 55AA'DNS327L'00 55AA at +0x30, ids 00/08/0D at +0x3c, extension table offset at +0x7c); XOR algorithm reproduces all 4 header words (695f15f7/946c46b2/0267e000/fa633294) and the extension word (361af1e7); disassembly at 0x11858, 0x118b8-0x118bc, 0x11e08, 0x1201c-0x12048, 0x1204c-0x12064, 0x11cc8/0x11cdc, 0x11d1c/0x11d28, 0x11d6c/0x11d7c, 0x125a8/0x12604-0x1261c; system_mgr.cgi 0x18804 ('cmd'), 0x18858 (session check -> 404 'not found'), 0x18890 (cgi_firmware_upload), 0x15af8/0x15b50/0x15b7c, 0x160b0; web/pages/system_mgr/upload.html form action /cgi-bin/system_mgr.cgi with cmd=cgi_firmware_upload; script/fw_upgrade, script/update_image.sh; libapkg2.so strings. Corrections to the original analysis report: (1) system(\"chmod %d %s/%s\") is at 0x11cdc (0x11cd4 is sprintf) and system(\"mkdir %s\") at 0x11d7c (0x11d74 is sprintf); (2) 'HTTP only' is not exact - the default config binds port 80 but the running system also starts HTTPS on 443 through lighty_ssl (system_init:619); HTTP stays enabled and is not redirected; (3) segment 3 starts at 0x48b9a8 with length 0x267e800, the SquashFS superblock is at 0x48c1a8 (2048-byte prefix); (4) the extension chmod field is passed to chmod in decimal; (5) upload_firmware's exit code is 0 even for a rejected image ('update firmware success' is printed unconditionally). Emulation evidence: Codex's emulation_evidence/ was read and cross-checked (login.html sha256 102cd2f0... matches the firmware file; sample.fw there is the ZIP archive), the PoC itself was verified with qemu-arm user mode because the full-system VM has no MTD and emu_boot_probe.py cannot boot this image. Human review: the authenticated-administrator path is often treated as by design by vendors; the unauthenticated path needs an on-path position plus an administrator-initiated upgrade. The original analysis could not assess u-boot (not in the image)."
+}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Recreate only the original symlink if it disappeared after S99auto_update.
+if [ ! -e /var ] && [ ! -L /var ] && [ -S /tmp/run/ubus.sock ]; then
+    ln -s tmp /var && echo '[lab] S99b_lab restored missing /var -> tmp before fallbackip and opkg-update' >/dev/console
+fi

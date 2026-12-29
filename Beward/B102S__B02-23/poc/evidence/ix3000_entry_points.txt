@@ -1,0 +1,34 @@
+$ python3 poc/elf_cgitable.py ix3000 0x22200 0x22480      # CGI table: {handler, name}
+0x22354: { handler = 0x2fd58, name = "com_cgi" }
+0x2235c: { handler = 0x2f650, name = "upgrade_cgi" }
+0x22364: { handler = 0x2f110, name = "ptpositionset_cgi" }
+0x22394: { handler = 0x2c980, name = "sysparam_cgi" }
+0x223a4: { handler = 0x2fb9c, name = "config_cgi" }
+0x223dc: { handler = 0x26d44, name = "httpevent_cgi" }
+0x223e4: { handler = 0x27c7c, name = "https_cgi" }
+
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python poc/xref_calls.py ix3000 0x3addc 0x3aad0 0x3a52c 0x3a1b0 0x3a010    # all direct call sites (bl)
+0x3addc called from: bl@0x281a4, bl@0x2f8cc
+0x3aad0 called from: bl@0x3b0bc
+0x3a52c called from: bl@0x3a8ec, bl@0x3aa28, bl@0x3acbc, bl@0x3ad04
+0x3a1b0 called from: bl@0x3ac64
+0x3a010 called from: bl@0x3ac8c
+
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python poc/disasm_ix3000.py ix3000 0x2f674 0x2f69c ; 0x27c9c 0x27ca8   # Administrator check in both CGI handlers
+---- VA 0x2f674..0x2f69c (segment va=0x8000 fileoff=0x0 -> file 0x27674)
+0002f674  ldr      r1, [pc, #0x4a0]                            ; [0x2fb1c] = 0x26822d  -> 'filename'
+0002f678  ldr      r2, [pc, #0x4a0]                            ; [0x2fb20] = 0x2a656c
+0002f67c  mov      r0, r4                                  
+0002f680  str      r3, [sp, #0x11c]                        
+0002f684  bl       #0x12e19c                               
+0002f688  mov      r5, r0                                  
+0002f68c  mov      r0, r4                                  
+0002f690  bl       #0x26d10                                
+0002f694  cmp      r0, #2                                  
+0002f698  bne      #0x2f8dc                                
+---- VA 0x27c9c..0x27ca8 (segment va=0x8000 fileoff=0x0 -> file 0x1fc9c)
+00027c9c  mov      r0, r4                                  
+00027ca0  bl       #0x26d10                                
+00027ca4  cmp      r0, #2                                  
+---- VA 0x281a4..0x281a8 (segment va=0x8000 fileoff=0x0 -> file 0x201a4)
+000281a4  bl       #0x3addc                                

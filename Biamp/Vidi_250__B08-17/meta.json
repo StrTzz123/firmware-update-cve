@@ -1,0 +1,29 @@
+{
+  "id": "B08-17",
+  "vendor": "Biamp",
+  "product": "Vidi 250",
+  "title": "Biamp Vidi 250 (v1.4.0) — Unauthenticated firmware update with no signature verification: KS-protocol upgrade data uploaded over USB HID (with control frames accepted over USB HID or control UART) flashes an attacker-supplied OPSE container protected only by a key-less additive checksum",
+  "cwe": "CWE-347 (primary), CWE-306",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf",
+    "command": "~/.conda/envs/iotverify/bin/python <report_dir>/poc/run_emu.py --work <dir with rootfs/ miservice/ customer/ from poc/unpack.sh> --out <run dir> --image <report_dir>/poc/sample_forged_image.bin --boot-wait 45   (qemu-system-arm -name B08-17-poc -M virt,highmem=off -cpu cortex-a15 -smp 2 -m 512M -accel tcg -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd virt.cpio -append 'console=ttyAMA0,115200 rdinit=/lab/start loglevel=4 net.ifnames=0 panic=-1' -serial file:console.log -chardev socket,id=ks0,... -device pci-serial,chardev=ks0 -chardev socket,id=hid0,... -device pci-serial,chardev=hid0 -netdev user,...,hostfwd=tcp:127.0.0.1:<p>-192.168.0.1:23 -device virtio-net-device; full command line in emulation_evidence/poc_run/qemu_command.txt)",
+    "observed": "Unmodified vendor /customer/ipcamera (rootfs=/, miservice=/config, customer=/customer, vendor init/rcS/demo.sh) boots on the armmp kernel, logs 'uart init success,baudrate=115200' once /dev/ttyS3 is linked to an emulated serial port, and holds fd 3=/dev/ttyS0 (KS UART) and fd 4=/dev/ttyS1 (/dev/hidg0). Without any credential: GetSoftVer (20/06) -> reply 20/07 'V100-20240123-164422'; 22/00 size=2550 -> 'recv buf_size=2550', reply 22/01 status 00; 5 HID reports 'BB 00 ...' -> upgrade state struct 0x660158 reads buf=0xaf900998, size=0x9f6, bytes received=0x9f6, sum byte=0x44; 22/02 sum=0x44 -> '->start to update!', 'DEVManagerUpgrade ret=0', reply 22/03 status 00, then 'img part name u-boot', 'upgrade start', 'img:2304 u-boot' (CheckUpgradeHead passed), followed by additive checksum 0x199bc8 returning 0 and entering KSDeviceWrite -> 'Could not open mtd device: /dev/mtd0' / 'Can't open device for writing!' / 'upgrade failed' (return -5: the write to the bootloader partition was attempted, the emulator has no MTD). Control: a wrong sum byte in 22/02 gives '->checksum error' and status ff. Not completed: the flash write itself and the reboot (no MTD in the emulator), the UART-only path cannot carry image data (data goes through HID), HTTP CGI path and u-boot statements not tested. Reproduced 3 times (runs r8, r9 and the default-command run); earlier Codex evidence (emulation_evidence/README_run.md) is the same boot without the lab hook (KS UART init failed: tcsetattr).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": ""
+  },
+  "notes": "Corrections to analysis_batch_08/runs/B08-17/report.md and to the queue first_hit: (1) KSProtocal is NOT a LAN protocol: KSProtocalParse 0x1292d8 has only two callers, the control-UART thread (KSDspInit 0x10e330 -> KSUartInit('/dev/ttyS3',115200) 0x123d7c -> thread 0x10e0e4 -> 0x10e092) and the USB HID loop (HID_Start 0x194a9c -> open('/dev/hidg0') -> HIDPrintData 0x1948fc); in emulation the only network listeners are telnetd :23 and ipcamera udp 13702. Attacker model therefore physical/USB (AV:P, 6.8). (2) 'Command id 5/6/7/8' (0x129d10) are KSEventRegister ids for progress replies, not protocol commands; the wire commands are dispatch-table (0x5e0e80) entries type 0x22/cmd 0x00 (UpgradeGetFileSizeCommandHandle 0x129f20: KSMalloc(size)) and type 0x22/cmd 0x02 (UpgradeGetFileCompleteCommandHandle 0x12a03c: compares an 8-bit sum of the received image with the frame payload, then DEVManagerUpgrade 0xfeea4); image bytes arrive as raw HID reports 'BB 00 ...' via UpgradeSaveData 0x129e0e. (3) 'hiddownload' is the thread name of UpgradeDownloadFileHandle (0x26/0x02, file read from the device) and ImageForceUpgrade (0x20/0x10) is a flag getter - neither triggers an update; the 'http' string is at 0x502ca0 (0x502cb0 is 'update'). (4) Re-implementing the checksum routine 0x199b50 over the five vendor sub-images yields values 1..21 below the stored ones (uImage 0xfffff8a8/0xfffff8ae, rootfs 0xffff3ad9/0xffff3ae3, miservice 0xffff1dbe/0xffff1dc6, customer 0xffff357b/0xffff3590, u-boot 0xffffee72/0xffffee73); the original report only checked u-boot and called it an off-by-one. The packaging tool's variant was not identified; the device-side routine accepted the checksum computed by the re-implementation for the forged image (dynamic). (5) HTTP CGI /cgi/upgrade/start (sessionId strcmp at 0x10fa1c -> HttpCgiOtaUpgrade 0x10f4a0 -> DEVManagerUpgrade at 0x10f4d4) and default admin/123456 (0x50226c/0x502274), telnetd -l sh (rcS lines 15, 27) and /etc/passwd root DES hash were confirmed statically, but KSHttpdStart has no direct call site and no HTTP listener appeared in emulation, so the CGI path is unverified. The u-boot bootcmd/sigauth statements were not re-verified. (6) Emulation deviations: Debian 6.1 armmp kernel instead of vendor 4.9.84; /dev/ttyS3 and /dev/hidg0 emulated by two PCI 16550 serial ports (lab hook /lab/start, no vendor file modified); HID report framing emulated with tty canonical lines; no MTD device, so KSDeviceWrite fails at open('/dev/mtd0')."
+}

@@ -1,0 +1,29 @@
+{
+  "id": "B12-05",
+  "vendor": "D-Link",
+  "product": "DIR-878 (RU) 4.0.1",
+  "title": "Firmware authenticity check d_firmware_check() (libglobal.so 0x53c84) is MD5(key || image[0:len-20]) with a 16-byte key hard-coded in the shipped library, so anyone can forge an image that the device accepts as validly 'signed'",
+  "cwe": "CWE-321 (Use of Hard-coded Cryptographic Key); CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel",
+    "command": "cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu_fwcheck.py  [IotAgentQemu FamilyLiveRuntime: qemu-system-mipsel -M malta -cpu 24Kf -nographic -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd <vendor rootfs + test images> -append 'console=ttyS0 rdinit=/init' -nic user,model=pcnet,hostfwd=tcp:127.0.0.1:<port>-192.168.0.1:80; guest: LD_PRELOAD=/ro_verifier/fwcheck_shim.so /usr/bin/dmsc]",
+    "observed": "The vendor's exported d_firmware_check() (unmodified libglobal.so) returned 2 and logged 'Signature OK!' for official.bin, forged.bin (one kernel byte changed, digest recomputed with the public key), forged_rootfs.bin (rootfs repacked with a marker file) and arbitrary.bin (4.5 KB attacker payload); it returned 0 and logged 'Wrong signature!' for tampered.bin (same change, stale digest). anweb answered GET / with 303 -> /admin/index.html and denied unauthenticated GET /fwupgrade?action=upgrade (error 10005).",
+    "screenshots": [
+      "image/5_emulation.png"
+    ],
+    "reason": "Only d_mtd_get_size() (libmtd) is interposed by the harness because the guest has no MTD device (/proc/mtd absent); it answers 16 MiB for the partition-size precondition. Not emulated: dmsc update orchestration (dmsc exits without its flash-backed configuration), MTD write by fw_upgrade, authenticated Web upload, boot of a forged image on hardware. The harness readiness probe reported BootFail (no in-guest listener on port 80) although host-side HTTP probes to the forwarded port were answered."
+  },
+  "notes": "Re-verified against 2020.06.05-13.59_DIR_878_MT7621AT_4.0.1_release.bin (sha256 3c5235663067790af40790171093769a5d827ea1ac6c70e34f3e69ea3e26ba50; uImage kernel 1762055 B at 0x0, SquashFS 4.0 xz 7930780 B at 0x1B0000, trailer at 0x94038E). d_firmware_check @0x53c84: size sanity (d_mtd_get_size), magic 00C0FFEE, d_hex_hex2bin('722104761f554b26aa518027d91de2b0') from .rodata 0x8b914, md5(key||image[0:len-20]) == image[len-20:len-4]. Recomputation reproduces the official trailer a96e5b3ba7558aa9f2ae98ac6015f635; plain MD5 differs. Enforced at d_firmware_update_from_file 0x5419c/0x541c4 (return value >= 2), then /usr/bin/fw_upgrade -f <image> -l /tmp/fw_upgrade_layout (0x54414). Call sites: d_firmware_check 0x5419c and 0x53f10 (d_firmware_dm_versions_get); d_firmware_update_from_file 0x345fc. No RSA_/EVP_Verify*/EVP_DigestVerify*/EVP_PKEY_verify*/d2i_PUBKEY/X509*/ECDSA_verify/ed25519 import in libglobal.so, libdlink_modules.so, fw_upgrade, tr069, dmsc, anweb. Auto-update: 'http://' prefix forced at 0x54c40-0x54c68, default server fwupdate.dlink.ru without scheme in /etc/dlink/dm.bin; md5_matches @0x324b0 returns success without comparison when the request carries no MD5. Corrections to the batch-12 report: (1) 0x53cc4 is the call to d_mtd_get_size() with a partition-name pointer from d_arch_mtd_info_base; return <= 0 gives 'mtdsize <= 0', only then is the size compared; (2) second call site of d_firmware_check at 0x53f10 not mentioned; (3) the key is in two distinct files, the other 154 of the 156 paths are symlinks (126 -> libglobal.so, 24 -> libdlink_modules.so); (4) the partition-name pointer is NULL in a bare dmsc process (emulation observation); (5) report issues 2/3 (cleartext HTTP, no anti-rollback) and the mesh channel (acmd/nb_vfy/libapson_nbapi) were not re-verified beyond the http:// prefix and the default server string. CVSS: AV:N/AC:H because delivery through the auto-update channel needs an on-path position while the device performs an update check (not verified to be enabled by default); an authenticated Web administrator corresponds to PR:H (6.8), a LAN on-path attacker to AV:A (8.8). All work on the Tsinghua server inside report_dir; firmware file not modified; no device or network activity.",
+  "status_original": "cve_candidate"
+}

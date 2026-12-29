@@ -1,0 +1,44 @@
+2026-12-29T05:07:52+0800 qemu-system-mips -name B10-25-none -M none -cpu 24Kf -m 512M -accel tcg -smp 1 -no-user-config -nodefaults -display none -monitor none -no-reboot -nic none -serial file:out/none/console.log -serial file:out/none/serial1.log -S -qmp stdio -d in_asm,unimp,guest_errors,invalid_mem -device loader,file=_work/unpacked/rom.bin,addr=0x1fc00000,force-raw=on -device loader,file=_work/unpacked/system.bin,addr=0x8000,force-raw=on -device loader,addr=0x80008000,cpu-num=0
+pid 4188556 {'QMP': {'version': {'qemu': {'micro': 1, 'minor': 2, 'major': 10}, 'package': 'Debian 1:10.2.1+ds-1ubuntu3.3'}, 'capabilities': ['oob']}}
+>>> info registers
+
+CPU#0
+pc=0x80008000 HI=0x00000000 LO=0x00000000 ds 10000090 00000000 0
+GPR00: r0 00000000 at 00000000 v0 00000000 v1 00000000
+GPR04: a0 00000000 a1 00000000 a2 00000000 a3 00000000
+GPR08: t0 00000000 t1 00000000 t2 00000000 t3 00000000
+GPR12: t4 00000000 t5 00000000 t6 00000000 t7 00000000
+GPR16: s0 00000000 s1 00000000 s2 00000000 s3 00000000
+GPR20: s4 00000000 s5 00000000 s6 00000000 s7 00000000
+GPR24: t8 00000000 t9 00000000 k0 00000000 k1 00000000
+GPR28: gp 00000000 sp 00000000 s8 00000000 ra 00000000
+CP0 Status  0x00400004 Cause   0x00000000 EPC    0x00000000
+    Config0 0x80008482 Config1 0x9e190c8f LLAddr 0x0000000000000000
+    Config2 0x80000000 Config3 0x00000000
+    Config4 0x00000000 Config5 0x00000000
+
+>>> xp /4wx 0x1fc00000
+000000001fc00000: 0x100000ff 0x00000000 0x1000013d 0x00000000
+
+>>> xp /4wx 0x8000
+0000000000008000: 0x3c1c8100 0x279c90d0 0x3c081000 0x2409fffe
+
+>>> xp /4wx 0x4000000
+0000000004000000: 0x00000000 0x00000000 0x00000000 0x00000000
+
+>>> info mtree -f
+FlatView #0
+ AS "I/O", root: io
+ Root memory region: io
+  0000000000000000-000000000000ffff (prio 0, i/o): io
+
+FlatView #1
+ AS "memory", root: system
+ AS "cpu-memory-0", root: system
+ Root memory region: ram
+  0000000000000000-000000001fffffff (prio 0, ram): ram
+
+
+>>> info network
+
+pid 4188556 exit -11

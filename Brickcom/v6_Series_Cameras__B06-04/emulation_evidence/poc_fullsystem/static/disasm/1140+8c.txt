@@ -1,0 +1,33 @@
+  1140    push     {fp, lr}
+  1144    add      fp, sp, #4
+  1148    sub      sp, sp, #8
+  114c    ldr      r3, [pc, #0x6c]; [r3]=0xa4c8
+  1150    add      r3, pc, r3; r3=0xb620
+  1154    str      r0, [fp, #-8]
+  1158    ldr      r2, [fp, #-8]
+  115c    ldr      r2, [r2, #4]
+  1160    cmp      r2, #0
+  1164    bne      #0x1180
+  1168    ldr      r2, [pc, #0x54]; [r2]=0xffff7984
+  116c    add      r3, r3, r2
+  1170    mov      r0, r3
+  1174    bl       #0xae8<puts@plt>
+  1178    mov      r3, #1
+  117c    b        #0x11b4
+  1180    ldr      r2, [pc, #0x40]; [r2]=0xffff7894
+  1184    add      r3, r3, r2
+  1188    mov      r0, r3
+  118c    bl       #0xc80<xstrtoi@plt>
+  1190    mov      r3, r0
+  1194    mov      r2, r3
+  1198    ldr      r3, [fp, #-8]
+  119c    ldr      r3, [r3]
+  11a0    cmp      r2, r3
+  11a4    bne      #0x11b0
+  11a8    mov      r3, #1
+  11ac    b        #0x11b4
+  11b0    mov      r3, #0
+  11b4    mov      r0, r3
+  11b8    sub      sp, fp, #4
+  11bc    pop      {fp, pc}
+  11c0    andeq    sl, r0, r8, asr #9

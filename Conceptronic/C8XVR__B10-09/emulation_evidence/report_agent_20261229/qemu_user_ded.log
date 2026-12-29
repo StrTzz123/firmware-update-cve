@@ -1,0 +1,26 @@
+# B10-09 level-2 (qemu-user) run of the vendor /bin/ded from initramfs #1 on the report host
+# 2026-12-29T03:16:17Z, qemu-arm 10.2.1, $W = scratch copy of the unpacked firmware
+# sha256(rootfs1/bin/ded) = c5f51e3aeec92f59f2bc137f8e58cd2bdde141e143f59936cc6b3e4ccccf0348
+
+$ qemu-arm -L $W/rootfs1 $W/rootfs1/bin/ded --verify $W/part1/start.sh
+$W/rootfs1/bin/ded: cache '/etc/ld.so.cache' is corrupt
+
+Usage: ded FILEin FILEout [option]
+
+    -e         encrypt file
+    -d         decrypt file
+    -h         help
+
+[exit 255]
+
+$ qemu-arm -L $W/rootfs1 $W/rootfs1/bin/ded -d $W/part1/start.sh $W/qemu-user/start.out
+#   (-d: decrypt the vendor start.sh taken from CramFS #1, exactly what S90start_cramfs:24 does)
+$W/rootfs1/bin/ded: cache '/etc/ld.so.cache' is corrupt
+Open hikded fail. errno[2]
+[exit 255]
+# output file created: no
+
+$ qemu-arm -L $W/rootfs1 $W/rootfs1/bin/ded -e /etc/hostname $W/qemu-user/enc.out
+$W/rootfs1/bin/ded: cache '/etc/ld.so.cache' is corrupt
+Open hikded fail. errno[2]
+[exit 255]

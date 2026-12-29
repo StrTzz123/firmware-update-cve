@@ -1,0 +1,74 @@
+{
+  "id": "B10-17",
+  "vendor": "Fanvil",
+  "product": "X7 video phone (/etc/product 6926; Broadcom BCM911188SV 'x6', Wind River Linux, kernel 3.4.74, 32-bit little-endian ARM, glibc, UBIFS rootfs)",
+  "title": "Fanvil X7 firmware P0.18.21-2.0.5: the recovery-mode BusyBox httpd on TCP 8080 serves /cgi-bin/ota-upgrade-cgi without any authentication and libota.so flashes the uploaded image after CRC-32 checks only (no signature); the 4-byte product-id compare is requested by the client (name=not_match)",
+  "cwe": "CWE-306 (Missing Authentication for Critical Function); CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "7.5 CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_10/fanvil/x7-6926-P0.18.21-2.0.5-3845T2020-05-09-20.38.45.z",
+  "firmware_version": "P0.18.21-2.0.5 (built Sat May  9 20:38:17 2020)",
+  "sha256": "74c85293024727e5b86b06f618dc5810df863a0b7ee37631b5c257bcb9deb22e",
+  "file_url": "https://download.fanvil.com/Firmware/Release/X7/2020-05-20/x7-6926-P0.18.21-2.0.5-3845T2020-05-09-20.38.45.z",
+  "report_date": "2026-12-29",
+  "attack_model": "(1) Any host with IP connectivity to an X7 that boots into recovery ('POST') mode: GET/POST to /cgi-bin/ota-upgrade-cgi on BusyBox httpd :8080 needs no credential (confirmed in full-system QEMU). Entering the mode needs a key pressed during the first 3 seconds after power-on (physical presence), the mode then lasts until the next reboot. (2) Static evidence, not re-verified: the authenticated web UI, auto-provisioning / auto-upgrade URL, TR-069 and upgrade-flash accept the same unsigned container, so an attacker controlling or impersonating the provisioning infrastructure can deliver unsigned firmware to phones in normal operation.",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "etc/init.d/udev:14-28 (key press -> /var/run/postdetect=1), etc/init.d/onephone_apps:277-294 (recovery branch starts httpd -h /webroot -p 8080), etc/httpd.conf:1-2 (Basic auth rule only for /html)",
+    "image/2.png": "webroot/cgi-bin/ota-upgrade-cgi: main() reads four CGI variables and no credential; name=not_match selects the product-id check; upgrade() calls ota_isValidTypeHdr_fanvil, ota_flash_partition_get_table, ota_ProgramApp, ota_switchSides, system(\"reboot\")",
+    "image/3.png": "lib/libota.so: ota_isValidTypeHdr_fanvil (conditional PID compare, TypeHdr magic + CRC-32), ota_ProgramApp (AppHdr CRC-32), ota_CrcAppHdr / ota_CrcTypeHdr (CRC-32, no key), ota_isValidAppCrcs (payload gate)",
+    "image/4_emulation.png": "Level 1 full-system QEMU, recovery mode: 401 for /html, unauthenticated GET/POST to /cgi-bin/ota-upgrade-cgi with garbage, other product id, vendor image and forged image (real HTTP responses and guest console log)",
+    "image/5_emulation.png": "Level 2 qemu-user: vendor ota-upgrade-cgi with a lab partition table (forged header accepted, stale header rejected) and the vendor ota_isValidAppCrcs() gate returning 1 for the forged image, 0 for the stale control (real output)"
+  },
+  "emulation": {
+    "level": "full_system",
+    "levels": [
+      "full_system",
+      "user_mode"
+    ],
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv5TEJ/ARMv6 little-endian, glibc, /lib/ld-linux.so.3); qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a15 with Debian vmlinuz-6.1.0-50-armmp (Level 1) and qemu-arm 10.2.1 user mode inside bwrap (Level 2)",
+    "command": "L1: poc/extract_rootfs.sh <vendor.z> _work/fs && poc/run_fullsystem.sh _work/fs/fs/4294967295/rootfs <vendor.z> _work/vm _work/run  [qemu-system-arm -name B10-17-poc -no-user-config -nodefaults -display none -monitor none -serial stdio -no-reboot -accel tcg -M virt,highmem=off -cpu cortex-a15 -m 512M -smp 1 -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd post.cpio -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/lab-init panic=-1' -netdev user,id=n0,restrict=on,ipv6=off,net=192.168.1.0/24,host=192.168.1.1,hostfwd=tcp:127.0.0.1:<port>-192.168.1.179:8080 -device virtio-net-device,netdev=n0]; requests per poc/plan_fullsystem.json. L2: poc/run_qemu_user.sh <rootfs> <vendor.z> _work/l2  [bwrap --unshare-pid --unshare-user --unshare-net --unshare-ipc --unshare-uts --ro-bind / / --dev /dev --tmpfs /tmp --ro-bind <rootfs>/etc /etc --bind _work/l2/fake/mtd0 /dev/mtd0 qemu-arm -L <rootfs> -E CONTENT_LENGTH=.. -E REQUEST_METHOD=POST -E QUERY_STRING='page=upgrade&action=submit' <rootfs>/webroot/cgi-bin/ota-upgrade-cgi < body.bin; qemu-arm -L <rootfs> crc_gate vendor.z forged.z forged_stale_hdr.z]",
+    "observed": "L1 (vendor rootfs + vendor rcS, httpd -h /webroot -p 8080 as PID 350, ready 23.1 s after launch, 7 probes, total 61.5 s, no Authorization header / cookie ever sent): [1] GET /html/top.html -> HTTP/1.0 401 Unauthorized + WWW-Authenticate: Basic; [2] GET /cgi-bin/ota-upgrade-cgi -> 200 + CGI status page; [3] POST ...?page=upgrade&action=submit&name=not_match with 300 x 'A' -> 'Software Upgrade Failed -PID not match (65656565)...'; [4] same with the vendor image carrying product id 6927 -> 'Software Upgrade Failed -PID not match (54575055)...'; [5] same with the genuine image (41,456,976 bytes in 5.0 s) -> 'Software Upgrade Failed - cannot read partition table...'; [6] same with forged.z -> identical 'cannot read partition table...'; [7] POST ...?page=upgrade&action=submit (no name parameter) with forged_inner.bin -> identical. The CGI logged 'OTA started (upgrade) from [::ffff:192.168.1.1]' and each error to /dev/console. L2 (unmodified vendor binaries): with a 568-byte lab partition table at /dev/mtd0 the CGI passes the AppHdr CRC-32 and size checks for the genuine and the forged image and stops at 'Software Upgrade Failed. Cannot write control block...' (no flash); one AppHdr byte changed without restamping -> 'Software Upgrade Failed - APP file header bad crc 0xae975780'; crc_gate (vendor libota.so functions): ota_CrcAppHdr = 0xae975780 (vendor) / 0x82e2433e (forged) both equal to the header field, ota_isValidAppCrcs -> 1 for vendor.z and forged.z, -> 0 with 'Software Upgrade Failed. fcrc 0xecb7a80d != 0xff9d3340' for the forged payload behind the genuine header.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed dynamically: (a) the recovery-mode CGI is reachable without any credential while /html is protected; (b) uploads are parsed by the vendor CGI and handed to libota (PID compare, TypeHdr check, partition-table read); (c) the product-id compare is enforced only when the request carries name=not_match; (d) genuine and CRC-restamped forged images are treated identically up to the partition table / control block; (e) the vendor CRC gates (header and payload) accept the forged image and reject stale-CRC controls. Not exercised: ota_ProgramImage (pwrite to /dev/mtdN), ota_switchSides and the reboot - QEMU has no NAND/MTD for this board and the control block of a real device is not available; the vendor kernel 3.4.74 does not start on the virt machine, so the forged firmware was not booted; a real phone was not available. Lab deviations: generic 6.1 kernel instead of the vendor 3.4.74; initramfs root instead of UBI; S034lab-post sets /var/run/postdetect and fwdog.disable in place of the 3-second key press; /nvdata and /userdata as tmpfs; lab partition table file instead of flash (Level 2 only).",
+    "evidence": "poc/evidence/fullsystem/ (transcript.txt, result.json, qemu.argv, console.log, 1..7 *.http), poc/evidence/qemu-user/transcript.txt, poc/evidence/static/ (sha256.txt, vendor_image_info.txt, libota_exports.txt, cgi_imports.txt, annotated listings, vendor_files.txt), poc/evidence/shots/ (screenshot sources)",
+    "complements": "emulation_evidence/README_run.md (earlier record of the emulation pass: vendor rootfs boots to BusyBox httpd :8080 in the POST branch, read-only GET probes to / and /html/top.html only, no upload)"
+  },
+  "poc": [
+    "poc/README.md",
+    "poc/zforge.py",
+    "poc/extract_rootfs.sh",
+    "poc/run_fullsystem.sh",
+    "poc/vm_poc.py",
+    "poc/mkinitramfs.py",
+    "poc/lab-init",
+    "poc/S034lab-post",
+    "poc/observe",
+    "poc/plan_fullsystem.json",
+    "poc/console_cmds.txt",
+    "poc/make_transcript.py",
+    "poc/run_qemu_user.sh",
+    "poc/l2_cgi.sh",
+    "poc/crc_gate.c",
+    "poc/make_shots.py"
+  ],
+  "poc_images": {
+    "forged.z sha256": "0b326d8f35a722d8d7e61001d014dc1d47625b676c2dcaaaf4abcff6c4b04d28",
+    "forged_inner.bin sha256": "b557095114938b496ef0506725556d651001de72a5e9784507c717faf07e1964",
+    "other_pid.z sha256": "3393bff4adf231f7a3532b6f83c2f03e715b5e07415633b04b5c103f92152e41",
+    "forged_stale_hdr.z sha256": "18a2e718e0261b952625820e4a310ed6a349bb6e000b2436c918b98199199196",
+    "note": "forged.z = vendor image with the 22-byte marker 'B10-17 FORGED FIRMWARE' at 0x277c550 and restamped CRC-32 fields (30 bytes differ); not shipped (41 MB each), reproducible with poc/zforge.py"
+  },
+  "notes": "Re-verified 2026-12-29 against the firmware file (read-only, SHA-256 equal to the queue entry) by UBIFS extraction, annotated llvm-objdump listings and recomputation of all CRC fields, plus two QEMU levels. Confirmed from state/batch_10_reports/B10-17/report.md: container layout (wrapper, TypeHdr 0x60, AppHdr 0x6c, kernel 0x100 size 0x289450 CRC 0x2f0dc931, UBI rootfs 0x289550 size 0x2500000 CRC 0xecb7a80d), etc/httpd.conf, etc/init.d/udev:14-28, etc/init.d/onephone_apps:279-288, webroot/html/ota.html form, CGI call offsets 0x102c/0x1044/0x108c/0x10f0/0x10bc, ota_isValidTypeHdr_fanvil 0x51a0 with memcmp at 0x52c8, magic check 0x5360 and ota_CrcTypeHdr 0x536c, ota_ProgramApp 0x4d10 / ota_ProgramImage 0x4450 / ota_switchSides 0x4ff0 / ota_isValidAppCrcs 0x3d90 (called at 0x4f98), no crypto symbols or strings in libota.so, verdict NO_VERIFY. Corrections to the analysis report: (1) the CGI main() is at vaddr 0x91c8 (file 0x11c8) and upgrade() at 0x8eb8; 0x8a84 is the ELF entry point; (2) the AppHdr CRC the report could not reproduce is ota_CrcAppHdr = bcm_crc32_noinv(0xffffffff, hdr, 0x90) over the header after ota_ntoh_AppHdr swaps the words at +0, +4, +8, +0xc - computed 0xae975780 equals the stored value, so the header CRC is enforced and is not vacuous; (3) the product-id compare is not unconditional: it runs only when the query string contains name=not_match (CGI 0x92c4-0x92e0, flag passed as 4th argument, tested at libota 0x5240); without it the CGI reads the TypeHdr from offset 0 and never looks at the product id - confirmed in QEMU (garbage + name=not_match -> 'PID not match (65656565)'; the same bytes / inner images without the parameter go past it); (4) consequently the wrapped vendor download is rejected by the stock form (page=upgrade&action=submit, no name parameter) with 'Invalid OTA file header' unless name=not_match is added or the 0x60-byte wrapper is removed; (5) new facts: part Content-Type header line required, field name not evaluated, system(\"reboot\") after upgrade_and_reboot, httpd.conf carries the hard-coded credential root:*winline for /html. Not re-verified: XGUI / auto-provisioning / TR-069 entry points, fwupg.sh, bootloader. [CVSS context: 7.5 CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H (official CVSS 3.1 roundup without intermediate rounding; 8.1 with AV:N only if 192.168.1.179/24 is routed across subnets). AV:A reflects that recovery mode assigns the fixed private IPv4 address 192.168.1.179/24 (etc/init.d/network:40-41), typically reachable from the adjacent 192.168.1.0/24 LAN segment; AC:H reflects that the phone must be in recovery mode (3-second key press at power-on, etc/init.d/udev:14-28). Impact assumes the forged kernel + rootfs are activated (static evidence: ota_ProgramApp -> ota_switchSides -> system('reboot')); the flash write itself was not exercised in emulation.]",
+  "deviation": "The prompt asks to work through 'ssh -o BatchMode=yes Tsinghua'; this session runs on the Tsinghua server itself (hostname manakaao, no such SSH alias here), so all files were written directly to the server file system."
+}

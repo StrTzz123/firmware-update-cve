@@ -1,0 +1,113 @@
+; lib/libota.so  int ota_ProgramBin(FILE *fp, mtd_partition *table, int (*log)(...), int *targetSide)   @ 0x5f71
+    5fd6  blx	0x2400 <ota_ntoh_BinHdr@plt>    ; byte-swap the 0x108-byte header (11 x {crc32,size,id} + date + crc)
+    5fda  ldr.w	r0, [r7, #0xa8]
+    5fde  blx	0x2004 <ota_CrcBinHdr@plt>    ; crc32_noinv(0xffffffff, hdr, 0x104)
+    5fe2  mov	r2, r0
+    5fe4  ldr.w	r3, [r7, #0xa8]
+    5fe8  ldr.w	r3, [r3, #0x104]
+    5fec  cmp	r2, r3    ; compare with hdr[0x104] (stored in the image)
+    5fee  beq	0x6012 <ota_ProgramBin+0xa2>
+    5ff0  ldr.w	r3, [r7, #0xa8]
+    5ff4  ldr.w	r4, [r3, #0x104]
+    5ff8  ldr.w	r0, [r7, #0xa8]
+    5ffc  blx	0x2004 <ota_CrcBinHdr@plt>
+    6000  mov	r2, r0
+    6002  ldr	r3, [r7, #0x4]
+    6004  mov	r1, r4
+    6006  ldr	r0, [pc, #0x358]        @ 0x6360 <ota_ProgramBin+0x3f0>
+    6008  add	r0, pc    ; -> 0x914c 'Software Upgrade Failed - APP file header bad crc 0x%x 0x%x\n'    ; "Software Upgrade Failed - APP file header bad crc 0x%x 0x%x"
+    600a  blx	r3
+    600c  mov.w	r3, #0xffffffff
+    6010  b	0x6352 <ota_ProgramBin+0x3e2>
+
+; per entry (first pass): size of the image-controlled entry must fit the flash partition
+    61a8  add	r3, r2
+    61aa  ldr	r2, [r3, #0x4]
+    61ac  ldr.w	r3, [r7, #0x94]
+    61b0  lsls	r3, r3, #0x2
+    61b2  add.w	r1, r7, #0x98
+    61b6  add	r3, r1
+    61b8  ldr	r3, [r3, #-132]
+    61bc  ldr	r1, [r7]
+    61be  lsls	r3, r3, #0x5
+    61c0  add	r3, r1
+    61c2  adds	r3, #0x8
+    61c4  ldr	r3, [r3]
+    61c6  cmp	r2, r3    ; entry.size <= partition.size ?
+    61c8  bls	0x620a <ota_ProgramBin+0x29a>
+    61ca  ldr.w	r3, [r7, #0x94]
+    61ce  movs	r2, #0xc
+    61d0  mul	r3, r2, r3
+    61d4  ldr.w	r2, [r7, #0x8c]
+    61d8  add	r3, r2
+    61da  ldr	r0, [r3, #0x4]
+    61dc  ldr.w	r3, [r7, #0x94]
+    61e0  lsls	r3, r3, #0x2
+    61e2  add.w	r2, r7, #0x98
+    61e6  add	r3, r2
+    61e8  ldr	r3, [r3, #-132]
+    61ec  ldr	r2, [r7]
+    61ee  lsls	r3, r3, #0x5
+    61f0  add	r3, r2
+    61f2  adds	r3, #0x8
+    61f4  ldr	r3, [r3]
+    61f6  add.w	r1, r7, #0x40
+    61fa  ldr	r4, [r7, #0x4]
+    61fc  mov	r2, r0
+    61fe  ldr	r0, [pc, #0x178]        @ 0x6378 <ota_ProgramBin+0x408>
+    6200  add	r0, pc    ; -> 0x9068 'Software Upgrade Failed - %s size (0x%x) exceeds flash partition (0x%x) ...\n'    ; "... %s size (0x%x) exceeds flash partition (0x%x) ..."
+    6202  blx	r4
+    6204  mov.w	r3, #0xffffffff
+    6208  b	0x6352 <ota_ProgramBin+0x3e2>
+
+; per entry (second pass): write, then compare the CRC32 accumulated over the bytes just written
+    625e  blx	0x20c4 <otaGetPartMap@plt>
+    62a8  ldr	r2, [r7, #0x4]
+    62aa  str	r2, [sp, #0xc]
+    62ac  ldr	r2, [r7, #0x8]
+    62ae  str	r2, [sp, #0x8]
+    62b0  add.w	r2, r7, #0x10
+    62b4  str	r2, [sp, #0x4]
+    62b6  str	r3, [sp]
+    62b8  mov	r3, r4
+    62ba  mov	r2, r0
+    62bc  ldr	r0, [r7, #0xc]
+    62be  blx	0x1fec <ota_ProgramImage@plt>    ; ota_ProgramImage(fp, idx, size, ...)  -> fopen("/dev/mtd%d","r+"), pwrite() @0x5a0c; returns the crc32 of the bytes written
+    62c2  mov	r3, r0
+    62c4  cmp	r3, #0x0
+    62c6  bne	0x62e2 <ota_ProgramBin+0x372>
+    62c8  ldr.w	r3, [r7, #0x88]
+    62cc  add.w	r2, r3, #0x8
+    62d0  ldr	r3, [r7, #0x4]
+    62d2  mov	r1, r2
+    62d4  ldr	r2, [pc, #0xa4]         @ 0x637c <ota_ProgramBin+0x40c>
+    62d6  add	r2, pc    ; -> 0x918c 'Software Upgrade Failed. Cannot program %s...\n'
+    62d8  mov	r0, r2
+    62da  blx	r3
+    62dc  mov.w	r3, #0xffffffff
+    62e0  b	0x6352 <ota_ProgramBin+0x3e2>
+    62e2  ldr.w	r3, [r7, #0x94]
+    62e6  movs	r2, #0xc
+    62e8  mul	r3, r2, r3
+    62ec  ldr.w	r2, [r7, #0x8c]
+    62f0  add	r3, r2
+    62f2  ldr	r2, [r3]    ; entry.crc (from the image)  ==  crc32_noinv(payload) returned by ota_ProgramImage ?
+    62f4  ldr	r3, [r7, #0x10]
+    62f6  cmp	r2, r3
+    62f8  beq	0x6326 <ota_ProgramBin+0x3b6>
+    62fa  ldr.w	r3, [r7, #0x88]
+    62fe  add.w	r1, r3, #0x8
+    6302  ldr	r0, [r7, #0x10]
+    6304  ldr.w	r3, [r7, #0x94]
+    6308  movs	r2, #0xc
+    630a  mul	r3, r2, r3
+    630e  ldr.w	r2, [r7, #0x8c]
+    6312  add	r3, r2
+    6314  ldr	r3, [r3]
+    6316  ldr	r4, [r7, #0x4]
+    6318  mov	r2, r0
+    631a  ldr	r0, [pc, #0x64]         @ 0x6380 <ota_ProgramBin+0x410>
+    631c  add	r0, pc    ; -> 0x91bc 'Software Upgrade Failed. %s CRC 0x%x write failed, should be 0x%x...\n'    ; "Software Upgrade Failed. %s CRC 0x%x write failed, should be 0x%x..."
+    631e  blx	r4
+    6320  mov.w	r3, #0xffffffff
+    6324  b	0x6352 <ota_ProgramBin+0x3e2>

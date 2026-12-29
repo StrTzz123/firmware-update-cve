@@ -1,0 +1,80 @@
+### OTA launch site (reported 0x4032a4-0x4032b4)
+---- fwupdated 0x403240..0x4032d0
+0x00403240  mov      w19, #0
+0x00403244  mov      w0, w19
+0x00403248  ldr      x25, [sp, #0x40]
+0x0040324c  ldp      x19, x20, [sp, #0x10]
+0x00403250  ldp      x21, x22, [sp, #0x20]
+0x00403254  ldp      x23, x24, [sp, #0x30]
+0x00403258  ldp      x29, x30, [sp], #0x80
+0x0040325c  ret      
+0x00403260  stp      x29, x30, [sp, #-0x20]!
+0x00403264  mov      x29, sp
+0x00403268  stp      x19, x20, [sp, #0x10]
+0x0040326c  sub      x19, x0, #0x38
+0x00403270  adrp     x20, #0x422000
+0x00403274  ldrb     w1, [x19, #0xa0]
+0x00403278  ldr      w0, [x19, #0x90]
+0x0040327c  str      w0, [x20, #0xa34]
+0x00403280  mov      x0, x19
+0x00403284  bl       #0x402c94
+0x00403288  adrp     x0, #0x423000
+0x0040328c  ldr      x0, [x0, #0x88]
+0x00403290  mov      w2, #0
+0x00403294  mov      x1, x19
+0x00403298  bl       #0x402440
+0x0040329c  ldrb     w0, [x19, #0xa3]
+0x004032a0  cbz      w0, #0x4032d4
+0x004032a4  ldr      w0, [x20, #0xa34]
+0x004032a8  cbnz     w0, #0x4032d4
+0x004032ac  adrp     x0, #0x40e000
+0x004032b0  add      x0, x0, #0xe2e   ; 0x40ee2e 'sleep 2; sysupgrade -F /tmp/fwupdate.bin > /dev/null 2>&1 &'
+0x004032b4  bl       #0x402260
+0x004032b8  tbz      w0, #0x1f, #0x4032e0
+0x004032bc  mov      w0, #5
+0x004032c0  str      w0, [x20, #0xa34]
+0x004032c4  adrp     x0, #0x40e000
+0x004032c8  add      x0, x0, #0xe6a   ; 0x40ee6a "Can't run sysupgrade"
+0x004032cc  bl       #0x403530
+
+### check function prologue + magic compare (reported fn 0x404304, magic cmp 0x4043ec-0x4043f0)
+---- fwupdated 0x404304..0x404340
+0x00404304  sub      sp, sp, #0x1c0
+0x00404308  adrp     x1, #0x422000
+0x0040430c  mov      w2, #0xa
+0x00404310  stp      x29, x30, [sp, #-0x50]!
+0x00404314  mov      x29, sp
+0x00404318  str      w2, [x1, #0xa30]
+0x0040431c  adrp     x1, #0x40f000
+0x00404320  add      x1, x1, #0x770   ; 0x40f770 'rb'
+0x00404324  stp      x21, x22, [sp, #0x20]
+0x00404328  stp      x19, x20, [sp, #0x10]
+0x0040432c  stp      x23, x24, [sp, #0x30]
+0x00404330  str      x25, [sp, #0x40]
+0x00404334  mov      x22, x0
+0x00404338  bl       #0x402110
+0x0040433c  cbnz     x0, #0x404348
+---- fwupdated 0x4043c8..0x404424
+0x004043c8  mov      w0, w20
+0x004043cc  bl       #0x402270
+0x004043d0  mov      w0, #-4
+0x004043d4  b        #0x40460c
+0x004043d8  ldp      x0, x1, [x0]
+0x004043dc  stp      x0, x1, [x29, #0x50]
+0x004043e0  ldp      x0, x1, [x19, #0x10]
+0x004043e4  stp      x0, x1, [x29, #0x60]
+0x004043e8  ldr      w1, [x29, #0x50]
+0x004043ec  mov      w0, #0x527
+0x004043f0  movk     w0, #0x5619, lsl #16
+0x004043f4  ldp      x4, x5, [x19, #0x20]
+0x004043f8  stp      x4, x5, [x29, #0x70]
+0x004043fc  cmp      w1, w0
+0x00404400  ldp      x2, x3, [x19, #0x30]
+0x00404404  stp      x2, x3, [x29, #0x80]
+0x00404408  b.ne     #0x404428
+0x0040440c  adrp     x0, #0x422000
+0x00404410  add      x0, x0, #0xaf8   ; =0x422af8
+0x00404414  add      x0, x0, #0x1b8   ; =0x422cb0
+0x00404418  mov      w23, #0
+0x0040441c  stp      x4, x5, [x0]
+0x00404420  stp      x2, x3, [x0, #0x10]

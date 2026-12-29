@@ -1,0 +1,14 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/BrightSign/BOS_8.2.82_malibu_platform__B07-14/image/1_fail_open.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  3,
+  [
+   12,
+   19
+  ]
+ ],
+ "title": "usr/bin/check-for-update (BOS 8.2.82, aarch64, stripped): VA 0x428904-0x428910, 0x4289c0-0x4289fc, 0x428a2c-0x428a3c (file offset = VA - 0x400000) -- .bsfw signature check fails open",
+ "code": "  428904: ldp     x0, x1, [x20, #8]       ; x20 = update object; +0x8/+0x10 = begin/end of its signature list (archive members sig_*)\n  428908: cmp     x1, x0\n  42890c: b.eq    #0x4289c0               ; -> 0x4289c0  signature list EMPTY = the archive carries NO sig_* member\n            ...   0x428910-0x4289bc  loop over the signatures (bl 0x43dde8 per sig_* member)   ...\n  4289c0: adrp    x0, #0x480000\n  4289c4: ldr     x5, [x0, #0xa88]        ; [0x480a88]  shimmer::Singleton<HardwareConfig>::sm_instance\n  4289c8: cbz     x5, #0x4289fc           ; -> 0x4289fc\n  4289cc: cmp     x5, #0xfff\n  4289d0: and     x0, x5, #7\n  4289d4: ccmp    x0, #0, #0, hi\n  4289d8: b.ne    #0x4289fc               ; -> 0x4289fc\n  4289dc: ldrb    w0, [x5, #0xc4]         ; HardwareConfig +0xC4 = value of the \"Secure-keys:\" line of /proc/boardid\n  4289e0: cbnz    w0, #0x428910           ; -> 0x428910  flag set -> verify signatures (none -> \"lacks valid signature\").  Clear -> FAIL OPEN:\n  4289e4: adrp    x0, #0x480000\n  4289e8: adrp    x1, #0x448000\n  4289ec: add     x1, x1, #0x498          ; = 0x448498 'Allowing unsigned firmware update since this device is insecure.\\n'\n  4289f0: ldr     x0, [x0, #0xdc0]        ; [0x480dc0]\n  4289f4: bl      #0x41b9a8               ; writes the message to stderr\n  4289f8: b       #0x428998               ; -> 0x428998  return: update ACCEPTED\n            ...   0x4289fc-0x428a28  null-instance assertion path   ...\n  428a2c: mov     x0, #0x10\n  428a30: bl      #0x410a78               ; __cxa_allocate_exception\n  428a34: adrp    x1, #0x448000\n  428a38: mov     x20, x0\n  428a3c: add     x1, x1, #0x4e0          ; = 0x4484e0 'Firmware update lacks valid signature'  throw FirmwareUpdate::UnsuitableFileException(...)\n"
+}

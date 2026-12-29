@@ -1,0 +1,151 @@
+===== etc/inittab
+::sysinit:/etc/init.sh
+console::respawn:-/bin/sh
+::restart:/sbin/init
+
+===== etc/init.sh
+#!/bin/sh
+if test -e /proc/version
+then
+ echo
+else
+ HOME=/root
+fi
+
+mkdir -m 777 /root
+mkdir -m 777 /mnt/usb
+mkdir -m 777 /mnt/flash
+mkdir -m 777 /dev/net
+
+mknod -m 777 /dev/reservedramdrv c 10 100
+mknod -m 777 /dev/intdrv c 10 101
+mknod -m 777 /dev/cpld c 10 102
+mknod -m 777 /dev/mtd0 c 90 0
+mknod -m 777 /dev/mtd2 c 90 2
+mknod -m 777 /dev/mtd3 c 90 6
+mknod -m 777 /dev/linux-user-bde c 126 0
+mknod -m 777 /dev/mtdblock0 b 31 0
+mknod -m 777 /dev/mtdblock1 b 31 1
+mknod -m 777 /dev/mtdblock2 b 31 2
+mknod -m 777 /dev/mtdblock3 b 31 3
+mknod -m 777 /dev/net/tun c 10 200
+mknod -m 777 /dev/ttyS1 c 4 65
+
+chmod 777 /etc/tcpdump
+
+mount -a
+
+# ubifs for nandflash
+mkdir /mnt/nandflash
+chmod 777 /mnt/nandflash
+
+nandflash_mtd=$(cat /proc/mtd |grep -i "nandflash_user")
+if test -z "$nandflash_mtd"; then
+        mtd_num=$(cat /proc/mtd |grep -i "nandflash_user" |awk '{print $1}'|tr ':' '\n'|cut -b 4-5)
+		MPATH=/mnt/flash
+		mounted=`mount|grep $MPATH`
+else
+        mtd_num=$(cat /proc/mtd |grep -i "nandflash_user" |awk '{print $1}'|tr ':' '\n'|cut -b 4-5)
+		ubictrl_num=$(cat /proc/misc |grep ubi_ctrl | awk '{print $1}')
+		mknod -m 777 /dev/ubi_ctrl c 10 $ubictrl_num
+		ubiattach /dev/ubi_ctrl -m $mtd_num
+		ubidev_num=$(cat /proc/devices | grep ubi0 |awk '{print $1}')
+		mount -t ubifs ubi0_0 /mnt/nandflash -o sync
+		MPATH=/mnt/nandflash
+		mounted=`mount|grep $MPATH`
+fi
+
+
+
+if test -z "$mounted"; then
+       echo "Formating NandFlash, Please wait......"
+       let mtd_charnum=mtd_num
+       ubidetach -m $mtd_num
+       ubiformat /dev/mtd$mtd_charnum -y > /dev/null
+       ubiattach /dev/ubi_ctrl -m $mtd_num
+       echo "Formating Done!"
+else
+       echo "OK!" > /dev/null
+fi
+
+
+
+unlzma nos.lzma
+unlzma /lib/modules/linux-kernel-bde.ko.lzma
+unlzma /lib/modules/linux-user-bde.ko.lzma
+if test -e /lib/modules/linux-kernel-bde.ko 
+then
+	insmod /lib/modules/linux-kernel-bde.ko dmasize=64M himem=0
+fi
+
+if test -e /lib/modules/linux-user-bde.ko 
+then
+	insmod /lib/modules/linux-user-bde.ko
+fi
+
+echo /sbin/mdev > /proc/sys/kernel/hotplug
+/sbin/mdev -s
+
+if test -z "$mounted"; then
+       ubimkvol /dev/ubi0 -N ubifs -m 
+       mount -t ubifs ubi0_0 /mnt/nandflash -o sync
+else
+       echo "OK!" > /dev/null
+fi
+
+if test -e /lib/modules/reserved_ram_kernel.ko 
+then
+	insmod /lib/modules/reserved_ram_kernel.ko dma_reserved_size=0x0 user_reserved_size=0x200000
+fi
+
+if test -e /lib/modules/interrupt_kernel.ko 
+then
+	insmod /lib/modules/interrupt_kernel.ko
+fi
+
+if test -e /lib/modules/gpio_kernel.ko 
+then
+	insmod /lib/modules/gpio_kernel.ko
+fi
+
+if test -e /lib/modules/cpld_kernel.ko 
+then
+	insmod /lib/modules/cpld_kernel.ko
+fi
+
+# delete tmpfile
+find /mnt/ -name tmpfile -print |xargs rm -rf > /dev/null
+
+echo 1 > /proc/sys/vm/overcommit_memory
+echo 3 > /proc/sys/kernel/printk
+
+ifconfig lo 127.0.0.1
+===== etc/fstab
+none                    /proc                   proc    defaults        0 0
+none                    /sys                    sysfs   defaults        0 0
+none                    /dev/shm                tmpfs   size=64M        0 0
+none                    /dev/pts                devpts  mode=0622       0 0
+/dev/mtdblock2          /mnt/flash              jffs2   defaults        0 0 
+
+===== etc/profile
+
+echo "/mnt/nandflash/core-%e-%p-%t" > /proc/sys/kernel/core_pattern
+echo "1" > /proc/sys/kernel/core_uses_pid
+ulimit -S -c 65536
+
+if [ -f /etc/unmakepkg.sh ]; then
+        /etc/unmakepkg.sh
+fi
+
+if ps |grep "\ \ ./nos" >dev/null 2>&1; then
+        echo "the process(nos) is already existed!"
+else
+        ./nos &
+fi
+echo "-17" > /proc/self/oom_adj
+if ps |grep "\ \ ./nos_console" >dev/null 2>&1; then
+        echo "the nos_console is already existed!"
+else
+        ./nos_console
+fi
+

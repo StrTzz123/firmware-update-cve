@@ -1,0 +1,43 @@
+#!/bin/sh
+# Guest-side observer (runs on ttyS1 from /lab/start). Read-only snapshots before and after the host-side HTTP
+# probes, plus an in-guest replay of the vendor CGI (lab/replay) on the real MIPS kernel.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+snap() {
+  echo "--- $1 ---"
+  cat /proc/uptime
+  echo "RUNTIME_BEGIN_$1"
+  cat /etc/version
+  ls -la /etc/lighttpd/conf.d/.lighttpdpwd /ro/etc/lighttpd/conf.d/.lighttpdpwd
+  echo "runtime passwd file (sed l):"
+  sed -n l /etc/lighttpd/conf.d/.lighttpdpwd
+  echo "factory defaults for the web login (grep def_nvram.bin):"
+  grep -a "Device.System.Password" /ro/etc/def_nvram.bin
+  echo "RUNTIME_END_$1"
+  ps
+  echo "NET_BEGIN_$1"
+  netstat -lntu
+  echo "NET_END_$1"
+  for f in /var/log/access.log /var/log/error.log /var/lighttpd/error.log; do
+    echo "LOG_BEGIN_$1 $f"
+    if [ -f "$f" ]; then cat "$f"; else echo "(absent)"; fi
+    echo "LOG_END_$1"
+  done
+  echo "MTD_BEGIN_$1"
+  ls -la /proc/mtd /dev/mtd* 2>&1
+  echo "MTD_END_$1"
+  echo "DMESG_BEGIN_$1"
+  dmesg | tail -12
+  echo "DMESG_END_$1"
+  echo "SNAP_DONE_$1"
+}
+uname -a
+sleep 9
+snap early
+echo "READY_FOR_CURL"
+sleep 25
+/lab/replay </dev/null
+sleep 10
+snap late
+sleep 25
+snap final
+echo "END_OBSERVE"
