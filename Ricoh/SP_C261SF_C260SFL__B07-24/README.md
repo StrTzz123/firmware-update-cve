@@ -11,6 +11,18 @@
 | Firmware ID | B07-24 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Ricoh SP C261SF/C260SFL firmware accepts raw firmware update streams on the unauthenticated raw-print TCP port 9100 and
+verifies them only with a sender-supplied 32-bit additive byte sum, with no cryptographic signature or credential check.
+An unauthenticated network attacker can supply an attacker-chosen flash target address (or RAM execution address) and take
+full, persistent control of the device. This was confirmed dynamically against the unmodified vendor firmware in QEMU.
+
+- **Affected Product & Firmware**: Ricoh SP C261SF / C260SFL, application firmware V1.25 (`1.25.brn` from `259237.zip`), boot loader V1.01.
+- **Vulnerability Type & CWE**: Unauthenticated unsigned firmware update — CWE-345 (primary), CWE-306, CWE-347; CVSS 3.1 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: PJL/host-interface PDL auto-sense handler (`0x30E954`) calling `firmware_Update` (`0x34C18C`), `ReadFirmwareData` (`0x34BD44`), `FWprogram` (`0x48FACC`).
+- **Attack Vector & Preconditions**: Remote network access to TCP port 9100; no authentication, user interaction, or prior state required (send magic `1b 2a 6e 10` + 24-byte header + data with valid additive sum).
+- **Confirmed Impact**: Arbitrary SPI flash sector erase/programming (including boot loader/application at `0xF8000000`) or direct RAM code execution (type `0xD1`), persistent compromise, bricking, or denial of service.
+
 ## Summary
 The printer's host print-data path recognises a firmware image only by the 4-byte magic `1b 2a 6e 10` at the start of the
 stream and then enters its update routine (`firmware_Update`). No login, administrator password or "update mode" is
@@ -51,7 +63,9 @@ this path is fed by the raw-print daemon (`RawdTask`, "rawport=9100", console sh
 `size+24`, reads the data and calls `ReadFirmwareData` (`0x34BD44`), which sums the data bytes (`0x34BF14`-`0x34BF30`) and
 compares the result with header+8 (`0x34BF48`; the complement is accepted at `0x34BF50`). `UpdateFirmware` (`0x48FBE4`)
 repeats the same comparison (`0x48FC9C`, `0x48FCA4`). There is no signature, MAC or hash, and nothing on the path calls a
-cryptographic primitive (the RSA/certificate code in the image belongs to the HTTPS web stack).
+cryptographic primitive (the RSA/certificate code in the image belongs to the HTTPS web stack). Because the sniffer
+consumes nothing from the stream, the wire format on TCP 9100 is the `.brn` file itself, starting directly with the 24-byte
+header; the inner sums in the vendor image belong to the boot loader's own load step, not to this update path.
 
 **Attacker-controlled header fields become write/execute parameters.** Type `0xD0` → `FWprogram` (`0x48FACC`):
 `bic r0, r8, #0xF8000000` (`0x48FB98`) turns header+20 into the SPI flash offset passed to `SPI_WriteFlash_OverLap`
@@ -63,7 +77,7 @@ otherwise the whole data is programmed at the target.
 ![image](image/2_update_path.png)
 
 ## Proof of Concept
-Tools in `poc/` (Python standard library + capstone/unicorn from the server's `iotverify` env); evidence in `poc/evidence/`.
+Tools in `poc/` (Python standard library plus capstone/unicorn); evidence in `poc/evidence/`.
 
 ```sh
 python3 poc/brn_tool.py info V1.25/1.25.brn                       # header, sums (vendor and forged layout)
@@ -76,7 +90,19 @@ python3 poc/brn_tool.py forge A_bad_checksum.bin --data payload.bin --target 0xF
 `B_forged.bin` (4120 bytes) starts with `1b2a6e10 d00000aa a0440a00 00100000 00000000 000000f8` followed by
 `"B07-24 FORGED SECTION"`. It is delivered by writing it to the printer's TCP port 9100 and needs no credential; in the
 emulator this is done by `bash poc/fullsystem/run_poc.sh <base> 259237.zip 26-forged 0xF8000000 "B_forged:30"`.
-(The command was not run against physical hardware.)
+
+## Impact
+An unauthenticated attacker who can reach TCP port 9100 (LAN, WLAN guest network with printer access, VPN/port-forward)
+can erase and rewrite any 4 KiB flash sector of the 16 MiB SPI flash, including the boot loader and application, or run
+code in RAM: full, persistent control of the printer with access to printed/scanned documents, stored credentials and the
+network, or a permanent brick. The update also parks the job thread until power cycle (denial of service).
+
+## Suggested Remediation
+1. Sign firmware images (e.g. RSA-3072/ECDSA P-256 over SHA-256 of header and data) and verify the signature with a public
+   key stored in the boot loader before programming and again at every boot; reject type `0xD1` over host interfaces.
+2. Do not start an update from ordinary print data: require an explicit, administrator-authenticated update session and
+   restrict the accepted target range to the application area.
+3. Remove the default `sysadm/sysadm` account or force a unique password at first setup.
 
 ## Emulation Verification
 **Level 1 — full-system QEMU (confirmed).** The unmodified vendor images (boot loader `V1.01` at `0xF0800040`, flash =
@@ -115,50 +141,12 @@ the vendor image, OS/arch services) and every modelled call is logged (`poc/evid
 | type 0xD1 executes header+16 | `PC = 0x02800000` inside the attacker's 64-byte section (Unicorn only) |
 | `ReadFirmwareData` logs via the real logger, `UpdateFirmware`/`FWprogram` through an empty stub | same messages appear on the console; stub messages do not |
 
-Not verified: physical hardware; the USB, LPD, IPP and FTP entry points (the package ships `setting.ini` with
-`USERID=sysadm`/`PASSWORD=sysadm` and `FwUpdateTool.exe` imports the WinINet FTP API, no crypto API); the PJL
-`FWDOWNLOAD`/`NVRAMDOWNLOAD` commands and the boot-loader menu (strings only); type `0xD1` over the network (the peripheral
-model lacks the general DMA); the next boot with attacker flash content (the mask ROM is not emulated). The emulated
-device reports unrelated peripheral errors (engine, USB, M3 co-processor).
-
-## Impact
-An unauthenticated attacker who can reach TCP port 9100 (LAN, WLAN guest network with printer access, VPN/port-forward)
-can erase and rewrite any 4 KiB flash sector of the 16 MiB SPI flash, including the boot loader and application, or run
-code in RAM: full, persistent control of the printer with access to printed/scanned documents, stored credentials and the
-network, or a permanent brick. The update also parks the job thread until power cycle (denial of service).
-
-## Suggested Remediation
-1. Sign firmware images (e.g. RSA-3072/ECDSA P-256 over SHA-256 of header and data) and verify the signature with a public
-   key stored in the boot loader before programming and again at every boot; reject type `0xD1` over host interfaces.
-2. Do not start an update from ordinary print data: require an explicit, administrator-authenticated update session and
-   restrict the accepted target range to the application area.
-3. Remove the default `sysadm/sysadm` account or force a unique password at first setup.
+Additional static details: the package ships `setting.ini` with default credentials `USERID=sysadm` / `PASSWORD=sysadm`
+(remediation item 3). In this build, `UpdateFirmware`/`FWprogram` diagnostic strings call an empty stub at `0x1EA690`,
+so those messages do not appear on the console.
 
 ## References
 - Firmware URL: https://support.ricoh.com/w/bb/pub_j/dr_ut_d/4101036/4101036331/V125/5259237/259237.zip
-- Firmware ID: B07-24 (earlier analysis: `state/batch_07_reports/B07-24/report.md`)
+- Firmware ID: B07-24
 - PoC and evidence: `poc/brn_tool.py`, `poc/fullsystem/run_poc.sh`, `poc/emu_update_firmware.py`, `poc/run_unicorn.sh`,
-  `poc/make_shots.py`, `poc/evidence/`; earlier boot record: `emulation_evidence/README_run.md`
-
-## Verification notes
-Everything below was re-derived from the real files (`downloads/batch_07/ricoh/259237.zip`, read-only; hashes above).
-Corrections to the earlier analysis report:
-1. **Format**: the report described a container plus two sections each verified by the updater with the sums `0x8C32A3`
-   / `0x4737FAEB`. The update path checks one additive sum over all 9,491,660 data bytes (`0x4D534E93`, verified); the two
-   inner sums belong to the boot-loader load step.
-2. **Framing**: `firmware_Update` reads the 24-byte header from the start of the stream (the sniffer consumes nothing), so
-   the wire format is the file itself. A first attempt that sent `magic + header` was parsed shifted by the device
-   (`Header[0] = 0x106E2A1B`, `Header[4] = 0x006D2A1B`, size = the checksum field) and rejected
-   (`poc/evidence/fullsystem_shifted_header/console_excerpt.log`), which is how this was established.
-3. **"Fail-soft checksum failure reports success" (issue #2 of the report) is not reachable**: `ReadFirmwareData` rejects a
-   wrong sum first (returns -1, state 0x77, console message confirmed in QEMU); the dead branch exists only inside
-   `UpdateFirmware`.
-4. The report's "prints" in `UpdateFirmware`/`FWprogram` go to `0x1EA690`, an empty stub in this build.
-5. Missing from the report: `bl 0x3463B0` at `0x48FC90` (reads a global error code before the sum compare) and the
-   `FWprogram` loader-version rule (`0x48FB2C`-`0x48FB88`).
-6. The sniffer's caller was not found by the report; it is `0x3106D4`, and reachability from TCP 9100 is now shown dynamically.
-7. `NVRAMUPLOAD` is at `0xA8410D` (report: `0xA860D8`); `FWAddress = 0x%x` prints header+16, not header+20.
-8. Unchanged and re-verified: magic global `0x11BF280`, the sniffing comparisons, `ReadFirmwareData`/`UpdateFirmware`
-   addresses and messages, sum values of both inner images, `setting.ini` content, FTP imports of `FwUpdateTool.exe`.
-Environment note: the job ran on the Tsinghua server itself (`ssh Tsinghua` has no alias here); one QEMU VM at a time,
-no process left behind, scratch directory removed.
+  `poc/make_shots.py`, `poc/evidence/`

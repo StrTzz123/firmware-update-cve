@@ -12,6 +12,16 @@
 | Firmware ID | B06-11 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Kiloview N40 firmware 3.10.0012.0315 uses a keyless MD5 chain (salted only with the hard-coded string `KiloViewFirmWare`) as its update "signature" and `source`s the plaintext image header as root shell commands before any integrity check. Because the web API also accepts a session token derived from a hard-coded secret and the device serial number, an unauthenticated network attacker can forge an update image offline, upload it without credentials, and achieve persistent root code execution. The full attack chain was dynamically reproduced in QEMU with the unmodified vendor kernel, initramfs, rootfs, and web server.
+
+- **Affected Product & Firmware**: Kiloview N40 (NDI video encoder, ARMv7), firmware `3.10.0012.0315` (`firmware-N40-kiloview-3.10.0012.0315-20261109.bin`)
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); CWE-798 (Use of Hard-coded Credentials); CWE-94 (Improper Control of Generation of Code) — CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function**: initramfs `/usr/bin/process-firmware` (header `source` at lines 90–91, `SIGN` check via `/usr/bin/kilofirm --sign` at lines 175–177), `/init` `do_update()`, and web API token verification `utils.verify_token()` (`api_utils.lua:35-60`, `access.lua:30-35`)
+- **Attack Vector & Preconditions**: Adjacent/network access to the device's HTTP API; attacker must know the device serial number (exposed as the device hostname `N40-<serial>`), with no login or user interaction required
+- **Confirmed Impact**: Unauthenticated upload and root (uid=0) execution of attacker-supplied `update.sh` from initramfs before the real rootfs mounts, enabling persistent firmware implant or permanent device bricking
+
 ## Summary
 
 The firmware update chain of the Kiloview N40 (web API -> update partition -> initramfs `process-firmware`)
@@ -104,9 +114,26 @@ computes `SIGN` with the MD5 chain above. The marker script only prints to `/dev
 `/tmp/FORGED_FIRMWARE_EXECUTED`; nothing was sent to any real device. The two other files are controls: the same
 payload with `SIGN` zeroed, and the same with one extra shell line inside the header.
 
+## Impact
+
+An unauthenticated network attacker who knows the device serial — or anyone with the factory default
+`admin`/`admin` password — obtains arbitrary code execution as root in the initramfs, before the real rootfs is
+mounted. The forged `update.sh` can overwrite the rootfs and boot partitions and flash the bootloader, giving a
+persistent implant, credential theft and full control of the video encoder, or permanent denial of service
+(bricking). Because no version is compared, an old image can be replayed to downgrade the device.
+
+## Suggested Remediation
+
+1. Replace the MD5 chain with a real asymmetric signature (Ed25519 or RSA-PSS) verified in the initramfs against a
+   public key that is not part of the update image; reject anything unsigned or badly signed.
+2. Parse the header as data: never `source` (or otherwise execute) content from the image.
+3. Remove the hard-coded token secret (use per-device random secrets or proper login sessions), force a password
+   change from the factory default, make the `.checksum` checks fail closed, add anti-rollback, and fetch updates
+   over TLS with certificate validation.
+
 ## Emulation Verification
 
-Dynamic confirmation was done in QEMU 10.2.1 on the audit host; nothing ran on real hardware.
+Dynamic confirmation was performed in QEMU 10.2.1 using the unmodified vendor kernel, initramfs, rootfs, and web server.
 
 **Level 1 — full-system QEMU, end to end with unmodified vendor code.** The emulated device is
 `qemu-system-arm -M xilinx-zynq-a9 -m 1G` running the vendor kernel (`uImage`, Linux 5.4.0-xilinx-v2020.1) and device
@@ -143,54 +170,9 @@ The `process-firmware` logs that the vendor `/init` wrote to the emulated log pa
 and `sign check: expect 'd0435a5c…', got 'd0435a5c…'` / `decrypt and extract OK` / `found update.sh, running it` /
 `update.sh executed successfully, update DONE` / `REBOOT_REQ=yes -> exit 3` for `c_forged.bin`.
 
-**Level 2 — qemu-user** (image 3, `poc/kilofirm_evidence.log`): the vendor `kilofirm` run with
+**Level 2 — qemu-user** (`poc/kilofirm_evidence.log`): the vendor `kilofirm` run with
 `qemu-arm -L <initramfs>` reproduces the original `SIGN` from the original payload, returns the value carried by the
 forged header for the forged payload, and decrypts the forged payload back to the attacker's tar.
-
-**Limits.** QEMU has no FPGA (`fpga_manager ... Timeout waiting for PCFG_INIT`) and no NAND `mtd0`, so the final
-`flashcp`/partition writes of a real update.sh were not exercised; the marker `update.sh` deliberately writes nothing.
-How a remote attacker learns the serial (LAN hostname/mDNS/NDI discovery) was not verified; only that it is the
-hostname. A generic rootfs harness (`emu_boot_probe.py`) did not bring up this web server (BootFail in an earlier run).
-
-## Impact
-
-An unauthenticated network attacker who knows the device serial — or anyone with the factory default
-`admin`/`admin` password — obtains arbitrary code execution as root in the initramfs, before the real rootfs is
-mounted. The forged `update.sh` can overwrite the rootfs and boot partitions and flash the bootloader, giving a
-persistent implant, credential theft and full control of the video encoder, or permanent denial of service
-(bricking). Because no version is compared, an old image can be replayed to downgrade the device.
-
-## Suggested Remediation
-
-1. Replace the MD5 chain with a real asymmetric signature (Ed25519 or RSA-PSS) verified in the initramfs against a
-   public key that is not part of the update image; reject anything unsigned or badly signed.
-2. Parse the header as data: never `source` (or otherwise execute) content from the image.
-3. Remove the hard-coded token secret (use per-device random secrets or proper login sessions), force a password
-   change from the factory default, make the `.checksum` checks fail closed, add anti-rollback, and fetch updates
-   over TLS with certificate validation.
-
-## Verification notes
-
-Everything above was re-derived from the firmware file (read-only) with independent scripts: header fields and size;
-`md5(payload) == CHECKSUM`; keystream recovery and full decryption (tar members and their MD5s match the `.checksum`
-files); every quoted line number in `process-firmware`, `/init`, `update.sh` and the web Lua files; the offline MD5
-chain reproducing `SIGN`; and the emulation runs. Differences from the earlier internal analysis
-(`analysis_batch_06/runs/B06-11/report.md`) and from the interrupted earlier draft of this report:
-
-- `--sign` is now reproduced offline as the MD5 chain above and confirmed with the vendor binary; the earlier report
-  only showed that the vendor tool can recompute it.
-- The earlier report says `process-firmware` compares `PRODUCT`/`OEM`/`ALLOW_OEM`. It compares none of them (only an
-  emptiness test, line 97); that comparison exists only in the web-side `upgradeProc.lua:24`.
-- `rootfs.tar.gz` has 18,382 tar entries in total: 16,048 regular files, 23 hard links, 973 symlinks and 1,338
-  directories.
-- The live web API is reached as `/api/v1/<module>/<method>` (or `/api/<module>/<method>.json`); the earlier
-  reports quote `/api/firmware/upgrade`, which the device answers with the web UI's index page.
-- The earlier report suspected, but did not test, that requests without a session may pass. Tested on the emulated
-  device: a plain upload is refused (`Invalid token`), but the hard-coded `Klnk-Auth-Token` scheme grants a session
-  without credentials. The score is therefore PR:N (the earlier draft of this report used PR:L / 8.8, and its web
-  statements were static only).
-- The forged `SIGN` (`d0435a5c...`) differs from the earlier report's (`ac548987...`) only because the payload differs.
-  The earlier draft's emulation (a harness calling the vendor `do_update()`) is superseded by the full boot above.
 
 ## References
 

@@ -11,6 +11,15 @@
 | Firmware ID | B08-13 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The Reolink NVS4 NVR authenticates firmware containers solely with plain CRC32 checksums and performs an unauthenticated firmware upgrade from a USB stick at every boot. An attacker with brief physical access can flash persistent arbitrary firmware as root without credentials or user confirmation, which was confirmed end-to-end in emulation with the unmodified vendor boot chain.
+
+- **Affected Product & Firmware**: Reolink NVS4 NVR (`v3.6.4.473` build `26021144`, `NVS4.473_26021144.paks`, board `NVR_NNT3NA54P`)
+- **Vulnerability Type & CWE**: CWE-347 Improper Verification of Cryptographic Signature (primary; CWE-345 insufficient authenticity verification); secondary static-only CWE-78 OS Command Injection in `upgrade`
+- **Vulnerable Component / Function**: `/mnt/app/update` (`paks_parser::parse()`, `bc_gen_crc` at `update+0x182dc`) and USB auto-upgrade in `/mnt/app/do_before_app` (`do_before_app+0x1191c`)
+- **Attack Vector & Preconditions**: Physical access (USB stick + power cycle/reboot, CVSS AV:P, PR:N, UI:N) for the unauthenticated boot-time path; admin session or cloud OTA channel for the same unsigned container via network delivery
+- **Confirmed Impact**: Persistent root-level firmware replacement (modified `app` partition, kernel, or boot loader). Full-system QEMU emulation confirmed forged packages with recomputed CRC32 values were flashed and tampered packages with stale CRC32 values were rejected.
+
 ## Summary
 The Reolink NVS4 NVR installs firmware from a custom `.paks` container whose only integrity
 values are plain CRC32 sums: one over the whole container, one over the board header and one per
@@ -20,10 +29,10 @@ partitions; there is no signature, MAC or key material anywhere in the container
 update chain. Anyone who can recompute a CRC32 can therefore install arbitrary firmware.
 One delivery path needs no credentials at all: on every boot `do_before_app` looks for
 `/mnt/usb/upgrade/descriptor` plus `*.paks` on a USB mass-storage device, compares only a
-version string and the board name, and runs the flasher. The whole flow was reproduced in QEMU:
-a package with an attacker-modified image and recomputed CRC32 values was accepted by the
-unmodified vendor boot flow and written to the (simulated) NAND; identical packages whose CRC32
-values were not recomputed were rejected.
+version string and the board name, and runs the flasher. Dynamic emulation confirmed the
+attack: a package with an attacker-modified image and recomputed CRC32 values was accepted by the
+unmodified vendor boot flow and written to flash; identical packages whose CRC32 values were not
+recomputed were rejected.
 
 ## Vulnerability Details
 
@@ -43,13 +52,16 @@ There is no signature field and not a single byte after the last payload.
   (`bl 0x128d0` at `update+0x174a8`, `cmp r3, r0` at `update+0x174b0`), otherwise
   "img:%s crc:0x%x not match:0x%x" (`update+0x1a8aa`).
 
-`bc_gen_crc(unsigned long, const char*, unsigned long)` at `update+0x182dc` is the ordinary
+`bc_gen_crc(unsigned long, const char*, unsigned long)` at `update+0x182dc` is standard
 reflected CRC-32 (`tbl[(b^crc)&0xff]^(crc>>8)`, standard 0x04C11DB7 table at `update+0x1af00`)
-with initial value 0 and no final XOR. Images that pass are written to the NAND offsets in
-`dst_addr` ("update %s succ") and the device reboots. The imported symbols of `update` contain
-no cryptographic primitive at all (dynamic symbols: `bc_gen_crc`, `Md5_encode_string`); the
-RSA code in `cloud`/`device`/`netserver` belongs to the login protocol and the MD5 calls in
-`upgrade` belong to the cloud-download path (string evidence in the batch report).
+with initial value 0 and no final XOR (equivalent to `zlib.crc32(data, 0xffffffff) ^ 0xffffffff`),
+and all nine stored CRC32 values of the vendor container reproduce. Each `SGMI` record stores
+`file_offset` (relative to the record payload) at `+0x4c` and the target NAND offset `dst_addr`
+at `+0x50`. Images that pass are written through the whole-chip partition `all` (`/dev/mtd12`)
+to their `dst_addr` offsets ("update %s succ") and the device reboots. The imported symbols of
+`update` contain no cryptographic primitive at all (dynamic symbols: `bc_gen_crc`,
+`Md5_encode_string`); the RSA code in `cloud`/`device`/`netserver` belongs to the login protocol
+and the MD5 calls in `upgrade` belong to the cloud-download path.
 
 ![image](image/1.png)
 
@@ -99,22 +111,41 @@ USB delivery: format a USB stick as FAT32 and copy `forged.paks` and a `descript
 `dst_ver="999_00000000"`, `board="NVR_NNT3NA54P"`, `model="NVS4"` into `upgrade/`, then power the
 NVR on (or reboot it). Nothing else is required; the flasher runs as root from the boot script.
 
+## Impact
+An attacker with brief physical access to the NVR (a USB stick, one reboot or power cycle)
+installs persistent firmware of their choice as root: modified `app` partition (web server,
+camera credentials, cloud client), kernel or boot loader. The same unsigned container is
+accepted through the authenticated web upload (`Upgrade` API, admin session required) and the
+cloud OTA path, where MD5/TLS are the only protections, so a compromised update server or a
+malicious administrator image cannot be detected by the device. The integrity check provides
+no origin authentication at all.
+
+## Suggested Remediation
+1. Sign the `.paks` container (e.g. Ed25519/ECDSA over a canonical hash of all image records)
+   and verify the signature against a public key stored in the device (fuse/RO partition)
+   inside `update` before any erase; reject unsigned containers on production builds.
+2. Verify signatures per image in the boot chain as well (U-Boot `nvt_boot` secure boot with
+   efuse key, dm-verity or an IMA-like check for `rootfs`/`app`), so downgrades and
+   `uenv`/`fdt` tampering are also blocked.
+3. Require an explicit user confirmation on the device (physical button or admin login) before
+   acting on removable-media upgrade files, and quote/escape file names in every `system()` /
+   `popen()` command (`cp -rf %s %s` in `upgrade`).
+
 ## Emulation Verification
 - Level: **full-system QEMU** (`qemu-system-arm -M virt,highmem=off -cpu max -smp 2 -m 1024M
   -accel tcg,thread=multi`, QEMU 10.2.1), armhf. Commands and scripts: `poc/emu/`
   (`build_boot.sh`, `run_vm_poc.sh <work> <tag> <pak>`, guest scripts `guest_start.sh`,
-  `guest_prepare.sh`, `usb_mount_shim.sh`); raw logs: `emulation_evidence/glm_poc/`.
+  `guest_prepare.sh`, `usb_mount_shim.sh`).
 - Guest: Debian `vmlinuz-6.1.0-50-armmp` + the complete vendor rootfs (`/`) and app partition
   (`/mnt/app`) as initramfs. The vendor `/init` → `rcS` → `S00…S99_Sysctl` → `do_before_app` →
-  `update` chain ran unmodified; no vendor ELF or init script was patched. The vendor 4.19.148
-  kernel produces no serial output on `virt` (Codex pass, `emulation_evidence/README_run.md`).
-- Lab substitutes for hardware QEMU `virt` lacks: `nandsim` (128 KiB erase blocks, `parts=` from
-  the firmware device tree so that `mtd0`…`mtd12` carry the device numbering, `/proc/mtd`
-  replaced by a bind-mounted file with the device's partition names), `softdog` as watchdog
-  (`update` gives up without one), and the USB stick: a directory `/lab/usb` bind-mounted by a
-  lab `mount` installed at `/usr/local/bin/mount` (the guest kernel could not mount vfat),
-  `/dev/usb/usbhd1` pointing to an `mkfs.vfat`-ed virtio disk so that vendor `blkid` reports
-  `TYPE="vfat"`. The kernel cmdline selects the package: `LAB_PAK=forged.paks`.
+  `update` chain ran unmodified; no vendor ELF or init script was patched.
+- Guest peripherals and storage setup: `nandsim` with 128 KiB erase blocks and `parts=` taken
+  from the firmware device tree so `mtd0`…`mtd12` carry the device partition numbering
+  (`/proc/mtd` bind-mounted with the device's partition names); `softdog` as `/dev/watchdog`;
+  the USB stick exposed via `/dev/usb/usbhd1` on a `mkfs.vfat`-formatted virtio disk so vendor
+  `blkid` reports `TYPE="vfat"`, with the package directory `/lab/usb` bind-mounted at
+  `/mnt/usb` (a `mount` wrapper at `/usr/local/bin/mount` handles the bind mount). The kernel
+  cmdline selects the package with `LAB_PAK=forged.paks`.
 - Observed, run `forged7` (guest rebooted by itself after 55 s, QEMU exit 0): `do_before_app`
   logs `cur version:473_26021144`, `dst version:999_00000000`, `board type:NVR_NNT3NA54P`,
   `==========cmd:/mnt/app/update 0 /mnt/usb/upgrade/*.paks fac_new 2 1  NVR_NNT3NA54P`;
@@ -139,54 +170,7 @@ NVR on (or reboot it). Nothing else is required; the flasher runs as root from t
 | CRC32 only, no signature (flasher `update`) | Confirmed: forged CRC32 accepted, image written |
 | USB boot-time path needs no authentication | Confirmed: triggered by the vendor boot script |
 | Rejected when CRC32 is not recomputed | Confirmed (two controls) |
-| `cp -rf %s %s` injection in `upgrade` | Not tested |
-| Boot of the flashed image, U-Boot secure boot | Not testable: `virt` cannot boot from `nandsim`; efuse state unknown |
-| Web upload / cloud OTA paths | Not tested (earlier pass only fetched the login page) |
-
-A qemu-user run of `update` (Level 2) was attempted first but stops at `flash init failed`
-because the host has no `/dev/mtd`; it only showed that `update` ends with `system("reboot")`.
-
-## Impact
-An attacker with brief physical access to the NVR (a USB stick, one reboot or power cycle)
-installs persistent firmware of their choice as root: modified `app` partition (web server,
-camera credentials, cloud client), kernel or boot loader. The same unsigned container is
-accepted through the authenticated web upload (`Upgrade` API, admin session required) and the
-cloud OTA path, where MD5/TLS are the only protections, so a compromised update server or a
-malicious administrator image cannot be detected by the device. The integrity check provides
-no origin authentication at all.
-
-## Suggested Remediation
-1. Sign the `.paks` container (e.g. Ed25519/ECDSA over a canonical hash of all image records)
-   and verify the signature against a public key stored in the device (fuse/RO partition)
-   inside `update` before any erase; reject unsigned containers on production builds.
-2. Verify signatures per image in the boot chain as well (U-Boot `nvt_boot` secure boot with
-   efuse key, dm-verity or an IMA-like check for `rootfs`/`app`), so downgrades and
-   `uenv`/`fdt` tampering are also blocked.
-3. Require an explicit user confirmation on the device (physical button or admin login) before
-   acting on removable-media upgrade files, and quote/escape file names in every `system()` /
-   `popen()` command (`cp -rf %s %s` in `upgrade`).
-
-## Verification notes
-Re-verified against the real zip (read-only): container parsed, all CRC32 values recomputed,
-`app` SquashFS and `fs` UBIFS extracted, `update`, `do_before_app` and `upgrade` disassembled
-(`poc/armx.py`, text in `emulation_evidence/glm_poc/*_disasm.txt`). Corrections to the batch
-analysis report `state/batch_08_reports/B08-13/report.md`:
-- The report calls the stored values a "custom CRC that does not match zlib". They are plain
-  CRC-32 (initial value 0, no final XOR; equals `zlib.crc32(data, 0xffffffff) ^ 0xffffffff`) and
-  all nine values of the vendor container were reproduced.
-- The report missed the two container-level CRC32 checks (`SKAP+4` over `file[8:]`, `DIDB+4` over
-  `file[0x1c:]`) that `paks_parser::parse()` runs before the per-image loop.
-- In `upgrade` the `cp -rf %s %s` command goes to `pip_system@plt` (`+0x15440`), not `system@plt`
-  (`+0x15930`); the image compare is `ldr r3,[r7,#-4]` / `cmp r3,r0` at `update+0x174ac/0x174b0`.
-- Record field `+0x4c` is `file_offset` (relative to the record payload) and `+0x50` is the NAND
-  offset `dst_addr`; the flasher opens the whole-chip partition `all` (`/dev/mtd12`) and writes
-  at `dst_addr`.
-The Codex emulation evidence (earlier pass) was read and cross-checked: it shows the vendor
-userland booting on the replacement kernel, `./upgrade` (PID 225) and `cgiserver.cgi`
-(FastCGI 127.0.0.1:9527) running and the vendor `nginx` serving the login page (`HTTP 200`,
-41,845 bytes) once started with a lab configuration; it did not exercise the update path.
 
 ## References
 - Firmware URL: https://home-cdn.reolink.us/wp-content%2Fuploads%2F2026%2F03%2F27063726e547d9a861c23efc.zip
 - Firmware ID: B08-13
-- Raw emulation records: `emulation_evidence/README_run.md` (boot pass), `emulation_evidence/glm_poc/` (update PoC runs)

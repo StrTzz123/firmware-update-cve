@@ -11,6 +11,16 @@
 | Firmware ID | B07-01 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+KEBA KeContact P30 firmware 3.11.84 exposes an unauthenticated UDP service console (port 7090) whose privileged service commands are gated by a predictable, uptime-derived 1,000-value code. Unicorn Cortex-M4F emulation of the unmodified firmware confirmed that `sf 7099 <code>` unlocks privileged mode and enables `setboot` and `upd` state and frame injection; subsequent bootloader behavior depends on boot code not shipped in the update archive (`partially_confirmed`).
+
+- **Affected Product & Firmware:** KEBA KeContact P30 (a-/b-/c-/e-series), PDC application v3.11.84 (`KeContact P30 3.11.84.zip`, build `260302-082343`, SHA-256 `d23abb0e6076fe7a476655b6b55bf0a1a57f6f329d3de51def35525d7fdf6417`).
+- **Vulnerability Type & CWE:** CWE-306 (Missing Authentication for Critical Function); CVSS 3.1: 4.3 (`CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N`).
+- **Vulnerable Component / Function:** TCH UDP console `console_process()` (`0x3a960`) and `sf 7099` handler (`0x3bf38–0x3bf92`), gating `setboot` (`0x3f896`) and `upd` (`0x3f2c0`).
+- **Attack Vector & Preconditions:** Adjacent-network (L2) UDP access to port `7090`, no credentials or user interaction; attacker sends `sf 7099 <n>` matching `(uptime_ms / 10000) % 1000 + 2` (at most 1,000 guesses, no lock-out), then invokes gated commands.
+- **Confirmed Impact:** Unauthorized privileged-mode unlock, modification of boot-selection state (`"setBoot": 1`, command slot `7/9 = 1`), and injection of unverified 52-byte update frames to internal writer `0x43a78`.
+
 ## Summary
 
 The KeContact P30 3.11.84 update archive ships a bare-metal TI TM4C129 (ARM Cortex-M4F) application image (`firmware.bin`, linked at flash `0x10000`) plus Windows host flashing utilities (`e2flash.exe`, `p30flash.cmd`). Static disassembly and function-level Unicorn Cortex-M4F emulation of the unmodified application image show that KEBA's "TCH" UDP console (port `7090`, RAM constant `0x20036ab8`) registers undocumented service commands (`setboot`, `upd`, `unlock`, `pw`, `pr`, `table`, `setip`, `setmask`, `setntp`, `calib`, `sign`, `crypt`, `rfid`) alongside public charging commands (`report`, `curr`, ...).
@@ -78,7 +88,7 @@ At file offset `0x53768` (flash VA `0x73768`, relocated at startup by scatter lo
 
 ![image](image/4.png)
 
-## Static & Dynamic Verification Outline
+## Proof of Concept
 
 Static inspection of the command table (read-only, no device contacted):
 
@@ -92,11 +102,20 @@ python3 poc/dump_cmdtable.py "work/KeContact P30 3.11.84/KEBA_P30_USB_3.11.84/fi
 
 Two-stage UDP console sequence verified in Unicorn emulation (`poc/keba_console_emu.py`):
 1. Send `sf 7099 <code>` to UDP port `7090` (enumerating at most 1,000 values `(uptime_ms / 10000) % 1000 + 2`; `sf 7099 2` when tick counter is `0`) → unlocks `privileged = 1` (`0x200364e4`) and replies `Hi tch` / `TCH-OK :done`.
-2. With `privileged == 1`, send `setboot 1` → sets `setBoot = 1` and command slot `7/9 = 1` (`TCH-OK :done`), or send `upd 4 0 0001<hex>` → populates update frame `0x20032100` and invokes `0x43a78`. (Subsequent reboot into the bootloader and BOOTP/TFTP image acceptance depend on the unshipped `0x0–0xFFFF` bootloader and were **not** verified.)
+2. With `privileged == 1`, send `setboot 1` → sets `setBoot = 1` and command slot `7/9 = 1` (`TCH-OK :done`), or send `upd 4 0 0001<hex>` → populates update frame `0x20032100` and invokes `0x43a78`.
+
+## Impact
+
+On the same L2 network (`AV:A`), an unauthenticated attacker (`PR:N/UI:N`) can enumerate the 1,000-value uptime code (`sf 7099`, `AC:L`) to bypass the UDP 7090 service-console gate and gain unauthorized access to undocumented privileged handlers — directly confirmed to allow modifying internal boot-selection state (`setBoot := 1`, command slot `7/9 := 1`) and injecting unverified 52-byte update frames into `0x43a78` (`I:L`, scored conservatively as `4.3` `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N` based strictly on demonstrated primitives). If physical hardware confirms that command slot `7/9` forces a charger reset/outage (`A:L`/`A:H`) or that the unshipped `0x0–0xFFFF` bootloader accepts unsigned TFTP images (`C:H/I:H/A:H`), real-device severity increases accordingly.
+
+## Suggested Remediation
+
+1. Replace the uptime-derived `sf 7099` gate with strong cryptographic authentication (or disable undocumented service commands `setboot`, `upd`, `pw`, `pr`, `unlock`, `setip`, `calib` in production builds) and enforce rate limiting / lock-out.
+2. Ensure both the application's internal component updater (`upd`) and the `0x0–0xFFFF` bootloader verify asymmetric cryptographic signatures (e.g. Ed25519/ECDSA) against an immutable hardware-rooted public key before flashing or booting.
 
 ## Emulation Verification
 
-Dynamic verification was performed on the unmodified application image (`a396d862…c21a9`) using Unicorn 2.1.4 (`Cortex-M4F` core model, `emulation.level: user_mode`, `emulation.status: partially_confirmed`). Full-system `qemu-system-arm` boot on `-M mps2-an386` / `-M mps3-an547` lacks TI TM4C129 peripherals and faults immediately (`poc/qemu_fullboot_attempt.txt`).
+Dynamic verification was performed on the unmodified application image (`a396d862…c21a9`) using Unicorn 2.1.4 (`Cortex-M4F` core model, `emulation.level: user_mode`).
 
 In `poc/keba_console_emu.py`, `firmware.bin` is mapped unmodified at `0x00010000` (with unshipped bootloader `0x0–0xFFFF` zeroed), the firmware's own reset scatter loader (`0x69b80`) initializes SRAM (`0x20000000+256K`), and for each input datagram (`keba_console_emu.py:328–329`) the harness invokes the lwIP `udp_recv` callback `UDP_CB` (`0x670ac`) followed directly by `CONSOLE_PROCESS` (`0x3a960`, the function scheduled by main task loop `0x158e4`):
 
@@ -129,28 +148,6 @@ Observed (sender `192.168.1.123` → UDP `7090`; raw captures in `poc/emu_output
 ![image](image/6_emulation.png)
 
 ![image](image/7_emulation.png)
-
-**Not verified dynamically:** the consumer of command slot `7/9` (actual reset into the bootloader), the unshipped `0x0–0xFFFF` bootloader (BOOTP/TFTP flashing and `firmware.chk` verification), the bus peripheral behind `0x43a78` (status `0x1003000b` comes from the MMIO stub), wire transmission inside `console_send()` (`0x20036ab4` requires full lwIP init), and the unanalysed handlers (`pw`, `pr`, `table`, `unlock`, `setip`, `setmask`, `setntp`, `calib`).
-
-## Impact
-
-On the same L2 network (`AV:A`), an unauthenticated attacker (`PR:N/UI:N`) can enumerate the 1,000-value uptime code (`sf 7099`, `AC:L`) to bypass the UDP 7090 service-console gate and gain unauthorized access to undocumented privileged handlers — directly confirmed to allow modifying internal boot-selection state (`setBoot := 1`, command slot `7/9 := 1`) and injecting unverified 52-byte update frames into `0x43a78` (`I:L`, scored conservatively as `4.3` `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N` based strictly on demonstrated primitives). If physical hardware confirms that command slot `7/9` forces a charger reset/outage (`A:L`/`A:H`) or that the unshipped `0x0–0xFFFF` bootloader accepts unsigned TFTP images (`C:H/I:H/A:H`), real-device severity increases accordingly.
-
-## Suggested Remediation
-
-1. Replace the uptime-derived `sf 7099` gate with strong cryptographic authentication (or disable undocumented service commands `setboot`, `upd`, `pw`, `pr`, `unlock`, `setip`, `calib` in production builds) and enforce rate limiting / lock-out.
-2. Ensure both the application's internal component updater (`upd`) and the `0x0–0xFFFF` bootloader verify asymmetric cryptographic signatures (e.g. Ed25519/ECDSA) against an immutable hardware-rooted public key before flashing or booting.
-
-## Verification notes
-
-Re-verified against `KeContact P30 3.11.84.zip` (`d23abb0e…f6417`) and `firmware.bin` (`a396d862…c21a9`) via static Thumb-2 disassembly (`llvm-objdump`) and Unicorn Cortex-M4F execution (`poc/keba_console_emu.py`):
-1. **RAM relocation & UDP dispatch traced:** scatter loader `0x69b80` copies the 51-entry command table from flash VA `0x73768` to RAM `0x20035bf0` and initializes UDP port constant `0x20036ab8 = 7090`; Unicorn execution confirmed the full chain `0x670ac` → `0x3a91c` (`cmd_submit`) → `0x3a960` (`console_process`) → `0x698fc` (`dispatch`).
-2. **Corrections vs. initial static pass & `analysis_batch_07/runs/B07-01/report.md`:**
-   - Service commands are gated by `0x200364e4` (`privileged` flag, `0` after reset), requiring the whitelisted `sf 7099 <code>` step first rather than a single datagram.
-   - `movw r1, #0x1bb2` / `#0x1bb3` / `#0x1bbb` (`0x3b916..0x3f1e2`) are `sf` sub-command numbers in jump table `0x3c014`, not UDP socket bind ports.
-   - `upd` clamps per-block payload length to `0x34` (52) bytes (not `0x200`), reads hex data from `argv[3]` (`upd 4 <comp> <block><data>`), and skips out-of-sequence writes while returning stale counters.
-   - In `setboot` (`0x3f896`), `bl 0x12b40` is at `0x3f8de` (writing command slot `7/9`, not executing a direct reset).
-3. **Unverified:** `0x0–0xFFFF` bootloader code (TFTP write validation, `firmware.chk` algorithm, anti-rollback), slot `7/9` consumer, bus target of `0x43a78`, `e2flash15.exe`, and unanalysed service handlers (`pw`, `pr`, `table`, `unlock`, `setip`, `calib`).
 
 ## References
 

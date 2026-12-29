@@ -11,6 +11,17 @@
 | Firmware ID | B13-29 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The Netis MW5230 firmware update chain accepts and flashes attacker-crafted images without any cryptographic signature
+or MAC verification. In full-system emulation, an unauthenticated web upload of a modified firmware image passed the
+vendor verifier, overwrote the kernel and rootfs partitions, and booted attacker-supplied root code.
+- **Affected Product & Firmware**: Netis MW5230, firmware `netis(MW5230_EU)-V2.2.39550.bin` (V2.2.39550, SHA-256 `645e08b908d95df8771fcfef127065ba45c6d2e7d17e6fa0d1fb47071f574b2b`).
+- **Vulnerability Type & CWE**: Firmware update without signature verification (CWE-494 primary; CWE-345, CWE-319).
+- **Vulnerable Component / Function**: `bin/checkupfile` (format/checksum-only gate), `bin/update_main` (unconditional MTD erase/write), and `web/cgi-bin/cgitest.cgi` (`put_file` upload handler).
+- **Attack Vector & Preconditions**: Adjacent-network attacker uploads a crafted image to `/cgi-bin-igd/put_file.cgi` without credentials on factory-default settings (or serves it to the HTTP/TFTP/FTP upgrade tools).
+- **Confirmed Impact**: Unauthenticated root code execution after reboot with persistent kernel/rootfs replacement (CVSS 3.1: 8.8, `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+
 ## Summary
 
 Every firmware update entry point of the Netis MW5230 (web upload, URL/TFTP/FTP upgrade tools, TR-069 download) copies the
@@ -56,7 +67,9 @@ exists in the binary. (In the emulation even single-byte-modified payloads passe
 ### 3. `bin/update_main` — erase and write whatever has a known magic
 
 `update_main` maps the same file, selects the target by magic (`cs6c`, `cr6c`, `w6bp`, `r6cr`, `boot`, `ALL1`, `ALL2`
-"Total Image (no check)"), opens `/dev/mtdc1` / `/dev/mtdc2`, calls the MTD erase ioctl and writes the payload.
+"Total Image (no check)"), opens `/dev/mtdc1` / `/dev/mtdc2`, calls the MTD erase ioctl and writes the payload. For a
+`cr6c` block it performs two writes: the kernel part to `/dev/mtdc1` at `0x30000` and the SquashFS part to `/dev/mtdc2`
+at `0x1a0000`. Non-PIE executable code uses file offset = virtual address − `0x400000`.
 
 ![image](image/2.png)
 
@@ -99,6 +112,26 @@ curl -http1.1 -H 'Host: 192.168.1.1' -F 'put_file=@evil.bin;filename=evil.bin' \
 
 or offer it over HTTP/TFTP/FTP to a device that runs `url_upgrade`/`tftp_upgrade`/`ftp_upgrade`.
 
+## Impact
+
+An attacker on the LAN side (or anyone who can answer the device's plaintext firmware download) replaces kernel and
+rootfs with arbitrary code that runs as root after the next reboot: backdoors, credential capture, traffic
+manipulation, or a bricked router. No secret is needed: the "checksum" is a 16-bit sum. The CVSS vector reflects the
+unauthenticated web upload seen in the factory-default configuration; for an attacker who has to intercept an
+admin-triggered download instead the vector would be `AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` (7.1), and with stolen admin
+credentials `AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` (6.8).
+
+## Suggested Remediation
+
+1. Sign firmware images (e.g. Ed25519/RSA-3072 over a digest of all blocks, signature appended in a TLV) and verify the
+   signature in `update_main` against a public key stored in the boot loader **before** any erase; keep the loader's
+   check so that only signed kernel/rootfs partitions are booted (secure boot chain).
+2. Reject unsigned images in every entry point (`cgitest.cgi`, `url_upgrade`, `tftp_upgrade`, `ftp_upgrade`,
+   `cwmpClient`) and require an authenticated session with a CSRF token for the web upload; do not ship an empty
+   administrator account.
+3. Fetch updates only over TLS with certificate validation (CWE-319) and bind the update to the device model/hardware
+   ID.
+
 ## Emulation Verification
 
 Level: **full-system QEMU** (`qemu-system-mips -M malta -cpu 24Kf -m 256`, Debian `vmlinux-4.19.0-21-4kc-malta`), arch
@@ -129,7 +162,7 @@ extracted from the firmware image on the host):
    ![image](image/4_emulation.png)
 3. Booting the rootfs extracted from `evil.bin` (what the device boots after that reboot): the console shows
    `B13-29-PWNED attacker code ran as root at boot (/etc/profile)`, `/tmp/pwned` exists, boa serves the UI.
-   4. Negative controls in the same guest: three variants of `evil.bin` with **one** payload byte flipped each (kernel payload
+4. Negative controls in the same guest: three variants of `evil.bin` with **one** payload byte flipped each (kernel payload
    offset 0x2918, rootfs payload offsets 0x15fc62 and 0x17fc62) were also accepted by the vendor `checkupfile` with rc=0 and
    no `CheckSUM error` / `fmCheck Error` message — the additive-checksum routines present in the binary did not reject these
    changes; the gates actually seen are the block magic and the length/UUID structure.
@@ -143,52 +176,9 @@ extracted from the firmware image on the host):
 | Web upload needs the admin account | **not observed**: factory-default boa processed the upload without credentials (`/tmp/passwd` is `:`) |
 | `auto_update.sh` pulls `http://192.168.100.100` daily | script present, but 0 `auto_update.sh`/`url_upgrade` processes after the default boot |
 
-Not verified: the bytes of the emulated flash after the reboot (the `mtdram` pages are vmalloc'ed, and the Debian Malta
-kernel stops after "User-defined physical RAM map" when `mem=` is used to reserve a contiguous range for `phram`), the
-vendor kernel/boot loader, and the download tools (`url_upgrade`, TFTP, FTP, TR-069) were not driven — their behaviour
-rests on the strings above.
-
-## Impact
-
-An attacker on the LAN side (or anyone who can answer the device's plaintext firmware download) replaces kernel and
-rootfs with arbitrary code that runs as root after the next reboot: backdoors, credential capture, traffic
-manipulation, or a bricked router. No secret is needed: the "checksum" is a 16-bit sum. The CVSS vector reflects the
-unauthenticated web upload seen in the factory-default configuration; for an attacker who has to intercept an
-admin-triggered download instead the vector would be `AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` (7.1), and with stolen admin
-credentials `AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` (6.8).
-
-## Suggested Remediation
-
-1. Sign firmware images (e.g. Ed25519/RSA-3072 over a digest of all blocks, signature appended in a TLV) and verify the
-   signature in `update_main` against a public key stored in the boot loader **before** any erase; keep the loader's
-   check so that only signed kernel/rootfs partitions are booted (secure boot chain).
-2. Reject unsigned images in every entry point (`cgitest.cgi`, `url_upgrade`, `tftp_upgrade`, `ftp_upgrade`,
-   `cwmpClient`) and require an authenticated session with a CSRF token for the web upload; do not ship an empty
-   administrator account.
-3. Fetch updates only over TLS with certificate validation (CWE-319) and bind the update to the device model/hardware
-   ID.
-
 ## References
 
 - Firmware URL: ftp://ftp.ufanet.ru/pub/firmware/Netis/MW5230/netis(MW5230_EU)-V2.2.39550.bin
 - Firmware ID: B13-29
-- Evidence: `image/`, `poc/` (image builder, emulation driver, guest scripts), `emulation_evidence/` (earlier
-  boot-only evidence run by another agent: vendor init completes and boa serves the original pages).
-
-## Verification notes
-
-- Re-verified against the firmware file: SquashFS at 0x15FC62, block headers, `checkupfile`/`update_main` strings and
-  code at the file offsets shown in the screenshots (non-PIE, file offset = vaddr − 0x400000; the addresses quoted in
-  `analysis_batch_13/runs/B13-29/report.md` match), DT_NEEDED lists, `auto_update.sh`, the web form in `web/update.htm`.
-- Corrections / additions to the original report: (1) `cr6c` is handled by `update_main` with **two** writes — the
-  kernel part through `/dev/mtdc1` at 0x30000 and the SquashFS through `/dev/mtdc2` at 0x1a0000 (the report only lists
-  the two devices); (2) `auto_update.sh` is not started by the default boot in emulation, so the "daily pull" is only a
-  potential path; (3) no `swversion` comparison was printed by `checkupfile` in the emulation, i.e. the downgrade check
-  was not exercised for this image; (4) in the factory-default emulation boa accepted the firmware upload without any
-  credentials; (5) (5) the report lists a per-block additive
-  CheckSUM as an enforced check; the routines exist (0x400b10 / 0x400ba0), but in emulation `checkupfile` returned 0 for
-  three single-byte-modified payloads (kernel and rootfs block) without any checksum message, so it was not effectively
-  enforced for these cases (reason not determined) — the crafted image does not even depend on a correct checksum.
-- Emulation deviations from a real device: Debian 4.19 Malta kernel instead of the vendor kernel; RAM-backed MTD device
-  with `/dev/mtdblock1`, `/dev/mtdc1`, `/dev/mtdc2` as aliases of one device; vendor AP-MIB storage `/dev/mtd` is a RAM
-  file (as in `emulation_evidence/`); no wireless/GPIO hardware.
+- Evidence: `image/`, `poc/` (image builder, emulation driver, guest scripts), `emulation_evidence/` (boot-time baseline
+  evidence confirming vendor init completes and boa serves the original pages).

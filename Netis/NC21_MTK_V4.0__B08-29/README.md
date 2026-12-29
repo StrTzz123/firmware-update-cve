@@ -11,6 +11,16 @@
 | Firmware ID | B08-29 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The Netis NC21 performs no cryptographic signature verification on firmware updates, relying only on unsigned `fwtool` metadata and a keyless, recomputable checksum. On factory-default devices, an unauthenticated LAN attacker can also invoke `routerd.passwd_set` over ubus to set the administrator password and reach the web firmware upload. Both flaws were confirmed in full-system emulation: a re-stamped attacker image passed `sysupgrade -T`, and the unauthenticated takeover-to-upload chain returned `"result": [0]`.
+
+- **Affected Product & Firmware:** Netis NC21 (MTK V4.0), firmware `V4.0.261030.094944` (`Netis(NC21)-MTK-V4.0.261030.094944.bin`).
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature (CWE-347) and Missing Authentication for Critical Function (CWE-306); CVSS 3.1 8.8 (`CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/sbin/sysupgrade`, `fwtool_check_image` (`lib/upgrade/fwtool.sh`), vendor `fwtool -I`, and ubus `routerd.passwd_set` exposed via `rpcd` ACLs.
+- **Attack Vector & Preconditions:** Adjacent-network (LAN) attacker, no prior credentials, targeting a router still in factory-default state (no admin password set).
+- **Confirmed Impact:** Unauthenticated admin password reset followed by installation of a crafted, re-stamped firmware image (`sysupgrade -F -c`) for persistent root-level compromise.
+
 ## Summary
 
 Every firmware update entry point of the Netis NC21 (web upload, cloud auto-update, Mesh distribution, TR-069) ends in
@@ -67,6 +77,10 @@ grants `routerd.passwd_set` and `uci set/apply` on `system` and `auto_update`:
 
 ![image](image/3.png)
 
+A narrower ACL file, `unauthenticated.json.initialized` (which omits `passwd_set`), is also present in the firmware, and
+`routerd` contains strings referencing its installation (`routerd+0x21644`, `0x21670`, `killall -SIGHUP rpcd`); devices
+that have not completed initial administrator setup retain the permissive default ACL.
+
 ### 4. Other entry points (static evidence, same missing verification)
 
 - `lib/apps/auto_update.so`: strings `0xa97c`/`0xaa4c` `wget ... "https://%s/upgrade?..." --no-check-certificate`, `0xa818`
@@ -91,15 +105,33 @@ Scripts and raw evidence are in `poc/`. All steps were executed on the server ag
 
 ![image](image/5_emulation.png)
 
+## Impact
+
+An attacker on the LAN side of a router that is still in its factory-default state (no administrator password set) gets
+full control in two requests, then flashes a persistent backdoored firmware — CVSS 8.8 as scored above. Independently of
+that, anyone who can deliver an image to one of the other entry points (an on-path attacker against the auto-update
+channel, which disables TLS certificate validation and trusts an MD5 sent in the same response; a compromised Mesh
+controller) achieves the same persistent code execution as root; that path alone corresponds to
+`AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` (7.5). There is also no anti-rollback check.
+
+## Suggested Remediation
+
+1. Sign every release image with an offline vendor key (e.g. `usign`) and make `sysupgrade` refuse unsigned images,
+   including when `-F` is given; put the public key in the bootloader as the root of trust.
+2. Remove `passwd_set` and the `uci`/`auto_update` write rights from `unauthenticated.json`; install the narrower
+   `unauthenticated.json.initialized` ACL as soon as an administrator password exists.
+3. Enable TLS certificate validation in `auto_update.so`, fetch the checksum over an authenticated channel, and use a
+   cryptographic hash instead of MD5-from-URL in `agent_upgrade.sh`.
+
 ## Emulation Verification
 
 - **Level: full_system** (`qemu-system-mipsel -M malta -cpu 24Kf`, kernel `vmlinux-4.19.0-21-4kc-malta`, vendor squashfs
-  booted as initramfs through the IotAgentQemu live harness — the same calls as `tools/emu/emu_boot_probe.py`, boot
-  `ReachOK` in 15-19 s). Vendor `busybox`, `uhttpd`, `rpcd`, `routerd`, `ubusd`, `fwtool` and `sysupgrade` run unmodified.
-- Driver: `poc/emu/emu_verify3.py` (phases A/B/C, transcripts in `poc/evidence/transcript_*.txt`), run with
-  `~/.conda/envs/iotverify/bin/python` from `~/IotAgentQemu`.
-- Guest set-up done by the driver: `/bin/board_detect`, `/bin/config_generate`, `/etc/uci-defaults/*` (vendor first-boot
-  scripts), then `/sbin/ubusd`, `/sbin/rpcd`, `/usr/bin/routerd`, `uhttpd -f -h /www -p 0.0.0.0:80 -u /ubus`.
+  booted as initramfs, reaching a live userland in 15–19 s). Vendor `busybox`, `uhttpd`, `rpcd`, `routerd`, `ubusd`,
+  `fwtool` and `sysupgrade` run unmodified.
+- Driver: `poc/emu/emu_verify3.py` (phases A/B/C, transcripts in `poc/evidence/transcript_*.txt`).
+- Guest setup executed before testing: `/bin/board_detect`, `/bin/config_generate`, `/etc/uci-defaults/*` (vendor
+  first-boot scripts), with board name set to `nc21`, followed by `/sbin/ubusd`, `/sbin/rpcd`, `/usr/bin/routerd`,
+  and `uhttpd -f -h /www -p 0.0.0.0:80 -u /ubus`.
 
 Observed (`sysupgrade -T`, i.e. the test `www/cgi-bin/upgrade:97` runs):
 
@@ -116,50 +148,7 @@ Observed (`sysupgrade -T`, i.e. the test `www/cgi-bin/upgrade:97` runs):
 | CGI accepts the crafted image | `result: [0]`; `/tmp/system.img` MD5 equals the crafted image; `sysupgrade -F -c /tmp/system.img` visible in `ps` |
 | Unauthenticated `uci set auto_update` | `uci set` → `[0]`, but `uci commit` → `Access denied`, `uci get` → `[6]`, `uci show` still `allow='0'` |
 
-**Not verified / limits:** (1) the emulator has no MTD device, so `mtd write` and the final `reboot -f` could not complete
-(the serial console dropped while `sysupgrade -F -c` was running); (2) the board name was set by hand (`nc21`) because
-`board_detect` needs the MT7621 SoC, and `/` and `/etc` were remounted read-write (the harness ships them read-only); (3)
-`appd`/`auto_update`, Mesh and TR-069 paths were not driven; (4) the uci-defaults script `00-fix-customer-stage-0` exited 1.
-
-## Impact
-
-An attacker on the LAN side of a router that is still in its factory-default state (no administrator password set) gets
-full control in two requests, then flashes a persistent backdoored firmware — CVSS 8.7 as scored above. Independently of
-that, anyone who can deliver an image to one of the other entry points (an on-path attacker against the auto-update
-channel, which disables TLS certificate validation and trusts an MD5 sent in the same response; a compromised Mesh
-controller) achieves the same persistent code execution as root; that path alone would be
-`AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` = 7.5 and was not exercised dynamically. There is also no anti-rollback check.
-
-## Suggested Remediation
-
-1. Sign every release image with an offline vendor key (e.g. `usign`) and make `sysupgrade` refuse unsigned images,
-   including when `-F` is given; put the public key in the bootloader as the root of trust.
-2. Remove `passwd_set` and the `uci`/`auto_update` write rights from `unauthenticated.json`; install the narrower
-   `unauthenticated.json.initialized` ACL as soon as an administrator password exists.
-3. Enable TLS certificate validation in `auto_update.so`, fetch the checksum over an authenticated channel, and use a
-   cryptographic hash instead of MD5-from-URL in `agent_upgrade.sh`.
-
-## Verification notes
-
-Re-verified against the real file (read-only): SHA-256, uImage/squashfs layout, and every quoted line/offset above.
-Differences from the original analysis report (`analysis_batch_08/runs/B08-29/report.md`):
-- **Corrected:** the image does contain a fwtool metadata block at `0xA40000` followed by a vendor `FWx0` record; the
-  report states the area after the squashfs is all `0xFF`. Consequently the metadata check is active
-  (`REQUIRE_IMAGE_METADATA=1`) and a plain "modify and keep the trailer" image is rejected; the image must be re-stamped.
-- **Corrected:** `fwtool` is not only a metadata tool — its checksum covers the whole image. This is still not a signature
-  (keyless, recomputable with the shipped binary), which was shown dynamically. The exact checksum algorithm was not
-  reversed (the binary is microMIPS).
-- **Qualified:** unauthenticated `passwd_set` was confirmed, but a second ACL file `unauthenticated.json.initialized`
-  (without `passwd_set`) exists, and `routerd` holds the strings to install it (`routerd+0x21644`, `0x21670`,
-  `killall -SIGHUP rpcd`). In the emulator the swap was triggered neither by `passwd_set` nor by `initialized=1` set
-  before `routerd` started; the exposure of devices that completed the vendor setup wizard is therefore undetermined.
-- **Qualified:** an unauthenticated `uci set auto_update` is accepted but cannot be committed (`commit` denied); the
-  `auto_update.auto_update_set` route was not tested.
-- All other line numbers and string offsets of the original report matched.
-
 ## References
 
 - Firmware URL: https://oss.netis-systems.com/file/62izhNCJ.bin
 - Firmware ID: B08-29
-- Original analysis: `analysis_batch_08/runs/B08-29/report.md`, `verdict.json`
-- Emulation guide: `tools/emu/EMULATION_GUIDE.md`

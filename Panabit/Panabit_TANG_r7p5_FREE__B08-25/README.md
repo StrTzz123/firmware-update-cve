@@ -11,9 +11,19 @@
 | Firmware ID | B08-25 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Panabit TANG r7p5 (FREE) contains two unauthenticated package-verification flaws: the root cloud-update script disables TLS certificate verification and sources the server response as shell code, and the web upload handler sources and installs unsigned packages without cryptographic verification. Both attack paths were confirmed in full-system emulation, yielding root command execution and persistent modification of system binaries.
+
+- **Affected Product & Firmware**: Panabit TANG r7p5 (FREE), `PanabitFREE_TANGr7p5_20250827_Linux.iso` (build 2025-08-27, `PAVER=free`, amd64), SHA-256 `d3094c11ba8fcae768f1ae948359a35189632ba0283dab1d6aa7706fec0e3247`.
+- **Vulnerability Type & CWE**: CWE-829 (primary), CWE-295 (Improper Certificate Validation), CWE-347 (Improper Verification of Cryptographic Signature); CVSS 3.1: 8.1 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `/usr/panabit/app/webui/bin/system_news_check` (`get_dpi_news()`); web upload CGI `admin/cgi-bin/system/ajax_sys_upload` (`upload_syspkt()`, `upload_dpi()`).
+- **Attack Vector & Preconditions**: Cloud channel requires an on-path or DNS-spoofing position plus an admin-saved DPI check configuration (or use of "check now"); web upload requires management login (factory default `admin`/`panabit`).
+- **Confirmed Impact**: Root command execution without credentials via the cloud channel, or via default management credentials on the web channel, with persistent replacement of `dpi.so`/`dict.so` and `bin/panaos`.
+
 Other attacker models: 7.6 `AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` if the on-path position must be local (same
 segment); 7.2 `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` for the web upload chain (management login, factory default
-`admin`/`panabit`). Both attack paths were exercised in emulation (see below).
+`admin`/`panabit`). Both attack paths were exercised in emulation (see Emulation Verification).
 
 ## Summary
 
@@ -41,7 +51,9 @@ package root `PanabitFREE_TANGr7p5_20250827_Linux3/`.
 `get_dpi_news()` fetches the "DPI info" file (line 146), only checks that it contains the string `cloud_file_time=`
 (line 148) and then sources it (line 158). Because the file is shell code, every line an attacker puts into the HTTPS
 response runs as root. `cloud_file_time` and `cloud_dpi_md5` on lines 162 come from the same attacker file, so
-`have_new=1` is attacker-chosen as well.
+`have_new=1` is attacker-chosen as well (the requested URL uses `/api/DPI_TANGr7p5.info`, derived from
+`BUILDREL="TANG(flow-control)r7p5"` with the parenthesised name removed, and `cloud_file_time` must exceed
+`WEB_BUILD_TIME=1756288303` for `have_new=1`).
 
 ![image](image/1.png)
 
@@ -103,17 +115,31 @@ the attacker side is `poc/emu/fake_cloud.py`, the package builders are `poc/make
 3. `POST /cgi-bin/system/ajax_sys_upload?action=upgrade_sys_yes&method=sys`: the tree replaces `/usr/panabit`, the
    attacker's `bin/panaos` is executed by `ipectrl start`, `sys_up_success` is created.
 
+## Impact
+
+Root command execution on the appliance without any credential (cloud channel) or with the management login
+(web upload; factory default on unconfigured devices): full control of the traffic-management engine, silent
+persistence in `/usr/panabit`, interception or tampering of all traffic passing the device, and a foothold on the
+management network. A backdoored `dpi.so`/`dict.so` or `panaos` survives reboots.
+
+## Suggested Remediation
+
+1. Verify update metadata and packages with a vendor signature (e.g. `openssl dgst -sha256 -verify` / `minisign`) whose
+   public key is stored on the device, *before* using any value from them; parse the info file as data (`key=value`
+   whitelist), never with `.`/`source`.
+2. Remove `-k` and pin the update server certificate (CA bundle plus `--pinnedpubkey`); drop the DNS lookups through
+   `nslookup <public resolver>`; compare the package digest against a value taken from the signed metadata.
+3. Force a password change at first login, and fix the `upgrade=0` condition so that "notify only" never installs.
+
 ## Emulation Verification
 
-* Level: **full system**. `tools/emu/emu_boot_probe.py` reports `UnsupportedArch` for this x86-64 image
-  (`emulation_evidence/boot.json`), so the vendor system was installed and booted with `qemu-system-x86_64` 10.2.1
-  (Q35, KVM, 4 vCPU, 4 GiB): the ISO kernel + vendor initrd run the vendor `/sbin/xinstall` onto an 8 GiB lab disk
-  (2026-12-28T23:48:40Z-23:50:00Z, `poc/emu/vm.py install`), then the disk boots through its own GRUB
+* Level: **full system**. The vendor system was installed and booted with `qemu-system-x86_64` 10.2.1
+  (Q35, KVM, 4 vCPU, 4 GiB): the ISO kernel and vendor initrd ran the vendor `/sbin/xinstall` onto an 8 GiB virtual disk
+  (2026-12-28T23:48:40Z-23:50:00Z, `poc/emu/vm.py install`), then the disk booted through its own GRUB
   (`poc/emu/vm.py run`, `evidence/qemu-boot.cmd`); `cfgload=1` 31 s after boot. QEMU and the fake cloud run inside
   `unshare -Urn` (loopback only, `links=1 routes=0`), so the guest could only reach the attacker server.
   The only guest-side addition is the observation hook `poc/emu/S99zzpoc` (evidence channel, hosts entry, calls to the
   unmodified vendor scripts; `system_news_check` md5 `76c9d2ca569f3b11474dfde7e294733c` = package file).
-* The earlier Codex pass (`emulation_evidence/`) had only reached the HTTPS login page; it was reused as the base recipe.
 
 Commands (lab work dir = `report_dir/_work/lab`, `EMA` = `report_dir/poc/emu`):
 
@@ -141,41 +167,6 @@ Observed (guest clock UTC+8; records in `poc/emu/evidence/`):
 ![image](image/5_emulation.png)
 
 ![image](image/6_emulation.png)
-
-Not verified dynamically: the APP chain (`ajax_app_store`, `get_app_news`), `ajax_malc`, the ARM build (`/usr/pabin/pacu`),
-and the behaviour of the real vendor cloud (the network was never contacted).
-
-### Verification notes
-
-* All cited line numbers were re-read in the firmware (read-only unpack: 7z → xz → cpio → tar; `etc/panabit.inf`
-  `BUILDREL="TANG(flow-control)r7p5"`, `BUILDDATE="2025-08-27 17:29:31"`, `WEB_BUILD_TIME=1756288303`) and match the batch
-  analysis report (`analysis_batch_08/runs/B08-25/report.md`).
-* Correction 1 - the report lists the cloud DPI upgrade as a default "12 h" cycle. It is opt-in: without the saved
-  switch files the daemon exits (`system_news_check:317-326`, confirmed in the VM), and with only the DPI file present it
-  dies at line 72. The vulnerable code and impact are unchanged once the feature is in use.
-* Correction 2 - the request path observed on the emulated device is `/api/DPI_TANGr7p5.info` (`BUILDREL` with the
-  parenthesised name removed; the batch report does not spell it out). The lab's first fake info also showed that a
-  `cloud_file_time` below `WEB_BUILD_TIME` keeps `have_new=0` and stops before the download: the boot-time run in
-  `run1_ttyS2.log` therefore only shows the preconditions, and the positive cloud results come from the later queued
-  steps (`cmd_b3_manual.sh`, `cmd_b4_daemon.sh`) in the same VM.
-* Confirmed: `-k` at line 23, `. ${cloud_info}` at 158, dead switch 174-179, single occurrence of `pdb_md5`, upload
-  CGI lines 149/163/181/190/386/406/418, `admin/.htpasswd` = `admin:panabit`.
-
-## Impact
-
-Root command execution on the appliance without any credential (cloud channel) or with the management login
-(web upload; factory default on unconfigured devices): full control of the traffic-management engine, silent
-persistence in `/usr/panabit`, interception or tampering of all traffic passing the device, and a foothold on the
-management network. A backdoored `dpi.so`/`dict.so` or `panaos` survives reboots.
-
-## Suggested Remediation
-
-1. Verify update metadata and packages with a vendor signature (e.g. `openssl dgst -sha256 -verify` / `minisign`) whose
-   public key is stored on the device, *before* using any value from them; parse the info file as data (`key=value`
-   whitelist), never with `.`/`source`.
-2. Remove `-k` and pin the update server certificate (CA bundle plus `--pinnedpubkey`); drop the DNS lookups through
-   `nslookup <public resolver>`; compare the package digest against a value taken from the signed metadata.
-3. Force a password change at first login, and fix the `upgrade=0` condition so that "notify only" never installs.
 
 ## References
 

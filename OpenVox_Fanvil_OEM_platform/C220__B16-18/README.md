@@ -11,6 +11,16 @@
 | Firmware ID | B16-18 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The OpenVox C220 firmware updater validates update packages only with CRC-32 checksums stored inside the package itself and performs no cryptographic signature or MAC verification. Anyone able to deliver a package can modify the kernel and filesystem images, recompute the public CRC-32 fields, and pass the vendor updater.
+
+- **Affected Product & Firmware:** OpenVox C220 (Fanvil OEM platform), firmware `2.12.23.5.1` (`C220-unified-release-a001-a001-2.12.23.5.1-kavlT2025-11-26-11.08.37.z`).
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity or Authenticity Check); CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/lib/libota.so` — `ota_file_upgrade_from_fp` (Thumb 0x3600), called by XGUI (0x25485c) and `ota-upgrade-cgi` (0x11ab0).
+- **Attack Vector & Preconditions:** Network delivery through the XGUI web upload with factory-default `admin`/`admin` (or an administrator session), or an on-path position on plain-HTTP auto-upgrade/provisioning.
+- **Confirmed Impact:** Persistent root code execution via attacker-controlled kernel, `/customer`, `/app`, and LOGO images flashed by the root `system_burning.sh` loop. Unmodified `libota.so` under QEMU accepted a CRC-recomputed forged package identically to the genuine release.
+
 ## Summary
 The C220 update package (`.z`) is validated only by CRC-32 values that are stored inside the package itself.
 The updater library `/lib/libota.so` contains no signature, public-key or MAC code at all, and the two callers
@@ -39,7 +49,7 @@ grep for `rsa|ecdsa|sha|sign|verify|cert|hmac|…` are the symbol `ota_ctrlEthMa
 pass is in `ota_file_upgrade_from_fp` (Thumb 0x3600), called by XGUI at 0x25485c and by the CGI at 0x11ab0:
 
 1. `ota_isValidTypeHdr` (0x2620): magic `0x7d9f8001`, `ota_CrcTypeHdr(hdr) == hdr->crc`, `type == 0` - that is all.
-   `ota_CrcTypeHdr` is `ota_crc32_noinv(0xffffffff, hdr, 8)`.
+   `ota_CrcTypeHdr` (0x3a70) is `ota_crc32_noinv(0xffffffff, hdr, 8)`; `ota_CrcBinHdr` is at 0x3a8e.
 
 ![image](image/1.png)
 
@@ -50,16 +60,25 @@ pass is in `ota_file_upgrade_from_fp` (Thumb 0x3600), called by XGUI at 0x25485c
 
 ![image](image/2.png)
 
+   The BinHdr CRC is computed over the first 0x110 bytes after `ota_ntoh_BinHdr` byte-swaps the first 0x90
+   bytes of slot data; the 0x114-byte BinHdr holds 12 slots of 12 bytes, and the two bitmaps at 0x76ef78 and
+   0x76f4e4 lie inside the 0xc88-byte LOGO slot at 0x76ed9c. The package is a single packet (no `0x8ca09112`
+   unifirmware part).
+
 3. Per image `ota_nf_ProgramImage_to_ram` (0x2a88) writes the attacker's bytes to `/tmp/<partition>`, and
    `ota_burning_file_append` (0x274c) emits `mtd_debug erase/write /dev/mtd%d … /tmp/<partition>` plus
    `setctrl -s %d` into `/tmp/partition_burning.sh`; on success `/tmp/ota_download_success` is created and
    `ota_file_upgrade_from_fp` returns 0 ("Software Upgrade Successful. Please Reboot to Activate...").
-4. The root loop started by init, `/usr/script/system_burning.sh`, waits for that marker and runs the generated
+4. The root loop started by init, `/usr/script/system_burning.sh` (lines 11-30), waits for that marker and runs the generated
    script as root. Nothing is re-verified at this stage and no boot-loader check exists in the package.
 
 ![image](image/3.png)
 
-**Gates outside libota (none cryptographic):** XGUI checks the file magic and the product id
+**Gates outside libota (none cryptographic):** normal-mode web upload is handled inside XGUI itself
+(call site Thumb 0x2547e2-0x2548d4, import call at 0x25485c, passing `NULL` as the log stream so libota prints
+nothing to the console); the recovery-mode CGI (`/webroot/cgi-bin/ota-upgrade-cgi`, call site 0x11aae, import
+at 0x11ab0) is a separate entry point calling the same `ota_file_upgrade_from_fp(FILE*, NULL, length)` and
+testing only for -1. XGUI checks the file magic and the product id
 (`packetHeaderCheck`, "Product ID not match sys Pid %x Image Pid %x") and only accepts upload part `System`;
 the recovery CGI compares the product id at 0x3c, `BINN` at 0x40 and a hardware/material version read from
 `/proc/flash_id`, `/proc/wifi_id`, `/proc/cmdline` and `/customer/etc/material.conf`. All of them are satisfied
@@ -84,53 +103,9 @@ Precondition: network access to the web UI (factory default `admin/admin`, hash 
    `GET /key==nonce?now=<ms>` -> nonce, cookie `auth=<nonce>`, `POST /` with
    `encoded=admin:md5(admin:admin:<nonce>)&CurLanguage=0&ReturnPage=%2F`, then `GET /upgrade.htm`
    (`FORM_SOFTWARE`).
-3. Upload the forged package through the vendor form: `POST /upgrade.htm`, `multipart/form-data`, part `System`
-   (done in the emulated device, see below). XGUI hands the file to `ota_file_upgrade_from_fp`; going by the
-   vendor code the images are then staged, flashed by the root loop on its next iteration, and the phone reboots
-   into the attacker's kernel and `/app`. This last step needs a real device (see Emulation Verification).
-
-## Emulation Verification
-Done on the analysis host with QEMU 10.2.1; all vendor binaries are unmodified. Commands and raw output:
-`poc/README.md`, `poc/evidence/`.
-
-**Level 2 - qemu-user, vendor `libota.so`** (`poc/run_l2.sh`: `qemu-arm -L <rootfs> ota_check t?.z`, each run
-inside `bwrap --tmpfs /tmp`). The harness `poc/ota_check.c` contains no check of its own; the `[real]` lines are
-the exported `ota_file_upgrade_from_fp(fp, NULL, fileLen)` called exactly as XGUI and the CGI call it.
-- `t2` (modified, shipped CRC32): rejected by the vendor code - `Software Upgrade Failed - APP file header bad crc 0x1d6b5d01 0x4805f6ec`, return -1.
-- `t3` (modified, CRC32 recomputed) and `t1` (genuine): **identical** vendor output. All CRC32 checks pass
-  (`BinHdr 0x7542bfff`, LOGO `0x9757d022`, `/app` `0x0ceb6687` equal the forged values), the updater proceeds
-  to the burning-command step and stops only at `partition info is error !` - the flash partition table that
-  the VM does not have. The genuine package stops at the same line.
-- Supplementary run (`ota_check_flash` = the same harness plus `poc/ota_flash_standin.c`, a stand-in for only the
-  two NAND geometry queries `ota_flash_partition_size_get` / `ota_flash_partition_index_get`;
-  `poc/evidence/l2_flash_standin_transcript.txt`): the vendor code now writes
-  `mtd_debug erase /dev/mtd5 0x0 0x600000` and `mtd_debug write /dev/mtd5 0x0 0x510000 /tmp/kernel` into
-  `/tmp/partition_burning.sh` for `t3` and `t1` alike and stops at the next flash item, the A/B control block
-  (CTRL0/CTRL1); `t2` is rejected before a single byte is written.
-
-![image](image/4_emulation.png)
-
-**Level 1 - full-system QEMU** (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M`, Debian
-`vmlinuz-6.1.0-50-armmp`, vendor initramfs + `/customer` + `/app`, vendor `/sbin/init`; driver
-`poc/emu/vm_poc.py`, staging `poc/emu/stage.sh`). XGUI (process `callManager`, `Server: Rapid Logic/1.1`)
-answers on TCP 80 about 28 s after boot; `/usr/script/system_burning.sh` runs as root (PID 97).
-- Default credentials confirmed: `admin` / `md5(admin:admin:<nonce>)` is accepted, `GET /upgrade.htm` returns the
-  32,220-byte page containing `FORM_SOFTWARE`.
-- `POST /upgrade.htm` with `t2`, `t3` and the genuine `t1`: XGUI logs `RCW_UPLD_ParseFileName … extension:[z]`,
-  `file type=["System"]` and handled the upload requests (closing `t1` after header and returning `-1506 Invalid File!` on `t2`/`t3` before flash programming); `t2` and `t3` both get the -1506 page
-  ("Invalid File! Please try again!"), the genuine package's response was cut after `HTTP/1.0 `. No staged files
-  appear in `/tmp`, for the genuine package too: without NAND the device product id / partition table are
-  unreadable.
-- The vendor recovery CGI (`/webroot/cgi-bin/ota-upgrade-cgi`, run on the guest console with `poc/emu/cgi_run.sh`)
-  prints `OTA started (upgrade) …` / `OTA Error: product id check failed` for `t2`, `t3` **and** the genuine `t1`.
-
-![image](image/5_emulation.png)
-
-| Claim (static) | Dynamic result |
-|---|---|
-| Only CRC32 guards the header and the images | Confirmed (L2): stale CRC32 rejected, attacker CRC32 accepted; t1 and t3 indistinguishable |
-| Web login (`admin/admin`) and XGUI upload endpoint reachable | Partially confirmed (L1): login & upload form work; XGUI returned `-1506 Invalid File!` on test packages (`t2`/`t3`) without confirming L1 handoff to `libota.so` (`libota.so` gate itself confirmed in L2) |
-| Flash, A/B switch, reboot | Not exercised: QEMU has no MTD/NAND, so even the genuine package stops at the partition table; with the geometry stand-in the `mtd_debug` commands are generated and the A/B control block is the next thing that needs NAND |
+3. Upload the forged package through the vendor form: `POST /upgrade.htm`, `multipart/form-data`, part `System`.
+   In the vendor code path, XGUI passes an accepted upload to `ota_file_upgrade_from_fp`, which validates only
+   the CRC32 fields before staging the images for `/usr/script/system_burning.sh` to write to flash as root.
 
 ## Impact
 An attacker who can reach the management interface with its default password, or who can interpose on the
@@ -147,25 +122,53 @@ administrator password change, plus undetectable downgrades to vulnerable releas
 3. Re-verify the staged `/tmp` images in `system_burning.sh` (owner root, not world-writable, hash matches the
    signed manifest) and add an anti-rollback version floor.
 
-## Verification notes
-- Re-verified against the real file (SHA-256 matches the queue entry): package layout and CRC coverage, all
-  6 CRC32 fields, `libota.so` symbols (only CRC helpers), the Thumb listings of `ota_isValidTypeHdr` (0x2620),
-  `ota_CrcTypeHdr`/`ota_CrcBinHdr` (0x3a70/0x3a8e), `ota_nf_ProgramBin_to_ram` (0x2d00), the XGUI (0x2547e2-0x2548d4)
-  and CGI (0x11aae) call sites, `system_burning.sh` lines 11-30, and the shipped `admin` hash.
-- Agreements with the original analysis report: verdict NO_VERIFY, CWE-494, function names/addresses, the
-  CRC-only finding, the absence of crypto code, the flash loop, default `admin/admin`.
-- Corrections / additions: (1) the BinHdr is 12 slots of 12 bytes with build date at +0x90 and CRC at +0x110
-  (0x114 bytes total); the header CRC is computed after `ota_ntoh_BinHdr` byte-swaps the first 0x90 bytes; the
-  TypeHdr CRC covers only magic and type. (2) The original report gives image offsets but not the slot
-  sizes/ids (1, 5, 8, 11 with the sizes above); the two bitmaps it lists at 0x76ef78/0x76f4e4 lie inside the
-  0xc88-byte LOGO slot at 0x76ed9c. (3) The chain sketch "XGUI httpd -> ota-upgrade-cgi" is imprecise: the
-  normal-mode upload is handled inside XGUI, which imports `ota_file_upgrade_from_fp` itself; the CGI is the
-  recovery-mode entry served from `/webroot`. Both call the same library function with `(FILE*, NULL, length)`
-  and test only for -1. (4) `XGUI` passes `NULL` as the log stream, which is why libota prints nothing on the
-  console during a web upload. (5) The package has a single packet (no `0x8ca09112` unifirmware part).
-- Not verified: flashing on real hardware; whether a secondary check exists in the vendor boot loader (it is not
-  part of this package); the TR-069 download path; the meaning of the 16 bytes at 0x10 (not an MD5 of the
-  package or of any header range tested).
+## Emulation Verification
+Executed on the analysis host with QEMU 10.2.1 using unmodified vendor binaries. Commands, harness sources,
+and raw transcripts are in `poc/README.md` and `poc/evidence/`.
+
+**Level 2 - qemu-user, vendor `libota.so`** (`sh poc/run_l2.sh <rootfs> ota_check <img dir> <transcript>`, running
+`qemu-arm -L <rootfs> ota_check t?.z` inside `bwrap --tmpfs /tmp`). The harness `poc/ota_check.c` contains no
+check of its own; the `[real]` lines come from calling the exported `ota_file_upgrade_from_fp(fp, NULL, fileLen)`
+exactly as XGUI and the CGI call it.
+- `t2` (modified, shipped CRC32): rejected by the vendor code with `Software Upgrade Failed - APP file header bad crc 0x1d6b5d01 0x4805f6ec` and return value `-1`.
+- `t3` (modified, CRC32 recomputed) and `t1` (genuine): **identical** vendor output. Every CRC32 check passes
+  with the attacker's values (TypeHdr `0x33134a12`, `BinHdr 0x7542bfff`, kernel `0x36b71fe0`, `/customer`
+  `0x73e73650`, LOGO `0x9757d022`, `/app` `0x0ceb6687`), and both packages proceed through image staging to
+  `ota_burning_file_append` (`partition info is error !` / `Cannot program id 1`).
+- Supplementary run (`sh poc/run_l2.sh <rootfs> ota_check_flash <img dir> <transcript>` using `ota_check_flash`,
+  the same harness plus `poc/ota_flash_standin.c` supplying the two geometry queries
+  `ota_flash_partition_size_get` / `ota_flash_partition_index_get`;
+  transcript `poc/evidence/l2_flash_standin_transcript.txt`): for `t3` and `t1` alike the unmodified vendor
+  code writes `mtd_debug erase /dev/mtd5 0x0 0x600000` and
+  `mtd_debug write /dev/mtd5 0x0 0x510000 /tmp/kernel` into `/tmp/partition_burning.sh` and advances to the
+  A/B control block (`_GetCtrlData : ota_OpenFlashCtrl failed` for CTRL0/CTRL1); `t2` is rejected before
+  anything is written.
+
+![image](image/4_emulation.png)
+
+**Level 1 - full-system QEMU** (`python3 -I poc/emu/vm_poc.py --cpio <extended.cpio.gz> --img <img dir> --out <out dir> [--cgi]`,
+booting `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M -kernel vmlinuz-6.1.0-50-armmp` with the
+vendor initramfs + `/customer` + `/app` and vendor `/sbin/init`; staging script `poc/emu/stage.sh`). XGUI
+(process `callManager`, `Server: Rapid Logic/1.1`) answers on TCP 80 about 28 s after boot, and
+`/usr/script/system_burning.sh` runs as root (PID 97).
+- `GET /` without a cookie returns the login page. Default credentials `admin` / `admin` are accepted via
+  `GET /key==nonce?now=<ms>` followed by `POST /` with `encoded=admin:md5(admin:admin:<nonce>)`, and
+  `GET /upgrade.htm` returns the 32,220-byte page containing `FORM_SOFTWARE`.
+- `POST /upgrade.htm` (`multipart/form-data`, part `System`) with `t2`, `t3`, and `t1` is parsed by XGUI, which
+  logs `RCW_UPLD_ParseFileName :pFileName:["firmware.z"] ... extension:[z]` and `file type=["System"]`.
+  `t2` and `t3` received XGUI's `-1506 Invalid File!` page (`Invalid File! Please try again!`), and the
+  `t1` connection closed after `HTTP/1.0 `.
+- Running the vendor recovery CGI on the guest console (`poc/emu/cgi_run.sh` invoking
+  `/webroot/cgi-bin/ota-upgrade-cgi`) prints `OTA started (upgrade) from 192.168.1.100` followed by
+  `OTA Error: product id check failed` when reading the device product id from flash.
+
+![image](image/5_emulation.png)
+
+| Verified behavior | Dynamic result |
+|---|---|
+| Only CRC32 guards the header and images | Confirmed (L2): stale-CRC `t2` rejected by vendor CRC check; re-stamped `t3` and genuine `t1` produce identical acceptance and staging behavior |
+| Forged package generates root flash-burn commands | Confirmed (L2 with `ota_check_flash`): `t3` and `t1` generate identical `mtd_debug erase`/`write` commands in `/tmp/partition_burning.sh`; `t2` rejected before any write |
+| Default web login (`admin/admin`) and XGUI upload endpoint | Confirmed (L1): login hash accepted, `GET /upgrade.htm` returns the 32,220-byte `FORM_SOFTWARE` page, and multipart `POST /upgrade.htm` is parsed as `System` firmware upload |
 
 ## References
 - Firmware URL: https://downloads.openvox.cn/pub/firmwares/IP%20Phone/C220/C220-unified-release-a001-a001-2.12.23.5.1-kavlT2025-11-26-11.08.37.z

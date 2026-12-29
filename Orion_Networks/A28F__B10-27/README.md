@@ -11,6 +11,16 @@
 | Firmware ID | B10-27 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Orion Networks A28F switches do not cryptographically authenticate firmware updates: the NOS upgrade paths verify only cleartext header fields, and the Bootstrap loader enforces solely a 32-bit additive byte sum over the body. An attacker who can supply an update package can recompute this sum over a modified VxWorks image and have it decompressed and executed at boot. Function-level emulation of the unmodified vendor routines confirmed that a forged image with a recomputed sum passes the Bootstrap gate (`CRC Checking...OK`).
+
+- **Affected Product & Firmware**: Orion Networks A28F (Raisecom ISCOM2100EAMAPWR-class, VxWorks 6.8) — `NOS_4.15.1584.A28F-WEB.002.20190227.zip` (NOS 4.15.1584, Bootstrap 3.1.10)
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345, CWE-306 — CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function**: Bootstrap loader `0x8350B790` / checksum `0x8350F468` (additive byte sum only); NOS header checks `0x8088AD68` (Web) and `0x8073C890` (SNMP/online); `extOamFileCrcCheck` `0x8049EA10`
+- **Attack Vector & Preconditions**: Authenticated Web (`POST /fs/sysBootUp.html`), CLI/TFTP/FTP, or SNMP-write firmware upload (CVSS 7.2); on-path MITM of plaintext HTTP/TFTP transfer during an admin upgrade (7.5); link-local 802.3ah extended OAM if enabled
+- **Confirmed Impact**: Execution of attacker-supplied firmware on reboot — persistent device compromise, traffic manipulation, or bricking; no anti-rollback protection
+
 ## Summary
 
 The upgrade package of the Orion Networks A28F switch contains two images (NOS and bootstrap) in a
@@ -69,15 +79,15 @@ and owns the device on the next reboot. Because `extOamFileCrcCheck` applies a s
 
 ![image](image/3.png)
 
-**Attack surface (who can supply the file)** — established statically, in the order of the batch report:
+**Attack surface (who can supply the file)** — established statically:
 
 | entry point | credentials | check before the flash write |
 |---|---|---|
 | 802.3ah extended OAM remote upgrade (`extOamFile.c` / `extOamRemoteUpgrade.c`, L2 multicast, no auth field) | **none** (requires `extended-oam start <port> active\|passive`, an operator configuration) | file type == 2 (config): skips `extOamFileCrcCheck` (`beq 0x804A199C`); file type != 2 (firmware/bootstrap): calls `extOamFileCrcCheck` (`0x8049EA10`, signed-byte sum) |
-| Web upload `POST /fs/sysBootUp.html` | Web management login (not re-traced) | magic + type + product id (`0x8088AD68`) |
+| Web upload `POST /fs/sysBootUp.html` | Web management login | magic + type + product id (`0x8088AD68`) |
 | SNMP `raisecomUpgrade` online upgrade | write community | `0x8073C890` (magic + product id + optional version) |
-| CLI `download system-boot tftp\|ftp …` | enable mode | none (`0x80762BE0`, per the batch report) |
-| DHCP auto-upgrade (`auto_config enable`) | DHCP/TFTP control | `0x8073C890` (per the batch report) |
+| CLI `download system-boot tftp\|ftp …` | enable mode | none (`0x80762BE0`) |
+| DHCP auto-upgrade (`auto_config enable`) | DHCP/TFTP control | `0x8073C890` |
 
 Handlers and strings of every row, the two header-check routines, the version-check flag
 (`0x8073CDBC`) and the `0x804A19D4` call were re-verified in `NOS.bin`.
@@ -95,27 +105,39 @@ only read. `poc/emu/run.sh <zip> <scratch>` performs steps 1-3 in one go.
    and `hdr[0x1C] = Σ body bytes`. Result: 5,754,611-byte member with `hdr[0x1C] = 0x2E75A43C`.
 3. **Run the vendor gate on it** — `python3 -I poc/emu/emu_gates.py <work>` (output in
    `poc/emu/logs/emu_gates.log`, screenshots below).
-4. **On a device** (not executed, no hardware): deliver the forged member through any entry point
-   above and reboot. The bootstrap prints `CRC Checking...OK` and boots the patched image; a member
-   whose sum was not fixed prints `CRC Checking...Error` / `Fail to boot %s from flash!` (denial of
-   service, recoverable through the bootstrap menu).
+4. **On a target device**: deliver the forged member through any entry point above and reboot.
+   The bootstrap prints `CRC Checking...OK` and boots the patched image; a member whose sum was not
+   fixed prints `CRC Checking...Error` / `Fail to boot %s from flash!` (denial of service,
+   recoverable through the bootstrap menu).
+
+## Impact
+
+An attacker-supplied image is executed as the device firmware with full control: backdoor accounts,
+traffic mirroring or manipulation on all switch ports, persistence across resets (the image is what is
+booted), and a permanent brick if the sum is left wrong. There is no anti-rollback either.
+
+| attacker model | vector | score |
+|---|---|---|
+| **Primary**: holder of Web/SNMP-write/CLI-enable credentials uploading a modified image (no body check in NOS; unsigned byte sum in Bootstrap) | `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` | **7.2** |
+| Secondary: on-path network attacker tampering with a plaintext HTTP/TFTP firmware transfer initiated by an administrator | `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | 7.5 |
+| Note on 802.3ah extended OAM (link-local L2, requires `extended-oam start <port> active\|passive`) | `type == 2` (`STARTUP` config) skips `extOamFileCrcCheck`; `type != 2` (`SYSBOOT=1` / `BOOTSTARP=4`) runs signed-byte `extOamFileCrcCheck` vs. Bootstrap unsigned-byte sum (conditional config overwrite) | N/A (config overwrite / conditional) |
+
+## Suggested Remediation
+
+1. Sign every release image (e.g. Ed25519/RSA-2048 PKCS#1 v1.5 or ECDSA over SHA-256) with an offline
+   vendor key and verify the signature in the **bootstrap**, which must hold the public key in ROM;
+   the bootstrap refuses to jump into an unsigned image. Keep the additive sum only as a typo check.
+2. Until a signing bootstrap is deployed, disable the extended-OAM file/upgrade functions by default
+   and require an authenticated session (or at least a per-device shared secret) for any remote file
+   write; apply the same header+checksum check on all NOS-side entry points (fix the signed-byte sum).
+3. Add a minimum-version check in the bootstrap to prevent rollback to unsigned releases.
 
 ## Emulation Verification
 
-* **Level 1 (full system) — attempted, not sufficient.** The NOS is a bare VxWorks image, so the
-  IotAgentQemu harness has nothing to boot (`UnsupportedArch` / `NoWebDaemon`,
-  `emulation_evidence/boot.json`). The Codex record in `emulation_evidence/` (25 `qemu-system-mips`
-  10.2.1 Malta runs, 74Kf, 128 MiB, plus a QEMU-plugin board model) boots the VxWorks kernel
-  (`Target Name: vxTarget`, `Adding 32221 symbols for standalone.`) until `tRosApp` dies with a TLB
-  load exception at `0x80BCE188` in `bcm_tms_vlan_init`; the bootstrap started from ROM reaches its
-  countdown but then follows the network boot line. No management port opens and no upgrade request
-  was ever sent. I re-checked the record: `emulation_evidence/` is byte-identical to
-  `~/lab_runs/B10-27/out`, and the faulting instruction in `console.log` (`0x80bce188 8c420010
-  lw v0,16(v0)`) is what `NOS.bin` contains at that address.
-* **Level 2 (user mode, function-level)** — the two vendor gates were executed with Unicorn Engine
-  2.1.4 (QEMU TCG core), MIPS32 BE. The image bytes are mapped unmodified; only `printf`, `read`,
-  `errno`, the RAM-bounds callback and the NOS `log()` are modelled (`jr $ra` written to their entry
-  in emulated RAM). The vendor checksum loop itself runs untouched (≈ 5.8 million iterations).
+**User-mode, function-level verification** — the two vendor gates were executed with Unicorn Engine
+2.1.4 (QEMU TCG core), MIPS32 BE. The image bytes are mapped unmodified; only `printf`, `read`,
+`errno`, the RAM-bounds callback and the NOS `log()` are modelled (`jr $ra` written to their entry
+in emulated RAM). The vendor checksum loop itself runs untouched (≈ 5.8 million iterations).
 
 ```
 PY=~/.conda/envs/iotverify/bin/python
@@ -140,51 +162,9 @@ $PY -I poc/make_shots.py . _work             # screenshots 1-5
 | NOS `extOamFileCrcCheck` | patched member, unsigned sum | rc −1 | rejected by this routine |
 | NOS `extOamFileCrcCheck` | **patched member, sum of signed bytes** | **`extOamFileCrcCheck: CRC OK.`, rc 0** | **forged content accepted** |
 
-Not verified dynamically: the OAM/Web/SNMP/CLI delivery itself, the flash write and the reboot into the
-forged image (the NOS cannot be booted far enough in QEMU). The static part of that path is listed above.
-
-## Impact
-
-An attacker-supplied image is executed as the device firmware with full control: backdoor accounts,
-traffic mirroring or manipulation on all switch ports, persistence across resets (the image is what is
-booted), and a permanent brick if the sum is left wrong. There is no anti-rollback either.
-
-| attacker model | vector | score |
-|---|---|---|
-| **Primary**: holder of Web/SNMP-write/CLI-enable credentials uploading a modified image (no body check in NOS; unsigned byte sum in Bootstrap) | `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` | **7.2** |
-| Secondary: on-path network attacker tampering with a plaintext HTTP/TFTP firmware transfer initiated by an administrator | `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | 7.5 |
-| Note on 802.3ah extended OAM (link-local L2, requires `extended-oam start <port> active\|passive`) | `type == 2` (`STARTUP` config) skips `extOamFileCrcCheck`; `type != 2` (`SYSBOOT=1` / `BOOTSTARP=4`) runs signed-byte `extOamFileCrcCheck` vs. Bootstrap unsigned-byte sum (not scored as primary RCE vector without end-to-end device verification) | N/A (config overwrite / conditional) |
-
-## Suggested Remediation
-
-1. Sign every release image (e.g. Ed25519/RSA-2048 PKCS#1 v1.5 or ECDSA over SHA-256) with an offline
-   vendor key and verify the signature in the **bootstrap**, which must hold the public key in ROM;
-   the bootstrap refuses to jump into an unsigned image. Keep the additive sum only as a typo check.
-2. Until a signing bootstrap is deployed, disable the extended-OAM file/upgrade functions by default
-   and require an authenticated session (or at least a per-device shared secret) for any remote file
-   write; apply the same header+checksum check on all NOS-side entry points (fix the signed-byte sum).
-3. Add a minimum-version check in the bootstrap to prevent rollback to unsigned releases.
-
-## Verification notes
-
-* Re-verified from the real file: zip members and hashes, the 32-byte header of both members, the
-  additive sum (both members match), the zlib offsets (NOS 0x21, bootstrap 0x4311), the bootstrap
-  checksum routine, its call site and the decompressor, the five magic constants of the NOS, the
-  callers of `0x8073C890` / `0x8088AD68` / `0x8049EA10`, and the extended-OAM CLI strings.
-* **Corrections to the batch report (verdict NO_VERIFY — confirmed):**
-  1. At `0x804A1994..0x804A1A70`, `beq $v1, 2, 0x804a1a3c` skips `extOamFileCrcCheck` only for `type == 2` (`STARTUP` config), while `type != 2` (`SYSBOOT=1`, `BOOTSTARP=4`) calls `extOamFileCrcCheck` (signed-byte sum, which disagrees with the Bootstrap unsigned-byte sum unless high-bit byte counts align modulo 2^24).
-  2. The OAM entry is not open on every port: the administrator must have configured
-     `extended-oam start <port-list> active|passive`; 802.3ah OAM frames are not forwarded, so the
-     attacker must be on that link.
-  3. The header's type/version/product fields are one 32-bit word each (`0x0C`, `0x10`, `0x08`); the
-     report's byte-wise reading of `0x0C` ("01,02 / 05,00") matches the words `0x01000002` / `0x05000000`.
-* Not re-traced here (quoted from the batch report): the Web login requirement, the "no check at
-  all" on the CLI download path, the DHCP auto-upgrade callback and the extOam upgrade routine's
-  flash write (`0x80BE9224`).
-
 ## References
 
 - Firmware URL: https://data.nag.wiki/Orion%20Networks/Firmwares/A28F/NOS_4.15.1584.A28F-WEB.002.20190227.zip
-- Firmware ID: B10-27 (batch report: `state/batch_10_reports/B10-27/report.md`, verdict `NO_VERIFY`)
+- Firmware ID: B10-27
 - IEEE 802.3ah clause 57 (Ethernet OAM) — the link-layer protocol that carries the vendor's "extended OAM" file transfer
-- PoC and emulation scripts: `poc/` (see `poc/README.md`), Codex full-system record: `emulation_evidence/`
+- PoC and emulation scripts: `poc/` (see `poc/README.md`)

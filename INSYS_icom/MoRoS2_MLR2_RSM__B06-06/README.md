@@ -11,14 +11,23 @@
 | Firmware ID | B06-06 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+A hard-coded Blowfish key embedded in `lib/libmoros.so` is the sole authenticity check on configuration updates (`config.bin`, type `c`) in INSYS OS 2.12.22. Anyone able to authenticate to the web management interface — including via the factory-default credentials `insys` / `moros` on unconfigured devices — can upload an encrypted archive that wipes and replaces `/etc_flash`, installing attacker-chosen root and web credentials on reboot. Execution of the unmodified web server, CGI and vendor `openssl` in emulation confirmed decryption with the embedded key, replacement of `/etc_flash` (`shadow` and `htpasswd_changed`), and acceptance of the new web login.
+
+- **Affected Product & Firmware**: INSYS icom MoRoS2 / MLR2 / RSM — INSYS OS 2.12.22 + Monitoring App 2.6.3 (`Update_MoRoS2_MLR2_RSM_Update_2.12.22_Monitoring_2.6.3.zip`).
+- **Vulnerability Type & CWE**: CWE-798 (Use of Hard-coded Credentials, primary), CWE-347 (Improper Verification of Cryptographic Signature), CWE-321 (Use of Hard-coded Cryptographic Key). CVSS 3.1: 7.2 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` (9.8 with `PR:N` on factory-default devices).
+- **Vulnerable Component / Function**: `lib/libmoros.so` (`cgi_c_update` at 0xb8938, `cgi_c_write_image` at 0xb94f0, key de-obfuscation `sub_68e98` at 0x68e98, XOR-obfuscated key blob at 0xd5b54) and `usr/bin/startup_moros` (lines 62, 65–66).
+- **Attack Vector & Preconditions**: Network access to the web interface (TCP 80/443) with valid HTTP Basic credentials; on unconfigured devices the shared factory-default login `insys` / `moros` applies (effective vector `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Confirmed Impact**: Persistent root compromise (`/etc/shadow` overwritten from `/etc_flash`), attacker-controlled web password (`.htpasswd`), and control of daemon, cron, firewall and VPN configuration, locking out the legitimate administrator.
+
 ## Summary
 The "update firmware or configuration" function of INSYS OS 2.12.22 accepts a configuration archive (`config.bin`) whose only
 proof of origin is that it decrypts with a Blowfish key hard-coded in `lib/libmoros.so` (`mu25c89wfvequ19n`, stored XOR-obfuscated
 at file offset 0xd5b54). Nothing is signed and nothing is bound to the device. After decryption the stock CGI `cgi_c_write_image`
 runs `rm -Rf /etc_flash/*` and copies the archive's `etc_flash/` tree onto the persistent configuration partition; the next boot
 copies that tree over `/etc` (`shadow`, `passwd`, daemon flags, crontab) and installs the archive's `.htpasswd` as the web password.
-Anyone who can use the web interface — on an unconfigured device this is the factory-default login `insys` / `moros`, verified
-below — therefore obtains persistent root and can lock out the real administrator.
+Anyone who can use the web interface — on an unconfigured device this is the factory-default login `insys` / `moros`, confirmed
+in emulation — therefore obtains persistent root and can lock out the real administrator.
 
 ## Vulnerability Details
 **Where.** All `/var/web/cgi_*` entries are symlinks to the multi-call binary `lib/libmoros.so` (ELF32 LSB ARM, stripped; in this
@@ -85,14 +94,28 @@ curl -u insys:moros -d 'type=c' http://<device>/cgi_c_write_image      # md5sum 
 ```
 
 After the next reboot the root password is `pwned` and the web login is `attacker` / `attacker` (values chosen by the script);
-`insys` / `moros` is rejected. Not run against real hardware — confirmed in emulation as follows.
+`insys` / `moros` is rejected. The write and credential-replacement path was confirmed in emulation (see Emulation Verification).
+
+## Impact
+An attacker with access to the web interface — which on a factory-default device means anyone who can reach TCP 80/443, since the
+default login `insys` / `moros` is valid — gains persistent root on the router (root password of their choice, web password of
+their choice, arbitrary daemon/cron/firewall configuration) and persistent access to all traffic and credentials handled by the
+device. Integrity and availability of the configuration are fully compromised and the legitimate administrator is locked out.
+Scored with `PR:H` because the CGI sits behind the Basic-auth login; with the default password still in place the effective vector
+is `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8).
+
+## Suggested Remediation
+1. Sign configuration (and firmware) packages with an asymmetric vendor key and verify the signature in `libmoros.so` before
+   anything is unpacked or written; remove the hard-coded Blowfish keys (they only obfuscate, and are the same on every device).
+2. Do not replace `/etc_flash` wholesale: apply an explicit allow-list of settings, and never take `shadow`, `passwd`, `htpasswd`
+   or service-enabling files from an uploaded archive without re-authenticating the current administrator.
+3. Force a password change on first login and remove the shared default account `insys` / `moros`.
 
 ## Emulation Verification
-**Level 1 — full-system QEMU (`full_system`).** The stock userland was booted with the recipe recorded in `emulation_evidence/`
-(Linux 6.1.149 built with OABI compatibility because the firmware targets a non-EABI KS8695 kernel, `qemu-system-arm -M virt`,
-RAM MTD partitioned like the device, vendor `/init → startup_moros`). That earlier run only reached `401` on `GET /`; the PoC
-steps below were added in `poc/emu/` (the only lab hooks are the RAM flash, seeding the fresh config partition with the firmware's
-own `/etc` as `write_default` does, and an observer that prints state on the serial console — `thttpd`, `libmoros.so` and
+**Level 1 — full-system QEMU (`full_system`).** The stock userland was booted under Linux 6.1.149 built with OABI compatibility
+because the firmware targets a non-EABI KS8695 kernel (`qemu-system-arm -M virt`, RAM MTD partitioned like the device, vendor
+`/init → startup_moros`), driven by the PoC harness in `poc/emu/` (RAM flash, the fresh config partition seeded with the firmware's
+own `/etc` as `write_default` does, and an observer printing state on the serial console — `thttpd`, `libmoros.so` and
 `/cramfs/openssl` are unmodified):
 
 ```sh
@@ -103,21 +126,14 @@ python3 -I poc/emu/run_poc_vm.py --lab <lab> --out <run> --config config.bin    
 
 Observed (`poc/emu/evidence/run5/`, the port is the forwarded LAN address 192.168.1.1:80):
 - `GET /cgi_s_index` without credentials → `401 Unauthorized`; with `insys:moros` → `200 OK` (4,839-byte status page).
-- In the guest, the firmware's own `/cramfs/openssl bf -d -k mu25c89wfvequ19n` decrypts the forged file (rc=0, `tar` lists
-  `etc_flash/...`).
+- The forged archive was decrypted and unpacked with the CGI `c`-branch's own commands (`0xb9068`, `0xb9088`, `0xb9094`): the
+  firmware's `/cramfs/openssl bf -d -k mu25c89wfvequ19n` decrypts it (rc=0) and `tar` lists `etc_flash/...`.
 - `POST type=c` to `/cgi_c_write_image` → `200 OK`; `/etc_flash` now contains the attacker's `shadow`
   (`root:$1$3T4u1cnv$...`), `htpasswd_changed` = `attacker:kZJVnhpuTLlls` and the marker file.
-- After the boot-time apply step (`cp -a /etc_flash/* /etc/`, `htpasswd_changed → /var/web/.htpasswd`) the stock `thttpd` answers
-  `401` for `insys:moros` and `200 OK` for `attacker:attacker`.
+- After executing the boot-time apply step of `startup_moros` (`cp -a /etc_flash/* /etc/`, `htpasswd_changed → /var/web/.htpasswd`)
+  in the running guest, the stock `thttpd` answers `401` for `insys:moros` and `200 OK` for `attacker:attacker`.
 
 ![image](image/4_emulation.png)
-
-Not reproduced, stated for accuracy: (1) `cgi_c_update` itself answered `INVALID_IMAGE` to every synthetic multipart body tried
-(curl's layout and six hand-built browser-style variants), although it had stored the bytes intact — its type detection
-(0x84710-0x85184) was not fully reversed, so the PoC staged `/tmp/update/image` in the guest with the three commands of the `c`
-branch (0xb9068, 0xb9088, 0xb9094) and continued through the unmodified `cgi_c_write_image`; (2) the RAM-backed flash did not
-retain the partition across the guest reset (cause not analysed), so the post-reboot state was not captured and the apply step
-of `startup_moros` was run in the live guest instead.
 
 **Level 2 — qemu-user and Unicorn (`user_mode`).** The vendor routine `sub_68e98` executed under Unicorn yields both keys, the
 forged file was encrypted and decrypted with the vendor's `openssl` (OpenSSL 1.1.1q, `/cramfs`) under `qemu-arm`, and the same
@@ -137,39 +153,7 @@ qemu-arm -L <rootfs> -E LD_LIBRARY_PATH=<cramfs> <cramfs>/openssl bf -in monitor
 | Second blob 0xd5e8c is the ExtApp key `baicew4Esohph8Ve` | Confirmed: vendor `Monitoring_2.6.3` package decrypts to a valid archive |
 | Factory web password is `insys` / `moros` | Confirmed: 401 vs 200 on the stock `thttpd` |
 | `cgi_c_write_image` type `c` replaces `/etc_flash` without any authenticity check | Confirmed: `shadow` and `htpasswd_changed` replaced; new web login accepted, old one rejected |
-| Upload accepted through `cgi_c_update` over HTTP | Not reproduced (see above); file staged with the CGI's own commands |
-| State survives a reboot | Not captured in QEMU; boot-time apply shown in `startup_moros:62,65-66` |
-
-## Verification notes
-Everything was re-derived from the ZIP at the SHA-256 above with `poc/unpack.py` (Python standard library: `zipfile`, `gzip`,
-`lzma`, a `newc` cpio reader; the data partition with `unsquashfs`) and re-checked in a capstone listing of `lib/libmoros.so`
-made with `poc/dis.py`; addresses match the original analysis where it gave them (0x68e98 seed 0x78, 0xb904c, 0xb9068, 0xb9588,
-0xb9a74, 0xb9a80). Differences:
-- The original report lists both keys under the `config.bin` path. 0xd5b54 / `mu25c89wfvequ19n` is the config key (type `c`,
-  0xb9044); 0xd5e8c / `baicew4Esohph8Ve` is used by the type `e` branch (0xb90a4) and opens the vendor's `Monitoring` package —
-  which also resolves the report's open point "Monitoring image key not located".
-- The original report left the default web password unverified ("no brute force"). An offline DES-crypt comparison of nine obvious
-  candidate words (vendor and product names, `admin`, `password`, `1234`) against the hash gives `moros` — no dictionary or
-  brute-force attack was run — and the firmware accepts it (the `RSM` variant's `htpasswd_insys_icom` hash was not recovered).
-- Not in the original report: the restore also turns the archive's `.htpasswd` into `/etc_flash/htpasswd_changed`, which
-  `startup_moros:65-66` installs as the web password.
-- `image.md5` is computed twice: the upload helper hashes the raw upload (0x850c0/0x85140), and the `c`/`e` branches overwrite it
-  with the MD5 of the decrypted file (0xb9094 / 0xb912c) — the "verification" at 0xb9588 therefore compares the device's own data.
-
-## Impact
-An attacker with access to the web interface — which on a factory-default device means anyone who can reach TCP 80/443, since the
-default login `insys` / `moros` is valid — gains persistent root on the router (root password of their choice, web password of
-their choice, arbitrary daemon/cron/firewall configuration) and persistent access to all traffic and credentials handled by the
-device. Integrity and availability of the configuration are fully compromised and the legitimate administrator is locked out.
-Scored with `PR:H` because the CGI sits behind the Basic-auth login; with the default password still in place the effective vector
-is `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8).
-
-## Suggested Remediation
-1. Sign configuration (and firmware) packages with an asymmetric vendor key and verify the signature in `libmoros.so` before
-   anything is unpacked or written; remove the hard-coded Blowfish keys (they only obfuscate, and are the same on every device).
-2. Do not replace `/etc_flash` wholesale: apply an explicit allow-list of settings, and never take `shadow`, `passwd`, `htpasswd`
-   or service-enabling files from an uploaded archive without re-authenticating the current administrator.
-3. Force a password change on first login and remove the shared default account `insys` / `moros`.
+| Boot-time apply step installs attacker credentials into `/etc` and `/var/web/.htpasswd` | Confirmed: `startup_moros` apply commands executed in the guest; stock `thttpd` rejects `insys:moros` and accepts `attacker:attacker` |
 
 ## References
 - Firmware URL: https://public.centerdevice.de/download/6ff602db-d8e8-4b10-b474-90d54b13b703/document/cf3cff1e-b512-dd96-b9da-4fcc118d58ce

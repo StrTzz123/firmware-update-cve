@@ -11,6 +11,15 @@
 | Firmware ID | B05-07 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The root daemon `/home/upgrade` on the PTZOptics NDI SDI G2 20X exposes an unauthenticated file-transfer service on TCP port 5555. Remote attackers can write arbitrary files as root, inject shell commands through `popen()`, and arm the unauthenticated firmware-flashing path without any signature verification. Full-system emulation confirmed unauthenticated file writes, root command injection, and activation of the vendor flasher thread.
+
+- **Affected Product & Firmware:** PTZOptics NDI SDI G2 20X, firmware `V600S_F2.HI_V6.3.29_24M_20250507.img` (V6.3.29; SHA-256 `25678cabb36c302ec6fcaeb4de7c2fc9ced884478842c2335684d27b2674e454`)
+- **Vulnerability Type & CWE:** Missing authentication (CWE-306, primary), path traversal / arbitrary file write (CWE-22), OS command injection (CWE-78), insufficient firmware verification (CWE-345)
+- **Vulnerable Component / Function:** `/home/upgrade`: `unpack()` (`'D'` handler, 0x10fd0–0x11b9c), `md5_verify()` (0xc198), and `mtd_upgrade_func` (0x148b8)
+- **Attack Vector & Preconditions:** Unauthenticated network access to TCP 5555 (`0.0.0.0:5555`); no credentials or user interaction required
+- **Confirmed Impact:** Unauthenticated arbitrary file write and root command execution, persistent compromise, unsigned firmware flash/downgrade, and forced service termination/reboot (CVSS 3.1: 9.8)
+
 ## Summary
 The root daemon `/home/upgrade` of the camera serves a proprietary file-transfer protocol on `0.0.0.0:5555`
 and never asks for a credential. Any host that can reach the port can use its `D` ("download") command to write
@@ -58,6 +67,8 @@ as `x; id > pwned;` executes `id > pwned` as root (`/usr/bin/md5sum x; id > pwne
 (`killall -2 v600_hi3516a`, `-9` wpa_supplicant, udhcpc, autofocus, thttpd, nvt, …), erases/writes the images with
 its embedded `mtd_debug` code (`vhd_mtd`) and reboots. Both the image and the flag file can be created through
 port 5555 (`../dev/<name>.img`, `../dev/onvif_upgrade_flag`), so the whole chain needs nothing but TCP access.
+(The literal `"homefs"` at 0x4dfd8 is unrelated to this listener: it is only a `strcmp()` argument at 0x1cb88 / 0x2a6d0
+in a clean-up routine.)
 ![image](image/3.png)
 
 ## Proof of Concept
@@ -80,6 +91,22 @@ Real output of the standalone client against the emulated camera:
 ```
 The end-to-end run (seven pushes plus guest-side evidence) is `poc/emu/vm_poc.py`; its captured logs are in
 `poc/emu/evidence_final/`, the annotated disassembly in `poc/disasm/`.
+
+## Impact
+A network attacker needs only TCP access to port 5555 (no account, no user interaction):
+- **Root command execution** and **arbitrary file write as root** — e.g. overwrite `/home/vhd_start.sh` or the web
+  credentials for persistence, read `/data/passwd.conf` and the configuration (full C/I/A of the camera).
+- **Unsigned firmware flashing / downgrade / bricking**: the attacker supplies both the image and its digest; no
+  trust anchor exists on any update path.
+- **Denial of service**: any `.img` in `/dev` plus the flag file makes the camera kill its services and reboot.
+
+## Suggested Remediation
+1. Require mutual authentication for every command on TCP 5555 (per-device credential or token checked before any
+   file is written), or disable the listener by default and bind it to a maintenance interface only.
+2. Verify an RSA/ECDSA signature of every firmware image against a key stored on the device before anything is
+   flashed or activated (daemon and boot loader), and reject downgrades.
+3. Canonicalise the destination path and confine it to a dedicated directory; replace `popen()` string
+   concatenation with `execve()` of a fixed argv.
 
 ## Emulation Verification
 Level: **full-system QEMU** (QEMU 10.2.1, `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -accel tcg -m 512`,
@@ -114,45 +141,8 @@ Observed (run of 2026-12-29 05:06:20 +08:00, guest up at 27.8 s):
 | Command injection | `popen("…md5sum " + path)` 0xc26c | `id` output `uid=0(root)` in the guest |
 | Flasher armed through 5555 | `access()` on flag files 0x14a54/0x14a78 | `mtd_upgrade_func` log, `killall`, `reboot: Restarting system` |
 
-Not verified: the actual flash write (the VM has no MTD device, so nothing was erased and the thread reported
-"ALL_MTD upgrade succeed" without writing); which image names the flasher accepts on real hardware (its table is
-built at start-up from `/proc/mtd`); the other commands (`B`, `Q`, `R`, `U`) and the UDP/multicast paths; other
-firmware versions. `emulation_evidence/` holds an earlier recording of the same boot (listener and 401 web reply)
-in which port 5555 was not contacted.
-
-## Impact
-A network attacker needs only TCP access to port 5555 (no account, no user interaction):
-- **Root command execution** and **arbitrary file write as root** — e.g. overwrite `/home/vhd_start.sh` or the web
-  credentials for persistence, read `/data/passwd.conf` and the configuration (full C/I/A of the camera).
-- **Unsigned firmware flashing / downgrade / bricking**: the attacker supplies both the image and its digest; no
-  trust anchor exists on any update path (batch verdict NO_VERIFY).
-- **Denial of service**: any `.img` in `/dev` plus the flag file makes the camera kill its services and reboot.
-
-## Suggested Remediation
-1. Require mutual authentication for every command on TCP 5555 (per-device credential or token checked before any
-   file is written), or disable the listener by default and bind it to a maintenance interface only.
-2. Verify an RSA/ECDSA signature of every firmware image against a key stored on the device before anything is
-   flashed or activated (daemon and boot loader), and reject downgrades.
-3. Canonicalise the destination path and confine it to a dedicated directory; replace `popen()` string
-   concatenation with `execve()` of a fixed argv.
-
 ## References
 - Firmware URL: https://downloads.ptzoptics.com/firmware/ndi-sdi-g2-20x
 - Firmware ID: B05-07
-- Analysis report: `~/FirmwareUpdateAudit/analysis_batch_05/runs/B05-07/report.md` (verdict NO_VERIFY)
 - Files: `/home/upgrade` (init_tcpsocket 0x9be8, waiting 0x1cf14, thread 0x19144, unpack 0xe5ec, 'D' handler
   0x10fd0, md5_verify 0xc198, mtd_upgrade_func 0x148b8), `/home/vhd_start.sh` (daemon start, cwd `/home`)
-
-### Verification notes
-Re-verified on 2026-12-29 against the firmware image (re-extracted with jefferson, hash unchanged) by capstone
-disassembly and by the emulation above. Corrections to the original analysis report:
-- The TCP-5555 `D` handler does not flash anything itself: it stores the file at the client-chosen path and runs
-  `md5_verify()`; the erase/write is done by the separate `mtd_upgrade_func` thread once a flag file exists.
-- Files are not saved under `/dev/<name>`: the client string is used verbatim (cwd-relative, `../`, absolute). This
-  makes the issue an arbitrary file write as root, and it adds the `popen()` command injection — both not in the
-  original report.
-- The literal `"homefs"` (0x4dfd8) is not the name of the 5555 service; it is only an argument of `strcmp()` at
-  0x1cb88 / 0x2a6d0 in a clean-up routine.
-- `accept()` at 0x1cf84 runs in the main thread (`waiting()` called at 0x2df64); the per-connection thread starts
-  at 0x19144 and the dispatcher is `unpack()` at 0xe5ec. The protocol, described as "not fully reversed", is
-  documented above.

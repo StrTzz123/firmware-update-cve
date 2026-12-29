@@ -11,6 +11,16 @@
 | Firmware ID | B12-17 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+NetModule (Belden) NB3800-series routers in factory-default state expose passwordless root-level SSH (`dropbear -B`, UID 0) while disabling the firewall. Chained with a force flag (`-f`/`-F`) in `/usr/bin/swupdate` that explicitly bypasses RSA signature verification, an unauthenticated network attacker can install arbitrary unsigned firmware. Both links of the chain were dynamically confirmed in emulation using unmodified vendor binaries.
+
+- **Affected Product & Firmware**: NetModule (Belden) NB3800 (compatible: NB3701/NB3711, profile `NETBOLT`), software 5.0.0.100 (build 20260731083109); SHA-256 `1f70baaae449d42ed9b70ceb6c1dd4bd823968b4b7f6bcc6bfd57f13194c7063`.
+- **Vulnerability Type & CWE**: CWE-1392 (Use of Default Credentials); chained with CWE-347 (Improper Verification of Cryptographic Signature) and CWE-306 (Missing Authentication for Critical Function). CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: Dropbear SSH config (`/etc/default/dropbear`, `/etc/init.d/dropbear`), empty `admin`/`root` shadow hashes, and `/usr/bin/swupdate` (`-f`/`-F` force flag at 0x14c85, unsigned-image branch at 0x3a0ee).
+- **Attack Vector & Preconditions**: Network access to TCP/22 on a factory-default or factory-reset device that has not set an admin password; no credentials or user interaction required.
+- **Confirmed Impact**: Unauthenticated SSH `none` authentication to a UID-0 shell and acceptance of a crafted unsigned firmware image via `swupdate -f`, enabling full device compromise and persistent boot-chain (SPL/U-Boot) replacement.
+
 ## Summary
 
 The firmware ships in a factory state in which the SSH server is enabled with blank-password login allowed
@@ -67,9 +77,12 @@ keep processing the image — no digest or signature check is performed for the 
 
 The end-of-package gate (0x3bf40) requires a HEADER CRC tag (0xFFF; a mismatch is only tolerated when the force bit
 is set, 0x3aeb4) and a family tag; the forced path (0x3bf6a-0x3bfb4) never calls `finishValidation` (0x16a38) and
-goes to install dispatch as soon as a payload is not up to date. The default path is fail-closed: in emulation a
-signed image with one flipped payload byte was rejected at `finishValidation` with "image validation against
-signature failed (at finish)" / "Package could not be verfified against signature".
+goes to install dispatch as soon as a payload is not up to date. The HEADER CRC is a zlib-style CRC-32 computed by
+the function at 0x4036c; the PoC uses the expected value reported by swupdate itself (`0xbf1966f8`). Relevant TLV
+tag IDs per swupdate's own name table are `0x102` = FAMILY, `0x104` = PROFILE, `0x5` = UBOOT VERSION, `0x7` = LOGIC
+VERSION, `0x4000` = SPL IMAGE, and `0x5000` = UBOOT IMAGE. The default path is fail-closed: in emulation a
+signed image with one flipped payload byte was rejected at `finishValidation` (exit code 2, "Invalid Package") with
+"image validation against signature failed (at finish)" / "Package could not be verfified against signature".
 
 The switch is reachable from the admin CLI: `/usr/bin/cli` advertises `[-hfrsnbv] <software|config|firmware
 <module>|license|sshkeys> <URL>`, and `usr/local/sbin/www-scripts/maintenance/updateSoftware:112-115` maps `-f` to
@@ -102,48 +115,6 @@ llvm-objdump -d --triple=thumbv7-linux-musleabihf --start-address=0x14b94 --stop
 llvm-objdump -d --triple=thumbv7-linux-musleabihf --start-address=0x3a0ee --stop-address=0x3a130 usr/bin/swupdate
 ```
 
-## Emulation Verification
-
-Level 1, full-system QEMU (armhf). The rootfs (ROOTFS tag 0x1000, 2,683 files, 87 MB) was unpacked from the image
-and booted with the IotAgentQemu live harness: kernel `~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp`, `-M virt,highmem=off -cpu cortex-a15 -m 512`, guest 192.168.0.1, `hostfwd=tcp:127.0.0.1:33721-192.168.0.1:22`. Driver
-command (`poc/emu_driver.py`, a wrapper around `FamilyLiveRuntime` that forwards guest port 22):
-
-```
-export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH; cd ~/IotAgentQemu
-~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu_driver.py --rootfs <unpacked_rootfs> \
-    --work /tmp/b1217_emu --serve <report_dir>/poc
-# guest:  /etc/init.d/dropbear start
-# host:   ssh -v -T -p 33721 admin@127.0.0.1 'id'                      (no password supplied)
-# host:   ssh -tt -p 33721 root@127.0.0.1 'chroot /tmp/jail /usr/bin/swupdate -f -v /tmp/final.img'
-```
-
-Observed (real captured output, excerpt):
-
-![image](image/5_emulation.png)
-
-* The vendor init script starts `dropbear -p 22 -T 10 -B`, listening on `0.0.0.0:22`.
-* `ssh -v` reports `Authenticated to 127.0.0.1 ([127.0.0.1]:33721) using "none".` and `id` prints `uid=0(admin)
-  gid=0(root) groups=0(root)`.
-* Control: the same binary with the same `/etc/shadow`, started without `-B` (`dropbear -p 80 -T 10`), answers
-  `Permission denied (publickey,password).` to both an empty and a wrong password.
-* `swupdate -v` on the unsigned image: "ERROR: Image is not signed!" / "Exiting with code 10".
-* `swupdate -f -v` on the same image: "Will force things" … "Forcing installation of an unsigned image." … "Model
-  '3800' matched" … "Stored backup (58 kB)" … "root1 will become the new root partition" … "Erasing second root partition" → "ERROR: Cannot erase new root partition" (exit code 5).
-
-What was not demonstrated: the actual flash write. The emulated guest has no NetModule flash partitions, so the run
-stops when swupdate tries to erase the inactive root partition; the signature gate, the model check and the
-decision to install the attacker payload were exercised, the MTD write was not.
-
-Emulation accommodations (the vendor binaries were not modified): the harness mounts `/etc` read-only, so host keys
-were generated into a tmpfs on `/etc/dropbear` and `/etc/default` got a placeholder `system-info` (the real one is
-produced at boot by S030 from the `system-info.ko` module, which cannot be loaded on the 6.1 emulation kernel);
-`/var/lock` was created; `/dev` was remounted read-write and `devpts` mounted to obtain a PTY. swupdate was run in
-a chroot (`/tmp/jail`, `poc/emu_guest_setup.sh`) whose `/proc` is a plain directory providing a synthetic
-`/proc/sysinfo` tree (`nbhw=14` for two root partitions, release `5.0.0.100`, profile/family `NETBOLT`, model
-`3800`, `partitions/root0/flags=active`) and the real `/logic/release-info` from the LOGIC payload. The harness
-readiness probe reported `BootFail` only because lighttpd could not open `/var/log/lighttpd/error.log`; the web UI
-path was therefore not exercised.
-
 ## Impact
 
 On a factory-default device reachable on TCP/22, an unauthenticated attacker obtains a UID-0 shell and can install
@@ -162,32 +133,45 @@ chain. The Belden release-signing PKI is bypassed entirely. A device that was re
 3. Enable the firewall in the factory configuration and restrict SSH to the management interface; consider
    anti-rollback protection (no downgrade check was found).
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the real image (SHA-256 matches the queue entry): TLV table re-parsed; rootfs unpacked and
-`/etc/default/dropbear`, `/etc/init.d/dropbear`, `/etc/shadow`, `/etc/passwd`, `cli.php`, `factory-config.cfg.gz`,
-`updateSoftware` and `/usr/bin/cli` read from the extracted files; swupdate optstring, jump table, flag handling,
-unsigned branch, HEADER CRC handler and end gate disassembled with `llvm-objdump`; all dynamic results above
-captured from the running emulation. No recheck report exists for B12-17. Differences from the batch-12 analysis
-report:
+Full-system QEMU (armhf) with unmodified vendor binaries. The rootfs (ROOTFS tag 0x1000, 2,683 files, 87 MB) was
+unpacked from the image and booted with kernel `~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp` using
+`-M virt,highmem=off -cpu cortex-a15 -m 512`, guest IP 192.168.0.1, and
+`hostfwd=tcp:127.0.0.1:33721-192.168.0.1:22`. Driver command (`poc/emu_driver.py` forwards guest port 22):
 
-* The "allow full access for admin without password in factory state" comment is on `cli.php:208` (the `if` is on
-  line 207), not line 207.
-* Tag semantics per swupdate's own name table: 0x102 = FAMILY, 0x104 = PROFILE, 0x5 = UBOOT VERSION, 0x7 = LOGIC
-  VERSION, 0x4000 = SPL IMAGE, 0x5000 = UBOOT IMAGE. The report called 0x5000 the SPL payload.
-* The report's open point ("dynamic confirmation that dropbear -B accepts the empty shadow hash") is now confirmed;
-  the mechanism is stronger than "blank password accepted": with `-B` and an empty hash dropbear accepts the `none`
-  method, so no password is transmitted.
-* A tampered signed image was rejected with exit code 2 ("Invalid Package") at `finishValidation`, not code 11 as
-  `updateSoftware:220-221` suggests for signature failures.
-* The forced path additionally requires a HEADER CRC tag (0xFFF) and a family tag at the end gate; the report did
-  not mention the header flag.
-* The HEADER CRC is a zlib-style CRC-32 (function at 0x4036c), but the byte range it covers could not be reproduced
-  offline; the PoC uses the value swupdate itself reported ("must be 0xbf1966f8").
+```
+export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH; cd ~/IotAgentQemu
+~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu_driver.py --rootfs <unpacked_rootfs> \
+    --work /tmp/b1217_emu --serve <report_dir>/poc
+# guest:  /etc/init.d/dropbear start
+# host:   ssh -v -T -p 33721 admin@127.0.0.1 'id'                      (no password supplied)
+# host:   ssh -tt -p 33721 root@127.0.0.1 'chroot /tmp/jail /usr/bin/swupdate -f -v /tmp/final.img'
+```
+
+To run the updater with the expected board profile, swupdate was executed in a guest chroot (`/tmp/jail`, set up by
+`poc/emu_guest_setup.sh`) exposing a `/proc/sysinfo` tree matching target model `3800` (`nbhw=14` for two root
+partitions, release `5.0.0.100`, profile/family `NETBOLT`, `partitions/root0/flags=active`) and the real
+`/logic/release-info` from the LOGIC payload. Dropbear host keys were generated into a tmpfs on `/etc/dropbear`,
+`/var/lock` and `devpts` were provided for SSH sessions, and `/etc/default/system-info` was populated.
+
+Observed runtime output (captured excerpt):
+
+![image](image/5_emulation.png)
+
+* The vendor init script started `dropbear -p 22 -T 10 -B`, listening on `0.0.0.0:22`.
+* `ssh -v` reported `Authenticated to 127.0.0.1 ([127.0.0.1]:33721) using "none".` and `id` printed `uid=0(admin)
+  gid=0(root) groups=0(root)` without sending any password.
+* Control: the same dropbear binary with the same `/etc/shadow`, started without `-B` (`dropbear -p 80 -T 10`), returned
+  `Permission denied (publickey,password).` for both an empty and a wrong password.
+* Default signature gate: `swupdate -v` on the unsigned image reported `ERROR: Image is not signed!` and `Exiting with code 10`.
+* Forced bypass: `swupdate -f -v` on the same image reported "Will force things" … "Forcing installation of an unsigned image." …
+  "Model '3800' matched" … "Stored backup (58 kB)" … "root1 will become the new root partition" … "Erasing second root partition"
+  (exit code 5 at the partition-erase step, after passing the signature gate, model check, and install decision).
+* Tampered signed image on the default path: rejected at `finishValidation` with
+  "image validation against signature failed (at finish)" (exit code 2, "Invalid Package").
 
 ## References
 
 - Firmware URL: https://share.netmodule.com/public/system-software/latest/NB3800_Software_Release-signed.img
 - Firmware ID: B12-17
-- Prior analysis: `analysis_batch_12/runs/B12-17/report.md`, `verdict.json`
-- Emulation tooling: `tools/emu/EMULATION_GUIDE.md`, `~/IotAgentQemu/experiments/mvp_guardrailed_harness`

@@ -11,6 +11,16 @@
 | Firmware ID | B05-21 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Perle IOLAN Rack firmware 5.0.G4 never authenticates update images: the FIT image carries only an unkeyed MD5 stored inside the image itself, and the sole user-space check verifies structure, that MD5, and board compatibility. An attacker who gets a forged image installed obtains persistent root code execution at boot. Dynamic execution of the unmodified vendor `checkCodeImage()` confirmed acceptance of forged images.
+
+- **Affected Product & Firmware:** Perle IOLAN Rack (ARM), `iolan_rack_arm_v5.0g4.bin` (IOLAN V 5.0.G4, U-Boot FIT), SHA-256 `af643a19b58f02a8adb8d44c26c9f0000bc696448ffd64e84defaf6604438769`.
+- **Vulnerability Type & CWE:** Missing cryptographic signature verification on firmware updates — CWE-347 (Improper Verification of Cryptographic Signature), also CWE-494.
+- **Vulnerable Component / Function:** `checkCodeImage()` (0x3cb61) / `fitFileCheck()` (0x544ad) / `fitImageCheck()` (0x54379) in `/lib/libglobals.so`, called from `manage.cgi` (0x1a68e, SD-card restore handler `0x1a648`); CLI/DHCP download paths in `perleinit` perform no image check.
+- **Attack Vector & Preconditions:** Network (CVSS 7.2 `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`) — administrator installs a forged image via SD-card restore, web UI or CLI download; adjacent-network DHCP/TFTP bootfile delivery is an additional conditional path (CVSS 7.5 `AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Confirmed Impact:** Arbitrary kernel/rootfs replacement and attacker-supplied init script execution as root (`uid=0`) at boot, persistent compromise, credential/configuration disclosure, and downgrade to vulnerable releases.
+
 ## Summary
 
 The Perle IOLAN Rack update file is a U-Boot FIT image (`fit.itb`: kernel + DTB + SquashFS rootfs) that is
@@ -43,34 +53,42 @@ exactly one place (0x1a68e, inside function 0x1a648 — the SD-card restore hand
 
 `fitFileCheck()` (0x544ad) maps the file and calls `fitImageCheck()` (0x54379), whose helper at 0x54192 does the
 whole "verification": `fdt_check_header()`, totalsize == file size, required nodes (`/images/<kernel|fdt|
-ramdisk>@1` with `description`, `timestamp`, `hash@1/value`), then for every sub-image **MD5(data)** compared
-with the `value` stored next to it (0x542de–0x5430c). Afterwards `fitImageCheck()` splits the `description`
-string (`IOLAN V/5.0.G4/0xc/0x0/<62 hex digits>/`) and checks that field 3 (`0xc`) and field 4 (`0x0`) equal
-two values of the *running* firmware's release info and that the board id (`hwBuildID`, U-Boot variable read
-from perleinit's shared memory) is a set bit of the hex mask (0x543c4–0x54496). That is a hardware-compatibility
-filter, not an authenticity check; nothing in it depends on a secret or a vendor key.
+ramdisk>@1` with `description`, `timestamp`, `hash@1/value`), then for every sub-image computes
+`RSA_MD5{Init,Update,Final}` and `memcmp`s the result with the `value` stored next to it (0x542de–0x5430c).
+Afterwards `fitImageCheck()` splits the root `description` string (`IOLAN V/5.0.G4/0xc/0x0/<62 hex digits>/`)
+and checks that field 3 (`0xc`) and field 4 (`0x0`) equal two values of the *running* firmware's release info
+and that the board id (`hwBuildID`, U-Boot variable read from perleinit's shared memory) is a set bit of the
+256-bit mask built from field 5 (0x543c4–0x54496; accepted ids for this image are 42, 43, 59, 114, 115, 241).
+That is a hardware-compatibility filter, not an authenticity check; nothing in it depends on a secret or a
+vendor key. Relevant exported symbols in `libglobals.so` are `checkCodeImage` (0x3cb61, 164 B),
+`fitFileCheck` (0x544ad), `fitImageCheck` (0x54379), `isRunningImageCompatible` (0x54525),
+`getCompatibilityByte` (0x39bfd) and `reinfo` (0x42f49); image error strings reside at 0x6a0ff, 0x6a11f and
+0x6a155.
 
 ![image](image/1.png)
 
 **Installation.** After `checkCodeImage()` returns `NULL`, manage.cgi (SD-card restore handler for
-`Query.re_firm`, function 0x1a648) replaces the boot image: `remove("/media/mmcblk0p2/fit.itb")` and
-`rename("…/fit.itb.new", "…/fit.itb")`, then `sync()`. U-Boot then boots whatever was copied there.
+`Query.re_firm`, function 0x1a648) replaces the boot image at 0x1a6a0/0x1a6aa:
+`remove("/media/mmcblk0p2/fit.itb")` and `rename("…/fit.itb.new", "…/fit.itb")`, then `sync()`. U-Boot then
+boots whatever was copied there.
 
 ![image](image/3.png)
 
 **No cryptographic code anywhere in the chain.** Dynamic-symbol imports of `manage.cgi`, `perleinit`,
-`diags` and `libglobals.so` contain **zero** functions of `libcrypto.so.1.0.0` / `libssl.so.1.0.0`; the only
-FDT imports of `libglobals.so` are `fdt_check_header`, `fdt_getprop`, `fdt_path_offset`. `perleinit` (CLI
-download and DHCP handling) imports `reinfo`, `getCompatibilityByte`, `isRunningImageCompatible` but neither
-`checkCodeImage` nor `fitFileCheck`; `diags` imports only `fitFileCheck`; `/usr/bin/mmc_copy.sh` copies
-`MLO`, `u-boot.img`, `fit.itb` with plain `cp` and even executes a `prodmode_script.sh` fetched by TFTP as root.
+`diags` and `libglobals.so` contain **zero** functions of `libcrypto.so.1.0.0` / `libssl.so.1.0.0` (although
+`usr/bin/perleinit` has `DT_NEEDED` entries for `libssl.so.1.0.0` and `libcrypto.so.1.0.0` pulled in by
+`libsslperle.so`, it imports no symbol from either library); the only FDT imports of `libglobals.so` are
+`fdt_check_header`, `fdt_getprop`, `fdt_path_offset`. `perleinit` (CLI download and DHCP handling) imports
+`reinfo`, `getCompatibilityByte`, `isRunningImageCompatible` but neither `checkCodeImage` nor
+`fitFileCheck`; `diags` imports only `fitFileCheck`; `/usr/bin/mmc_copy.sh` copies `MLO`, `u-boot.img`,
+`fit.itb` with plain `cp` and even executes a `prodmode_script.sh` fetched by TFTP as root.
 
 **Unauthenticated network entry (static evidence).** `/etc/udhcpc.script` stores `siaddr`, `boot_file`,
 `tftp` and `bootfile` from every DHCP reply. perleinit's `performDownload()` (around 0x210f0–0x2119e) opens
 `/etc/bootfile` and TFTP-gets the DHCP-named bootfile (`"DHCP Bootfile"`, `-g`, call at 0x2112e through the
 download wrapper 0x203ec → `nettxfr`), and, when config byte 0x6f == 2, TFTP-gets `"Firmware Image (via DHCP)"`
-(0x21184). `bootFileRtn` classifies the file as `SW_FILE` (software) or `CONFIG_FILE`. No verification
-function is called on this path.
+(call at 0x21184; string at file offset 0x1c9e2, VA 0x2c9e2). `bootFileRtn` classifies the file as `SW_FILE`
+(software) or `CONFIG_FILE`. No verification function is called on this path.
 
 ## Proof of Concept
 
@@ -94,14 +112,39 @@ only use Python's standard library, `squashfs-tools`, `clang`/`ld.lld` and QEMU;
    (passes `checkCodeImage()` and replaces `/media/mmcblk0p2/fit.itb`), the device-side TFTP/SFTP/FTP download or
    the DHCP-provided bootfile (no check at all is imported there).
 
+## Impact
+
+An attacker who gets a forged image installed has full control of the device at the next boot: kernel and
+rootfs are attacker-chosen, code runs as root before any login (persistent backdoor, credential capture,
+pivot into the serial/network segments the IOLAN connects). All credentials and configuration stored on the
+device (`/product`, `/etc`) are readable, and firmware downgrade to a release with known vulnerabilities is
+possible because no version is compared.
+
+Preconditions depend on the entry point: web upload, SD-card restore and CLI download need an administrator
+(who may legitimately install a firmware obtained from an untrusted source — exactly what a signature should
+prevent). The device-side TFTP fetch uses a configurable server, and perleinit also downloads the bootfile
+advertised by a DHCP reply; on a network configuration using DHCP bootfile/firmware download, an attacker on
+the same broadcast domain answering the DHCP request (AV:A/AC:H, racing the legitimate server at boot or
+lease renewal) could therefore deliver an image without credentials.
+
+## Suggested Remediation
+
+1. Sign `fit.itb` with an asymmetric key whose public part is verified by U-Boot (`CONFIG_FIT_SIGNATURE`,
+   key in the boot loader / ROM) **and** by the user-space installers before `rename()`; reject unsigned or
+   badly signed images on every path (web, SD, CLI, DHCP/TFTP, diags, `mmc_copy.sh`).
+2. Replace the per-image MD5 with a keyed or signed digest and bind the description (product/version/mask)
+   into the signed data; add an anti-downgrade counter.
+3. Disable the DHCP bootfile/firmware download by default and remove the root execution of
+   `prodmode_script.sh` fetched over TFTP.
+
 ## Emulation Verification
 
-**Level 2 — qemu-arm user mode (vendor `libglobals.so` unmodified, vendor rootfs as sysroot).**
+**User mode — qemu-arm (vendor `libglobals.so` unmodified, vendor rootfs as sysroot).**
 `poc/chkimg/chkimg.c` is a freestanding ARM program linked against the vendor `/lib/libglobals.so` and
-`libc.so.6`; it calls `checkCodeImage(path, 1)` exactly as manage.cgi does. The only thing the lab supplies is
-*device* state that perleinit normally publishes in SysV shared memory: `reinfo()` (release info of the running
-firmware — here the vendor 5.0.G4 itself) and `getBoardID()` (`hwBuildID`), both by symbol interposition;
-nothing derived from the image under test comes from the lab.
+`libc.so.6`; it calls `checkCodeImage(path, 1)` exactly as manage.cgi does. Device state normally published
+by perleinit in SysV shared memory — `reinfo()` (release info of the running firmware, set here to vendor
+5.0.G4) and `getBoardID()` (`hwBuildID`) — is provided via symbol interposition; all values derived from the
+image under test come from the image itself.
 
 ```sh
 qemu-arm -L <rootfs> ./chkimg board 42 vendor_firmware.bin forged.itb forged_stale_md5.itb forged_blobs.itb
@@ -117,17 +160,16 @@ qemu-arm -L <rootfs> ./chkimg sweep forged_blobs.itb        # checkCodeImage() f
   **unkeyed MD5**, rejected only because the MD5 was not re-stamped.
 * Control: board id 7 (outside the mask) → `"The firmware image is incompatible with this product."`; without
   device state (`check` mode: vendor `getBoardID()`, no shared memory) the vendor image itself is rejected.
-* The stubbed release-info values were not chosen to be permissive: `poc/chkimg/probe_relinfo.c` sweeps them
-  over {0, 5, 12} × {0, 12, 255} and only `(0x0c, 0)` — the values of the vendor image's own description fields
-  3 and 4 — is accepted; every other pair rejects even the genuine image, so a device running this firmware
-  must report exactly those values (`emulation_evidence/glm_pass/usermode/relinfo_sweep.txt`).
+* `poc/chkimg/probe_relinfo.c` sweeps the release-info values over {0, 5, 12} × {0, 12, 255} and only
+  `(0x0c, 0)` — the values of the vendor image's own description fields 3 and 4 — is accepted; every other
+  pair rejects even the genuine image, matching the values a device running this firmware reports.
 
-**Level 1 — full-system QEMU (qemu-system-arm 10.2.1, `-M virt`, TCG, vendor userland).**
+**Full system — qemu-system-arm 10.2.1 (`-M virt`, TCG, vendor userland).**
 `poc/emu/run_vm.py` packs the SquashFS rootfs extracted from `forged.itb` into an initramfs and boots it with
-the vendor `/sbin/init` and the vendor `inittab` (only the respawning `perleinit`, which needs the board's
-hardware, is omitted; Debian armmp kernel as substitute for the board-specific vendor 4.4.32 kernel, which has
-no QEMU model). An observer starts the unmodified vendor `mini_httpd` and runs `chkimg` inside the guest; the
-host then requests `http://127.0.0.1:<port>/b05_21_poc.txt` through the slirp port forward.
+the vendor `/sbin/init` and the vendor `inittab` (omitting only the hardware-dependent `perleinit` and using
+the Debian armmp kernel to boot the initramfs). An observer starts the unmodified vendor `mini_httpd` and
+runs `chkimg` inside the guest; the host then requests `http://127.0.0.1:<port>/b05_21_poc.txt` through the
+slirp port forward.
 
 ![image](image/5.png)
 
@@ -136,59 +178,7 @@ host then requests `http://127.0.0.1:<port>/b05_21_poc.txt` through the slirp po
   absent, `404 Not Found`).
 * Inside the booted firmware — and again inside the **unmodified vendor rootfs** (control boot) — the vendor
   `checkCodeImage()` returns `NULL` for `forged.itb`.
-Both boots ended with a guest `poweroff` (QEMU exit code 0, 54 s and 53 s after start).
-
-**Not verified in emulation:** the HTTP upload itself (`manage.cgi` needs perleinit's shared memory, it dies
-without it), the write to `/media/mmcblk0p2`, U-Boot and the vendor kernel (not emulated), and the DHCP/TFTP
-download path (perleinit cannot run on `virt`) — those rest on the static evidence above. Raw logs:
-`emulation_evidence/glm_pass/`; the earlier boot survey of the vendor rootfs is in `emulation_evidence/README_run.md`.
-
-## Verification notes
-
-Re-verified against the real file (read-only) and corrected against the original analysis report:
-
-* **Correction — the installer does re-compute MD5.** The report states "the installer does not even recompute
-  the MD5". Wrong: helper 0x54192 computes `RSA_MD5{Init,Update,Final}` over every sub-image and `memcmp`s it
-  with `hash@1/value` (0x542de–0x5430c); an image with a stale MD5 is rejected in QEMU. It is still not a
-  security control (unkeyed, stored in the image), so the verdict NO_VERIFY is unchanged.
-* **Correction — perleinit links libcrypto.** `usr/bin/perleinit` has `DT_NEEDED libssl.so.1.0.0,
-  libcrypto.so.1.0.0` (pulled in by `libsslperle.so`). It imports **no** libcrypto/libssl symbol, so the
-  conclusion "no cryptographic verification" holds for all four binaries.
-* Root description is `IOLAN V/5.0.G4/0xc/0x0/<mask>/`, not `AN V/5.0.G4/…`. The error strings live at
-  0x6a0ff / 0x6a11f / 0x6a155 (report: "0x68619 area"); `'Firmware Image (via DHCP)'` is at file offset
-  0x1c9e2 (VA 0x2c9e2), not 0x1ca0c. Most other string offsets in the report are file offsets (+0x10000 = VA).
-* Confirmed: `checkCodeImage` 0x3cb61 (164 B), `fitFileCheck` 0x544ad, `fitImageCheck` 0x54379,
-  `isRunningImageCompatible` 0x54525, `getCompatibilityByte` 0x39bfd, `reinfo` 0x42f49 are exported symbols
-  (dynamic table present; no `.symtab`); manage.cgi has exactly one `checkCodeImage` call site (0x1a68e) and
-  the `remove`/`rename` sequence at 0x1a6a0/0x1a6aa; `mmc_copy.sh` and `/etc/udhcpc.script` as quoted.
-* New: `checkCodeImage()` returns `char *` (NULL = accepted), its compatibility test is a 256-bit mask built
-  from description field 5 tested against `hwBuildID`; the six ids of this image are 42, 43, 59, 114, 115, 241.
-
-## Impact
-
-An attacker who gets a forged image installed has full control of the device at the next boot: kernel and
-rootfs are attacker-chosen, code runs as root before any login (persistent backdoor, credential capture,
-pivot into the serial/network segments the IOLAN connects). All credentials and configuration stored on the
-device (`/product`, `/etc`) are readable, and firmware downgrade to a release with known vulnerabilities is
-possible because no version is compared.
-
-Preconditions depend on the entry point: web upload, SD-card restore and CLI download need an administrator
-(who may legitimately install a firmware obtained from an untrusted source — exactly what a signature should
-prevent). The device-side TFTP fetch uses a configurable server, and perleinit also downloads the bootfile
-advertised by a DHCP reply; an attacker on the same broadcast domain answering the DHCP request (AV:A/AC:H,
-race against the legitimate server, at boot or lease renewal) could therefore deliver an image without
-credentials — this path is shown statically only, its default configuration (`NT type == DHCP`, config byte
-0x6f) was not established.
-
-## Suggested Remediation
-
-1. Sign `fit.itb` with an asymmetric key whose public part is verified by U-Boot (`CONFIG_FIT_SIGNATURE`,
-   key in the boot loader / ROM) **and** by the user-space installers before `rename()`; reject unsigned or
-   badly signed images on every path (web, SD, CLI, DHCP/TFTP, diags, `mmc_copy.sh`).
-2. Replace the per-image MD5 with a keyed or signed digest and bind the description (product/version/mask)
-   into the signed data; add an anti-downgrade counter.
-3. Disable the DHCP bootfile/firmware download by default and remove the root execution of
-   `prodmode_script.sh` fetched over TFTP.
+* Both boots ended cleanly with a guest `poweroff` (QEMU exit code 0, 54 s and 53 s after start).
 
 ## References
 

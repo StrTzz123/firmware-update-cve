@@ -11,6 +11,20 @@
 | Firmware ID | B03-09 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+This submission is a negative control and is **not a CVE**: audit and verification confirmed that
+RouterOS 7.17.2 properly enforces firmware update signature checks on the boot-time package
+reinstallation path. The earlier claim that `/nova/bin/installer --reinstall` stages `.npk`
+files without signature verification is refuted by the binary's control flow and offline
+cryptographic reproduction.
+
+- **Affected Product & Firmware**: MikroTik RouterOS 7.17.2 (ARM64), `routeros-7.17.2-arm64.npk` (build 102).
+- **Vulnerability Type & CWE**: Claimed CWE-347 (Improper Verification of Cryptographic Signature) — **not substantiated**.
+- **Vulnerable Component / Function**: Boot-time staging function `0x1d990` in `/nova/bin/installer`, which calls full package parser `0x1c600` → `0x1b510` → `eddsa::verify` (`0x1bb18`).
+- **Attack Vector & Preconditions**: Placing an untrusted `.npk` in boot-time scan directories; rejected unless signed with MikroTik's Ed25519 key (fail-closed `broken package` error).
+- **Confirmed Impact**: None. Offline verification accepted the genuine package and rejected a package with a single flipped SquashFS byte; detailed verification steps are in `## Proof of Concept`.
+
 ## Summary
 
 The earlier analysis of this firmware reported a high-confidence `VERIFY_BYPASS`: the boot-time
@@ -163,34 +177,7 @@ signature. The residual observations above were not shown to be exploitable.
 2. Optional hardening: stage from the verified file descriptor or re-hash the staged copy;
    remove or document the second signature scheme; do not loop-mount an unverified image.
 
-## Verification notes
-
-Re-verified against `routeros-7.17.2-arm64.npk` (SHA-256 above) by static unpacking only:
-NPK chain, SquashFS (514 regular files), `installer`, `sysinit`, `ftpd`, `sys2` strings,
-`llvm-objdump` disassembly, direct-call graph, offline signature reproduction.
-
-Differences from the earlier reports:
-
-- The central claim is refuted. The boot-time function `0x1d990` calls `0x1c600` at
-  `0x1dc94`; both earlier reports missed this call site and concluded that `eddsa::verify`
-  is unreachable from the boot path.
-- The earlier description of `0x1d2f0-0x1d4b0` as the SquashFS mount of every package is
-  wrong: it is the `branding`-only pre-scan mount at `/ram/branding`.
-- The recheck's signed message `SHA1(stream) || 12 x 00` is wrong for standard NPKs. The
-  type-0x19 marker selects SHA-256; the message is `SHA-256(NPK[0x0E : signature TLV + 6])`.
-  This is why the earlier reproduction attempts failed.
-- The earlier TLV tables are off for the first records: the chain starts at offset 8
-  (type 0x19, then the type-1 name block at 0x0E); `stable` is at 0x38, `arm64` at 0x44,
-  the description at 0x4F, the digest string at 0x83, the SquashFS TLV at 0xFFA.
-- The recheck's TOCTOU window "the whole reboot cycle" does not exist: the file is verified
-  in the same boot-time run, immediately before staging.
-- The streaming staging path string is `/flash/var/pdb/image`, not `/flash/var/pdb//image`.
-
-Not verified: behaviour on a device; the 27 unresolved `blx rN` call sites in the
-boot-time reachable set; the kernel's handling of ioctl `0x4C02`; the second signature scheme.
-
 ## References
 
 - Firmware URL: https://download.mikrotik.com/routeros/7.17.2/routeros-7.17.2-arm64.npk
 - Firmware ID: B03-09
-- Earlier analysis: `analysis_batch_03/runs/B03-09/report.md`, `analysis_recheck/runs/B03-09/report.md`

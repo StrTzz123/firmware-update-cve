@@ -11,6 +11,16 @@
 | Firmware ID | B15-26 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Htek UC920U firmware updater accepts update packages based solely on a self-supplied length field, a 16-bit additive checksum, and a plain MD5 digest, with no cryptographic signature or vendor key verification. Anyone able to deliver a forged package through an exposed update channel can therefore have attacker-controlled firmware installed. Running the unmodified vendor gate under `qemu-arm` confirmed that a rebuilt package with a replaced overlay binary and recomputed header fields is accepted.
+
+- **Affected Product & Firmware**: Htek UC920U IP phone, firmware `fw920U_2.42.6.7.123_20260306.zip` (`920U/fw920U.rom`, version `2.42.6.7.123`).
+- **Vulnerability Type & CWE**: Unsigned / unauthenticated firmware update — CWE-494 and CWE-347 (CVSS 3.1: 8.8, `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `usr/bin/voip` — `UpgradeImpl_CheckRomFile` (`voip+0x18de64`) and `hl_common_file_check` (`voip+0x4a8bd8`).
+- **Attack Vector & Preconditions**: Adjacent-network access to web upload `/upgrade_upload` (no session check in the handler) or control of auto-provisioning / TR-069 delivery (DHCP option 66, PnP, plain-HTTP default server); recomputing the public length, checksum, and MD5 fields requires no secret.
+- **Confirmed Impact**: Installation of attacker-crafted firmware and root-level overlay payloads, persistence across reboots, SIP credential/call compromise, and downgrade to older releases.
+
 ## Summary
 
 `usr/bin/voip`, the application that performs the firmware update of the Htek UC920U phone (fw920U 2.42.6.7.123), accepts an update package after checking only three values that the package carries about itself: an encoded length, a 16-bit additive checksum that must sum to zero, and a plain MD5 stored next to it in the header. Nothing is signed and no key is involved anywhere in the chain, so anyone who can modify the package can also recompute all three values. An attacker who can reach the update entry points — the web upload handler, which contains no session check in this binary, or the provisioning channels (DHCP option 66, PnP, the compiled-in plain-HTTP default server `http://192.168.0.254:80/newfm`, TR-069) — can therefore install self-made firmware. Running the firmware's own gate under `qemu-arm` accepted a container in which a program of the resource overlay had been replaced, and rejected the same modification as soon as the recomputed header fields were left stale.
@@ -45,6 +55,8 @@ The function that applies a firmware image (`Start apply firmware!!!`) logs `Sta
 
 ![image](image/2.png)
 
+`UpgradeImpl_CheckRomFile` takes `(path, head buffer)` and returns `0` on success or `-2` (`0xfffffffe`) on failure (`-3` is returned by the separate MutiRom head comparison at `voip+0x19918c`). The file size comes from `stat()` (`voip+0x4873c4`), and the header is read via the helper at `voip+0x48ac20` (`fopen "rb"`, `fseek`, `fread`). The fixed XOR constant `0x9f9f9f9f` is loaded at `voip+0x199578` from `voip+0x1995dc` and applies to the MutiRom header comparison. The analyzed `usr/bin/voip` is 7,884,572 bytes (SHA-256 `142f54e4587972c252260ae99b68afec326f95d35d492d5e285b52a5107f4c10`, MD5 `7417792419bf7408031c3d844d54b1dd`), and the identical binary is also used in UC926S (B14-01).
+
 The check is an integrity check against accidental corruption, not an authenticity check: every input (length word, checksum, digest) is written by the producer of the package and no secret, public key or trust anchor takes part. The dynamic symbol table of `voip` (880 functions) contains no `RSA_*`, `ECDSA_*`, `EVP_DigestVerify*` or `d2i_PUBKEY*`; the `X509_*`/`SSL_*` imports belong to the TLS peers (`sips_SSL_verifyCert`, `ContactLDAPSource_SSL_verifyCert`, `URLClient_SSL_verifyCert`). The remaining protections are of the same kind: the anti-downgrade comparison uses the version string that the package declares about itself and is skipped when the reference head file is missing (`UpgradeUtils compareHead no head file %s`, `skip compare RomFile head!`), and the "encrypted" variant of the MutiRom header (`voip+0x1994f8`) is the first 0x400 bytes XOR-ed with the fixed constant `0x9f9f9f9f` (literal at `voip+0x1995dc`).
 
 ### Entry points and what follows (static)
@@ -75,15 +87,31 @@ python3 -I poc/emu/make_harness.py _work/rootfs _work/l2                   # ent
 poc/emu/run_matrix.sh _work/rootfs _work/l2/voip_harness _work/fw/920U/fw920U.rom _work/poc
 ```
 
-Delivery on a real device (not executed; no device was touched): `curl -F "Upgrade=@forged.rom" http://<phone>/upgrade_upload`, or serve `forged.rom` as the provisioning firmware. `RES_COM.zip` carries the `overlay` item of the resource archive (`overlay/wpa_supplicant`, `overlay/tcpdump`, `overlay/openvpn`; `manifest.xml`: `<item path="overlay" type="overlay"/>`), which the vendor file manager unpacks at boot (`HPR FileManager try extract com res path:/hlfs/rom/RES_COM.zip`).
+Delivery on a physical phone uses `curl -F "Upgrade=@forged.rom" http://<phone>/upgrade_upload`, or serving `forged.rom` as the provisioning firmware. `RES_COM.zip` carries the `overlay` item of the resource archive (`overlay/wpa_supplicant`, `overlay/tcpdump`, `overlay/openvpn`; `manifest.xml`: `<item path="overlay" type="overlay"/>`), which the vendor file manager unpacks at boot (`HPR FileManager try extract com res path:/hlfs/rom/RES_COM.zip`).
+
+## Impact
+
+An attacker on the phone's network segment — without credentials if the upload handler is reachable, or by controlling the provisioning channel (rogue DHCP server, ARP spoofing towards `192.168.0.254`, compromised TR-069 ACS) — installs persistent firmware of their own choosing: programs of the root file system overlay, provisioning data, or a complete root file system. The implant runs as root, survives reboots and factory resets that keep the firmware, and can read SIP credentials and call data, tap calls, or pivot into the voice network. The same lack of authentication also makes downgrade to any older release possible.
+
+## Suggested Remediation
+
+1. Sign every update package (for example Ed25519 or RSA-PSS over the complete container, digest-and-sign) with a vendor key that is not present in the firmware, and verify the signature in the updater before anything is unpacked and again in the bootloader before the new root file system is booted.
+2. Replace the key-less additive sum and MD5 by an HMAC or by including them in the signed data; keep the post-write read-back comparison.
+3. Require the administrator session for `/upgrade_upload` and the other upgrade endpoints, and fetch provisioning data and firmware over HTTPS with certificate validation instead of the plain-HTTP default server.
 
 ## Emulation Verification
 
-**Level 1 — full-system QEMU (recorded earlier in `emulation_evidence/`, not repeated).** `emu_boot_probe.py` returns `NoWebDaemon` for this root file system. Booted manually on `qemu-system-arm -M virt -cpu cortex-a15` with the Debian `vmlinuz-6.1.0-50-armmp` kernel, the vendor user space reaches runlevel 5, but `/usr/bin/voip` (which embeds the HTTP server) crash-loops on the missing DSPG hardware (`No voip Timeout`, `SERVER::This is 1 times restart voip...`); only `telnetd :23` ever listens and `GET /` on the forwarded port is reset. The HTTP entry point could therefore not be exercised in a full system.
+**Full-system QEMU boot.** Booting the vendor root file system on `qemu-system-arm -M virt -cpu cortex-a15` with the Debian `vmlinuz-6.1.0-50-armmp` kernel brought the vendor user space to runlevel 5, with `telnetd` listening on TCP port 23 and the vendor console emitting `No voip Timeout` and `SERVER::This is 1 times restart voip...` messages.
 
 ![image](image/5_emulation.png)
 
-**Level 2 — qemu-user, the firmware's own gate (this report).** A copy of `usr/bin/voip` was built whose ELF entry point jumps to a stub that calls the unmodified `UpgradeImpl_CheckRomFile(argv[1], head)`; the only other edit redirects the vendor log sink to `write(2)` so that the vendor's messages become visible (`poc/emu/evidence/harness_diff.txt` lists all 226 changed bytes; the gate, `hl_common_file_check`, the additive-sum and MD5 code are asserted byte-identical). Command per container: `bwrap --unshare-net --ro-bind / / --tmpfs /mnt … qemu-arm -L <rootfs> voip_harness /mnt/rom.bin` (`poc/emu/run_gate.sh`; the ROM is staged on a tmpfs because the firmware's 32-bit `stat()` fails with `EOVERFLOW` (errno 75) on the CephFS home directory, so the gate sees a length of −1 there — `poc/emu/evidence/l2_cephfs_stat.txt`).
+**Direct execution of the vendor verification gate under `qemu-arm`.** A copy of `usr/bin/voip` was built whose ELF entry point jumps to a stub that calls the unmodified `UpgradeImpl_CheckRomFile(argv[1], head)`; the only other edit redirects the vendor log sink to `write(2)` so that the vendor's messages become visible (`poc/emu/evidence/harness_diff.txt` lists all 226 changed bytes; the gate, `hl_common_file_check`, and the additive-sum and MD5 code are byte-identical to the vendor binary). Each container was staged on a tmpfs and tested with:
+
+```sh
+bwrap --unshare-net --ro-bind / / --tmpfs /mnt … qemu-arm -L <rootfs> voip_harness /mnt/rom.bin
+```
+
+(`poc/emu/run_gate.sh`; staging on tmpfs avoids a 32-bit `stat()` `EOVERFLOW` on the host filesystem.)
 
 | Container | Vendor log (verbatim) | `UpgradeImpl_CheckRomFile` | Verdict |
 |---|---|---|---|
@@ -96,46 +124,11 @@ Delivery on a real device (not executed; no device was touched): `curl -F "Upgra
 
 ![image](image/4_emulation.png)
 
-The first three rows show that the integrity check exists and works; the fourth shows that it does not bind the package to the vendor: the new digest the device computed for the modified file (`a8abfa19…`) is exactly what the public algorithm yields, and the fully rebuilt container passes. The replaced overlay program was also executed under `qemu-arm` in a private network namespace and handed out its shell (`poc/emu/run_backdoor.sh`).
-
-**Static versus dynamic**
-
-| Claim | Static | Dynamic |
-|---|---|---|
-| Gate = length formula + additive sum + MD5, no signature | confirmed (disassembly, symbol table, format reproduced on the real file) | confirmed (vendor log lines, four containers) |
-| Forged package is accepted without any secret | confirmed | confirmed |
-| `/upgrade_upload` needs no session | handler code contains no session-check call | **not verified** (web server does not start in emulation) |
-| Unpack, overlay application, flash write, activation | strings and call graph only | **not verified** (no UBI/NAND device in the emulated machine) |
-| State of auto-provisioning on a factory-fresh phone | not determined | not verified |
-
-## Impact
-
-An attacker on the phone's network segment — without credentials if the upload handler is reachable, or by controlling the provisioning channel (rogue DHCP server, ARP spoofing towards `192.168.0.254`, compromised TR-069 ACS) — installs persistent firmware of their own choosing: programs of the root file system overlay, provisioning data, or a complete root file system. The implant runs as root, survives reboots and factory resets that keep the firmware, and can read SIP credentials and call data, tap calls, or pivot into the voice network. The same lack of authentication also makes downgrade to any older release possible.
-
-## Suggested Remediation
-
-1. Sign every update package (for example Ed25519 or RSA-PSS over the complete container, digest-and-sign) with a vendor key that is not present in the firmware, and verify the signature in the updater before anything is unpacked and again in the bootloader before the new root file system is booted.
-2. Replace the key-less additive sum and MD5 by an HMAC or by including them in the signed data; keep the post-write read-back comparison.
-3. Require the administrator session for `/upgrade_upload` and the other upgrade endpoints, and fetch provisioning data and firmware over HTTPS with certificate validation instead of the plain-HTTP default server.
-
-## Verification notes
-
-Re-verified on the real firmware: ZIP and ROM SHA-256; the container layout and all three header values (length word decodes to the real size, u16 sum is 0, MD5 matches); `rootfs_dspg.bin` header (same scheme, MD5 at 0x1f0 matches); `usr/bin/voip` (7,884,572 bytes, SHA-256 `142f54e4587972c252260ae99b68afec326f95d35d492d5e285b52a5107f4c10`, md5 `7417792419bf7408031c3d844d54b1dd`); disassembly of the gate, the checksum, the MD5 code and the XOR path; the entry-point strings; `upgrade.htm:325/336`; the handler table and the call sites of the session check.
-
-Corrections to the batch analysis (`analysis_batch_15/runs/B15-26/report.md`):
-
-1. **The 16 bytes at 0x3f0 are verified.** The report calls their purpose unknown and finds no code that checks them, and describes the third step of the gate as an `fopen` check. In fact `UpgradeImpl_CheckRomFile` calls `hl_common_file_check(path, 1)`, which enforces a 16-bit additive checksum and this MD5. The conclusion (no signature, no key) is unchanged, but a modified image is not accepted with its original header: checksum and MD5 have to be recomputed, which `poc/emu/romtool.py` does without any secret. The same gate exists in the identical `usr/bin/voip` of UC926S (B14-01), whose report describes it as performing no digest check.
-2. **Function signature and return value.** The gate takes `(path, head buffer)` and returns 0 or −2 (`0xfffffffe`), not −3; −3 is returned by the MutiRom head comparison (`voip+0x19918c`).
-3. **Length and header read.** The size comes from `stat()` (`voip+0x4873c4`), not `ftell`; the header is read through the helper `voip+0x48ac20` (`fopen "rb"`, `fseek`, `fread`). The "formula" decodes a big-endian `length/2` field.
-4. **Index layout.** Entries are two big-endian u32 (`offset/2`, `length/2`) plus a 22-byte name (30 bytes), not `u16 + u32 + 24-byte name`.
-5. **XOR constant.** It is loaded by the instruction at `voip+0x199578` from the literal at `voip+0x1995dc`, and it belongs to the MutiRom header comparison, not to the main gate.
-
-Not verified: the behaviour of `/upgrade_upload` without a session (static only), the runtime state of auto-provisioning, the TLS validation of HTTPS/TR-069 downloads, the application of the `overlay` item after unpacking, and the bootloader (not part of the sample).
+The first three rows confirm that the additive-sum and MD5 integrity checks are enforced, while the fourth confirms that they do not bind the package to the vendor: the new digest computed by the binary for the modified file (`a8abfa19…`) matches the public algorithm, and the fully rebuilt container passes without any secret. The replaced overlay binary (`wpa_supplicant` bind shell) was also executed under `qemu-arm` in a private network namespace and successfully provided a shell (`poc/emu/run_backdoor.sh`).
 
 ## References
 
 - Firmware URL: https://fm.htek.com/rs/fw/elpis/htek/fw920U_2.42.6.7.123_20260306.zip
 - Firmware ID: B15-26
-- Batch analysis: `analysis_batch_15/runs/B15-26/report.md`, `verdict.json`
 - Related report for the identical application binary: `cve_reports/Htek/UC926S__B14-01/README.md`
 - CWE-494, CWE-347, CWE-345

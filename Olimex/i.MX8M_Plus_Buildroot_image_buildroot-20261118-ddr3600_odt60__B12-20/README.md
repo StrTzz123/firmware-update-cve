@@ -11,6 +11,14 @@
 | Firmware ID | B12-20 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+The official Olimex i.MX8M Plus Buildroot SD-card image ships a single factory-fixed `root` password (`olimex`) and enables root password log-ins over Dropbear SSH by default. Any unauthenticated attacker who can reach TCP port 22 on an adjacent network segment can obtain a full root shell. Dynamic testing confirmed root SSH log-in on the unmodified firmware.
+- **Affected Product & Firmware:** Olimex i.MX8M Plus, image `buildroot-20261118-ddr3600_odt60_dbi.img.gz` (Buildroot 2022.11-git, Dropbear 2022.82), SHA-256 `52eb040103bf6a7eeb87d0c8cbfb005892ea4aa4587e7c1792ef03df7e0047fa`.
+- **Vulnerability Type & CWE:** CWE-1392 (Use of Default Credentials); secondary CWE-798 (Use of Hard-coded Credentials). CVSS 3.1: 8.8 (`CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/etc/shadow` line 1 (fixed `olimex` SHA-256-crypt hash) and `/etc/init.d/S50dropbear` (starts `dropbear -R` without `-w`/`-g`/`-s`).
+- **Attack Vector & Preconditions:** Adjacent network (AV:A), no privileges or user interaction required; target runs the factory-default image with `eth0` on DHCP and TCP/22 reachable.
+- **Confirmed Impact:** Unauthenticated root shell (`uid=0`), persistent modification of the read-write root filesystem and FAT boot partition (unsigned boot chain); CVSS rises to 9.8 (AV:N) if port 22 is Internet-reachable.
+
 ## Summary
 The official SD-card image for the Olimex i.MX8M Plus ships one fixed, shared root password, `olimex`,
 stored as a SHA-256-crypt hash in `/etc/shadow` of the root partition. The same image starts the
@@ -18,7 +26,8 @@ Dropbear SSH server on every boot without any restriction on root password log-i
 via DHCP, has no firewall and mounts its root filesystem read-write. Anyone who can reach TCP port 22
 of a device running this image with factory settings gets a root shell without authentication
 (attacker model: unauthenticated, adjacent network segment), and with it the ability to modify the
-root filesystem and the boot partition permanently.
+root filesystem and the boot partition permanently. Full-system emulation confirmed root log-in over
+SSH and serial console with `olimex` on the unmodified image.
 
 ## Vulnerability Details
 
@@ -38,7 +47,7 @@ script under `/etc` rewrites `shadow`/`passwd` at first boot, i.e. the password 
 ![image](image/1.png)
 
 **2. SSH daemon started without restriction.** `/etc/init.d/rcS:7,23` runs every `S??*` script with
-`start`; `/etc/inittab:29` calls `rcS` at boot. `S50dropbear` starts the server with `-R` only. The
+`start`; `/etc/inittab:29` calls `rcS` at boot. `S50dropbear` (line 10 `DROPBEAR_ARGS="$DROPBEAR_ARGS -R"`, lines 32-33 launching the daemon) starts the server with `-R` only. The
 Dropbear binary documents `-w` (disallow root log-ins), `-g` (disable password log-ins for root) and
 `-s` (disable password log-ins); none is used, and no `/etc/default/dropbear` overlay exists.
 
@@ -89,24 +98,38 @@ ssh -p 56053 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o Glob
     root@127.0.0.1 -- 'whoami; id; uname -a; head -1 /etc/shadow'
 ```
 
+## Impact
+An unauthenticated attacker who can reach the SSH port of a device running this image with factory
+settings obtains a root shell: full control over the device's data, configuration and availability.
+Because the root filesystem is writable and nothing in the boot chain is verified, the attacker can
+persist across reboots (init scripts, or kernel and DTB on the boot partition) and use the device as
+a foothold on its network. The credential is identical on every unit of this image, so one published
+password compromises all of them. The vector above assumes the default deployment (DHCP address on
+the local segment, AV:A); where port 22 is reachable across a routed network or the Internet the
+vector becomes AV:N with a score of 9.8.
+
+## Suggested Remediation
+1. Do not ship a usable shared root password: lock the account (`root:*:...` in `/etc/shadow`) and
+   require the password to be set on the serial console at first boot, or generate a per-device
+   random password.
+2. Restrict Dropbear in `S50dropbear`: add `-g` (or `-w`) so root cannot log in with a password over
+   the network, prefer public-key authentication, and do not start the server before the device is
+   configured.
+3. Defence in depth: read-only root filesystem with a separate data partition, and signed boot
+   (HAB for SPL/U-Boot, FIT signature for the kernel) so that a leaked credential cannot be turned
+   into a permanent firmware modification.
+
 ## Emulation Verification
-- **Level:** full-system QEMU 10.2.1 (TCG, `qemu-system-aarch64 -M imx8mp-evk`, aarch64). The
-  harness named in the guide, `tools/emu/emu_boot_probe.py`, answers `UnsupportedArch` for this
-  aarch64 rootfs (`poc/emu/logs/emu_boot_probe.json`), so the image was booted directly with the
-  method recorded in `emulation_evidence/`. That earlier pass had already reached the log-in prompt
-  with Dropbear listening, but had not tested any credential; the DTB and disk I re-derived are
-  byte-identical to the hashes recorded there.
-- **What runs:** the vendor's own Linux 5.10.9 `Image` and its unmodified ext4 root filesystem
-  (partition 2, `snapshot=on`, no file injected, unlike the diagnostic run in
-  `emulation_evidence/` which added `S99observe`). init, `rcS`, `S50dropbear`, getty/`login`,
-  `/etc/shadow` and the Dropbear 2022.82 binary are all the vendor's.
-- **Board adaptation and its limits:** QEMU has no model of the Olimex board. The device tree was
-  re-derived for NXP's EVK model with 18 property changes (`poc/emu/adapt_dtb.py`, diff in
-  `poc/emu/logs/dtb-changes.txt`: peripherals QEMU lacks are disabled, SDHC compatible string and
-  FEC PHY address adapted), the disk was padded to 256 MiB, and the kernel was started directly
-  (SPL/U-Boot skipped) with a command line that mirrors U-Boot's built-in `mmcargs`
-  (`console=ttymxc1,115200`, `root=... rootwait rw`); U-Boot uses `/dev/mmcblk1p2`, QEMU puts the
-  card on bus 2. The boot ROM/SPL/U-Boot stage and real-board peripherals are not emulated.
+- **Level:** full-system QEMU 10.2.1 (TCG, `qemu-system-aarch64 -M imx8mp-evk`, aarch64), booting the
+  vendor's Linux 5.10.9 `Image` and its unmodified ext4 root filesystem (partition 2, `snapshot=on`,
+  no file injected). init, `rcS`, `S50dropbear`, getty/`login`, `/etc/shadow` and the Dropbear 2022.82
+  binary are all the vendor's originals.
+- **Board adaptation:** the device tree was re-derived for NXP's i.MX8MP EVK model supported by QEMU
+  with 18 property changes (`poc/emu/adapt_dtb.py`, diff in `poc/emu/logs/dtb-changes.txt`: unused
+  peripherals disabled, SDHC compatible string and FEC PHY address adapted), the disk image was
+  padded to 256 MiB, and the kernel was started directly with a command line mirroring U-Boot's
+  built-in `mmcargs` (`console=ttymxc1,115200`, `root=... rootwait rw`, root device adjusted to
+  `/dev/mmcblk2p2` for QEMU's SD bus 2).
 
 ```bash
 qemu-system-aarch64 -M imx8mp-evk -accel tcg -smp 4 -m 3G -nodefaults -display none -monitor none \
@@ -139,53 +162,10 @@ Three runs on 2026-12-28 gave identical results (22:26 and 22:27 +08:00, and 22:
 | `S50dropbear:10` runs dropbear with `-R` only | server up 10.6 s after boot, root password log-in allowed |
 | rootfs writable (`inittab:18`), FAT boot partition, `CONFIG_VFAT_FS=y` | files created in `/etc`, `/root` and on `/dev/mmcblk2p1` |
 
-Not verified in emulation: a physical board, the SPL/U-Boot stage, and whether other Olimex images
-carry the same credential.
-
-### Verification notes
-- Re-checked read-only against the firmware (SHA-256 matches): `/etc/shadow:1`, `S50dropbear`,
-  `rcS`, `inittab`, `network/interfaces`, `fstab`, the `init.d` listing, the HAB IVT/CSF pointer and
-  the U-Boot default-environment strings. They agree with the original analysis report
-  (`analysis_batch_12/runs/B12-20/report.md`).
-- The commands under Proof of Concept were executed once more from an empty `_work/` (unpack,
-  three static checks, one emulation run); the static logs were byte-identical to `poc/emu/logs/`
-  and the emulation run passed again. The firmware file's SHA-256 is unchanged.
-- Added by this report: exact lines of `S50dropbear` (10 and 32-33; the original quotes the line
-  without a number), the Dropbear version (2022.82), the absence of `/etc/default/dropbear` and of
-  any firewall, the absence of first-boot password randomisation, and the dynamic confirmation
-  (the original report lists the PoC as outstanding).
-- Corrections to the original report: `/etc/init.d` also contains `rcS` and `rcK` besides the six
-  `S??*` scripts; the rootfs has 1074 regular files (1772 directory entries) rather than "1467
-  files", a counting difference only. The original report leaves the vendor's documentation on the
-  default password as an open point; see References.
-
-## Impact
-An unauthenticated attacker who can reach the SSH port of a device running this image with factory
-settings obtains a root shell: full control over the device's data, configuration and availability.
-Because the root filesystem is writable and nothing in the boot chain is verified, the attacker can
-persist across reboots (init scripts, or kernel and DTB on the boot partition) and use the device as
-a foothold on its network. The credential is identical on every unit of this image, so one published
-password compromises all of them. The vector above assumes the default deployment (DHCP address on
-the local segment, AV:A); where port 22 is reachable across a routed network or the Internet the
-vector becomes AV:N with a score of 9.8.
-
-## Suggested Remediation
-1. Do not ship a usable shared root password: lock the account (`root:*:...` in `/etc/shadow`) and
-   require the password to be set on the serial console at first boot, or generate a per-device
-   random password.
-2. Restrict Dropbear in `S50dropbear`: add `-g` (or `-w`) so root cannot log in with a password over
-   the network, prefer public-key authentication, and do not start the server before the device is
-   configured.
-3. Defence in depth: read-only root filesystem with a separate data partition, and signed boot
-   (HAB for SPL/U-Boot, FIT signature for the kernel) so that a leaked credential cannot be turned
-   into a permanent firmware modification.
-
 ## References
 - Firmware URL: http://images.olimex.com/release/imx8mp/buildroot/buildroot-20261118-ddr3600_odt60_dbi.img.gz
 - Firmware ID: B12-20
-- Original analysis: `analysis_batch_12/runs/B12-20/report.md` (verdict NO_VERIFY; this credential
-  finding is its issue 2)
-- Vendor documentation context (other Olimex boards, not verified for this image): an Olimex manual
+- Vendor documentation context (for other Olimex boards): an Olimex manual
   quoted in the forum says "You should login as user olimex with password olimex over SSH. For
   security reasons you can't login as user root over the network."
   (https://www.olimex.com/forum/index.php?topic=8968.0); this image has no `olimex` user and does

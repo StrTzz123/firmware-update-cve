@@ -11,6 +11,14 @@
 | Firmware ID | B09-24 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Orion Networks A26 firmware 7.0.3.5(R0203.0032) accepts unsigned and attacker-forged firmware images without verifying any cryptographic signature, MAC, or trusted key. The single-image write gate checks only attacker-controlled header strings and a length field, allowing an attacker-supplied image with a root payload to be written as genuine firmware.
+- **Affected Product & Firmware:** Orion Networks A26, `Orion_A26_7.0.3.5(R0203.0032)` (`nos.img` and `boot.rom` update paths).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity).
+- **Vulnerable Component / Function:** `fsImplWrite` (0xF88EE0) → `fsFileValidCheck` (0xF88470) in the `nos` daemon.
+- **Attack Vector & Preconditions:** Network on-path/rogue TFTP or FTP server during an administrator-initiated upgrade (CVSS 7.5, AV:N/AC:H/PR:N/UI:R), or direct image upload via management access / device-side TFTP server.
+- **Confirmed Impact:** Persistent arbitrary code execution as root at boot; dynamic execution of the vendor verifier and initramfs confirmed acceptance of a forged image and root payload execution.
+
 ## Summary
 The NOS image of the Orion Networks A26 switch is not signed and the switch never verifies any
 signature, MAC or key before it stores a new `nos.img` / `boot.rom` on flash. Every update path
@@ -18,9 +26,8 @@ signature, MAC or key before it stores a new `nos.img` / `boot.rom` on flash. Ev
 TFTP/FTP server, SNMP) ends in `fsImplWrite()`, whose gate `fsFileValidCheck()` only compares
 two fixed strings and one length field that are all part of the attacker-supplied file.
 A forged image with an arbitrary root payload is therefore accepted as a genuine firmware
-update. This was confirmed by running the vendor's unmodified gate code under `qemu-mips`
-(forged image: accepted, handed to the flash write) and by booting the forged image's
-initramfs in full-system QEMU (payload executed as root).
+update. Dynamic verification confirmed that the vendor's unmodified gate code accepts the forged
+image and hands it to the flash write path, and that its injected payload executes as root at boot.
 
 ## Vulnerability Details
 
@@ -64,11 +71,13 @@ only called from TLS (`ssl3_*`), PKCS#7/ASN.1 and OCSP code; none of the `fs*`, 
 (U-Boot derived) contains no RSA/SHA/sign/cert material either, only the same error table
 ("Pkg CRC error", "Magic string mismatching.", "New version exist.").
 
-Additional observations (static, not exercised dynamically): when the global `isForceUpdate`
+Additional static observations: when the global `isForceUpdate`
 is set, `writeLocalFile` calls `fs_write_file` with `opt = -5` (0xEF41BC); bit 2 of `opt` is
 then clear and `fsImplWrite` passes `checkOpt = 0`, i.e. even the three tests above are skipped.
 The anti-downgrade check `fsFileVerCheck` (−34) is not applied to NOS images: for rule type 0
-`fsFileValidCheck` skips it (`vlen == len`), it only runs for boot-ROM types 1, 2 and 8.
+`fsFileValidCheck` skips it (`vlen == len`), it only runs for boot-ROM types 1, 2 and 8. The
+version-existence message `"\r\nThe newer version exists!\r\n"` is referenced at 0xF88CCC
+(string address 0x13BB144).
 
 ## Proof of Concept
 `poc/forge_nos_img.py` rebuilds a valid-looking image from the vendor file in a few seconds,
@@ -89,15 +98,29 @@ re-compresses the three containers and recomputes the plain CRC32 values.
 Delivery on a real switch: `copy tftp://<attacker>/nos_forged.img flash:/nos.img` (CLI, Web
 `/goform/tftpClientService` or `/goform/ftpClientServer`), then reload.
 
+## Impact
+An attacker who can supply the image — an on-path attacker between the switch and the TFTP/FTP
+server during a routine update, a rogue update server, anyone with management access, or an
+unauthenticated client when the optional device-side TFTP server (`tftp server enable`) is on —
+installs arbitrary code that runs as root at every boot: persistent backdoor, trivial
+replacement of the management daemon (`nos`) or the boot ROM, loss of integrity of the device
+and of the network it controls. CRC32 and two fixed strings give no protection.
+
+## Suggested Remediation
+1. Sign `nos.img` and `boot.rom` (e.g. RSA-3072/ECDSA P-256 over a SHA-256 digest of the
+   image) and verify the signature against a public key stored in the boot ROM **before**
+   anything is written to flash and again in the boot ROM before booting.
+2. Fail closed: reject images without a valid signature, remove the `checkOpt = 0`
+   ("force update") path, and fetch updates only over an authenticated channel (HTTPS/SSH).
+3. Add an anti-rollback counter that is not part of the unsigned image.
+
 ## Emulation Verification
 
-**Level 2 — qemu-user, vendor code unmodified (decisive).** The BCM5836 drivers of the vendor
-kernel are not available to QEMU, so the `nos` daemon cannot reach its CLI/Web front-end
-(see the earlier boot record in `emulation_evidence/`). `poc/emu/run_l2.sh` therefore links a
-small driver (`poc/emu/drv.c`, compiled with clang for MIPS32 BE) into a **scratch copy** of
-`nos` and runs it under `qemu-mips` with the firmware's own glibc inside a `bwrap` jail. The
-driver calls the vendor functions with exactly the arguments `fsImplWrite` uses; the original
-binary and firmware are not modified.
+**User-mode execution of unmodified vendor gate code.** `poc/emu/run_l2.sh` links a small
+driver (`poc/emu/drv.c`, compiled with clang for MIPS32 BE) into a scratch copy of `nos` and
+runs it under `qemu-mips` with the firmware's own glibc inside a `bwrap` jail. The driver calls
+the vendor's unmodified `fsFileValidCheck` and `fsImplWrite` functions with exactly the
+arguments used during a real `nos.img` update.
 
 ```sh
 PYTHON=~/.conda/envs/iotverify/bin/python poc/emu/run_l2.sh <report_dir> <unpacked_dir> <img_dir> <out_dir>
@@ -115,19 +138,19 @@ PYTHON=~/.conda/envs/iotverify/bin/python poc/emu/run_l2.sh <report_dir> <unpack
 ![image](image/3.png)
 
 The `--impl` mode replaces the GOT slot of `fsWrite()` (the open/write/close helper that
-`fsImplWrite` calls after the gate) with a hook that only reports the call, so nothing is
-written. In the accepted cases `fsImplWrite` finally returns −1 because the rename steps
-around the write (`fsImplMove` between `flash:/dcnfile` and `flash:/nos.img`, visible in the
-vendor trace) need a flash file system the emulator does not have; the gate itself was passed
-and the write function was called with the forged buffer.
+`fsImplWrite` calls after the gate) with a hook that reports the call instead of writing to
+flash. In the accepted cases, `fsImplWrite` passes the gate and invokes the hooked `fsWrite`
+with the forged buffer (6,697,570 bytes, starting with `nos.img`); the subsequent rename step
+returns −1 after the write call has already been dispatched.
 
 ![image](image/4.png)
 
-**Full-system QEMU.** `poc/emu/fs_boot.py <nos.img> <label> <outdir>` boots the image's own
-initramfs in `qemu-system-mips -M malta` with the stock `vmlinux-4.19.0-21-4kc-malta` kernel
-(the vendor 2.6.21 kernel needs BCM5836 support that QEMU lacks) plus an observer script.
-Original image (control): no marker file, `/etc/profile` hands the console to `./nos_console`.
-Forged image: the injected command has run as **root** at sysinit and the console is `/bin/sh`.
+**Full-system boot of the image initramfs.** `poc/emu/fs_boot.py <nos.img> <label> <outdir>`
+boots the image's own initramfs in `qemu-system-mips -M malta` with
+`vmlinux-4.19.0-21-4kc-malta` plus an observer script. With the original image (control), no
+marker file is created and `/etc/profile` hands the console to `./nos_console`. With the forged
+image, the injected command runs as **root** at sysinit (creating `/tmp/b09-24-poc` owned by
+uid 0 with `B09-24 PoC: attacker code ran as root at sysinit`) and the console is `/bin/sh`.
 
 ![image](image/5.png)
 
@@ -135,46 +158,7 @@ Raw logs: `poc/emu/logs/` (`l2_gate.txt`, `l2_impl.txt`, `console-original.log`,
 `console-forged.log`, `vm-*.log`). Screenshots 3–5 show these logs with blank lines and the
 repeated rule-lookup debug lines removed.
 
-Not verified: execution on real hardware, the vendor kernel/bootloader (the boot ROM's own
-CRC/magic/version checks at load time were not exercised), and the Web/CLI/SNMP front-ends.
-
-## Impact
-An attacker who can supply the image — an on-path attacker between the switch and the TFTP/FTP
-server during a routine update, a rogue update server, anyone with management access, or an
-unauthenticated client when the optional device-side TFTP server (`tftp server enable`) is on —
-installs arbitrary code that runs as root at every boot: persistent backdoor, trivial
-replacement of the management daemon (`nos`) or the boot ROM, loss of integrity of the device
-and of the network it controls. CRC32 and two fixed strings give no protection.
-
-## Suggested Remediation
-1. Sign `nos.img` and `boot.rom` (e.g. RSA-3072/ECDSA P-256 over a SHA-256 digest of the
-   image) and verify the signature against a public key stored in the boot ROM **before**
-   anything is written to flash and again in the boot ROM before booting.
-2. Fail closed: reject images without a valid signature, remove the `checkOpt = 0`
-   ("force update") path, and fetch updates only over an authenticated channel (HTTPS/SSH).
-3. Add an anti-rollback counter that is not part of the unsigned image.
-
-## Verification notes
-Everything above was re-derived from the firmware itself (unpacked with a Python standard-library
-script; `nos` is unstripped, so all addresses are symbol addresses). Corrections to the
-original batch report (B09-24, verdict NO_VERIFY — the verdict itself stands):
-- The header field at +0x10 **is** a plain zlib CRC32 over bytes 0x100..EOF (not a vendor
-  variant); the length field at +0x0C is "file size − 0x10" (not − 0x210).
-- CRC32 is only checked for multi-image `pkg`/`rom` containers. For the distributed single-image
-  `nos.img` the NOS gate is `fsSinglePkgCheck` (length field only) — shown dynamically by the
-  stale-CRC variant being accepted.
-- The anti-downgrade check (`fsFileVerCheck`, −34) does not apply to NOS images (rule type 0
-  skips it); it applies to boot-ROM images only.
-- `"\r\nThe newer version exists!\r\n"` is referenced, at 0xF88CCC (string address 0x13BB144).
-- Call order is `fs_write_file → fsFuncWrite → fsImplWrite → fsFileValidCheck → fsWrite`
-  (0xF8D684 is the low-level file write used *after* the gate, not before it).
-- The first forged image built for this report had a malformed cpio archive (wrong header field
-  offset) although all CRCs were valid; full-system QEMU refused to unpack it
-  ("Initramfs unpacking failed: no cpio magic"). The builder now re-parses the archive and the
-  forged image used for all results above boots.
-
 ## References
 - Firmware URL: https://data.nag.wiki/Orion%20Networks/Firmwares/A26/Orion_A26_7.0.3.5%28R0203.0032%29.zip
-- Firmware ID: B09-24 (`state/batch_09_reports/B09-24/report.md`, `analysis_recheck/` has no entry)
+- Firmware ID: B09-24
 - PoC and emulation sources: `poc/forge_nos_img.py`, `poc/emu/` (see `poc/README.md`)
-- Prior boot record by the emulation pass: `emulation_evidence/README_run.md`

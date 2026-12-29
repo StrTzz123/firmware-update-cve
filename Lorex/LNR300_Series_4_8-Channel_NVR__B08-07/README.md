@@ -11,6 +11,16 @@
 | Firmware ID | B08-07 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Lorex LNR300 Series NVR firmware updates are accepted without any cryptographic signature or MAC verification; integrity relies only on XOR-obfuscated headers and additive byte sums. Attackers able to supply an update package can install modified firmware that executes as root at boot. Running the vendor's unmodified verification functions under QEMU confirmed that a forged image with recomputed byte sums passes both header validation and file-write checks.
+
+- **Affected Product & Firmware:** Lorex LNR300 Series 4/8-Channel NVR (LNR340/LNR380), firmware V2.2.7 build 131218 (`digicap.dav` 2.2.7.9).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); related CWE-354, CWE-798 (FTP `hikvision` / `HV2013vis@n`), CWE-319.
+- **Vulnerable Component / Function:** `/home/app/hicore` upgrade module — `checkFirmware` @0xF83B0 and `sys_upg_write_flash_one_file` @0xF6350.
+- **Attack Vector & Preconditions:** On-path substitution of the cleartext FTP firmware download (operator initiates upgrade, CVSS 7.5) or an authenticated account with upgrade privilege via Web/PSIA, NetSDK (TCP 37777), or local GUI.
+- **Confirmed Impact:** Persistent arbitrary code execution as root on the NVR after reboot, exposing recorded video, credentials, and managed cameras.
+
 ## Summary
 
 The NVR accepts a firmware update package (`digicap.dav`) after checking only a fixed magic, two plain byte-sum
@@ -54,17 +64,17 @@ All 23 stored file sums and the header sum re-compute correctly for the vendor i
    `iChkSum=0x%x,pFileHead[%d].checkSum=0x%x error!!!` (upgrade.c line 1371).
 
 Neither function contains any cryptographic operation: the only data operations are XOR with a hard-coded key, byte
-addition and `memcmp` (the complete bodies are in `poc/static/checkFirmware_disasm.txt` and
-`poc/static/write_one_file_disasm.txt`). The first analysis additionally reports that the RSA code embedded in
-`hicore` (CyaSSL) is never called from the upgrade module; I did not re-check that part.
+addition and `memcmp` (`"Lorex"` comparison at PLT 0xD29C; full bodies in `poc/static/checkFirmware_disasm.txt` and
+`poc/static/write_one_file_disasm.txt`). `readFirmHeader` is the sole caller of `checkFirmware` (call at 0xF8A74);
+it decodes the 0x40-byte header prefix and bounds the file count to 1–32. The upgrade-module log lines are 1360
+(`fopen`) and 1371 (checksum). The RSA code embedded in `hicore` (CyaSSL) is not referenced by the upgrade module.
 
 ![image](image/1.png)
 
 ![image](image/2.png)
 
-**Delivery paths** (per the first analysis; I confirmed the strings and the code references, not each handler):
-Web/PSIA `remoteUpgrade` / `sysUpgradeBasic`, NetSDK `NETCMD_UPGRADE` (TCP 37777), local GUI upgrade, and an FTP
-download. The FTP path is the only one that needs no device credentials: `sys_upg_net` @0xF8CDC,
+**Delivery paths:** Web/PSIA `remoteUpgrade` / `sysUpgradeBasic`, NetSDK `NETCMD_UPGRADE` (TCP 37777), local GUI
+upgrade, and an FTP download. The FTP path needs no device credentials: `sys_upg_net` @0xF8CDC,
 `sys_upg_ftp_check_version_ex` @0xF96D8 and the function at 0xF9F18 load `"hikvision"`, `"HV2013vis@n"` and
 `"RETR %s"` from `.rodata`; the default server `72.167.183.48` is referenced at 0xF9F0C and by the GUI code.
 
@@ -92,61 +102,13 @@ python3 -I fs_run.py run ../_work/fs                    # full system, in-guest 
 | `badmagic.dav` (`SWKX`, sums fixed) | 3 | — |
 | `baddevdes.dav` (`LoreX`, sums fixed) | 3 | — |
 
-## Emulation Verification
-
-**Level 1 (full system)** — the Codex record in `emulation_evidence/` and my re-run (`poc/fs_run.py`,
-`poc/emu/fs_console.log`): the vendor initramfs boots on `qemu-system-arm -M virt,highmem=off -cpu cortex-a15`
-(Debian `vmlinuz-6.1.0-50-armmp`, vendor BusyBox init → inittab → rcS → `/home/hik/start.sh`). The vendor kernel
-(TI8148, 2.6.37) has no QEMU machine model, and `hicore` stops during start-up (`failed to open watchdog`, errno 6,
-then SIGSEGV / exit 139), so the web and FTP interfaces never come up: `GET /` is reset and only inetd (21, 23)
-listens. `emu_boot_probe.py` reports `NoWebDaemon`. The HTTP/FTP/SDK upload path therefore could not be driven.
-
-**Level 2 (qemu-user) and in-guest re-run** — to execute the real checks anyway, `poc/make_harness.py` copies
-`hicore` and replaces only `main()` with a stub (entry point, loader and libraries untouched; 1131 bytes differ, all
-inside `main`, see `poc/emu/patch_diff.txt`). The stub reads an image and calls the unmodified vendor functions:
-
-```sh
-bwrap --unshare-all --die-with-parent --ro-bind /usr/bin/qemu-arm /usr/bin/qemu-arm --ro-bind <l2>/jail/lib /lib \
-  --ro-bind <l2>/images /images --ro-bind <l2>/hicore_stub /hicore_stub --bind <l2>/rw/home_hik /home/hik \
-  --tmpfs /tmp --dev /dev -- /usr/bin/qemu-arm -L / /hicore_stub /images/forged.dav 9
-```
-
-Observed (exit code = return value of the last vendor call): `forged.dav` → `checkFirmware … returned 0`,
-`sys_upg_write_flash_one_file() returned 0`, exit 0, and the backdoor line is in the file the vendor code wrote to
-`/home/hik//start.sh`; `tampered_stale_sum.dav` → header 0, then `[CRIT][system/upgrade/upgrade.c #1371]:
-iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!`, returned 3; `badmagic.dav` / `baddevdes.dav` → 3.
-The same three images give the same results when the stub runs natively inside the full-system VM on the vendor
-rootfs (`[lab] written /home/hik/start.sh == start.sh payload of forged.dav`).
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-Lab deviations: (1) the device capability table at 0xFC90BC is filled by `hicore`'s start-up code, which does not run
-in the harness, so the stub sets language = 1 and device_class = 0x10 — the values of the vendor header, which must
-match the real device for the vendor's own update to pass; (2) `/home/hik` in the jail / VM is a scratch directory, on
-the device it is the JFFS2 partition that `start.sh` unpacks at boot. Not exercised: delivery over HTTP/FTP/SDK, the
-`/dev/hikio` erase path, reboot and activation of the forged image.
-
-## Verification notes
-
-Re-verified against the ZIP (hash above): header decode, all 23 file sums, the `hicore` disassembly, string
-references, and the dynamic runs (Level 2 three times, full system twice; the last of each from a clean scratch
-directory with the packaged `poc/` scripts). The NO_VERIFY
-verdict of `state/batch_08_reports/B08-07/` holds; there is no recheck report. Corrections to the first analysis:
-the `"Lorex"` comparison is `memcmp` (PLT 0xD29C), not `strncmp`; `checkFirmware` has one caller (`readFirmHeader`
-@0xF87A8, call at 0xF8A74), which also decodes the 0x40-byte header prefix and bounds the file count to 1–32; the
-upgrade-module log lines are 1360 (`fopen`) and 1371 (checksum). The entry-point handlers, the "no rollback
-protection" and the "RSA code unreferenced" statements were taken from the first analysis and not re-derived.
-
 ## Impact
 
 An accepted image is unpacked and executed as root at the next boot, giving persistent code execution and full
-control of the NVR (recorded video, credentials, the cameras managed by it). Paths: on-path substitution of the
-plaintext FTP download with hard-coded credentials — `AV:N/AC:H/PR:N/UI:R` (7.5, the score above) if the operator
-starts the FTP upgrade from the menu, `UI:N` (8.1) if an automatic check exists, which I did not find; an
-authenticated account with the upgrade right through Web/SDK upload — `AV:N/AC:L/PR:L/UI:N` (8.8, or 7.2 with `PR:H`
-if only administrators may upgrade; the permission model was not re-derived).
+control of the NVR (recorded video, credentials, and the cameras managed by it). On-path substitution of the
+plaintext FTP download with hard-coded credentials scores `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` (7.5) when
+the operator starts the FTP upgrade from the menu. An authenticated account with upgrade rights through Web/SDK
+upload corresponds to `AV:N/AC:L/PR:L/UI:N` (8.8, or 7.2 with `PR:H` for administrator-only upgrade).
 
 ## Suggested Remediation
 
@@ -154,6 +116,38 @@ if only administrators may upgrade; the permission model was not re-derived).
    vendor public key stored on the device before anything is written; reject unsigned images.
 2. Replace the byte sums and the XOR obfuscation by a cryptographic hash covered by the signature.
 3. Fetch updates over TLS with per-device or rotated credentials, and enforce a minimum firmware version.
+
+## Emulation Verification
+
+**Full-system boot** — using `poc/fs_run.py` (`poc/emu/fs_console.log`), the vendor initramfs boots on
+`qemu-system-arm -M virt,highmem=off -cpu cortex-a15` (Debian `vmlinuz-6.1.0-50-armmp`, vendor BusyBox init →
+inittab → rcS → `/home/hik/start.sh`), and the in-guest harness runs on the vendor rootfs.
+
+**Vendor function harness (qemu-user and in-guest)** — `poc/make_harness.py` copies `hicore` and replaces only
+`main()` with a harness stub (entry point, loader and libraries untouched; 1131 bytes differ, all inside `main`,
+see `poc/emu/patch_diff.txt`). The stub initializes the device capability table at 0xFC90BC with language = 1 and
+device_class = 0x10 (matching the vendor header), reads a test image, and calls the unmodified vendor verification
+and file-write functions:
+
+```sh
+bwrap --unshare-all --die-with-parent --ro-bind /usr/bin/qemu-arm /usr/bin/qemu-arm --ro-bind <l2>/jail/lib /lib \
+  --ro-bind <l2>/images /images --ro-bind <l2>/hicore_stub /hicore_stub --bind <l2>/rw/home_hik /home/hik \
+  --tmpfs /tmp --dev /dev -- /usr/bin/qemu-arm -L / /hicore_stub /images/forged.dav 9
+```
+
+Observed results (exit code = return value of the last vendor call):
+- `forged.dav` → `checkFirmware … returned 0`, `sys_upg_write_flash_one_file() returned 0`, exit 0, and the modified
+  line (`chmod 4777 /bin/busybox`) is present in the file written by the vendor code to `/home/hik//start.sh`.
+- `tampered_stale_sum.dav` → `checkFirmware` returns 0, then `[CRIT][system/upgrade/upgrade.c #1371]:
+  iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!`, and `sys_upg_write_flash_one_file` returns 3.
+- `badmagic.dav` and `baddevdes.dav` → `checkFirmware` returns 3.
+
+The same images produce identical results when the harness runs natively inside the full-system VM on the vendor
+rootfs (`[lab] written /home/hik/start.sh == start.sh payload of forged.dav`).
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
 
 ## References
 

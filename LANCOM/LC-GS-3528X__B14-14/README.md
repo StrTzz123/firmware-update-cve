@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| CVE ID | Pending (not filed — see Verification notes) |
+| CVE ID | Pending (not filed) |
 | CWE | CWE-327 (Use of a Broken or Risky Cryptographic Algorithm); CWE-347 (Improper Verification of Cryptographic Signature) |
 | CVSS 3.1 | Not assigned (no exploitable path confirmed). Conditional: 7.2 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` if a path that hands a raw MFI image to `firmware_check()` without `upx_unpack()` exists |
 | Affected firmware | LC-GS-3528X-4.30.0503-SU11.upx (4.30 SU11) |
@@ -12,9 +12,19 @@
 | Status | needs_review |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The flash-validation routine `mscc_vimage_validate()` accepts a keyless MD5 digest as a type-1 image "signature", and the official LANCOM image uses this MD5-only mode. Executing the unmodified vendor validation function confirmed that an image with a replaced OS payload is accepted once its MD5 digest is recomputed; however, every traced update path first enforces the RSA-signed `.upx` container, so no exploitable raw-image bypass was confirmed on this firmware (status: `needs_review`).
+
+- **Affected Product & Firmware:** LANCOM LC-GS-3528X, `LC-GS-3528X-4.30.0503-SU11.upx` (4.30 SU11; SHA-256 `11f74aff6f2e1b643f9ec05e60233983f06aff62725c9a812768d937915dfe99`).
+- **Vulnerability Type & CWE:** Keyless MD5 used as a cryptographic signature and image-selectable verification algorithm — CWE-327 and CWE-347.
+- **Vulnerable Component / Function:** `mscc_vimage_validate()` (`0x74AFA0`) in `usr/bin/switch_app`, called from `firmware_check()` (`0x746480`) via `FirmwareDownload::check()` (`0x7393D0`).
+- **Attack Vector & Preconditions:** Supplying a crafted type-1 MFI image with a recomputed MD5 digest directly to `firmware_check()` without prior `.upx` RSA validation; all traced Web/CLI update paths call `FirmwareDownload::upx_unpack()` first and reject raw MFI images.
+- **Confirmed Impact:** No exploitable security impact demonstrated on the as-shipped update paths; defence-in-depth weakness that would permit persistent unsigned firmware if a path bypassing `upx_unpack()` exists (conditional CVSS 3.1: 7.2 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+
 ## Summary
 
-The last check before a firmware image is written to flash, `mscc_vimage_validate()` in `usr/bin/switch_app`, selects the verification algorithm from a field in the image header (offset +0x58). Type 1 compares a 16-byte MD5 digest computed over the image itself — no key is involved. Types 2 and 3 verify RSA-SHA256 / RSA-SHA512 against a public key read from the `fwkey` MTD partition. The official 4.30.0503-SU11 image is type 1, i.e. the vendor's own release image is "authenticated" by a keyless MD5. This was confirmed dynamically by executing the vendor's function under qemu-mipsel: the official image validates, and so does an image whose 2.19 MB OS payload was replaced with attacker content and the MD5 recomputed. However, the bypass claimed by the earlier analysis — a raw image uploaded through the Web UI or fetched by the CLI goes straight to this gate and thus bypasses all RSA verification — is not supported by the code: every entry point traced calls `FirmwareDownload::upx_unpack()` first, and that function only succeeds for a `.upx` container that passes the LANCOM two-level RSA check. A raw image takes the "UPX firmware check failed" path and is rejected. The weakness is therefore real but no reachable path that exploits it was found.
+The last check before a firmware image is written to flash, `mscc_vimage_validate()` in `usr/bin/switch_app`, selects the verification algorithm from a field in the image header (offset +0x58). Type 1 compares a 16-byte MD5 digest computed over the image itself — no key is involved. Types 2 and 3 verify RSA-SHA256 / RSA-SHA512 against a public key read from the `fwkey` MTD partition. The official 4.30.0503-SU11 image is type 1, i.e. the vendor's own release image is "authenticated" by a keyless MD5. Local execution of the vendor's validation function confirmed that it accepts both the official image and an image whose 2.19 MB OS payload was replaced with attacker content and the MD5 recomputed. However, every traced update entry point calls `FirmwareDownload::upx_unpack()` before reaching this gate, and `upx_unpack()` only succeeds for a `.upx` container that passes the LANCOM two-level RSA check; a raw MFI image is rejected on the "UPX firmware check failed" path. The cryptographic weakness is therefore confirmed in the flash gate, but no reachable path that exploits it was found in this firmware.
 
 ## Vulnerability Details
 
@@ -38,7 +48,7 @@ Container layout (verified against the firmware file, read-only). The MFI image 
 
 ![image](image/1.png)
 
-The official image declares type 1, and its digest is a plain MD5 with no secret: `MD5(image[0:0x68] || 0^16 || image[0x78:0x256388]) = 7326aae3e5381e8434d078a2035751d2`, equal to the 16 bytes stored at +0x68 (recomputed offline with `poc/recompute_md5.py`).
+The official image declares type 1, and its digest is a plain MD5 with no secret: `MD5(image[0:0x68] || 0^16 || image[0x78:0x256388]) = 7326aae3e5381e8434d078a2035751d2`, equal to the 16 bytes stored at +0x68 (recomputed offline with `poc/recompute_md5.py`). The digest is stored in the type-1 TLV at +0x5C and covers the entire `image_size` range (all six TLVs), with only the 16 digest bytes zeroed.
 
 ![image](image/2.png)
 
@@ -58,25 +68,6 @@ Why this gate is not reached with attacker-chosen content in this firmware:
 
 No device or network was touched; the analysis is static plus local emulation of the vendor binary.
 
-## Emulation Verification
-
-- Level: 2 (qemu-user component emulation), architecture mipsel (MIPS32r2 LE), `qemu-mipsel version 10.2.1`.
-- Method: a scratch copy of `usr/bin/switch_app` (the firmware file itself was not modified) whose ELF entry point is replaced by a small freestanding MIPS harness (`poc/cave.S`, `poc/patch_entry.py`). The vendor's own `ld.so.1`, libc and libcrypto from the unpacked rootfs load and relocate the binary; the harness reads the test image with raw syscalls and calls `mscc_vimage_find_tlv` (0x74A470) and `mscc_vimage_validate` (0x74AFA0) exactly as `firmware_check` does. One GOT entry (`vtss_trace_global_module_lvl_get`) is redirected to a stub returning 10 ("trace disabled") because the trace subsystem is not initialised outside the full application and its level query recurses; this only suppresses log output. The verification code is unmodified.
-- Command: `qemu-mipsel -L rootfs rootfs/usr/bin/switch_app_emu /tmp/<case>.bin b` (rootfs = squashfs #2 at file offset 0x276335 merged with squashfs #3 at 0x8CC3BD).
-
-| image | what it is | `mscc_vimage_validate` return |
-|---|---|---|
-| case0_official | official MFI image, untouched | 1 (valid) |
-| case1_forged | OS payload replaced by attacker content, MD5 recomputed, no key | 1 (valid) |
-| case2_forged_stale_digest | same payload, digest not recomputed | 0 |
-| case3_type2_rsa | header re-declared as type 2, bogus 256-byte signature | 0 (no `fwkey` in emulation) |
-| case4_official_tampered | official image, one payload byte flipped | 0 |
-
-![image](image/3_emulation.png)
-
-- Not executable in this setup: `mscc_vimage_hdrcheck`, `firmware_check` and `upx_unpack` abort in user mode (`control_system_assert_do_reset(): Assertion '0' failed` / unhandled C++ exception) because application state such as the capability table and board info is not initialised. The full gate and the UPX layer were therefore verified statically only.
-- Level 1 attempt: `emu_boot_probe.py --rootfs <rootfs> --probe "GET /"` reports `NoWebDaemon` (the management stack is the monolithic `switch_app` for a Microchip Jaguar2 switch SoC, not a standalone web daemon), so no full-system boot was performed.
-
 ## Impact
 
 As shipped, no security impact was demonstrated: the MD5-only gate sits behind the mandatory `.upx` signature check on every path traced, so an attacker who can submit an image (an administrator, or a MITM on a plaintext TFTP/HTTP firmware download) still needs a LANCOM-signed container. The gate would accept any type-1 image with a matching digest, so any path that reaches `firmware_check()` without `upx_unpack()` — for example on another model sharing the mscc stack, or in the boot loader — turns this into persistent unsigned firmware and full device control.
@@ -87,14 +78,23 @@ As shipped, no security impact was demonstrated: the MD5-only gate sits behind t
 2. Keep `upx_unpack()` mandatory on all update entry points and add a regression test that a raw MFI image is rejected.
 3. Treat MD5 as an integrity checksum only; do not report it as "MD5 signature validated".
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against `downloads/batch_14/lancom/LC-GS-3528X-4.30.0503-SU11.upx` (SHA-256 matches the queue entry). Unpacking: squashfs #2 (0x276335) and #3 (0x8CC3BD) with `unsquashfs`; the MFI image was sliced at 0xD80.
+- Method: `mscc_vimage_find_tlv()` and `mscc_vimage_validate()` were executed from an unmodified verification code path in a scratch copy of `usr/bin/switch_app` under `qemu-mipsel` 10.2.1 (MIPS32r2 LE, user-mode component emulation). The ELF entry point of the scratch copy was replaced with a small freestanding MIPS harness (`poc/cave.S`, applied via `poc/patch_entry.py`); the vendor's own `ld.so.1`, libc and libcrypto from the unpacked rootfs load and relocate the binary. The harness reads each test image with raw syscalls and calls `mscc_vimage_find_tlv` (0x74A470) and `mscc_vimage_validate` (0x74AFA0) with the same arguments as `firmware_check`. Only the GOT entry for `vtss_trace_global_module_lvl_get` was redirected to a stub returning 10 to suppress trace logging; the verification code itself is unmodified. The rootfs combines squashfs #2 (file offset 0x276335) and squashfs #3 (0x8CC3BD).
+- Driver: `poc/run_emulation.sh` (test cases generated by `poc/make_cases.py`).
+- Command: `qemu-mipsel -L rootfs rootfs/usr/bin/switch_app_emu /tmp/<case>.bin b`
 
-- Confirmed: `mscc_vimage_validate` 0x74AFA0 dispatches on header +0x58; type 1 = keyless MD5 (`md5_calc_n` 0x74A754 + `memcmp`); the official image is type 1. Offsets match the earlier analysis report.
-- Resolved the earlier report's open point: the 16-byte digest covers `image[0:0x68] || 0^16 || image[0x78:0x256388]`; the earlier report could not reproduce it because it treated +0x68 as a fixed header field and tried the XZ payload alone. The signature is a TLV (type 1 at +0x5C) and `image_size` covers all six TLVs.
-- Correction to the earlier report (Issue 1, "raw image upload/download path bypasses all RSA verification", high confidence, cve_candidate=yes): not supported. `FirmwareDownload::upx_unpack()` is called before `check()` on every path traced and fails closed for anything that is not a validly signed `.upx` with a non-empty firmware section. The UPX layer was not executed dynamically (see Emulation Verification).
-- Not verified: the UPX signature scheme itself (two-level RSA, keys as described in the earlier report), the sideband MD5-only data, the LANconfig channel, and whether other LANCOM models reach `firmware_check()` without `upx_unpack()`.
+| image | what it is | `mscc_vimage_validate` return |
+|---|---|---|
+| case0_official | official MFI image, untouched | 1 (valid) |
+| case1_forged | OS payload replaced by attacker content, MD5 recomputed, no key | 1 (valid) |
+| case2_forged_stale_digest | same payload, digest not recomputed | 0 |
+| case3_type2_rsa | header re-declared as type 2, bogus 256-byte signature | 0 (no `fwkey` in emulation) |
+| case4_official_tampered | official image, one payload byte flipped | 0 |
+
+The vendor function returned `1` for the official image and for the forged image with a recomputed MD5 digest, and `0` for all three negative-control cases, matching the expected results `1, 1, 0, 0, 0`.
+
+![image](image/3_emulation.png)
 
 ## References
 

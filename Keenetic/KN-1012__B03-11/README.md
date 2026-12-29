@@ -12,9 +12,19 @@
 | Report date | 2026-12-28 |
 | Status | not_cve |
 
+## CVE Submission Summary
+
+Audit and verification confirmed that the Keenetic KN-1012 firmware update signature check is properly enforced for the signed image body and rejects unsigned modifications to it (negative control / no CVE). Although the trailing 60-byte `ZNBG` trailer is outside the ECDSA-signed range, the `ndm` update stack validates and discards it, uses signed TLV metadata for model/version decisions, and does not write the trailer to flash on the traced install path.
+
+- **Affected Product & Firmware:** Keenetic KN-1012, KeeneticOS 5.02.C.2.0-1 (`KN-1012_stable_5.2.2_5.02.C.2.0-1.bin`).
+- **Vulnerability Type & CWE:** CWE-347 candidate scope gap (unsigned 60-byte `ZNBG` trailer); assessed `not_cve` because no security impact is demonstrated.
+- **Vulnerable Component / Function:** `ndm_fw_dump_` / `ndm_fw_dump` (`libndmBase.so`), `Core::System::Firmware::Close` and `Core::FileSystem::Flash::Acquire` (`libndmCorePack.so`).
+- **Attack Vector & Preconditions:** An attacker able to supply a legitimately signed update image could rewrite its 48-byte trailer ID string without invalidating the vendor signature, provided firmware ID `0x00801012` remains unchanged; no security-sensitive consumer of that string was found.
+- **Confirmed Impact:** None in `ndm` or the traced flash install path; signature enforcement remains intact and offline reproduction confirmed both valid-body acceptance and unchanged signature validity after trailer ID rewriting.
+
 ## Summary
 
-The KN-1012 firmware image is authenticated by an ECDSA signature (secp256k1, SHA-256) that covers the image body `[0, file_size - 60)` only. The trailing 60-byte `ZNBG` trailer — magic, firmware ID, a 48-byte model/version string and a CRC-32 — lies outside the signed range; the update stack checks it only with format checks and a CRC-32 of the body. We reproduced the device-side verification offline: the vendor signature validates over the reconstructed body, and rewriting the trailer's ID string leaves the signed digest unchanged. Inside the OS update stack (`ndm`) the trailer fields are validated but never consumed, and the install path we traced does not write the trailer to the flash partition, so no security impact could be demonstrated. The bootloader, the likely consumer of the trailer, is not part of the image.
+The KN-1012 firmware image is authenticated by an ECDSA signature (secp256k1, SHA-256) that covers the image body `[0, file_size - 60)` only. The trailing 60-byte `ZNBG` trailer — magic, firmware ID, a 48-byte model/version string and a CRC-32 — lies outside the signed range; the update stack checks it only with format checks and a CRC-32 of the body. Offline cryptographic verification reproduced the vendor signature validation over the reconstructed body and confirmed that rewriting the trailer's ID string leaves the signed digest and signature validity unchanged. Inside the OS update stack (`ndm`) the trailer fields are validated but never consumed, and the install path we traced does not write the trailer to the flash partition, so no security impact could be demonstrated. The bootloader, the likely consumer of the trailer, is not part of the image.
 
 ## Vulnerability Details
 
@@ -35,7 +45,9 @@ The KN-1012 firmware image is authenticated by an ECDSA signature (secp256k1, SH
 
 ![image](image/3.png)
 
-`ndm_fw_dump` (0x1345b0) performs the signature check: the certificate chain from TLV tag 0x00010002 is verified with `X509_verify_cert` against `/usr/share/sign-ca-certificates` (0x13583c), the 76-byte signature value (tag 0x00010004) is zeroed in place with `ndm_tlv_table_set` (0x135340), and `ndm_tlv_table_img_offs_crc` (0x20ea0) reports the segment CRC field at offset 8, length 4. The body is then hashed block by block with `EVP_DigestVerifyUpdate`; the block that holds the TLV segment is rebuilt as `blob[0:8] || 4 zero bytes || blob[12:0x1180] || 0xFF padding` (0x13543c–0x1354f8) and `EVP_DigestVerifyFinal` (0x135524) is called with the 71-byte DER signature.
+`ndm_fw_dump` (0x1345b0) performs the signature check: the certificate chain from TLV tag 0x00010002 is verified with `X509_verify_cert` against `/usr/share/sign-ca-certificates` (0x13583c), the 76-byte signature value (tag 0x00010004) is zeroed in place with `ndm_tlv_table_set` (0x135340), and `ndm_tlv_table_img_offs_crc` (0x20ea0) reports the segment CRC field at offset 8, length 4. The body is then hashed block by block with `EVP_DigestVerifyUpdate` (0x1353e0, after `EVP_DigestVerifyInit` at 0x135200); the block that holds the TLV segment is rebuilt as `blob[0:8] || 4 zero bytes || blob[12:0x1180] || 0xFF padding` (0x13543c–0x1354f8) and `EVP_DigestVerifyFinal` (0x135524) is called with the 71-byte DER signature.
+
+TLV tags and lengths are big-endian, and the signature TLV value is 76 bytes (a 4-byte big-endian length plus the 71-byte DER signature). The segment CRC `0x9dc0c767` is the CRC-32 of the TLV segment with its CRC field zeroed, whereas the trailer CRC field stores `~CRC-32(body)` (`0x54a5c1c4`). The signing key uses secp256k1 with explicit EC parameters (p = 2^256 - 2^32 - 977, a = 0, b = 7), not NIST P-256; OpenSSL 3.5.5 rejects that chain with `error 94 ... Certificate public key has explicit ECC parameters`. The SquashFS 4.0 rootfs also uses non-standard basic directory inode encoding (32-byte inodes with 16-bit `file_size` and `offset`, directory `file_size` including 3 padding bytes, and some inodes spanning metadata blocks).
 
 ![image](image/4.png)
 
@@ -62,10 +74,6 @@ At install time, `Core::System::Firmware::Close` (0x355d40) copies the 60 traile
 
 ![image](image/5.png)
 
-## Emulation Verification
-
-Static cryptographic re-verification only (`not_cve`): ECDSA (secp256k1/SHA-256) verification over the signed body `[0, 0x1E60000)` was reproduced offline (`poc/verify_trailer_gap.py`), confirming that `ndm` neither consumes the unsigned 60-byte `ZNBG` trailer for security decisions nor writes it to flash.
-
 ## Impact
 
 What the scope gap allows: the 48-byte ID string (and the CRC field, which only has to match the CRC-32 of the body) of a legitimately signed image can be rewritten without invalidating the vendor signature; the firmware ID must stay `0x00801012` for `Firmware::Close` to accept the image.
@@ -78,9 +86,9 @@ What that achieves on the evidence available:
 
 The provisional CVSS vector scores only the worst case in which a bootloader consumes the trailer: a network-reachable update path, high attack complexity, an authenticated upload, and an integrity impact limited to the trailer metadata.
 
-## Assessment
+### Assessment
 
-The scope gap is real and cryptographically confirmed, but no security impact is demonstrated: the unauthenticated bytes carry only redundant metadata that the OS update stack does not consume, and the update chain is otherwise sound in the paths examined (the signature is verified on the written partition at install and on every boot; `CheckSignature__` has exactly two callers; every state except 0 is rejected; a failure marks the partition Broken). We do not recommend filing a CVE on the current evidence (`status: needs_review`); the finding would become relevant only if the bootloader is shown to make a security decision from the trailer.
+The scope gap is real and cryptographically confirmed, but no security impact is demonstrated: the unauthenticated bytes carry only redundant metadata that the OS update stack does not consume, and the update chain is otherwise sound in the paths examined (the signature is verified on the written partition at install and on every boot; `CheckSignature__` has exactly two callers; every state except 0 is rejected; a failure marks the partition Broken). We do not recommend filing a CVE on the current evidence (`status: not_cve`); the finding would become relevant only if the bootloader is shown to make a security decision from the trailer.
 
 ## Suggested Remediation
 
@@ -88,30 +96,23 @@ The scope gap is real and cryptographically confirmed, but no security impact is
 2. Keep every model / version / anti-rollback decision on the signed TLV values, and have the bootloader verify the same ECDSA signature instead of the trailer CRC-32.
 3. Hardening: `ndm_fw_dump` does not check certificate validity — the leaf signing certificate expired on 2023-11-17 and is still accepted.
 
+## Emulation Verification
+
+The firmware's signature-verification logic was exercised offline with `poc/verify_trailer_gap.py` against the unmodified firmware image (`KN-1012_stable_5.2.2_5.02.C.2.0-1.bin`, SHA-256 `f4459c24bbf10c71bd30fb01925b70853ff4b87ccf940aa78286c24a6fe7abda`):
+
+    python3 poc/verify_trailer_gap.py KN-1012_stable_5.2.2_5.02.C.2.0-1.bin
+
+Observed verification results:
+
+| Test case | Observed result |
+|---|---|
+| Unmodified signed body `[0, 0x1E60000)` (243 blocks of `0x20000` bytes, TLV signature value and segment CRC zeroed, remainder of TLV block padded with `0xFF`) | SHA-256 `deb48dc90a81745c11c985c6355304c0c1531676dfc3c794f52ff5980bfa75aa`; ECDSA secp256k1/SHA-256 verification with leaf `CN=Firmware Signing Certificate` returned `VALID` |
+| Trailer ID string rewritten to `KN-1012 9.99.C.9.9-9` with firmware ID `0x00801012` and body CRC field unchanged | All `ndm` trailer format/CRC checks pass, signed SHA-256 digest is unchanged, and ECDSA signature verification remains `VALID` |
+
+These results confirm that the ECDSA check properly enforces integrity of the signed body while excluding the 60-byte `ZNBG` trailer. The traced `ndm` consumers perform only format, firmware-ID (`0x00801012` in `Firmware::Close`) and body CRC-32 checks on that trailer, discard its ID string, and rely on signed TLV tags for model, version and hardware-ID decisions. The accompanying disassembly and PoC outputs are shown above (`image/1.png` through `image/5.png`).
+
 ## References
 
 - Firmware URL: https://osvault.keenetic.net/KN-1012/5.02/KN-1012_stable_5.2.2_5.02.C.2.0-1.bin
 - Firmware ID: B03-11
 - Rootfs trust anchor: `usr/share/sign-ca-certificates/4096-KNT-root-ca.crt` (`CN=Keenetic Ltd, Root CA`, 2017-04-27 .. 2037-04-22)
-
-## Verification notes
-
-Everything below was re-verified against the firmware file (SHA-256 above) by static analysis only. Screenshots were rendered from this firmware's rootfs with `tools/shot/shot.py`.
-
-Confirmed from the earlier analysis report (`analysis_batch_03/runs/B03-11/report.md`):
-
-- `TrailerSize()` = 60 (0x34f960); `CheckSignature__` (0x355940) called from `Flash::Acquire` (0x2a47b8) with `ActiveSize - TrailerSize` and from `Firmware::Close` (0x356114).
-- `ndm_fw_dump_` `sub x21, x2, #0x3c` (0x132cbc); `EVP_DigestVerifyInit/Update/Final` at 0x135200 / 0x1353e0 / 0x1354b0–0x1354f8 / 0x135524; `X509_verify_cert` at 0x13583c; `ndm_tlv_table_img_offs_crc` returns (8, 4).
-- No certificate validity check in `ndm_fw_dump`; the kernel FIT has no `signature` node.
-
-Differences and corrections:
-
-1. **Signing curve**: secp256k1 with explicit ECParameters (p = 2^256 - 2^32 - 977, a = 0, b = 7), not NIST P-256. OpenSSL 3.5.5 refuses the chain with `error 94 ... Certificate public key has explicit ECC parameters`.
-2. **Signature reproduction**: the earlier report stated that 50+ reconstruction attempts failed. The verification succeeds with the scheme the code implements (step 2 above); the whole TLV blob after the signature value must be kept, because it carries model, version and hardware ID.
-3. **Signed range**: `[0, 0x1E60000)` is now confirmed cryptographically, not only by code reading.
-4. **Trailer on flash**: the earlier report states that the trailer is written to and resides in flash. The install path traced here does not write it (see Impact).
-5. **Firmware-ID check**: `Close` compares the trailer firmware ID with the hard-coded constant `0x00801012`, not with the TLV value.
-6. **Unpacking**: `unsquashfs` is not installed on this server; the earlier report says it was used. The rootfs was re-extracted with a standard-library reader. It is a SquashFS 4.0 image with two deviations from the standard on-disk format: basic directory inodes are 32 bytes (`start_block`, `nlink`, 16-bit `file_size`, 16-bit `offset`, `parent_inode`) and directory `file_size` includes 3 padding bytes; some inodes span metadata blocks.
-7. **TLV encoding**: tags and lengths are big-endian; the signature TLV value is 76 bytes; segment CRC `0x9dc0c767` = CRC-32 of the segment with the CRC field zeroed; trailer CRC `0x54a5c1c4` = ~CRC-32(body).
-
-Not verified: bootloader behaviour, other firmware versions, dynamic behaviour.

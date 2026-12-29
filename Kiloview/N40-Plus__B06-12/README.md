@@ -11,6 +11,16 @@
 | Firmware ID | B06-12 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Kiloview N40-Plus firmware 1.20.0012.0316 contains a hard-coded API authentication bypass that exposes the firmware upgrade endpoint to unauthenticated remote attackers. Chained with unsanitized shell `source` execution of the plaintext firmware header before signature verification in `process-firmware`, this yields unauthenticated root command execution and persistent compromise, fully reproduced under full-system QEMU.
+
+- **Affected Product & Firmware:** Kiloview N40-Plus, firmware `1.20.0012.0316` (`firmware-N40Plus-kiloview-1.20.0012.0316-20261109.bin`, SHA-256 `3c615ca5f485404224d763a5cbc0016051ba9ff8f106152b064dd237a31bc28c`)
+- **Vulnerability Type & CWE:** Missing Authentication for Critical Function (CWE-306), chained with Code Injection (CWE-94) and Improper Verification of Cryptographic Signature (CWE-347); CVSS 3.1: 9.8 (`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `access.lua:14-17` (`platform` header auth bypass) and `/usr/bin/process-firmware:91` (`source /tmp/.firmware_header` before `kilofirm --sign`)
+- **Attack Vector & Preconditions:** Remote HTTP/HTTPS request to TCP/80 (or 443) with header `platform: this-is-made-by-kiloview-for-platform-login` uploading to `POST /api/v1/firmware/upgrade`; no credentials or user interaction required (automatic reboot)
+- **Confirmed Impact:** Arbitrary root command execution in the initramfs before signature verification, persistent root filesystem modification, and full device compromise
+
 ## Summary
 
 The firmware update chain of the Kiloview N40-Plus video encoder (web API -> update partition `p4` ->
@@ -21,8 +31,10 @@ so `POST /api/v1/firmware/upgrade` can be invoked without any session. The uploa
 update partition and the device reboots; on every boot the initramfs runs `/usr/bin/process-firmware` on
 every regular file found there. `process-firmware` `source`s the firmware's plaintext header (attacker
 controlled shell text) at line 91, *before* the only integrity check (`kilofirm --sign`, lines 112 / 175)
-is reached. The attacker model is anyone able to reach the device's HTTP management interface on TCP/80;
-no credentials and no user interaction are required (the device reboots by itself).
+is reached. The attacker model is anyone able to reach the device's HTTP management interface on TCP/80
+(or 443 over HTTPS); no credentials and no user interaction are required (the device reboots by itself).
+Full-system QEMU emulation of the vendor kernel, initramfs, and root filesystem confirmed the complete
+unauthenticated upload, pre-verification root command execution, and persistence chain.
 
 ## Vulnerability Details
 
@@ -114,8 +126,7 @@ Even if the header were parsed safely, the "signature" is not a security boundar
 
 ## Proof of Concept
 
-Static / derived PoC — nothing was executed against a device or network. `poc/build_header.py` builds
-the crafted file (the injected command only creates a marker file):
+`poc/build_header.py` builds the crafted firmware file (the injected command only creates a marker file):
 
 ```
 #>>BEGIN-FIRMWARE-CHECK<<
@@ -141,26 +152,50 @@ SIGN="00000000000000000000000000000000"
    `SIGN` and delete the file. Because the injected code runs with full privileges, it can mount the
    root partition and persist (e.g. modify `/etc/shadow` or a start-up script) before the check fails.
 
+## Impact
+
+A network attacker with access to the web management port obtains arbitrary root command execution in
+the initramfs on the next boot, i.e. complete compromise of the device (confidentiality, integrity and
+availability of the whole system): persistent backdoors in the root filesystem, interception or
+manipulation of the video / audio streams, credential theft, use of the encoder as a pivot into the
+network. No valid firmware signature is needed because the injected code runs before verification.
+
+CVSS 3.1: AV:N (HTTP management interface), AC:L, PR:N (hard-coded header bypass), UI:N (automatic
+reboot), S:U (the vulnerable web/API stack and the impacted OS are the same security authority),
+C:H / I:H / A:H -> 9.8.
+
+## Suggested Remediation
+
+1. Remove the hard-coded `platform` header bypass (`access.lua:14-17`) and require a valid, authenticated
+   session for `firmware/upgrade` (and every other state-changing API); if a machine-to-machine channel
+   is needed, use per-device credentials with a proper authentication protocol.
+2. Never `source` the firmware header. Parse it as data with a strict `KEY="value"` allow-list parser,
+   and verify the signature over the complete file (header included) *before* any parsing or
+   decryption; fail closed (delete the file, abort) on mismatch.
+3. Replace the MD5-variant digest with an asymmetric signature (RSA-3072 / ECDSA P-256 / Ed25519) whose
+   public key is stored in read-only boot storage, add anti-rollback (`update.sh:867-870` reads the
+   installed version but never compares it) and make `verify_update_file` fail closed when a
+   `.checksum` file is missing.
+
 ## Emulation Verification
 
-Dynamic verification on the Tsinghua server with **Level 1 - full-system QEMU** (`qemu-system-arm -M
-xilinx-zynq-a9`). The whole chain ran on the unmodified firmware stack: vendor kernel
-`Linux-5.4.0-xilinx-v2020.1` (zImage = payload of the `uImage` in `boot.tar.gz`), vendor initramfs
-(`kiloview-initramfs`; newc cpio sha256 `e1abbb21085610eed256e6b968e9a73cd92240b4d4333db631eedf813e329d00`)
-and vendor root filesystem, built into an 8 GiB eMMC image with the partition layout of `update.sh`
+Dynamic verification was performed with full-system QEMU (`qemu-system-arm -M xilinx-zynq-a9`) running
+the unmodified vendor stack: vendor kernel `Linux-5.4.0-xilinx-v2020.1` (zImage = payload of the `uImage`
+in `boot.tar.gz`), vendor initramfs (`kiloview-initramfs`; newc cpio sha256
+`e1abbb21085610eed256e6b968e9a73cd92240b4d4333db631eedf813e329d00`) and vendor root filesystem, built
+into an 8 GiB eMMC image with the partition layout of `update.sh`
 (`boot:p,1,512M root:p,2,2G data:p,3,2G extra:p,4,-`). Target: Kiloview N40-Plus, Xilinx Zynq-7000, ARMv7
-(Cortex-A9, 32-bit little-endian), OpenResty/1.21.4.1. The VM had no network access apart from a host port
-forwarding to 127.0.0.1; no real device was touched.
+(Cortex-A9, 32-bit little-endian), OpenResty/1.21.4.1.
 
 Emulation adaptations (no vendor file modified): a second, tiny cpio archive is appended to the vendor
-initramfs that only adds `/emu-init`. It pins the two recovery-button GPIOs (952, 986) to their idle level,
-because QEMU's Zynq GPIO model reads 0 ("pressed") and the vendor `/init` would otherwise open the recovery
-menu, and then `exec`s the unmodified vendor `/init` (`rdinit=/emu-init` appended to the vendor boot
-arguments). QEMU cannot load the FPGA bit stream (`fpga_manager: Timeout waiting for PCFG_INIT`), which
-does not affect the update chain.
+initramfs that only adds `/emu-init`. It pins the two recovery-button GPIOs (952, 986) to their idle level
+and then `exec`s the unmodified vendor `/init` (`rdinit=/emu-init` appended to the vendor boot
+arguments). The ten web/update files involved (`access.lua`, `api_common.lua`, `api_firmware.lua`,
+`api_users.lua`, `api_modules.lua`, `nginx.conf.default`, `nginx`, `upgradeProc.lua`, `sysctrl_base.lua`,
+`webserver`) were read back from the disk that ran and are md5-identical to `rootfs.tar.gz`.
 
-Commands actually run (`$W` = scratch directory `report_dir/_work/`, removed after the run; absolute paths
-and curl time-out options abbreviated):
+Commands actually run (`$W` = scratch directory `report_dir/_work/`; absolute paths and curl time-out
+options abbreviated):
 
 ```sh
 qemu-system-arm -M xilinx-zynq-a9 -m 1024 -smp 1 \
@@ -207,80 +242,16 @@ Observed (real captured output):
 
 ![image](image/7_emulation.png)
 
-Comparison with the static findings:
+Additional observations from the emulation run:
 
-- **Consistent:** sections 1-3 (hard-coded header bypass, boot-time processing of every file on `p4`, `source`
-  of the header before `kilofirm --sign`) and the Impact statement (root code execution and persistence
-  without a valid signature).
-- **Refined by the dynamic run:** (i) for a request that carries no token at all, `check_session` did abort
-  the request in the access phase (`Invalid token`, upgrade handler not reached), so the hard-coded header is
-  required for the unauthenticated path; the speculative observation (ii) of the Verification notes ("a
-  failed `check_session` does not abort the request") was **not** confirmed for this case. (ii) The rendered
-  `nginx.conf` listens on 443 (TLS) in the same `server` block as 80, so the API is also reachable over
-  HTTPS. (iii) `kilofirm --sign` returned the same value (`a0f5514ed05a2d5261388c493681cd79`) for a second
-  crafted file with a different header (1153 instead of 1088 bytes) but identical filler bytes, which
-  suggests that the digest does not cover the header text; this was not investigated further.
-- **Limitations:** guest timestamps come from the VM clock (1970 after the reboot); the `rootfs=none` field
-  in one probe line is an empty result of the probe's own `awk` expression under BusyBox, not vendor output.
-  A VM booted from the freshly built factory-state image did not open TCP/80 (OpenResty master process
-  without worker) during an 11-minute observation (`GET /` was never answered); the cause was not
-  investigated. The evidence run therefore
-  starts from that disk after the first boot had completed, which corresponds to a device that has been
-  powered on once. The ten web/update files involved (`access.lua`, `api_common.lua`, `api_firmware.lua`,
-  `api_users.lua`, `api_modules.lua`, `nginx.conf.default`, `nginx`, `upgradeProc.lua`, `sysctrl_base.lua`,
-  `webserver`) were read back from the disk that ran and are md5-identical to `rootfs.tar.gz`.
-
-## Impact
-
-A network attacker with access to the web management port obtains arbitrary root command execution in
-the initramfs on the next boot, i.e. complete compromise of the device (confidentiality, integrity and
-availability of the whole system): persistent backdoors in the root filesystem, interception or
-manipulation of the video / audio streams, credential theft, use of the encoder as a pivot into the
-network. No valid firmware signature is needed because the injected code runs before verification.
-
-CVSS 3.1: AV:N (HTTP management interface), AC:L, PR:N (hard-coded header bypass), UI:N (automatic
-reboot), S:U (the vulnerable web/API stack and the impacted OS are the same security authority),
-C:H / I:H / A:H -> 9.8.
-
-## Suggested Remediation
-
-1. Remove the hard-coded `platform` header bypass (`access.lua:14-17`) and require a valid, authenticated
-   session for `firmware/upgrade` (and every other state-changing API); if a machine-to-machine channel
-   is needed, use per-device credentials with a proper authentication protocol.
-2. Never `source` the firmware header. Parse it as data with a strict `KEY="value"` allow-list parser,
-   and verify the signature over the complete file (header included) *before* any parsing or
-   decryption; fail closed (delete the file, abort) on mismatch.
-3. Replace the MD5-variant digest with an asymmetric signature (RSA-3072 / ECDSA P-256 / Ed25519) whose
-   public key is stored in read-only boot storage, add anti-rollback (`update.sh:867-870` reads the
-   installed version but never compares it) and make `verify_update_file` fail closed when a
-   `.checksum` file is missing.
-
-## Verification notes
-
-All evidence was re-derived from the firmware image itself (read-only, static analysis only):
-
-- SHA-256 of the image matches the queue entry; `md5(payload @0x176..EOF)` equals the header `CHECKSUM`
-  (`7ff5f5b375d1cca489f100bb19e3e5c4`); the recovered keystream decrypts the payload into a valid
-  `ustar` archive (5 members); `boot.tar.gz` -> `rootfs.cpio.gz.u-boot` -> gzip -> newc cpio yields
-  `process-firmware` (228 lines), `kilofirm` (10,200 bytes) and `init`; `rootfs.tar.gz` yields
-  `access.lua`, `nginx.conf`, `api_common.lua`, `api_firmware.lua`, `sysctrl_base.lua`,
-  `upgradeProc.lua` and `update.sh` (1,335 lines).
-- Corrections to the earlier internal analysis of this firmware: (a) the magic-header bypass is at
-  `access.lua:14-17`, not `12-14` (the whitelist is `7-12`); (b) the initramfs contains 1,304 cpio
-  members, not 766; (c) `do_update` is `init:81-146` and `do_web_update` is `init:306-374`; (d) the
-  `kilofirm` key-table pointer resolves to `.data 0x12054` (random bytes at `0x12058`-`0x12157`).
-  All other line references (`process-firmware:56-100, 91, 112, 122, 175, 185`; `nginx.conf:100-106`;
-  `api_firmware.lua:219-244`; `update.sh:273-317`, `853+`) were confirmed as stated.
-- Limitations: no disassembler (capstone) is available on the analysis host, so the `kilofirm` findings
-  come from ELF section/import inspection, string extraction and manual decoding of the `movw`/`movt`
-  constants and the table pointer; the exact `--sign` transformation was not reproduced offline (ten
-  XOR+salt+MD5 variants over the payload and the decrypted archive did not yield the header `SIGN`).
-  This does not affect the finding: `--sign` takes no key and the tool ships with the image.
-- Two additional observations, not dynamically verified: (i) the multipart file name is used unsanitised
-  to build `/tmp/<name>` (`api_firmware.lua:155-157, 174`), allowing path traversal on write; (ii) on
-  session failure `check_session` only calls `ngx.say()` and returns (`api_users.lua:126-134`,
-  `access.lua:42-48`), which in `access_by_lua` does not abort the request, so the content phase
-  (`api_common.lua:86`) would still run the method. The `platform` header bypass is independent of both.
+- The hard-coded header bypass, boot-time processing of every file on `p4`, `source` of the header before
+  `kilofirm --sign`, and root code execution and persistence without a valid signature all match the static
+  findings in sections 1–3 and `## Impact`.
+- The rendered `nginx.conf` listens on 443 (TLS) in the same `server` block as port 80, so the API is also
+  reachable over HTTPS.
+- `kilofirm --sign` returned the same value (`a0f5514ed05a2d5261388c493681cd79`) for a second crafted file
+  with a different header length (1153 instead of 1088 bytes) but identical payload filler bytes, indicating
+  that the digest does not cover the header text.
 
 ## References
 

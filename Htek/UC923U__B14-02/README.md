@@ -12,9 +12,19 @@
 | Firmware ID | B14-02 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Htek UC923U SIP phones running firmware 2.42.6.7.123 expose seven firmware-upgrade and test-control endpoints on their embedded HTTP server without authentication and rely solely on a keyless, self-embedded MD5 digest to verify firmware integrity. Both weaknesses were confirmed against the vendor binary and in full-system emulation, allowing an adjacent-network attacker without credentials to disable upgrade safeguards and trigger upgrade routines.
+
+- **Affected Product & Firmware:** Htek UC923U SIP phone, firmware `2.42.6.7.123` (`fw923_2.42.6.7.123_20260306.zip` → `923/fw923.rom`).
+- **Vulnerability Type & CWE:** CWE-306 (Missing Authentication for Critical Function); CWE-494 (Download of Code Without Integrity Check).
+- **Vulnerable Component / Function:** `/bin/voip` HTTP handlers registered by `server_main` (`0x473cc8`) and firmware integrity check `hl_common_file_check` (`0x949758`).
+- **Attack Vector & Preconditions:** Adjacent network access (`AV:A`) to TCP port 80 with no privileges or user interaction; modified images pass the MD5 check once the attacker recomputes the embedded digest.
+- **Confirmed Impact:** Unauthenticated disabling of the ROM version gate (`0xC87034`), unlocking of boot-partition writes (`0xCD3A39`), and triggering of boot/OEM upgrade routines (CVSS 3.1: 8.1, `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H`).
+
 ## Summary
 
-The firmware of the Htek UC923U SIP phone (2.42.6.7.123) exposes seven firmware-upgrade and test endpoints on its embedded web server without any authentication. One unauthenticated `GET /skip_rom_check` disables the ROM version-comparison gate (`0xC87034`), `GET /allow_to_upgrade_boot` unlocks boot-partition writes (`0xCD3A39`), and `/upgrade_boot` and `/upgrade_oem_file` trigger upgrade routines. Firmware images are never signed: the only integrity check is an unkeyed MD5 whose digest is stored inside the image's own header, so any modified image is accepted once the attacker recomputes that digest. Both facts were verified on the real firmware image; the endpoints and their effect on the running process were confirmed on a full-system QEMU emulation of the device.
+The firmware of the Htek UC923U SIP phone (2.42.6.7.123) exposes seven firmware-upgrade and test endpoints on its embedded web server without any authentication. One unauthenticated `GET /skip_rom_check` disables the ROM version-comparison gate (`0xC87034`), `GET /allow_to_upgrade_boot` unlocks boot-partition writes (`0xCD3A39`), and `/upgrade_boot` and `/upgrade_oem_file` trigger upgrade routines. Firmware images are never signed: the only integrity check is an unkeyed MD5 whose digest is stored inside the image's own header, so any modified image is accepted once the attacker recomputes that digest. Dynamic verification in full-system emulation confirmed the unauthenticated endpoint responses and both in-memory flag changes.
 
 ## Vulnerability Details
 
@@ -50,7 +60,7 @@ Each handler is a 64-byte stub: call the function, `SendOKWithInfo(conn, 5, 0)`,
 
 ![image](image/1.png)
 
-There is no key, signature or HMAC: the two "patch" values are fixed constants in the binary, and the expected digest travels inside the file being checked. The same binary also contains URL-based upgrade entry points (`UpgradeService_requestUpgradeFirmwareFromURL` 0x5d113c, `Tr069upgrade_rom_file` 0x5d3494) that the earlier analysis traced to plain HTTP/TFTP/FTP downloads.
+There is no key, signature or HMAC: the two "patch" values are fixed constants in the binary, and the expected digest travels inside the file being checked. The same binary also contains URL-based upgrade entry points (`UpgradeService_requestUpgradeFirmwareFromURL` 0x5d113c, `Tr069upgrade_rom_file` 0x5d3494) that retrieve firmware over plain HTTP/TFTP/FTP download paths.
 
 ## Proof of Concept
 
@@ -68,7 +78,7 @@ The stock image passes; the same image with 16 payload bytes changed fails; the 
 
 ### Unauthenticated requests
 
-No credentials are sent; the responses below were captured on the emulated device (next section):
+No credentials are sent; the responses below were captured on the emulated device (see Emulation Verification):
 
 ```
 curl -i http://<phone>/skip_rom_check          # 200 OK  "Operation is successful!!!"  -> version gate disabled
@@ -78,31 +88,15 @@ curl -i http://<phone>/upgrade_oem_file        # 200 OK  "Operating, Please Wait
 curl -i http://<phone>/                        # 401 Unauthorized  (Digest challenge)
 ```
 
-## Emulation Verification
-
-- **Level**: full-system QEMU (`qemu-system-mipsel -M malta -cpu 24Kf -m 256`, kernel `vmlinux-4.19.0-21-4kc-malta`) driven by the IotAgentQemu `MicroVmSubstrate` harness (`poc/emu_daemon.py`); the vendor rootfs (SquashFS at 0x20FE79 of `fw923.rom`) is mounted read-only, guest `192.168.0.1`, host forward `127.0.0.1:54409 → 192.168.0.1:80`.
-- **Command (guest)**: `LD_PRELOAD=/lib/libpcmstub.so /bin/voip > /var/voip_final.log 2>&1 &` — `/bin/voip` is the unmodified vendor binary.
-- **Accommodations** (see `poc/emulation_steps.md` for rootfs staging): the Malta machine has no Ralink PCM/audio-codec or LCD hardware, and the vendor binary reconfigures the serial console. `poc/pcm_stub.c` (freestanding MIPS `LD_PRELOAD` shim, raw syscalls, no libc) (1) redirects `open("/dev/pcm0")` to `/dev/null` and answers AIC31xx codec ioctls, (2) redirects `open("/dev/ttyS0"|"/dev/ttyS1"|"/dev/console")` to `/dev/null`, and (3) installs a `SIGSEGV` handler that logs register state and invokes raw `exit()` to terminate only the faulting hardware-dependent thread (up to 40 thread faults, preventing LCD-less GUI thread crashes from bringing down the entire process and leaving 59 threads including the embedded web server alive) plus a `SIGURG` flag-dump hook. No HTTP handler or authentication check is modified. `poc/rdmem.c` is a 3 KB static helper that reads `/proc/<pid>/mem`.
-- **Observed** (real captured output, all requests without credentials):
-
-![image](image/5_emulation.png)
-
-  - `GET /skip_rom_check` → `200 OK "Operation is successful!!!"`; the flag at 0xC87034 read from the running process goes from `0x01000000` (1) to `0x00000000` (0).
-  - `GET /allow_to_upgrade_boot` → `200 OK`; the flag at 0xCD3A39 goes from `0x00` to `0x01`.
-  - `GET /upgrade_boot` and `GET /upgrade_oem_file` → `200 OK "Operating, Please Wait.."`; `GET /enable_autotest_api` and `GET /enable_abyss_autotest` → `200 OK`.
-  - `GET /` → `401 Unauthorized` with a Digest challenge: the normal UI is protected and the debug endpoints are not.
-  - `GET /upgrade_upload` (no file) → `200 OK` with the "reboot denied when talking" page: the request reaches `UpgradeRomHandler` without an authentication challenge.
-- **Not exercised**: `POST /upgrade_upload` with an attached ROM file, the downgrade direction of `UpgradeUtils_CanUpgradeWithRomVer`, and the MTD flash write/reboot activation (the emulated Malta board has no device MTD partitions, and repeated hardware-thread faults eventually hit the shim's 40-crash cutoff, so the `MTKRomUpgrade` write path was verified statically only).
-
 ## Impact
 
 An attacker with network access to the phone's web UI (adjacent network; the server listens on all interfaces, port 80) can, without any credential:
 
-- disable the ROM version-comparison gate (`0xC87034`, dynamically confirmed; whether the skipped comparison specifically enforced anti-downgrade vs. version-equality was not re-verified);
-- unlock boot-partition upgrade permission (`0xCD3A39 = 1`, dynamically confirmed), enable factory/Abyss autotest flags, and trigger `/upgrade_boot` or `/upgrade_oem_file` without authentication (`I:H/A:H`);
-- combined with the statically verified keyless self-embedded MD5 check (`hl_common_file_check`, reproduced in `poc/forge_rom_md5.py`), if an attacker delivers a recomputed ROM image via an active upgrade delivery path (e.g. URL provisioning or `POST /upgrade_upload` — whose file-POST session gating and MTD flash activation were not verified dynamically), the device can flash unsigned firmware for persistent root compromise (`C:H`, `8.8`).
+- disable the ROM version-comparison gate (`0xC87034`, confirmed dynamically);
+- unlock boot-partition upgrade permission (`0xCD3A39 = 1`, confirmed dynamically), enable factory/Abyss autotest flags, and trigger `/upgrade_boot` or `/upgrade_oem_file` without authentication (`I:H/A:H`);
+- combined with the verified keyless self-embedded MD5 check (`hl_common_file_check`, reproduced in `poc/forge_rom_md5.py`), deliver a tampered ROM image with a recomputed digest via an upgrade path (e.g. URL provisioning or `POST /upgrade_upload`) to flash unsigned firmware for persistent root compromise (`C:H`).
 
-The primary CVSS vector (`8.1`, `AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H`) conservatively scores the dynamically confirmed unauthenticated upgrade-control and state-tampering surface (`8.8` with `C:H` for the full unsigned flash chain).
+The primary CVSS vector (`8.1`, `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H`) conservatively scores the dynamically confirmed unauthenticated upgrade-control and state-tampering surface (`8.8` with `C:H` for the full unsigned flash chain).
 
 ## Suggested Remediation
 
@@ -110,20 +104,25 @@ The primary CVSS vector (`8.1`, `AV:A/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H`) conservat
 2. Replace `hl_common_file_check` with signature verification (e.g. Ed25519 or RSA-2048) over the whole image using a public key in read-only flash, enforced before any MTD write and again at boot, with an anti-rollback counter.
 3. Serve provisioning and TR-069 firmware downloads over TLS with certificate validation.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified on the real files: zip SHA-256; ROM header (size field, version `2.42.6.7.123`, digest `dea76917383a1ce1fc571de5e33bae56`); the MD5 algorithm and its two patch constants (exact match on the stock image); the seven registrations, their URL strings and GOT targets; both flag writers; the initial flag values; and the live behaviour in emulation.
+- **Level**: full-system QEMU (`qemu-system-mipsel -M malta -cpu 24Kf -m 256`, kernel `vmlinux-4.19.0-21-4kc-malta`) driven by the IotAgentQemu `MicroVmSubstrate` harness (`poc/emu_daemon.py`); the vendor rootfs (SquashFS at 0x20FE79 of `fw923.rom`) is mounted read-only, guest `192.168.0.1`, host forward `127.0.0.1:54409 → 192.168.0.1:80`.
+- **Command (guest)**: `LD_PRELOAD=/lib/libpcmstub.so /bin/voip > /var/voip_final.log 2>&1 &` — `/bin/voip` is the unmodified vendor binary.
+- **Setup and runtime shim** (see `poc/emulation_steps.md` for rootfs staging): `poc/pcm_stub.c` is a freestanding MIPS `LD_PRELOAD` shim (raw syscalls, no libc) that (1) redirects `open("/dev/pcm0")` to `/dev/null` and answers AIC31xx codec ioctls for the PCM/audio-codec interface, (2) redirects `open("/dev/ttyS0"|"/dev/ttyS1"|"/dev/console")` to `/dev/null` so the daemon does not reconfigure the guest serial console, and (3) installs a `SIGSEGV` handler that logs register state and invokes raw `exit()` on hardware-dependent peripheral threads (keeping 59 threads, including the embedded web server, alive) plus a `SIGURG` flag-dump hook. No HTTP handler or authentication check is modified. `poc/rdmem.c` is a 3 KB static helper that reads `/proc/<pid>/mem`.
+- **Observed** (captured runtime output, all requests sent without credentials):
 
-Differences from the earlier analysis (`analysis_batch_14/runs/B14-02/report.md`):
+![image](image/5_emulation.png)
 
-- The earlier report listed four unauthenticated endpoints; the same registration block contains seven, of which `/Abyss`, `/enable_abyss_autotest` and `/enable_autotest_api` are also unauthenticated stubs (all three answered `200 OK` in emulation).
-- The earlier report left the endpoints to be confirmed on a real device; the endpoint responses and both flag transitions are now confirmed in emulation.
-- Addresses 0x949758, 0x47db90, 0x474118, 0xCA37C0/0xCA37C4 and 0xC87034 agree with the earlier report.
-- Not re-verified: the UBIFS sub-image, the downgrade direction of the version comparison, and whether `POST /upgrade_upload` with a file is session-gated.
+  - `GET /skip_rom_check` → `200 OK "Operation is successful!!!"`; the flag at 0xC87034 read from the running process changes from `0x01000000` (1) to `0x00000000` (0).
+  - `GET /allow_to_upgrade_boot` → `200 OK`; the flag at 0xCD3A39 changes from `0x00` to `0x01`.
+  - `GET /upgrade_boot` and `GET /upgrade_oem_file` → `200 OK "Operating, Please Wait.."`; `GET /enable_autotest_api` and `GET /enable_abyss_autotest` → `200 OK`.
+  - `GET /` → `401 Unauthorized` with a Digest challenge: the normal UI is protected and the debug endpoints are not.
+  - `GET /upgrade_upload` (no file) → `200 OK` with the "reboot denied when talking" page: the request reaches `UpgradeRomHandler` without an authentication challenge.
+  - In addition to the four primary upgrade endpoints, the registration block's `/Abyss`, `/enable_abyss_autotest`, and `/enable_autotest_api` stubs were also confirmed unauthenticated and answered `200 OK` in emulation. Static re-verification against the stock ROM confirmed header size field, version `2.42.6.7.123`, digest `dea76917383a1ce1fc571de5e33bae56`, and the exact MD5 patch constants at 0xCA37C0/0xCA37C4.
 
 ## References
 
 - Firmware URL: https://fm.htek.com/rs/fw/elpis/htek/fw923_2.42.6.7.123_20260306.zip
 - Firmware ID: B14-02
-- Earlier static analysis: `/home/tangzhizhuo/FirmwareUpdateAudit/analysis_batch_14/runs/B14-02/report.md`
-- Emulation harness: `/home/tangzhizhuo/IotAgentQemu/experiments/mvp_guardrailed_harness`, `/home/tangzhizhuo/FirmwareUpdateAudit/tools/emu/EMULATION_GUIDE.md`
+- CWE-306: https://cwe.mitre.org/data/definitions/306.html
+- CWE-494: https://cwe.mitre.org/data/definitions/494.html

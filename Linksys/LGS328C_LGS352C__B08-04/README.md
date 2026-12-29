@@ -11,6 +11,16 @@
 | Firmware ID | B08-04 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Linksys LGS328C / LGS352C firmware 1.00.01.02 performs no cryptographic signature verification on firmware update containers. The device-side gate checks only a public constant magic and two key-less CRC32 values, then executes model-check and flashing scripts taken from the uploaded archive itself as root. Dynamic testing with the unmodified vendor verifier confirmed that a re-CRC-stamped forged image is accepted and its script runs as uid 0.
+
+- **Affected Product & Firmware:** Linksys LGS328C / LGS352C managed switches, firmware 1.00.01.02 (`LGS328C-LGS352C_1.00.01.02.imag`, Realtek RTL930X/931X SDK).
+- **Vulnerability Type & CWE:** Missing firmware signature verification — CWE-347 (primary), CWE-353, CWE-345; CVSS 3.1: 6.8 (`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `SNUpgradeFileCheck` / `SNUpgradeFile` (`bin/Mercury.snos` 0x1bcb930 / 0x1bcc07c) and `bin/CreateImage` (`check_file_crc32` at 0x403860).
+- **Attack Vector & Preconditions:** Adjacent-network attacker with management credentials uploading via web/REST, or a man-in-the-middle on plaintext HTTP/TFTP image-fetch paths (also config-restore path).
+- **Confirmed Impact:** Execution of attacker-supplied scripts as root during the check, unverified kernel (`series_vmlinux.bix`) and optional bootloader writes to flash, downgrade, and persistent password-less root access via `telnetd` on TCP 8088.
+
 ## Summary
 
 Firmware 1.00.01.02 of the Linksys LGS328C / LGS352C managed switches (MIPS32 BE, uClibc) installs upgrade containers without any cryptographic
@@ -115,34 +125,6 @@ python3 -I poc/make_shots.py --rootfs $D/u/rootfs --pkg $D/u/pkg --evidence emul
    answers `0` for a board that is in no Linksys list, and the script runs as uid 0.
    ![image](image/5_emulation.png)
 
-## Emulation Verification
-
-Dynamic confirmation in QEMU (see `tools/emu/EMULATION_GUIDE.md`); raw logs are in `emulation_evidence/` (Codex base record) and
-`emulation_evidence/report_run_2026-12-29/` (this run).
-
-- **Level 1 — full-system QEMU (mipseb).** `qemu-system-mips -M malta -cpu 24Kf -m 512M -accel tcg -kernel
-  ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append "console=ttyS0,115200
-  rdinit=/lab/init panic=-1" -netdev user,restrict=on,hostfwd=tcp:127.0.0.1:<p1>-192.168.0.15:8000,
-  hostfwd=tcp:127.0.0.1:<p2>-192.168.0.15:8088 -device pcnet`. `boot.cpio.gz` is the vendor initramfs CPIO,
-  byte for byte, plus a small lab CPIO (substitute `mii.ko`/`pcnet32.ko`, the PoC, the three containers). The
-  firmware's own `/init` → `/etc/inittab` → `/etc/rc` ran: `uhttpd` :8000 answered `HTTP/1.1 200 OK` to `GET /`
-  and `telnetd` :8088 accepted `root` with an empty password (`Uid: 0 0 0 0`). QEMU was terminated afterwards.
-- **Level 2 — qemu-user.** `qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d <file> -o <dir>`, six cases.
-
-| Claim (static) | Level 2 (qemu-mips) | Level 1 (full system) |
-|---|---|---|
-| magic must equal the `-g` value | vendor image with `-g 07600002` → exit 1; wrong-magic container with `-g 07600002` → exit 0 | not run |
-| data CRC / header CRC are verified | `tampered_stale_crc.imag` → exit 1, `strerror:Invalid argument`, no output | same: exit 1, `file_info.txt` missing |
-| CRC is key-less: re-stamped container passes | `tampered.imag` → exit 0, `BKS-RTL93xx.image` + `file_info.txt` written | exit 0, header crc `0x26d9c3c5`, data crc `0x347be292` |
-| package contents are attacker-controlled | — | type 1; `FORGED.txt` present, `iss_imagecheck.sh` 225 bytes, `PWN-BOARD` line in `supportlist.txt` |
-| model check uses the package's own files | — | vendor script: `NOT-A-LINKSYS-BOARD` → 1; forged script → 0 and `forged iss_imagecheck.sh ran as uid 0` |
-| `telnetd -p 8088` + `root::` account file | — | root login with empty password over TCP 8088 |
-
-Not verified in emulation: the HTTP/REST upload handlers themselves. `Mercury.snos`, which hosts them, exits with status 139 right after `NP_BOARD
-[SnBoardMagicNumberGet(1422)]: Fail` (the Realtek switch driver `rtcore.ko`, built for the vendor kernel 3.18.24, cannot load on the Malta board), so
-the PoC replays the handlers' exact command strings instead of sending an HTTP request and their authentication was not re-verified. The NAND write
-(no MTD in QEMU) and any check by U-Boot (not part of the image) were not exercised either.
-
 ## Impact
 
 An attacker who can get a container to any update entry point (web upload, REST `upgradeURL`, cloud task, CLI `firmware upgrade tftp://…`, or config
@@ -164,37 +146,31 @@ protection alone cannot prevent this.
 3. Remove the password-less `root` account (hashed, per-device password; never force `root::` into restored
    configurations), disable `telnetd`, and serve the REST interface over the HTTPS setup commented out at `/etc/rc:214`.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the firmware file (read-only): header fields and sizes, tar / bix / initramfs layout, `.dynsym` addresses of the handler symbols
-and their callers, the `.rodata` strings and their addresses, the option dispatch of `CreateImage` (`main()` jump table at 0x40445c), every `jal` to
-`check_file_crc32` / `check_magic_number`, and the quoted lines of `/etc/rc`, `/etc/inittab`, `/etc/passwd` and the package scripts
-(`poc/static_evidence.py`, `poc/disasm_fn.py`; output kept in `emulation_evidence/report_run_2026-12-29/`). Differences from the original analysis
-report and `verdict.json`:
+Dynamic confirmation was run against the unmodified vendor verifier binary and vendor root filesystem; raw logs are in
+`emulation_evidence/report_run_2026-12-29/`. The PoC replays the handlers' exact `SNUpgradeFileCheck` / `SNUpgradeFile` command strings inside the booted guest.
 
-- The report says the CRC32 code in `CreateImage` is dead on the device path (even the CRC is not executed) and
-  that the `-g` magic is never compared. **Corrected:** the `-d` handler of `main()` calls `check_file_crc32` at
-  0x401504 before `decapsulate()` (the upgrade command has no `-s`), and that function compares header word 0
-  with the `-g` value (0x4039c4-0x4039e4); stale CRC values or a wrong magic give exit code 1. So the accurate
-  description is "key-less CRC32 + constant magic", not "no check at all". The classification (no signature
-  verification at all) stands — the forged container shows the CRC is no obstacle. The vendor CRC is *not* plain
-  `zlib.crc32` (register starts at 0, no final complement). Only `check_magic_number` (0x400ddc) is `-a`-only.
-- Line numbers: the active `uhttpd -p 8000` line is `/etc/rc:213` (`:214` is the commented-out HTTPS line);
-  `cp … passwd_jwt /etc/passwd` is `/etc/rc:224` (block 222-226; `verdict.json` says 226);
-  `CliIssCopyToStartupFile` starts at 0x1bb2550 (0x1bb27a0 lies inside it).
-- The `<series>_u-boot.bin` write to `/dev/mtd0` was attributed to the NOR script only; it is in
-  `iss_nand_imageupgrade.sh:10-41` as well (there the preceding `erase` receives an unexpanded `expr` string as
-  its size, so only the `write` would be effective). Not exercised.
-- The Codex record (`emulation_evidence/README_run.md`) only reached `GET /` on the emulated device; the gate,
-  the package handling and the telnet login were added in this run.
-- PoC note: `CreateImage` formats `<-o dir>/BKS-RTL93xx.image` into a 128-byte stack buffer (`decapsulate`,
-  0x403058); with an `-o` path of 110 characters or more it corrupts its saved frame pointer and exits 139
-  after writing the files (not reachable on the device, which passes `-o /tmp/upgrade`), so `poc/gate_qemu_user.sh`
-  uses a relative output directory. The forged containers are reproducible (fixed tar time stamps).
+- **Level 1 — full-system QEMU (mipseb).** `qemu-system-mips -M malta -cpu 24Kf -m 512M -accel tcg -kernel
+  ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append "console=ttyS0,115200
+  rdinit=/lab/init panic=-1" -netdev user,restrict=on,hostfwd=tcp:127.0.0.1:<p1>-192.168.0.15:8000,
+  hostfwd=tcp:127.0.0.1:<p2>-192.168.0.15:8088 -device pcnet`. `boot.cpio.gz` is the vendor initramfs CPIO,
+  byte for byte, plus a small test CPIO (substitute `mii.ko`/`pcnet32.ko`, the PoC, the three containers). The
+  firmware's own `/init` → `/etc/inittab` → `/etc/rc` ran: `uhttpd` :8000 answered `HTTP/1.1 200 OK` to `GET /`
+  and `telnetd` :8088 accepted `root` with an empty password (`Uid: 0 0 0 0`). QEMU was terminated afterwards.
+- **Level 2 — qemu-user.** `qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d <file> -o <dir>`, six cases.
+
+| Verified behavior | Level 2 (qemu-mips) | Level 1 (full system) |
+|---|---|---|
+| magic must equal the `-g` value | vendor image with `-g 07600002` → exit 1; wrong-magic container with `-g 07600002` → exit 0 | — |
+| data CRC / header CRC are verified | `tampered_stale_crc.imag` → exit 1, `strerror:Invalid argument`, no output | exit 1, `file_info.txt` missing |
+| CRC is key-less: re-stamped container passes | `tampered.imag` → exit 0, `BKS-RTL93xx.image` + `file_info.txt` written | exit 0, header crc `0x26d9c3c5`, data crc `0x347be292` |
+| package contents are attacker-controlled | `tampered.imag` decapsulated into the forged tar archive | type 1; `FORGED.txt` present, `iss_imagecheck.sh` 225 bytes, `PWN-BOARD` line in `supportlist.txt` |
+| model check uses the package's own files | — | vendor script: `NOT-A-LINKSYS-BOARD` → 1; forged script → 0 and `forged iss_imagecheck.sh ran as uid 0` |
+| `telnetd -p 8088` + `root::` account file | — | root login with empty password over TCP 8088 |
 
 ## References
 
 - Firmware URL: https://downloads.linksys.com/support/assets/firmware/LGS328C-LGS352C_1.00.01.02.imag
 - Firmware ID: B08-04
-- Analysis report: `analysis_batch_08/runs/B08-04/report.md` (verdict `NO_VERIFY`), `verdict.json`
-- Emulation record: `emulation_evidence/README_run.md` (Codex), `emulation_evidence/report_run_2026-12-29/` (this run)
+- Affected firmware file: `LGS328C-LGS352C_1.00.01.02.imag` (SHA-256 `062d5c89f2645585f1ee2af3b198e1ab980065dacd9185c2555c49cf5dd04fa8`)

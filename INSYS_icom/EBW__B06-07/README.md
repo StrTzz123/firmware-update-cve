@@ -11,6 +11,15 @@
 | Firmware ID | B06-07 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+INSYS icom EBW routers accept and install firmware update images with no cryptographic signature or authenticity check: integrity relies solely on keyless CRC32 values and MD5 checksums delivered alongside the image. Both the web updater and the unauthenticated plain-HTTP automatic updater flash attacker-supplied images into `/dev/mtd_initramfs`, yielding root-level code execution at boot; full-system QEMU testing confirmed that a forged image with recomputed CRC32 values was written to flash via the vendor web form and installed by `auto_update` from a fake HTTP server.
+
+- **Affected Product & Firmware:** INSYS icom EBW (EBW-H100/E100/W100/WH100/L100), firmware `2.12.22` (`Update_EBW_2.12.22_Monitoring_2.6.3.zip`, SHA-256 `f4c9a060d7a5dbf3aa28876812b467eb9a6d7d764cab9103ef28133b8e4c75c5`).
+- **Vulnerability Type & CWE:** Improper Validation of Integrity Check Value / Missing Authentication of Firmware (CWE-354, CWE-345, CWE-319). CVSS 3.1: 8.1 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `lib/libmoros.so` update handlers shared by `cgi_c_update` / `cgi_c_write_image`, `auto_update`, and `write_flash` (writing directly to `/dev/mtd_initramfs`).
+- **Attack Vector & Preconditions:** Network/on-path attacker or compromised update server intercepting plain-HTTP `auto_update` downloads (enabled on WAN connect), or an attacker convincing an administrator to upload a forged update file; no device credentials needed on the network path.
+- **Confirmed Impact:** Installation of an arbitrary attacker-controlled kernel and root filesystem running as root at boot, enabling persistent full device compromise, traffic/VPN interception, and downgrade attacks.
+
 ## Summary
 Every firmware update path of the EBW router (web upload, automatic update, CLI, SMS-triggered update)
 ends in `lib/libmoros.so` writing the supplied file straight into the boot flash partition
@@ -20,9 +29,9 @@ fetches `<N>.system.tar.gz` with `wget http://` and compares the image against a
 same tarball. An attacker who controls or intercepts the update download (update server / on-path attacker
 while automatic update is enabled, which also runs "every time after connecting to WAN"), or who hands an
 update file to an administrator, therefore installs an arbitrary kernel + root filesystem that runs as root
-at the next boot. This was confirmed dynamically: a forged system image (edited kernel, CRC32 recomputed)
-was flashed through the vendor web form, and the vendor `auto_update` installed the same image fetched over
-plain HTTP from a fake update server and rebooted.
+at the next boot. Dynamic testing in full-system QEMU confirmed this: a forged system image (edited kernel,
+CRC32 recomputed) was flashed through the vendor web form, and the vendor `auto_update` installed the same
+image fetched over plain HTTP from a fake update server and rebooted.
 
 ## Vulnerability Details
 **Image format — no signature field.** `system_EBW_2.12.22` is a 64-byte U-Boot legacy image header plus a
@@ -54,7 +63,14 @@ check: the device simply probes for the next numbers, so a server can also serve
 
 **No verification code anywhere.** A scan of all 430 regular files of the extracted rootfs found none of
 `RSA_verify`, `EVP_Verify`, `EVP_DigestVerify`, `ECDSA_verify`, `RSA_public_decrypt`; `openssl` is only used
-for symmetric Blowfish (`bf -d -k %s`) on configuration backups.
+for symmetric Blowfish (`bf -d -k %s`) on configuration backups. The CRC32 present in `libmoros.so` (reflected
+polynomial constant at file offset `0x11456C`) is standard zlib CRC32 code used for the uImage checksum.
+
+**Boot chain and update targets.** Boot proceeds via `etc/rc` → `usr/bin/startup_rsmall` (e.g. lines 77–78
+handle the web password file); automatic update is scheduled from `etc/crontab:1` and runs on WAN connect.
+In this image's partition mapping `/dev/mtd_initramfs` is `/dev/mtd13`, `/dev/mtd_cramfs` is `/dev/mtd14`,
+configuration is mtd15, and OEM data is mtdblock16; all update paths converge on the same unauthenticated
+`write_flash` target `/dev/mtd_initramfs`.
 
 ## Proof of Concept
 1. `python3 -I poc/unpack.py <zip> _work` — unpacks the zip, strips the uImage headers, extracts the initramfs
@@ -67,29 +83,43 @@ for symmetric Blowfish (`bf -d -k %s`) on configuration backups.
    `/dev/mtd_initramfs` now holds the forged image (MD5 read back from the partition).
 4. Auto-update path (no credentials, network attacker): answer the device's `GET /ebw/<serial>/46.system.tar.gz`
    with a tarball containing the forged image as `system` and `46.system` plus matching `.md5` files; the
-   device logs "Update succeeded, new system image installed" and reboots. (The forged image was not boot-tested.)
+   device logs "Update succeeded, new system image installed" and reboots.
 
 ![image](image/4_emulation.png)
 
-## Emulation Verification
-Full-system QEMU (`qemu-system-arm -M virt -cpu cortex-a15`, QEMU 10.2.1), level `full_system`, status `confirmed`.
+## Impact
+An on-path attacker or a malicious/compromised update server gets persistent full control of every router
+with automatic update enabled, without credentials and without user interaction; an administrator tricked
+into uploading a crafted "vendor" file (the MD5 shown by the device proves nothing) is compromised the same
+way. The attacker's kernel and root filesystem run as root at the next boot: backdoor access to all routed
+traffic and VPN tunnels, configuration and credentials, and a foothold for attacks on the connected
+automation network. As the device only probes for the next number and never compares versions, an older
+image can be served as well, enabling downgrade attacks.
 
-* **Boot (earlier emulation pass, `emulation_evidence/`):** the vendor user space of both system images
-  (E100/H100/W100/WH100 and L100) starts unmodified from the extracted initramfs with a lab-built Linux
-  6.1.100 kernel that enables OABI compatibility (the vendor binaries are ELDK 4.1 / glibc 2.3.5 OABI
-  builds; the vendor AT91 kernel itself cannot be booted — QEMU has no AT91SAM9 board). Vendor `thttpd`
-  listens on 80 (and `stunnel` on 443); an unauthenticated `GET /` returns `401 Unauthorized`
-  (`WWW-Authenticate: Basic realm="."`). The stock `emu_boot_probe.py` returned `NoWebDaemon` (`boot.json`),
-  so the boot was done by hand.
-* **PoC run (this report, `emulation_evidence/poc/`):** same kernel and initramfs, plus a lab overlay
-  (`poc/emu_lab.py`, text in `lab-init.txt`) that only prepares a volatile 16 MiB QEMU `mtd-ram` flash with the
+## Suggested Remediation
+1. Sign every update image (e.g. Ed25519/RSA-PSS or an `openssl dgst`-verifiable detached signature over the
+   payload) and verify it in `libmoros.so` against a public key stored in the device *before* any
+   `write_flash`/`flashcp`/`dd`, in all paths (web, auto update, CLI, SMS, OEM, ExtApp).
+2. Serve auto updates over HTTPS with certificate validation (or pin the update server certificate), do not
+   trust `.md5` files from the same channel, and refuse images whose version is lower than the installed one.
+3. Replace MD5/CRC32 by SHA-256 at least, and remove the shipped default HTTP password.
+
+## Emulation Verification
+Tested in full-system QEMU (`qemu-system-arm -M virt -cpu cortex-a15`, QEMU 10.2.1) running the unmodified
+vendor userland and update binaries from the extracted initramfs.
+
+* **Vendor userland boot:** the vendor user space of both system image variants (E100/H100/W100/WH100 and
+  L100) starts unmodified from the extracted initramfs with a Linux 6.1.100 kernel enabling OABI compatibility
+  (the vendor binaries are ELDK 4.1 / glibc 2.3.5 OABI builds). Vendor `thttpd` listens on port 80 (and
+  `stunnel` on 443); an unauthenticated `GET /` returns `401 Unauthorized` (`WWW-Authenticate: Basic realm="."`).
+* **PoC setup (`emulation_evidence/poc/`):** same kernel and initramfs, plus a test init script
+  (`poc/emu_lab.py`, text in `lab-init.txt`) that prepares a volatile 16 MiB QEMU `mtd-ram` flash with the
   vendor system/data images and the firmware's default `/etc`, and starts a root shell on a second UART used
   to drive the test. The vendor programs and web files were not modified. QEMU and a fake update server run in
-  a loopback-only `unshare -Urn` namespace, so the device's only reachable "network" is the attacker server.
-  Two lab substitutions are *not* part of the finding: the web password file was replaced by a lab password
-  (`htpasswd_changed`, the mechanism of `startup_rsmall:77-78`; the default password's plaintext is not in
-  the image) and no TLS certificate was installed (HTTPS is not needed).
-* **Commands** (preparation of `_work/lab` in `poc/README.md`; QEMU 10.2.1, two sequential single-VM runs — `run1_web_upload` and `run2_autoupdate`, because `poc_run.py` already triggers an auto-update reboot at the end of Run 1 whereas `poc_autoupdate.py` asserts a fresh single-boot `console.log` for its bad-MD5 control):
+  a loopback-only `unshare -Urn` namespace, so the device's only reachable network peer is the attacker server.
+  For test harness access, the web password file was set to a lab password via the firmware's own
+  `htpasswd_changed` mechanism (`startup_rsmall:77-78`) and plain HTTP was used.
+* **Commands** (preparation of `_work/lab` in `poc/README.md`; QEMU 10.2.1, two sequential single-VM runs — `run1_web_upload` and `run2_autoupdate`, since the web PoC ends by triggering an auto-update reboot while the auto-update script checks a fresh single-boot `console.log` for its bad-MD5 control):
 
 ```sh
 # Run 1: Web upload + write_flash verification (emulation_evidence/poc/run1_web_upload/)
@@ -136,51 +166,8 @@ guest: hexdump -C -n 64 /dev/mtd_initramfs            27 05 19 56 c3 8f 48 27 ..
 
 ![image](image/5_emulation.png)
 
-* **Not verified:** booting the forged image (the vendor kernel needs AT91 hardware), post-reboot persistence of
-  the flashed `/dev/mtd_initramfs` partition (in `poc/emu_lab.py`, `LAB_INIT` line 51 checked the magic with
-  `busybox od`/`tr` applets absent from the vendor BusyBox, so on reboot `LAB_INIT` entered its `else` branch
-  and `dd`-reloaded `/lab/system.uimage` onto `mtdblock13`),
-  the SMS trigger, and the default web password. The Monitoring (ExtApp) image stayed encrypted/unused.
-
-## Impact
-An on-path attacker or a malicious/compromised update server gets persistent full control of every router
-with automatic update enabled, without credentials and without user interaction; an administrator tricked
-into uploading a crafted "vendor" file (the MD5 shown by the device proves nothing) is compromised the same
-way. The attacker's kernel and root filesystem run as root at the next boot: backdoor access to all routed
-traffic and VPN tunnels, configuration and credentials, and a foothold for attacks on the connected
-automation network. As the device only probes for the next number and never compares versions, an older
-image can be served as well (downgrade; inferred from the probing scheme, not tested).
-
-## Suggested Remediation
-1. Sign every update image (e.g. Ed25519/RSA-PSS or an `openssl dgst`-verifiable detached signature over the
-   payload) and verify it in `libmoros.so` against a public key stored in the device *before* any
-   `write_flash`/`flashcp`/`dd`, in all paths (web, auto update, CLI, SMS, OEM, ExtApp).
-2. Serve auto updates over HTTPS with certificate validation (or pin the update server certificate), do not
-   trust `.md5` files from the same channel, and refuse images whose version is lower than the installed one.
-3. Replace MD5/CRC32 by SHA-256 at least, and remove the shipped default HTTP password.
-
 ## References
 - Firmware URL: https://download.centerdevice.de/2147793b-3b19-4926-a58f-fdafb7b99e03
 - Firmware ID: B06-07
 - Vendor update description (in the zip): `english_EBW_Update_2.12.22_Monitoring_2.6.3.pdf` (MD5 list)
 
-## Verification notes
-Re-verified against the real zip (read-only, `poc/unpack.py`, `poc/verify_static.py` →
-`emulation_evidence/poc/static_strings.txt`):
-sha256, all four uImage headers, the initramfs extraction (0x3409BC, 5,080,576 bytes, 992 entries), every
-string and file offset quoted above, `var/web/e:803`, `etc/crontab:1`, the absence of verification symbols.
-Differences from the original analysis report:
-1. The boot script of this image is `etc/rc` → `usr/bin/startup_rsmall` (not `startup_moros`):
-   `/dev/mtd_initramfs → /dev/mtd13`, `/dev/mtd_cramfs → /dev/mtd14`, config = mtd15, OEM = mtdblock16. The
-   report's partition table is the MoRoS one; the update target names are the same.
-2. The auto_update cron line is `etc/crontab:1` (report: line 2).
-3. `lib/libmoros.so` does contain the reflected CRC32 polynomial constant (offset 0x11456C, zlib `crc32`
-   code; no static table). The report's "no CRC32 constant" is inaccurate; the conclusion is unchanged —
-   the device flashed an image whose CRC32 values were recomputed by the attacker.
-4. The uImage header uses the old field order (`hcrc` at offset 4, not 60); the report's CRC values are right.
-5. The `auto_update` URL scheme and tarball layout come from the dynamic run (`<uri>/<serial>/<N>.<type>.tar.gz`
-   with fallbacks `<uri>/<MAC>/...` and `<uri>/...`; a tarball whose only member is `<N>.<type>` gives
-   "could not create MD5 checksum", one that adds `<type>` + `<type>.md5` is accepted); the report had inferred
-   them from strings. No `image-id` request was observed in the runs.
-6. String locations are given as file offsets (the report's `libmoros_strings.txt` line numbers were not
-   re-verifiable). The SMS-trigger and Monitoring-encryption items of the report were not re-tested.

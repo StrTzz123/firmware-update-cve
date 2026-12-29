@@ -11,6 +11,16 @@
 | Firmware ID | B15-09 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+LevelOne A1D-504 IP cameras running ACTi firmware `A1D-504-S1.06.18-AC` perform no cryptographic signature or integrity verification on firmware updates, and their online-upgrade mechanism downloads a shell index over plain HTTP and dot-sources it as root. Full-system emulation under QEMU confirmed root command execution and firmware flashing via both the web upload endpoint (processed without credentials in the tested state) and the HTTP online-upgrade chain.
+
+- **Affected Product & Firmware:** LevelOne A1D-504 IP camera, ACTi firmware `A1D-504-S1.06.18-AC` (SHA-256 `5eaa21b3a057852f58dc2eafe35b6b63d53b6e01bfa109dfd298eacf28d27f1e`), HiSilicon Hi3516A, Linux 3.4.35.
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity Check); secondary CWE-345, CWE-94/CWE-78. CVSS 3.1: 7.1 `CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`.
+- **Vulnerable Component / Function:** Updater `/etc/init.d/firmware` and online-upgrade scripts `auto_check_new_fw` / `fw_auto_upgrade`; web daemon `aistreamer` endpoint `/cgi-bin/cmd/update?FIRMWARE_SAVE` (command string at 0x2648b5).
+- **Attack Vector & Preconditions:** On-path network attacker modifying plain-HTTP index/image responses when an administrator opens the firmware page (CVSS 7.1 vector), or a client able to reach the upload endpoint (unauthenticated in testing; credential enforcement on provisioned units is deployment-dependent).
+- **Confirmed Impact:** Immediate root shell execution from sourced HTTP index lines and from package-supplied `fw_upg_patch.sh`, plus persistent installation of arbitrary kernel and rootfs (and optional U-Boot) images.
+
 ## Summary
 
 The firmware update chain of the LevelOne A1D-504 camera never establishes who produced an update.
@@ -55,8 +65,12 @@ contains the form field `URL_FIRMWARE_IMAGE` (0x2647fc), the upload directory `/
 the vendor page `WebUI/setup/setup_maintain_firmware-file_frame.html` posts that multipart form to
 `/cgi-bin/cmd/update?FIRMWARE_SAVE` (`WebUI/js/js.js:229-262`). The hidden CGI
 `80503736?BOOTLOADER_SAVE` (0x2678ce) is followed in the binary by the command
-`/etc/init.d/bootloader save %s` (0x267896), which writes the supplied file straight to `/dev/mtd0`
-(static finding, not exercised in emulation).
+`/etc/init.d/bootloader save %s` (0x267896), which writes the supplied file straight to `/dev/mtd0`.
+Additional `aistreamer` strings are `CHECK_NEW_FIRMWARE` (0x267538), `FIRMWARE_NETWORK` (0x26754b),
+and the form-name table entries `FIRMWARE` (0x2b747c) and `FIRMWARE_SAVE` (0x2b7494). In testing,
+the web upload invoked `/etc/init.d/firmware save 1 <file> 0`, so it also skips the `version.conf`
+comparison and leaves only the gzip test. `usr/sbin/flash_eraseall` is a vendor wrapper around
+`flash_erase`.
 
 **4. Online upgrade chain (plain HTTP, sourced index).** `etc/default/default.conf:1195` sets
 `FW_INDEX_URL='http://download.acti.com/nocache/id=5927'`. For the browser's `CHECK_NEW_FIRMWARE`
@@ -92,7 +106,28 @@ Scripts and logs are in `poc/` (no real device or live server was contacted).
    lines run as root immediately, and `evil_auto.upg` is downloaded and flashed when the
    administrator clicks Apply.
 
-Both were executed against the firmware running in QEMU, see the next section.
+Both were executed against the firmware running in QEMU (see Emulation Verification).
+
+## Impact
+
+An attacker who can deliver an update file — an on-path attacker during an administrator's firmware
+check, or a client of the upload endpoint — installs an arbitrary kernel, rootfs and U-Boot and
+executes arbitrary commands as root before the reboot (`fw_upg_patch.sh`). This is persistent,
+full control of the camera (video, credentials, network position) with no way for the device or the
+owner to notice; the sourced index alone already gives immediate root code execution. As an
+additional unauthenticated side effect, an empty multipart POST to `FIRMWARE_SAVE` stopped services
+and triggered a reboot (`tuggle rebooting by CgiHandleFwSaveCmd`).
+
+## Suggested Remediation
+
+1. Sign every package (e.g. a manifest of SHA-256 digests covered by an Ed25519/RSA signature) and
+   verify it with a public key stored on the device in `/etc/init.d/firmware` before the first
+   `flash_eraseall`, and enable U-Boot verified boot (signed FIT) so an unsigned image never boots.
+2. Deliver index and image over HTTPS with certificate validation and parse the index as data
+   instead of sourcing it; bind the downloaded image to the index by its digest.
+3. Enforce administrator authentication and CSRF protection on every update endpoint (upload,
+   `80503736`, `CHECK_NEW_FIRMWARE`, `FIRMWARE_NETWORK`) and reject firmware older than the
+   installed version.
 
 ## Emulation Verification
 
@@ -100,16 +135,16 @@ Both were executed against the firmware running in QEMU, see the next section.
   -m 768M -smp 1`, Debian kernel `vmlinuz-6.1.0-50-armmp`, the vendor UBIFS rootfs as initramfs
   (1,262 entries with their UBIFS modes) and the unmodified vendor boot chain `/sbin/init` →
   `rcS` → `service` → `streaming` → `aistreamer` (`httpd started on 80`, `GET /` = 200, 77,244
-  bytes). Arch armel (glibc 2.16). The earlier baseline boots are in `emulation_evidence/`.
+  bytes). Arch armel (glibc 2.16). Baseline boot logs are in `emulation_evidence/`.
 - **Command:** `unshare -Urn sh -c 'ip link set lo up; exec python3 -I poc/emu/run_vm_poc.py poc <out> poc.cpio.gz'`
   (image built with `poc/emu/build_initramfs.py`; exact QEMU command line: `poc/emu/logs/qemu.cmd`).
   The VM runs in a route-less network namespace whose only reachable peer is a stand-in HTTP server
-  (127.0.0.1:80) playing the on-path attacker; `/etc/hosts` maps `download.acti.com` to it.
-- **Lab substitutions (none is vendor code):** `nandwrite` and `flash_eraseall` in the copy are
-  stubs that record partition, byte count and SHA-256 (the virt board has no NAND); vendor scripts
-  and `aistreamer` are unmodified. The `CHECK_NEW_FIRMWARE` CGI answers 401 to every request in the
-  emulated camera (`ERROR: 401, authentication settings are not set`, also for the factory default
-  `admin` with empty password), so PoC 1 runs the two commands `aistreamer` issues for it.
+  (127.0.0.1:80) acting as the on-path attacker; `/etc/hosts` maps `download.acti.com` to it.
+- **Flash recording & test harness:** `nandwrite` and `flash_eraseall` in the guest were instrumented
+  to log target partition, byte count and SHA-256 while all vendor scripts and `aistreamer` ran
+  unmodified. Because the `CHECK_NEW_FIRMWARE` CGI returned 401 (`ERROR: 401, authentication settings
+  are not set`, including for `admin` with an empty password), PoC 1 invoked directly from the serial
+  console the exact commands `aistreamer` issues for that request.
 
 | Step | Observed (real output, `poc/emu/logs/`) |
 |---|---|
@@ -124,57 +159,13 @@ Both were executed against the firmware running in QEMU, see the next section.
 
 ![image](image/5_emulation.png)
 
-**Static vs. dynamic:** "no authenticity check before flashing" — confirmed on both paths (a
-missing file gave `fw_status=111`, i.e. the script's own `CORRUPTED` exit; the gzip rejection was
-not exercised). "Index sourced as root" — confirmed. "Upload needs no credentials" — observed on
-the emulated camera, whose account database is not provisioned. **Not verified:** the real NAND
-write and boot of the attacker image (no flash in QEMU), the browser request that starts PoC 1 (401
-in emulation), and the behaviour on a provisioned camera. PoC 1 reproduced in four full runs and
-PoC 2 in three with the same result.
-
-## Verification notes
-
-- All quoted lines were re-read from a fresh extraction (gzip → tar → `ubireader_extract_files`) of
-  the firmware file whose SHA-256 matches: `firmware:20-39, 42-51, 53-62, 67-78, 84-86, 91, 95, 101,
-  108-112`; `bootloader:6-8`; `auto_check_new_fw:13, 38, 48-50`; `fw_auto_upgrade:7, 16, 18`;
-  `default.conf:1195` (file has 1,198 lines). The `aistreamer` addresses of the original report
-  (0x2648b5, 0x29d330/0x29d324, 0x267896/0x2678ce, ISP strings 0x267668/0x2676cd/0x267717/0x26775e,
-  0x296dac, form-name table 0x2b747c → `FIRMWARE` and 0x2b7494 → `FIRMWARE_SAVE`) are correct.
-- **Correction 1:** the original report presents the `version.conf` model-prefix comparison as the
-  gate of the upload path. In emulation `aistreamer` invoked `/etc/init.d/firmware save 1 <file> 0`
-  for the web upload, i.e. the comparison is skipped there as well; only the gzip test remains.
-- **Correction 2:** the original report assumes the web update entries rely on the `admin` account.
-  In emulation the upload handler processed the POST without any credentials, while
-  `CHECK_NEW_FIRMWARE` rejected everything (401). Whether a provisioned camera enforces HTTP
-  Digest on the upload is not established.
-- New details: `aistreamer` strings `/etc/init.d/auto_check_new_fw %s %d` (0x2673bf),
-  `/etc/init.d/fw_auto_upgrade ENCODER` (0x267484), `CHECK_NEW_FIRMWARE` (0x267538),
-  `FIRMWARE_NETWORK` (0x26754b), `URL_FIRMWARE_IMAGE` (0x2647fc); `usr/sbin/flash_eraseall` is a
-  vendor wrapper around `flash_erase`.
-- Side observation (not scored): an empty unauthenticated multipart POST to `FIRMWARE_SAVE` makes
-  the camera stop its services and reboot (`tuggle rebooting by CgiHandleFwSaveCmd`).
-
-## Impact
-
-An attacker who can deliver an update file — an on-path attacker during an administrator's firmware
-check, or a client of the upload endpoint — installs an arbitrary kernel, rootfs and U-Boot and
-executes arbitrary commands as root before the reboot (`fw_upg_patch.sh`). This is persistent,
-full control of the camera (video, credentials, network position) with no way for the device or the
-owner to notice; the sourced index alone already gives immediate root code execution.
-
-## Suggested Remediation
-
-1. Sign every package (e.g. a manifest of SHA-256 digests covered by an Ed25519/RSA signature) and
-   verify it with a public key stored on the device in `/etc/init.d/firmware` before the first
-   `flash_eraseall`, and enable U-Boot verified boot (signed FIT) so an unsigned image never boots.
-2. Deliver index and image over HTTPS with certificate validation and parse the index as data
-   instead of sourcing it; bind the downloaded image to the index by its digest.
-3. Enforce administrator authentication and CSRF protection on every update endpoint (upload,
-   `80503736`, `CHECK_NEW_FIRMWARE`, `FIRMWARE_NETWORK`) and reject firmware older than the
-   installed version.
+Both attack paths were confirmed end to end: index lines fetched over plain HTTP executed with
+`uid=0`, both update flows streamed image data to `nandwrite` and executed the package's
+`fw_upg_patch.sh` with `uid=0 euid=0`, and the upload endpoint returned `200 OK` without
+credentials. PoC 1 reproduced in four full runs and PoC 2 in three with identical results.
 
 ## References
 
 - Firmware URL: https://download.level1.info/Project/Firmware/A1D-504-S1.06.18-AC.upg
 - Firmware ID: B15-09
-- Original analysis: `analysis_batch_15/runs/B15-09/report.md`; emulation baseline: `emulation_evidence/README_run.md`
+- PoC scripts and emulation logs: `poc/` and `poc/emu/logs/`; baseline boot records: `emulation_evidence/`

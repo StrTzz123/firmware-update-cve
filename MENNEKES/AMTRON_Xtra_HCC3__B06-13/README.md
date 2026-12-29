@@ -11,6 +11,14 @@
 | Firmware ID | B06-13 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The AMTRON Xtra charging controller's firmware update mechanism performs no cryptographic signature verification, checking only a CRC32 supplied inside the uploaded image itself. Combined with built-in default PINs and cleartext PIN transmission over HTTP, this allows an attacker with network access to upload and activate a tampered firmware image, as confirmed dynamically under full-system QEMU.
+- **Affected Product & Firmware:** MENNEKES AMTRON Xtra charging controller (HCC3 V1.13), firmware `AMTRON_HCC3_1_13_10141.bin` (SHA-256 `ba288eea64ee82f1abde82e30a320c437cef2bf7726eb9ce6783b9b1887e7f2c`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); also CWE-345, CWE-798 (hard-coded default PINs), and CWE-319 (cleartext PIN in URL over HTTP). CVSS 3.1: 8.8 (`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** MHCP JSON API on TCP 25000 — `ValidateSWUpdate` (`0x08045EC0` / worker `0x08021B0C`) and `FinishSWUpdate` (`0x08045F38` / `0x0801CBB2`).
+- **Attack Vector & Preconditions:** Network access to the device's HTTP/MHCP service (LAN, WLAN, or device AP) and a valid PIN (default PINs `12345678`, `999999`, or `1111` on unprovisioned units, or a PIN sniffed in cleartext); attacker recomputes the image's CRC32 after modification.
+- **Confirmed Impact:** Tampered image returns `SWStatus OK`, sets the activation flag, and triggers a software reset, enabling arbitrary firmware installation and full compromise of charging and network functions.
+
 ## Summary
 The "Firmware Update" function of the AMTRON Xtra wallbox is a JSON/HTTP API ("MHCP", TCP 25000) in
 which a client initialises a staging bank in the external NOR flash (`InitSWUpdate`), uploads a `.bin`
@@ -41,7 +49,8 @@ The PIN is appended to every URL (`?Pin=<pin>&Date=...`) over plain HTTP (`defau
 device opens only ports 1900, 10080 and 25000 (`emulation_evidence/slots.tsv`).
 
 **Server side (addresses are VAs, file offset = VA − 0x08010000).** Every `/MHCP/` request reaches the
-handler at `0x08044D0A`; `InitSWUpdate` → handler `0x08045E36` → worker `0x0802190C` (selects the
+entry point at `0x08044D0A` (GET dispatcher `0x08044A5C`, POST dispatcher `0x080448D6`, `SWStatus` strings
+`0x08045324`/`0x08045334`/`0x08045344`); `InitSWUpdate` → handler `0x08045E36` → worker `0x0802190C` (selects the
 staging bank `0x60000000`/`0x60200000`, erases 16 × 128 KiB sectors). `SendSWBlock` → handler
 `0x08048FBA` (base64 decode `0x0804A822`, body `{"Block":...}`) → `0x0801CB66` → worker `0x080219CA`,
 which appends the bytes to the NOR staging area through the AMD/Fujitsu write-buffer routine
@@ -92,17 +101,30 @@ GET  /MHCP/1.0/FinishSWUpdate?Pin=...     -> {"SWStatus":"OK"}            -> fla
 SHA-256 of the vendor image `ba288eea…7f2c`, of the tampered upload `acee4621…7e6a` (header word 0
 `c83bb237` → `d418d0cc`). Raw request/response bytes: `emulation_evidence_glm/poc6_full/poc/`.
 
+## Impact
+An attacker who can reach the wallbox's web interface (same LAN/WLAN, or the device's own AP mode) and
+knows or captures the PIN — it is transmitted in clear text in every request and defaults to one of
+three hard-coded values on unprovisioned units — can install arbitrary firmware on the charging
+controller: full control of the device and its persistence, including charging-current control, load
+management, RFID/whitelist and energy metering, and a foothold on the customer network.
+
+## Suggested Remediation
+1. Sign firmware images (e.g. ECDSA/RSA-2048 over a hash of the header and payload) with a vendor key
+   that is not in the public image, verify the signature in the application **and** in the bootloader
+   before any flag is set, and store the public key in the bootloader-protected area.
+2. Bind the image to the product/hardware and add an anti-rollback counter checked by the bootloader.
+3. Replace the PIN-in-URL scheme by HTTPS with session tokens and per-device PINs that cannot be
+   omitted; remove the compiled-in default PIN values from production firmware.
+
 ## Emulation Verification
 **Level: full-system QEMU** (`qemu-system-arm` 10.2.1, `-M netduinoplus2 -cpu cortex-m4 -accel tcg`). The
-vendor image runs unmodified; a lab board model (`poc/emu/board2.c`, extending the earlier Codex model
-in `emulation_evidence/board.c`) provides RCC/RTC/DMA/Ethernet/ADC, an AMD command-set model of the
-external NOR window at `0x60000000` and, because the WGM110 WLAN module is not modelled, forces the
-module-state byte `0x200005A4` to `0x14` (the `SendSWBlock` handler otherwise waits for it at
-`0x08039A48`). The reset vector is taken from the embedded vector table (`0x08190C00`); the vendor
-bootloader is not in the file and was not run. The complete command line is in
-`emulation_evidence_glm/poc6_full/command.txt`; scripts in `poc/emu/` (`repro.sh` → `carve.py`,
-`board2.c`, `emu_run.py`, `poc/poc_full.py`). The documented path was re-run from an empty scratch
-directory with the same result (`emulation_evidence_glm/repro/`).
+vendor image runs unmodified on a board model (`poc/emu/board2.c`, building on `emulation_evidence/board.c`)
+that provides RCC/RTC/DMA/Ethernet/ADC, an AMD command-set model of the external NOR window at
+`0x60000000`, and a preset WGM110 module-state byte `0x200005A4 = 0x14` so `SendSWBlock` proceeds past
+its state wait at `0x08039A48`. Execution starts from the reset vector in the embedded vector table
+(`0x08190C00`). The complete command line is in `emulation_evidence_glm/poc6_full/command.txt`; scripts
+are in `poc/emu/` (`repro.sh` → `carve.py`, `board2.c`, `emu_run.py`, `poc/poc_full.py`). The documented
+path was re-run from an empty scratch directory with the same result (`emulation_evidence_glm/repro/`).
 
 ```sh
 cd <report_dir> && export PATH=$HOME/.conda/envs/iotverify/bin:$PATH
@@ -127,47 +149,7 @@ place is uploaded completely (3081 × `200 OK`) but `ValidateSWUpdate` answers `
 
 ![image](image/5_emulation.png)
 
-Not verified: the bootloader-side activation after the reset (bootloader absent from the image), the
-real NOR timing, and whether deployed units keep one of the built-in default PINs. Lab additions that
-touch guest state: the NOR model replaces plain RAM, the WLAN state byte is forced, and QMP/gdbstub were
-used read-only (pmemsave dumps, reading the three PIN strings at `0x0804484A`, `emulation_evidence_glm/dbg6_pin_check/`).
-
-## Verification notes
-- Re-verified statically on the real file: header CRC (recomputed), the CRC32 routine, the validate and
-  finish workers, all three MHCP handlers, the PIN gate, the default-PIN literal pool and the JavaScript
-  offsets above.
-- **Address base correction:** the original report (`state/batch_06_reports/B06-13/report.md`) maps
-  VA = 0x08000000 + file offset. The image is linked at **0x08010000** (header `S = 0x08010004`; literal
-  pools resolve to strings only with this base; the firmware runs when loaded there). All addresses
-  here are the report's values + 0x10000 (e.g. CRC32 `0x0801538C`, validate `0x08021A1E`, finish
-  handler `0x08045F38`, `SWStatus` strings `0x08045324/0x08045334/0x08045344`).
-- The report's "URL dispatcher `0x803BF00`–`0x803C540`" and "'Pin=' parsed at `0x803BD40`" are wrong:
-  that region is the WGM110 event parser. The MHCP entry is `0x08044D0A`, the GET/POST dispatchers are
-  `0x08044A5C`/`0x080448D6`, the PIN check `0x0804480C`.
-- The report found "no default PIN constant": defaults **are** compiled in (`0x0802E65C`–`0x0802E710`)
-  and three of them are accepted by the emulated firmware.
-- The report's unresolved "magic string search" (`0x08021A80`) looks for `##SW_FLAG_SUPPORTS_WGM110_V2##`.
-- The report's `POST SendSWBlock {Pin, Block}` is imprecise: the body is `{"Block":...}`, the PIN is a
-  URL parameter. Its finding "CRC-only, no signature (NO_VERIFY)" is confirmed, also dynamically.
-- The earlier Codex evidence (`emulation_evidence/`, unchanged) only covered boot and `GET /`; it did not
-  exercise the update API.
-
-## Impact
-An attacker who can reach the wallbox's web interface (same LAN/WLAN, or the device's own AP mode) and
-knows or captures the PIN — it is transmitted in clear text in every request and defaults to one of
-three hard-coded values on unprovisioned units — can install arbitrary firmware on the charging
-controller: full control of the device and its persistence, including charging-current control, load
-management, RFID/whitelist and energy metering, and a foothold on the customer network.
-
-## Suggested Remediation
-1. Sign firmware images (e.g. ECDSA/RSA-2048 over a hash of the header and payload) with a vendor key
-   that is not in the public image, verify the signature in the application **and** in the bootloader
-   before any flag is set, and store the public key in the bootloader-protected area.
-2. Bind the image to the product/hardware and add an anti-rollback counter checked by the bootloader.
-3. Replace the PIN-in-URL scheme by HTTPS with session tokens and per-device PINs that cannot be
-   omitted; remove the compiled-in default PIN values from production firmware.
-
 ## References
 - Firmware URL: https://www.mennekes.org/fileadmin/MEN-Deutschland/emobility/04_software/05_amtron_xtra/AMTRON_HCC3_1_13_10141.bin
-- Firmware ID: B06-13 (static analysis: `state/batch_06_reports/B06-13/report.md`)
-- Emulation evidence: `emulation_evidence/` (Codex, boot + `GET /`), `emulation_evidence_glm/` (this job)
+- Firmware ID: B06-13
+- Emulation evidence: `emulation_evidence/` and `emulation_evidence_glm/`

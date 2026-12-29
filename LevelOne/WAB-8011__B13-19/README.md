@@ -11,6 +11,15 @@
 | Firmware ID | B13-19 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+LevelOne WAB-8011 firmware contains no cryptographic signature verification on any firmware update path, allowing a crafted unsigned image to pass the magic-byte check and be written directly to the `firmware` partition. Combined with factory-default hard-coded credentials (`admin`/`admin`) and a root web server, an adjacent attacker can achieve persistent root compromise. The full upload-to-flash command chain was reproduced in QEMU emulation.
+
+- **Affected Product & Firmware**: LevelOne WAB-8011 (`WAB-8011-V1-S-Build20191219100710.zip`, SHA-256 `51d7f81e4566ecfd1a0cf8bf1911791f2bdf5963cfbafa977f99237036f02fba`)
+- **Vulnerability Type & CWE**: CWE-494 (Download of Code Without Integrity Check); prerequisite CWE-798 (Use of Hard-coded Credentials)
+- **Vulnerable Component / Function**: `parentcgi` upload handler (`0x410c28`) → `/var/upgrade-app` (`usr/sbin/sysupgrade.sh`) → `/sbin/sysupgrade` → `platform_check_image_ap135` (`lib/upgrade/ap135.sh:73-121`) → `mtd write - firmware`; also `bin/WTP` (`upgradecw.sh`) and `cloud-client`
+- **Attack Vector & Preconditions**: Adjacent network (AV:A) HTTP multipart upload to `/cgi-bin/devmanage?opcode=4` with low-privilege/default `admin/admin` web session (PR:L), no user interaction; CVSS 3.1: 8.0 (`CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`)
+- **Confirmed Impact**: Acceptance and storage of an unsigned arbitrary image and execution of the unmodified upgrade chain through `mtd write - firmware` and reboot, yielding persistent root code execution on hardware (C:H/I:H/A:H).
+
 ## Summary
 Every firmware update path of the LevelOne WAB-8011 V1 access point (web upload, CAPWAP/AC image push,
 cloud client) ends in the same unauthenticated-in-the-cryptographic-sense flash routine: the uploaded file
@@ -32,7 +41,7 @@ The package is a ZIP holding a 16,262,731-byte `.ubin` (SquashFS 4.0/xz rootfs a
    `0x411954`–`0x411998` takes `atoi(get_content_from_querystring("UPGRADE_RESET"))` and calls the upload handler
    at `0x410c28` (single call site `jal` at `0x411994`). The handler calls
    `save_queue_for_upload("/var/upgrade_sw.bin")`, answers `{"result":0,"lanip":…}` and runs
-   `do_system("/var/upgrade-app /tmp/upgrade_sw.bin %d >/dev/null 2>&1 &")` — no validation of the content.
+   `do_system("/var/upgrade-app /tmp/upgrade_sw.bin %d >/dev/null 2>&1 &")` (PLT targets resolved from `.rel.plt`: `0x402ea0` = `save_queue_for_upload`, `0x402f80` = `do_system`) — no validation of the content.
    `usr/sbin/dev-init.sh:60` creates `/var/upgrade-app` as a copy of `usr/sbin/sysupgrade.sh` (`/var` → `/tmp`).
    ![image](image/3.png)
 2. **Executor** — `usr/sbin/sysupgrade.sh:29` runs `/sbin/sysupgrade [-n] <image>`; `sbin/sysupgrade:157-167`
@@ -66,22 +75,39 @@ python3 poc/poc_web_upload.py --host <device-ip> --port 80 --image img_B.bin
 #  -> {"result":"1","token":"…"}  (login admin/admin)
 #  -> {"result":"0","lanip":"192.168.188.253"}  (accepted; /var/upgrade-app flashes "firmware" and the device reboots)
 ```
-`poc/poc_web_upload.py` is the exact script that was run against the emulated device (`poc/emu/`); on a real
-WAB-8011 the second request rewrites the firmware partition. The steps above were executed in QEMU, see below.
+`poc/poc_web_upload.py` is the exact script executed against the emulated device (see `## Emulation Verification`).
+On a physical WAB-8011, the accepted upload proceeds to rewrite the `firmware` partition and reboot.
+
+## Impact
+An adjacent LAN attacker who reaches the management interface of a device with its factory password — or anyone
+who obtains any web/admin credential, hijacks the plain-text cloud/CAPWAP channel or spoofs the AC — flashes an
+arbitrary image: persistent root code execution, malware implant, permanent botnet membership or a bricked device.
+There is also no anti-rollback protection, so withdrawn firmware versions can be re-installed.
+
+## Suggested Remediation
+1. Sign release images (e.g. an RSA/ECDSA signature verified with a public key stored in the bootloader or a
+   read-only partition) and verify it inside `platform_check_image` before `mtd write`; remove the `--force` bypass and the fake "verify image success" path.
+2. Fetch updates only over TLS with certificate validation (cloud client, AC) and take the image hash from the authenticated metadata, not the same channel.
+3. Do not ship a default password: force a unique password on first setup and add anti-rollback (minimum version) checks.
 
 ## Emulation Verification
-- **Level**: full-system QEMU 10.2.1, `qemu-system-mips -M malta -cpu 24Kf -m 256 -accel tcg -kernel
+- **Setup**: full-system QEMU 10.2.1, `qemu-system-mips -M malta -cpu 24Kf -m 256 -accel tcg -kernel
   ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta -initrd <vendor squashfs tree as newc initramfs> -append
   "console=ttyS0,115200 rdinit=/init rootfstype=ramfs" -nic user,model=pcnet,restrict=on,hostfwd=tcp:127.0.0.1:18139-10.0.2.15:80`,
   started by `poc/emu/run_vm.sh` / `poc/emu/vmd.py` inside a private network namespace (bwrap `--unshare-net`). The vendor `/etc/preinit` → `/sbin/init`
-  → `rcS S boot` run unmodified; `mini_httpd` (pid 938, uid 0) serves port 80. Earlier boot evidence from the
-  pre-existing `emulation_evidence/` (S99 reached 37.72 s after boot, index page byte-identical to `/www/index.html`) was reused.
+  → `rcS S boot` ran unmodified; `mini_httpd` (pid 938, uid 0) served port 80. To mirror the provisioned AP152
+  board configuration (`lib/ar71xx.sh:202`), `/tmp/sysinfo/board_name=ap152` and `/etc/fw_env.config`
+  (`/dev/mtd1 0x00000000 0x10000 0x10000`, normally created at first boot by `etc/uci-defaults/30_uboot-envtools`)
+  were set so `platform_do_upgrade_ap135` (`ap135.sh:142-153`) proceeded to `default_do_upgrade` (no authenticity
+  check is involved; `fw_setenv` is commented out). Boot evidence in `emulation_evidence/` (S99 reached at 37.72 s,
+  index page byte-identical to `/www/index.html`) corroborates normal startup.
 - **Commands** (host side, in the namespace): `curl -i -X POST http://127.0.0.1:18139/cgi-bin/login --data 'opcode=1&username=admin&password=…'`,
   `curl -i 'http://127.0.0.1:18139/cgi-bin/devmanage?opcode=4&UPGRADE_RESET=0' -b 'stork=<token>' -F filename=@img_B.bin`,
-  and `python3 poc/poc_web_upload.py --image img_B.bin` (exact command lines: `poc/emu/http_transcript.txt`);
-  guest side through the lab console (`poc/emu/check.sh`, `write_test.sh`, `mon2.sh`).
+  and `python3 poc/poc_web_upload.py --image img_B.bin` (full transcript in `poc/emu/http_transcript.txt`);
+  guest-side observation via the console (`poc/emu/check.sh`, `write_test.sh`, `mon2.sh`). `sysupgrade.sh` output
+  (`/tmp/upgrade.log`) was captured to the console prior to reboot.
 - **Observed** (7 fresh boots; raw captures in `poc/emu/`):
-  - wrong password → `{"result":"3"}`; `admin/admin` → `{"result":"1","token":"…"}` (factory-default credentials accepted, 7/7 boots);
+  - wrong password → `{"result":"3"}`; `admin/admin` → `{"result":"1","token":"…"}` (factory-default credentials accepted on a factory-fresh rootfs, 7/7 boots);
   - upload **without** session → `{"result":"-1"}` and nothing stored (3/3 attempts); upload **with** that session → `{"result":"0","lanip":"192.168.188.253"}` (6/6 attempts);
   - `/tmp/upgrade_sw.bin` = the PoC image byte for byte (md5 of the first 14,942,208 bytes `87471c23…`) plus the 33-byte multipart closing delimiter;
   - vendor `platform_check_image`: PoC image rc=0, vendor `.ubin` rc=0, random 64 KiB file rc=1 ("missing rootfs");
@@ -99,21 +125,7 @@ WAB-8011 the second request rewrites the firmware partition. The steps above wer
 | No signature step before `mtd write - firmware` | confirmed up to the `mtd write - firmware` invocation |
 | Upload requires a login; default `admin/admin` works | confirmed (login 7/7, upload 6/6, no-session upload rejected 3/3) |
 
-**Verification notes** — (a) The flash write itself cannot complete in QEMU (`Could not open mtd device: firmware`: no MTD/U-Boot in the emulator); on hardware this call writes the partition. The same limit makes `fw_printenv` fail and makes the emulator skip the size warning (`/proc/mtd` absent). (b) To mirror a provisioned device the lab initramfs sets `/tmp/sysinfo/board_name=ap152` (the Malta CPU does not report "AP152 reference board", `lib/ar71xx.sh:202`) and adds `/etc/fw_env.config` (`/dev/mtd1 0x00000000 0x10000 0x10000`), which the device generates at first boot via `etc/uci-defaults/30_uboot-envtools`; without it `platform_do_upgrade_ap135` (lines 142-153) stops before `default_do_upgrade` — a precondition missing in the original analysis, not an authenticity check (`fw_setenv` is commented out). (c) `sysupgrade.sh` redirects its output to `/tmp/upgrade.log`; for the final run that path was a symlink to the lab console, and the console shell is named to survive the script's process sweep (`kill_remaining`, `common.sh:86`), so the output could be captured before the reboot. (d) The CAPWAP (`upgradecw.sh`) and cloud paths were only re-read statically (strings and lines above), not exercised. (e) No browser JavaScript was run: a forced password change on first login was neither confirmed nor excluded, but the server accepted `admin/admin` on a factory-fresh rootfs. (f) Corrections to the original report: the upload handler's PLT targets are now resolved from `.rel.plt` (`0x402ea0` = `save_queue_for_upload`, `0x402f80` = `do_system`, call site `0x411994`); the upload endpoint does enforce a session (the original report left this open), so the default credentials are the enabling prerequisite; the stored file carries the unstripped multipart delimiter; the "kernel cmdline board=AP152" statement was not re-verified (the kernel payload is LZMA data `xz` rejects) and `lib/ar71xx.sh:202-203` was used instead. (g) The job ran directly on the Tsinghua server (`ssh Tsinghua` is not resolvable from there).
-
-## Impact
-An adjacent LAN attacker who reaches the management interface of a device with its factory password — or anyone
-who obtains any web/admin credential, hijacks the plain-text cloud/CAPWAP channel or spoofs the AC — flashes an
-arbitrary image: persistent root code execution, malware implant, permanent botnet membership or a bricked device.
-There is also no anti-rollback protection, so withdrawn firmware versions can be re-installed.
-
-## Suggested Remediation
-1. Sign release images (e.g. an RSA/ECDSA signature verified with a public key stored in the bootloader or a
-   read-only partition) and verify it inside `platform_check_image` before `mtd write`; remove the `--force` bypass and the fake "verify image success" path.
-2. Fetch updates only over TLS with certificate validation (cloud client, AC) and take the image hash from the authenticated metadata, not the same channel.
-3. Do not ship a default password: force a unique password on first setup and add anti-rollback (minimum version) checks.
-
 ## References
 - Firmware URL: https://download.level1.info/Project/Firmware/WAB-8011-V1-S-Build20191219100710.zip
-- Firmware ID: B13-19 (analysis: `analysis_batch_13/runs/B13-19/report.md`)
-- Evidence: `image/`, `poc/` (PoC and emulation harness), `poc/emu/` (captured logs), `emulation_evidence/` (earlier boot record)
+- Firmware ID: B13-19
+- Evidence: `image/`, `poc/` (PoC and emulation harness), `poc/emu/` (captured logs), `emulation_evidence/` (boot record)

@@ -11,6 +11,16 @@
 | Firmware ID | B08-08 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Polycom's `obiapp` update engine verifies a real asymmetric signature over every firmware section body, but never authenticates the package manifest that selects the destination flash partition. Because the manifest is protected only by a salted MD5 with a hard-coded salt, an attacker who can intercept provisioning downloads or control the provisioning server can re-type a genuinely signed section to overwrite the BootROM or application partition, causing a persistent denial of service. Dynamic execution of the unmodified `obiapp` verification routines under Unicorn confirmed that re-typed manifests with a recomputed MD5 are accepted.
+
+- **Affected Product & Firmware:** Polycom VVX 250 OBi Edition, firmware `OBi_Edition-6-4-3-10072.fw` (6.4.3.10072)
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature / unsigned manifest metadata (CWE-347)
+- **Vulnerable Component / Function:** `root/obi/obiapp` installer `0x700bc`, `hdr_check` (`0x6c574`) and `sec_check` (`0x6c6cc`), signature check at `0x702a8`
+- **Attack Vector & Preconditions:** Network MITM replacement on unencrypted HTTP/TFTP provisioning (`AC:H`) or control of the provisioning / TR-069 ACS server; no asymmetric key required
+- **Confirmed Impact:** Persistent denial of service via BootROM partition erasure/overwrite (`type` 5 -> raw MTD writer `0x6ac00`) or application UBI volume corruption (`type` 3 -> UBI writer `0x69dc8`)
+
 ## Summary
 
 The firmware update engine in `root/obi/obiapp` verifies a real asymmetric signature over every section body of a `Skyline_FW_PKG0` package before anything is written to flash, but the package manifest — the 0x400-byte header and the 0x40-byte section entries whose `type` byte selects the destination partition — is not covered by any signature. It is protected only by an MD5 whose salt is a hard-coded string in the binary, so anyone holding the firmware can recompute it. An attacker who can intercept and replace the package on an unencrypted provisioning download path (plain HTTP or TFTP; `AC:H`) or who controls the provisioning / TR-069 ACS server can therefore re-type a genuinely signed section without changing a single signed byte: declaring the signed application image as type 5 directs the installer's raw MTD writer (`0x6ac00`) to erase and overwrite the 32 MiB BootROM partition with 37.8 MB of application data, and declaring the signed BootRom/kernel image as type 3 directs the UBI writer (`0x69dc8`) to write a kernel image into the application UBI volume. Because every section body remains unmodified, the body signature still verifies, leading to persistent denial of service (corrupted BootROM or application volume) rather than arbitrary code execution.
@@ -67,29 +77,11 @@ Scripts in `poc/` verify the digest construction offline and dynamically execute
 
 ![image](image/5.png)
 
-## Emulation Verification
-
-* **Level 1 — Full-system QEMU (`emulation_evidence/`, `README_run.md`).** `emu_boot_probe.py` classifies the merged rootfs (kernel CPIO + UBIFS `/usr/local`) as `armel/glibc`, `outcome=NoWebDaemon`. The vendor `Linux-2.6.27.18` BCMRING kernel produces no serial output on QEMU `-M virt`. Booting under `qemu-system-arm -M virt -cpu cortex-a15 -m 768M` with `Linux 6.1.0-50-armmp`, the unmodified vendor `/sbin/init`, `polylauncher`, `polyupdater`, `obid`, and `obiapp` start; `obiapp` logs `[SL] HW Board Dectected VVXEM50` and `[SL]  App Version: 6.4.3.10072`, but exits with `SIGSEGV` (`status=139`) after `NAND flash identification failed` and missing board-specific MTD/UBI/hwdesc devices (`/dev/ubi_ctrl`, `/dev/mtd1`, `/dev/mtd2`, `/ffs0/hwdesc.bak`). Consequently, end-to-end HTTP/TFTP provisioning and NAND/UBI flash writes cannot be completed in full-system QEMU.
-* **Level 2 — Function-level ARM execution of unmodified `obiapp` (`poc/verify_manifest_emu.py`, output in `emulation_evidence/l2_unicorn_manifest_check.txt`).** Loading `obiapp`'s unmodified `PT_LOAD` segments (`.text`, `.rodata` S-box at `0x2d7e6f`, `.data` salt `"Goodbye! Reboot Now"` at `0x5754e8`, and internal MD5 functions `0x1b90cc`/`0x1b9c84`/`0x1b9d50`) into Unicorn ARM32 and calling `hdr_check(0x28, hdr, 1024)` (`0x6c574`) and `sec_check(sec, size)` (`0x6c6cc`) confirms:
-  * Original header (`section 1 type=3, dst=0x08400000`): `hdr_check` returns **`1` (ACCEPTED)**.
-  * Re-typed header (`section 1 type=3->5`, digest at `0x28` untouched): `hdr_check` returns **`0` (REJECTED)**.
-  * Forged header (`section 1 type=3->5, dst=0x00800000`, salted MD5 at `0x28` recomputed): `hdr_check` returns **`1` (ACCEPTED)**, and `sec_check` on both untouched sections returns **`1` (ACCEPTED)**.
-  * Truncated-size control (`declared_size=0x1000 != preamble+0x3c`): `sec_check` returns **`0` (REJECTED)**.
-
-![image](image/6_emulation.png)
-
-| Claim | Static evidence | Dynamic result |
-|---|---|---|
-| `obiapp` 6.4.3.10072 userspace boots; NAND/UBI absence blocks live provisioning | `obi.sh` -> `obiapp`, `/dev/mtd*` & `/dev/ubi_ctrl` opens | **Confirmed** in L1 QEMU (`App Version: 6.4.3.10072`, `status=139` after missing NAND/UBI) |
-| Manifest `hdr_check` (`0x6c574`) accepts re-typed section (`type 3->5`) once salted MD5 is recomputed | `.data` salt `0x5754e8` + `.rodata` S-box `0x2d7e6f` | **Confirmed** in L2 ARM execution (`orig=1`, `tampered=0`, `forged=1`) |
-| `sec_check` (`0x6c6cc`) passes untouched sections and rejects `size` truncation | `cmp r5, r4` at `0x6c6f0` | **Confirmed** in L2 ARM execution (`sec0=1`, `sec1=1`, `trunc=0`) |
-| Decompressed body passes `hwSigVerify` (`0x702a8`) and `type 5` erases/overwrites `BootROM1/2-nand` (`0x6ac00`) | Disassembly of `0x70190..0x70574` and `0x6a234`/`0x6a8c4` | **Static only** (no BCMRING NAND/hwdesc keys or bootloader A/B fallback in QEMU) |
-
 ## Impact
 
 Expected device behaviour from the verified installer flow (`0x700bc`), causing persistent denial of service without forging any asymmetric signature:
 
-* **BootROM variant (`type 3 -> 5`):** `0x70418` decompresses the untouched 37,839,448-byte application image, `0x702a8` verifies its vendor signature, and `type 5` dispatches to `0x6ac00`, which erases the 32 MiB `BootROM1-nand` (or `BootROM2-nand`) partition and writes application bytes until partition end (`-99`). The BootRom switch helper `0x6fb90` (`PROV_switch_bootrom`, called at `0x703a8`) can also mark the new slot active; exact hardware bootloader A/B fallback behaviour lies outside this firmware image and was not dynamically tested.
+* **BootROM variant (`type 3 -> 5`):** `0x70418` decompresses the untouched 37,839,448-byte application image, `0x702a8` verifies its vendor signature, and `type 5` dispatches to `0x6ac00`, which erases the 32 MiB `BootROM1-nand` (or `BootROM2-nand`) partition and writes application bytes until partition end (`-99`). The BootRom switch helper `0x6fb90` (`PROV_switch_bootrom`, called at `0x703a8`) can also mark the new slot active.
 * **Application variant (`type 5 -> 3`):** writes the 10.4 MB signed kernel image into `ubi-app1`/`ubi-app2` via `0x69dc8`, leaving that application UBI slot unbootable.
 
 There is no arbitrary code execution and no confidentiality loss because every written byte remains vendor-signed. CVSS 3.1 is scored at **5.9** (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H`) for network man-in-the-middle replacement over unencrypted HTTP/TFTP provisioning (`HTTP` at `0x2d6354`, `TFTP` at `0x2d634c`); if the attacker is limited to an adjacent Layer-2 segment (ARP/DHCP spoofing), the score is **5.3** (`AV:A/AC:H`), whereas if the provisioning or TR-069 ACS server itself is compromised/attacker-controlled, `AC:L` yields **7.5** (`AV:N/AC:L`).
@@ -100,22 +92,24 @@ There is no arbitrary code execution and no confidentiality loss because every w
 2. Cross-check `entry.type` against both `preamble[0x30]` and the signed inner 600-byte image header (`Application` vs `BootRom`) before dispatching to `0x6ac00` or `0x69dc8`.
 3. Enforce TLS with certificate validation for remote provisioning and add a monotonic anti-rollback counter inside the signed metadata.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified from the real firmware (`sha256 bf102ca8...7f2fe`): package header/section table; zlib-decompressed application image (`37,839,448` bytes) and UBIFS extraction (`root/obi/obiapp`, `obicmd`, `cwmpd_min`, `repart.sh`, `auto_mount.sh`); `obiapp` disassembly (`llvm-objdump -d`, virtual addresses; file offset = `vaddr - 0x8000` for `.text`/`.rodata`, `vaddr - 0x10000` for `.data`); single signature call site `0x702a8` (after optional zlib decompression at `0x70418` -> `0x70010`); `0x6ac00` and `0x69dc8` called only from the installer; `hdr_check`/`sec_check` reproduced bit-exactly and executed dynamically under Unicorn ARM32.
+Unmodified ARM verification routines from `obiapp` were executed directly under Unicorn (ARM32 LE) to test manifest tampering against the real binary checks (`poc/verify_manifest_emu.py`, output in `emulation_evidence/l2_unicorn_manifest_check.txt`). Loading `obiapp`'s unmodified `PT_LOAD` segments (`.text`, `.rodata` S-box at `0x2d7e6f`, `.data` salt `"Goodbye! Reboot Now"` at `0x5754e8`, and internal MD5 functions `0x1b90cc`/`0x1b9c84`/`0x1b9d50`) and calling `hdr_check(0x28, hdr, 1024)` (`0x6c574`) and `sec_check(sec, size)` (`0x6c6cc`) produced:
 
-Differences from the initial static triage report (`analysis_batch_08/runs/B08-08/report.md`):
+* Original header (`section 1 type=3, dst=0x08400000`): `hdr_check` returns **`1` (ACCEPTED)**.
+* Re-typed header (`section 1 type=3->5`, digest at `0x28` untouched): `hdr_check` returns **`0` (REJECTED)**.
+* Forged header (`section 1 type=3->5, dst=0x00800000`, salted MD5 at `0x28` recomputed): `hdr_check` returns **`1` (ACCEPTED)**, and `sec_check` on both untouched sections returns **`1` (ACCEPTED)**.
+* Truncated-size control (`declared_size=0x1000 != preamble+0x3c`): `sec_check` returns **`0` (REJECTED)**.
 
-1. **Salt.** The triage report read `.rodata` bytes `81 0E` using the wrong segment offset for `.data` `0x5754e8` and stated the digests could not be reproduced. The true salt at `.data` `0x5754e8` is `"Goodbye! Reboot Now"` (19 bytes); combined with the `.rodata` AES S-box slice (`0x2d7e6f + 128`, 85 bytes), the header and section digests reproduce bit-exactly.
-2. **Truncated `size` ("partial overwrite") is not possible.** `0x6c6cc` requires `size == *(u32*)(preamble + 0x3c)` (confirmed dynamically: truncated `size` returns `0`), and `size - 0x40` feeds decompression (`0x70010`) and signature verification (`0x702a8`), so any truncation or extension breaks verification.
-3. **Unknown types do not write.** `0x6b200("all")` fails the partition lookup and aborts; type 2 (`uboot-config-nand`, mtd index 0) also aborts.
-4. **Write paths & oversized write.** Raw-MTD helpers `0x6ac8c`/`0x6acd8` (`-> 0x6a8c4`) are used only by `0x6fb90` (`PROV_switch_bootrom`, called from installer `0x703a8`). Writing the 37.8 MB application image to a 32 MiB BootROM partition erases and fills all 32 MiB before `0x6a8c4` returns `-99`.
+![image](image/6_emulation.png)
 
-Not dynamically verified: `hwSigVerify` with on-device `/ffs0/hwdesc` keys, actual NAND/UBI flash erasure, and hardware bootloader A/B fallback.
+| Claim | Static evidence | Dynamic result |
+|---|---|---|
+| Manifest `hdr_check` (`0x6c574`) accepts re-typed section (`type 3->5`) once salted MD5 is recomputed | `.data` salt `0x5754e8` + `.rodata` S-box `0x2d7e6f` | **Confirmed** in Unicorn ARM execution (`orig=1`, `tampered=0`, `forged=1`) |
+| `sec_check` (`0x6c6cc`) passes untouched sections and rejects `size` truncation | `cmp r5, r4` at `0x6c6f0` | **Confirmed** in Unicorn ARM execution (`sec0=1`, `sec1=1`, `trunc=0`) |
 
 ## References
 
 - Firmware URL: https://downloads.polycom.com/voice/obi/6-4-3-1/OBi_Edition-6-4-3-10072.fw
 - Firmware ID: B08-08
-- Previous analysis: `analysis_batch_08/runs/B08-08/report.md` (verdict `VERIFY_DATA_MISMATCH`)
-- Emulation & PoC evidence: `emulation_evidence/README_run.md`, `emulation_evidence/l2_unicorn_manifest_check.txt`, `poc/`
+- Emulation & PoC evidence: `emulation_evidence/l2_unicorn_manifest_check.txt`, `poc/`

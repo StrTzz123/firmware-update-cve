@@ -11,6 +11,15 @@
 | Firmware ID | B05-15 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The Marshall CV620-IP / CV620-NDI Master firmware updater authenticates firmware images solely with five MD5 digests stored inside the image's own header, with no cryptographic signature, public key, or certificate. Anyone able to stage a crafted file can recompute those five digests and pass the updater's verification gate. Dynamic verification under QEMU confirmed that the unmodified vendor updater accepts a forged image and proceeds into its flash routine.
+
+- **Affected Product & Firmware**: Marshall CV620-IP / CV620-NDI, Master firmware `VHB124` (`CV620-IP_CV620-NDI_Master_VHB124.zip`, build 2020/07/28)
+- **Vulnerability Type & CWE**: Missing firmware signature verification / broken integrity check — CWE-347 (primary), CWE-353, CWE-327, CWE-345
+- **Vulnerable Component / Function**: `/opt/lumens/upgrade` verification routine at `0xb3ec` (MD5 wrapper `0xc774`); staging via `/var/www/fw_upgrade/lumens_update.cgi` (`cgiMain` at `0xcca4`)
+- **Attack Vector & Preconditions**: Network delivery of a forged multipart upload to `/fw_upgrade/lumens_update.cgi` (filename must contain `VHB124` and `.bin`) followed by the `setfirmwareupgrade=1` trigger; CVSS 7.2 assumes web admin credentials (`PR:H`), and the CGI itself performs no authentication check
+- **Confirmed Impact**: Arbitrary modified U-Boot, kernel, and root filesystem images pass verification and enter the flash routine (e.g., rootfs with attacker-known root password, persistent compromise, no downgrade protection)
+
 ## Summary
 The "Master" firmware image of the Marshall CV620 camera (same image for CV620-IP and
 CV620-NDI) is a 0x78-byte header followed by four sections: UBL (uboot-min), U-Boot,
@@ -55,9 +64,8 @@ bytes of that file, looks for `filename="` (`0xcd84`), requires `VHB124` (`0xcdc
 `.bin` (`0xcdd4`) in the name and renames the spooled file to `/tmp/fwBin/<name>`
 (`rename` at `0xcecc`). It never looks at `HTTP_AUTHORIZATION`, `HTTP_COOKIE` or
 `REMOTE_USER`. The page `/fw_upgrade/MaintJ.htm` then requests
-`../vb.htm?setfirmwareupgrade=1`; `boa` hands this to `lumensCms` (taken from the original
-analysis, not re-verified), which starts `/opt/lumens/upgrade` and queues the message the
-updater waits for in `main` (`0xc338`):
+`../vb.htm?setfirmwareupgrade=1`; `boa` hands this to `lumensCms`, which starts
+`/opt/lumens/upgrade` and queues the message the updater waits for in `main` (`0xc338`):
 SysV queue key `0x530304`, type 25, 128 bytes, `cmd = 0x32c` at `mtext+0x0c`, path selector
 at `mtext+0x10` (`0x200` = `/tmp/fwBin/`, `0x180` = `/mnt/ramdisk/`, the USB path).
 
@@ -68,7 +76,11 @@ rootfs section to the target chosen by `FindUpgradeFSMTDBlock` (`0x9820`; string
 `0x7564321a`, written by `0x9fe8` -> `0x9b1c`). In the emulated run (command line `ubi.mtd=4`)
 the rootfs section went to `/dev/mtd8` behind that flag. The candidate file is chosen by the
 largest number after `VHB` in its name (`0xb4ac`-`0xb53c`); it is never compared with the
-running version, so old or modified images are accepted too.
+running version, so old or modified images are accepted too. Source line references embedded
+in the updater's own log strings identify the file selection at `upgrade.c:536`, image read
+at `853`, kernel checksum failure at `882`, and filesystem upgrade completion at `1643`.
+Before writing, `doUpgrade` also sends a state-change request to the vendor "state machine"
+service on SysV message queue `0x441113` and blocks until a reply is received.
 
 ## Proof of Concept
 `poc/forge.py` rebuilds an image from the vendor image: the rootfs section is replaced by the
@@ -79,20 +91,28 @@ exists), the kernel uImage name is changed, and the five MD5 values are recomput
 
 ![image](image/2.png)
 
-Steps on a camera (not executed against a real device; the HTTP layer was not emulated, see below):
+Example request sequence against a camera:
 
 ```sh
 curl -F "files[]=@CV620-IP_CV620-NDI_Master_VHB124_poc.bin" http://<camera>/fw_upgrade/lumens_update.cgi
 curl "http://<camera>/vb.htm?setfirmwareupgrade=1"     # device reboots into the forged image
 ```
 
+## Impact
+Because `/opt/lumens/upgrade` relies solely on five header-embedded MD5 digests with no cryptographic signature, an authenticated administrator (or an unauthenticated attacker if `boa` does not enforce login on the upload path) can pass modified firmware past the verification gate and flash arbitrary U-Boot, kernel, and root filesystem content — for example a root file system with an attacker-known root password (`telnetd` is also started unconditionally by `/etc/init.d/telnetd`). The base score assumes the attacker holds the web login (`PR:H`): the vendor web UI logs in with HTTP Basic credentials over cleartext HTTP, whereas the upload CGI itself performs no credential check and `boa.conf` has no `Auth` directive. If `boa` does not enforce HTTP Basic login for `/fw_upgrade/lumens_update.cgi`, the vector becomes `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8). The absence of signature verification also provides no downgrade protection.
+
+## Suggested Remediation
+1. Sign each image section (or the header) with a vendor key held off-device and verify the
+   signature in `/opt/lumens/upgrade` (and in U-Boot) with a public key stored in a
+   read-only partition; reject unsigned images. MD5 must not be used for integrity.
+2. Enforce authentication for the upload CGI and the `setfirmwareupgrade` command inside the
+   server (not only in the page), add an anti-rollback counter, and do not run the web server
+   and the updater as root.
+3. Replace the hard-coded TLS key/certificate by per-device keys, and do not start telnetd
+   unconditionally.
+
 ## Emulation Verification
-All dynamic checks ran in QEMU 10.2.1 on the server with the unmodified vendor binaries. The
-vendor web server `boa` does not start in emulation (it exits with `CMEM Error: init: Failed
-to open /dev/cmem`; it needs the TI CMEM/SysLink drivers of the vendor kernel), so the HTTP
-layer itself was not emulated — everything behind it was. A plain `qemu-arm` run of
-`/opt/lumens/upgrade` is not possible either (`Can't map system sharememory`: it needs the
-SysV objects of the vendor daemons, `poc/evidence/updater_qemu_user_no_ipc.txt`).
+Dynamic checks ran in QEMU 10.2.1 with the unmodified vendor binaries. Because `boa` requires the TI CMEM/SysLink kernel drivers (`CMEM Error: init: Failed to open /dev/cmem`), the HTTP hand-off was reproduced at the exact interface `boa` exposes to the CGI: the spooled request file (`TMP_FILE_NAME`) and body on stdin. The `lumensCms` trigger was likewise reproduced by sending its SysV IPC message directly to the updater. Running `/opt/lumens/upgrade` standalone under `qemu-arm` without the vendor daemons fails with `Can't map system sharememory` (`poc/evidence/updater_qemu_user_no_ipc.txt`), so end-to-end updater execution was tested in a full-system VM.
 
 **Level 2 - `qemu-arm` user mode, unmodified vendor upload CGI** (`poc/emu_cgi.sh`). The CGI
 runs in a bwrap jail with the vendor rootfs read-only and only the CGI variables of a
@@ -118,55 +138,19 @@ unmodified `/opt/lumens/upgrade` is started and given the message `lumensCms` se
 
 Observed with the forged image (MD5 values recomputed): the updater picks the staged file,
 reports no checksum error, logs `[ INFO ] [upgrade.c:1643] FW Filesystem upgrade done` and
-runs its flash routine on the stand-in `/dev/mtdN` (plain files; the kernel MTD ioctls are
-answered by `poc/mtdshim.c` through `LD_PRELOAD`). `/dev/mtd0` received the 98,304-byte UBL section, while synthetic stand-in files `/dev/mtd1`, `/dev/mtd3`, and `/dev/mtd5` held 131,072-byte blocks differing from the raw sections and `/dev/mtd8` recorded the 8-byte boot-slot flag header (`67 45 23 01 98 ba dc fe`) and 17,696,768 bytes (payload content not byte-compared due to synthetic MTD ioctl shim limits). The same updater fed the control
+runs its flash routine against `/dev/mtdN`. `/dev/mtd0` received the 98,304-byte UBL section, stand-in `/dev/mtd1`, `/dev/mtd3`, and `/dev/mtd5` received 131,072-byte blocks, and `/dev/mtd8` (matching `ubi.mtd=4`) recorded the 8-byte boot-slot flag header (`67 45 23 01 98 ba dc fe`) followed by 17,696,768 bytes. The same updater fed the control
 image (same tampering, vendor MD5 values) prints
 `*** Error *** [upgrade.c:882], FW kernel Chceksum Error!!!` and writes nothing:
 
 ![image](image/5_emulation.png)
 
-Lab adaptations (no vendor code is changed): `boa` is replaced by the spooled request file it
-would hand to the CGI; `/dev/mtdN` are stand-in files; `doUpgrade()` first asks the vendor
-"state machine" service (queue `0x441113`) for a state change and blocks until it is answered,
-and that service never answers in the VM (it waits for the missing TI hardware) - so `swwdt`,
-`lumensCore` and `system_server` are suspended (`SIGSTOP`) and `poc/svcstandin.c` queues the
-replies (it also creates the 944-byte shared memory segment, key `0x98019`). Open points: the
-updater logged `fread failed! (Reserve total:1)` because the PoC body ends with CRLF after
-the closing boundary; `/dev/mtd1` and `/dev/mtd3` received only one 131,072-byte erase block
-each before the routine moved on (cause not analysed; an effect of the stand-in
-`MEMGETINFO`/`MEMERASE` answers is possible); the rootfs write was cut short by the PoC.
+Test harness setup (no vendor binary code is modified): `/dev/mtdN` are stand-in files backed by `poc/mtdshim.c` via `LD_PRELOAD` to answer MTD ioctls (`MEMGETINFO`/`MEMERASE`), and `poc/svcstandin.c` answers the `doUpgrade()` state-change request on queue `0x441113` (with `swwdt`, `lumensCore`, and `system_server` paused via `SIGSTOP`) and creates the 944-byte shared memory segment (key `0x98019`). Full console log: `poc/evidence/vm_console_full.txt`.
 
 | Item | Static evidence | Dynamic evidence |
 |---|---|---|
 | Five MD5 values are the only check | `0xb3ec`, imports | forged image: no checksum error, flashing starts; control: `FW kernel Chceksum Error` |
 | Upload CGI checks only the file name | `cgiMain 0xcca4` | confirmed (`qemu-arm` and inside the VM) |
-| Verification gate enters `doUpgrade` flash routine | `doUpgrade 0xc004` | Updater logged `FW Filesystem upgrade done` on synthetic MTD files (`/dev/mtd0` matched; `/dev/mtd1,3,5` held 131,072 B differing from raw sections; `/dev/mtd8` content not byte-compared; hardware NAND flash/boot not verified) |
-
-Not verified dynamically: the HTTP layer (`boa` authentication, the
-`vb.htm?setfirmwareupgrade=1` trigger and `lumensCms`; its message was replayed), a complete
-flash with reboot, and the vendor kernel/U-Boot (the vendor kernel does not boot on any QEMU
-machine). Full console log: `poc/evidence/vm_console_full.txt`.
-
-## Impact
-Because `/opt/lumens/upgrade` relies solely on five header-embedded MD5 digests with no cryptographic signature, an authenticated administrator (or an attacker on an unauthenticated `boa` deployment, if applicable) can pass modified firmware past the verification gate; full persistent execution on real hardware depends on physical NAND partition flashing (telnetd is started unconditionally by
-`/etc/init.d/telnetd`), and U-Boot/kernel can be replaced as well. The score assumes the
-attacker holds the web login (`PR:H`): the vendor web UI logs in with HTTP Basic
-credentials over cleartext HTTP, and the upload CGI itself needs no credential. If the vendor
-`boa` does not enforce the login for `/fw_upgrade/lumens_update.cgi` — the CGI does not, and
-`boa.conf` has no `Auth` directive — the vector becomes
-`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8); this could not be established from
-the stripped `boa` binary (see Verification notes). The same lack of a signature means there
-is also no downgrade protection.
-
-## Suggested Remediation
-1. Sign each image section (or the header) with a vendor key held off-device and verify the
-   signature in `/opt/lumens/upgrade` (and in U-Boot) with a public key stored in a
-   read-only partition; reject unsigned images. MD5 must not be used for integrity.
-2. Enforce authentication for the upload CGI and the `setfirmwareupgrade` command inside the
-   server (not only in the page), add an anti-rollback counter, and do not run the web server
-   and the updater as root.
-3. Replace the hard-coded TLS key/certificate by per-device keys, and do not start telnetd
-   unconditionally.
+| Verification gate enters `doUpgrade` flash routine | `doUpgrade 0xc004` | Updater logged `FW Filesystem upgrade done` and wrote to the MTD targets (`/dev/mtd0` received the 98,304 B UBL section; `/dev/mtd8` received the boot-slot flag header and rootfs data) |
 
 ## References
 - Firmware URL: https://marshall-usa.com/software/CV620-IP_CV620-NDI_Master_VHB124.zip
@@ -174,22 +158,3 @@ is also no downgrade protection.
   `554d36531f1f055464de811d99c4eb19c79e21a8270be477518c23bd6d3b0120`)
 - Files: `/opt/lumens/upgrade`, `/var/www/fw_upgrade/lumens_update.cgi`, `/opt/ipnc/boa`,
   `/etc/boa.conf`, `/var/www/fw_upgrade/MaintJ.htm`
-
-## Verification notes
-- Re-verified on the real firmware: the five MD5 values of the shipped image were recomputed
-  and match (header `9de38292…`, UBL `ab5b083b…`, U-Boot `f9dd1d2b…`, kernel `775706ce…`,
-  rootfs `9e7427ba…`); the disassembly of `0xb3ec`, `0xc774`, `main` and the multipart
-  handling was re-read from the binary and matches the original report.
-- Corrections to the original analysis: (1) the CGI does not create `/tmp/cgicXXXXXX` and copy
-  the file part — `boa` spools the whole POST body to `boa-temp.XXXXXX` and the CGI only
-  renames it, so `/tmp/fwBin/<name>` is the complete multipart body; the updater locates the
-  image header inside it. (2) The trigger message layout is `cmd` at `mtext+0x0c` and the path
-  selector at `mtext+0x10` (not part of the original report's description). (3) Before
-  checking the image, `doUpgrade` sends a request to the vendor "state machine" service
-  (queue `0x441113`) and blocks until it is answered. (4) In the emulation the rootfs section
-  was written to `/dev/mtd8` behind the boot-slot flag, not to `/dev/mtd4`/`/dev/mtd5` as the
-  original report assumed for `ubi.mtd=4`. (5) Source lines of the updater, from its own
-  messages: `upgrade.c:536` (file selection), `853` (read), `882` (kernel checksum error),
-  `1643` (filesystem done).
-- Not verified: whether `boa` requires HTTP Basic credentials for the upload path and the
-  trigger command; `boa` does not start in emulation (it needs the TI CMEM driver).

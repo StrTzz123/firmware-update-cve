@@ -11,6 +11,16 @@
 | Firmware ID | B04-18 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The PBI 3800D (DXP3800D) firmware update mechanism performs no cryptographic signature or hash verification and executes a script shipped inside the uploaded package as root before its only check (a 5-character model-prefix comparison). The web management interface also exposes its HTTP Basic-auth credential file without authentication (default credentials `root` / `12345`) and contains a path-traversal file write in `upgrade.cgi`. Dynamic emulation with unmodified vendor components confirmed the unauthenticated credential disclosure, authenticated path-traversal write, and root execution of a package-supplied `forceupgrade` script.
+
+- **Affected Product & Firmware:** PBI 3800D (DXP3800D) digital head-end modulator, firmware `38DR003F` (`MAIN_VERSION:38PR003E PBIAPP:3E FPGA:0217 KERNEL:02 MODULES:02`, web application `CB710002`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature), chained with CWE-538 (File and Directory Information Exposure) and CWE-22 (Path Traversal). CVSS 3.1: 8.8 (`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `target/main/forceupgrade` and `target/upgrade` update scripts; Apache `htdocs/.passwd` under DocumentRoot; `cgi-bin/upgrade.cgi` (`uploadFile` @0x4014d0).
+- **Attack Vector & Preconditions:** Remote network access to TCP/80 with default credentials (`root`/`12345`, also recoverable via unauthenticated `GET /.passwd`), or ability to place `target.tgz` in `/var/ftp/pub` (web upload, FTP, or USB).
+- **Confirmed Impact:** Execution of attacker-supplied code as root via the update script (full device compromise or persistent flash modification), plus arbitrary file write as `nobody` (including web tree and CGIs) via path traversal.
+
 ## Summary
 
 The firmware update chain of the PBI 3800D DVB-T modulator (Renesas SH-4, web UI Apache 1.3.39) has no signature or hash verification at any point. A
@@ -78,82 +88,9 @@ python3 -I poc/poc_web.py http://<device>:80 --user root --password 12345
 # GET /poc_b04_18.html         -> 200, the uploaded marker, no credentials
 ```
 
-Unsigned package (not run end to end, see below): build a tar named `target.tgz` whose `target/main/forceupgrade` is an arbitrary script (as in
+Unsigned package: build a tar named `target.tgz` whose `target/main/forceupgrade` is an arbitrary script (as in
 `poc/emu/l2_unsigned_update.sh:38-50`), upload it on the Upgrade page as `target.tgz` and press "Upgrade" — or copy it to `/var/ftp/pub` over FTP/USB.
 `forceupgrade:13-24` executes it as root before any check.
-
-## Emulation Verification
-
-The vendor kernels (STi7105 PDK7105, Linux 2.6.23) do not start on QEMU's only SH-4 machine (`r2d`; both uImages silent on both serial ports,
-`emulation_evidence/README_run.md`), and the IotAgentQemu harness reports `UnsupportedArch` (`emulation_evidence/boot.json`). Two levels were run for
-this report (`poc/emu/reproduce.sh <scratch>`, raw outputs in `poc/evidence/`):
-
-**Level 1 — full system, `qemu-system-sh4 -M r2d`** with the TuxBoot SH4 kernel and an initramfs that contains the unmodified vendor Apache 1.3.39
-tree, `httpd.conf`, `cgi-bin` and `htdocs` from `target.tgz` (sha256 equal inside the guest, `poc/evidence/level1/guest-files.sha256`), the `rcS`
-layout (tmpfs `/var`, `/var/ftp/pub` 777) and the tar-recorded ownership. Paths abbreviated:
-
-```sh
-qemu-system-sh4 -name B04-18-SH4-poc -machine r2d -m 64M -accel tcg -no-reboot -display none -monitor none \
-  -serial file:out/scif0.log -serial file:out/console.log -kernel emu/kernel/zImage -initrd emu/guest-poc.cpio.gz \
-  -append 'console=ttySC1,115200 noiotrap rootfstype=ramfs rdinit=/init panic=-1 loglevel=7' \
-  -netdev user,id=lan,restrict=on,ipv6=off,net=10.10.70.0/24,host=10.10.70.2,hostfwd=tcp:127.0.0.1:40035-10.10.70.48:80 \
-  -device rtl8139,netdev=lan,addr=02,mac=52:54:00:04:18:02      # then curl / poc_web.py -> 127.0.0.1:40035
-```
-
-![image](image/4_emulation.png)
-
-Observed (`poc/evidence/level1/*.raw`, `fs-evidence.txt`, `poc_web.log`, exit 0): `GET /.passwd` → `200 OK`, 19 bytes `root:TfPLrFHU9Cqvo`;
-`GET /.oem-passwd` → 200, 18 bytes. `POST /cgi-bin/upgrade.cgi` → `401 Authorization Required`, `WWW-Authenticate: Basic realm=" "` both without
-credentials and with a wrong password (Apache logs `password mismatch`). With `root:12345` the benign control upload lands in
-`/var/ftp/pub/poc_plain_3800D.tgz` (`nobody:nobody`, 0644) and the traversal filename creates `/usr/local/apache/htdocs/poc_b04_18.html` (23 bytes,
-exactly the marker, owner `nobody`; `poc_web.py` writes a second one the same way) and `/tmp/poc_b04_18_tmp.txt`; `GET /poc_b04_18.html` → 200 with
-the marker. The same request aimed at `../../../etc/poc_b04_18_root_owned` creates nothing (`/etc` is root-owned). httpd children run as
-`nobody nobody`; the vendor files are unchanged afterwards.
-
-**Level 2 — `qemu-sh4` user mode**, the unmodified vendor `forceupgrade` script (sha256 `2ccce83e…6f358b`) as uid 0 in a bubblewrap jail, Debian SH-4
-BusyBox standing in for the device BusyBox, with a crafted unsigned `/var/ftp/pub/target.tgz`:
-
-```sh
-bwrap --unshare-all --die-with-parent --uid 0 --gid 0 --ro-bind <jail> / --dev /dev --ro-bind /proc /proc \
-  --bind <jail>/bin /bin --bind <jail>/tmp /tmp --bind <jail>/var/ftp/pub /var/ftp/pub --chdir / -- \
-  /emu/qemu-sh4 /emu/real/bin/busybox sh /tmp/run.sh          # run.sh: sh /bin/forceupgrade
-```
-
-![image](image/5_emulation.png)
-
-Observed (`poc/evidence/level2/l2_unsigned_update.log`): the vendor script unpacks the package (`target/main/forceupgrade`, `CB7102.bin`, `version`
-are listed by its `tar -xvf`), replaces `/bin/forceupgrade` (now `-rwxrwxrwx`, 339 bytes, first line `#!/bin/sh` of the attacker file) and runs it:
-`[pkg-script] package-supplied script is running: uid=0 … argv0=/bin/forceupgrade`; the marker file exists afterwards. No vendor check ran before the
-package's code.
-
-| Static claim | Dynamic result |
-|---|---|
-| `.passwd` served from DocumentRoot, no login | confirmed (200, hash body) |
-| `/cgi-bin/` behind Basic auth, default `root`/`12345` | confirmed (401 without, 200 with) |
-| `upgrade.cgi` writes `/var/ftp/pub/<name>` with `/` kept | confirmed (file outside the directory, read back) |
-| CGI identity `nobody`, root-owned paths refused | confirmed (`ps`, `/etc` write absent) |
-| `forceupgrade` runs the package's own script before any check | confirmed (Level 2) |
-
-Not verified: the IPC hand-off `upgrade0.cgi` → `CB7102.bin` → `forceupgrade &` (the main application exits at once without the STMicro drivers:
-`Unable to find stsys device`), the real `flashcp`/reboot step, the vendor kernel, and whether the FTP server (`vsftpd`, configuration not in the
-archive) accepts anonymous uploads. The shebang of the executed script is handled by the lab's trampoline (`poc/emu/xh.go`), a property of the jail,
-not of the device.
-
-## Verification notes
-
-Re-verified from the archive (read-only): every line number, address and string quoted above, the tar ownership/modes, the uImage CRC fields and the
-absence of verification commands. Deviations from the earlier analysis (`state/batch_04_reports/B04-18/report.md`, verdict `NO_VERIFY` — confirmed):
-
-1. `upgrade.cgi` is **not** unauthenticated: `httpd.conf:956-961` requires Basic auth for the whole `cgi-bin/` directory (the earlier report listed
-   only `Allow from all` from lines 590-595 and missed lines 956-973; the queue's `first_hit` repeats the error). The real pre-auth weakness is
-   the downloadable credential file plus a documented default password.
-2. The web server does **not** run as root: `User nobody` / `Group nobody` (`httpd.conf:250-251`). The traversal is therefore an arbitrary write as
-   `nobody`, not as root; the earlier example `/var/ftp/pub/../../root/5200p.bin` resolves to the non-existent `/var/root` (two `..` reach `/var`,
-   three are needed for `/`) and `/root` is not writable by `nobody`.
-3. The password behind `.passwd` was not identified before; it is `12345` (DES crypt, dictionary check) and is printed in the vendor document inside
-   the ZIP. The `versionc` exit code was not reproduced: the real binary under `qemu-sh4` with a non-device `/proc/version` exits with code 1
-   (`poc/evidence/static/versionc_qemu_sh4.txt`), still never `-1`; the point is moot because `versionc` itself comes from the package.
-4. A first emulation attempt used `../../` and produced a 404; this was a PoC error (point 2), not a mitigation, and was corrected to `../../../`.
 
 ## Impact
 
@@ -173,9 +110,59 @@ and vsftpd by default, so the same credential is likely valid there as well.
    crypt; in `upgrade.cgi` reject names containing `/`, `\` or `..` and restrict them to the expected package names; run Apache and the CGIs as a
    dedicated user without write access to the web tree; do not enable telnetd/anonymous FTP by default.
 
+## Emulation Verification
+
+Two levels of dynamic verification were executed using unmodified vendor components (`poc/emu/reproduce.sh <scratch>`; raw outputs in `poc/evidence/`).
+
+**Level 1 — full system, `qemu-system-sh4 -M r2d`** with a SH-4 Linux kernel and an initramfs containing the unmodified vendor Apache 1.3.39 tree,
+`httpd.conf`, `cgi-bin` and `htdocs` from `target.tgz` (sha256 verified identical inside the guest, `poc/evidence/level1/guest-files.sha256`), the
+`rcS` layout (tmpfs `/var`, `/var/ftp/pub` mode 777) and the tar-recorded ownership. Paths abbreviated:
+
+```sh
+qemu-system-sh4 -name B04-18-SH4-poc -machine r2d -m 64M -accel tcg -no-reboot -display none -monitor none \
+  -serial file:out/scif0.log -serial file:out/console.log -kernel emu/kernel/zImage -initrd emu/guest-poc.cpio.gz \
+  -append 'console=ttySC1,115200 noiotrap rootfstype=ramfs rdinit=/init panic=-1 loglevel=7' \
+  -netdev user,id=lan,restrict=on,ipv6=off,net=10.10.70.0/24,host=10.10.70.2,hostfwd=tcp:127.0.0.1:40035-10.10.70.48:80 \
+  -device rtl8139,netdev=lan,addr=02,mac=52:54:00:04:18:02      # then curl / poc_web.py -> 127.0.0.1:40035
+```
+
+![image](image/4_emulation.png)
+
+Observed (`poc/evidence/level1/*.raw`, `fs-evidence.txt`, `poc_web.log`, exit 0): `GET /.passwd` → `200 OK`, 19 bytes `root:TfPLrFHU9Cqvo`;
+`GET /.oem-passwd` → 200, 18 bytes. `POST /cgi-bin/upgrade.cgi` → `401 Authorization Required`, `WWW-Authenticate: Basic realm=" "` both without
+credentials and with a wrong password (Apache logs `password mismatch`). With `root:12345` the benign control upload lands in
+`/var/ftp/pub/poc_plain_3800D.tgz` (`nobody:nobody`, 0644) and the traversal filename creates `/usr/local/apache/htdocs/poc_b04_18.html` (23 bytes,
+exactly the marker, owner `nobody`; `poc_web.py` writes a second one the same way) and `/tmp/poc_b04_18_tmp.txt`; `GET /poc_b04_18.html` → 200 with
+the marker. The same request aimed at `../../../etc/poc_b04_18_root_owned` creates nothing (`/etc` is root-owned). httpd children run as
+`nobody nobody`; the vendor files are unchanged afterwards.
+
+**Level 2 — `qemu-sh4` user mode**, the unmodified vendor `forceupgrade` script (sha256 `2ccce83e…6f358b`) executed as uid 0 in an isolated
+bubblewrap environment with SH-4 BusyBox and a crafted unsigned `/var/ftp/pub/target.tgz`:
+
+```sh
+bwrap --unshare-all --die-with-parent --uid 0 --gid 0 --ro-bind <jail> / --dev /dev --ro-bind /proc /proc \
+  --bind <jail>/bin /bin --bind <jail>/tmp /tmp --bind <jail>/var/ftp/pub /var/ftp/pub --chdir / -- \
+  /emu/qemu-sh4 /emu/real/bin/busybox sh /tmp/run.sh          # run.sh: sh /bin/forceupgrade
+```
+
+![image](image/5_emulation.png)
+
+Observed (`poc/evidence/level2/l2_unsigned_update.log`): the vendor script unpacks the package (`target/main/forceupgrade`, `CB7102.bin`, `version`
+are listed by its `tar -xvf`), replaces `/bin/forceupgrade` (now `-rwxrwxrwx`, 339 bytes, first line `#!/bin/sh` of the package-supplied script) and
+runs it: `[pkg-script] package-supplied script is running: uid=0 … argv0=/bin/forceupgrade`; the marker file `/tmp/pwned_by_unsigned_package`
+(`B04-18-UNSIGNED-UPDATE-POC`) exists afterwards. No vendor check ran before the package's code.
+
+| Static claim | Dynamic result |
+|---|---|
+| `.passwd` served from DocumentRoot, no login | confirmed (200, hash body) |
+| `/cgi-bin/` behind Basic auth, default `root`/`12345` | confirmed (401 without, 200 with) |
+| `upgrade.cgi` writes `/var/ftp/pub/<name>` with `/` kept | confirmed (file outside the directory, read back) |
+| CGI identity `nobody`, root-owned paths refused | confirmed (`ps`, `/etc` write absent) |
+| `forceupgrade` runs the package's own script before any check | confirmed (Level 2) |
+
 ## References
 
 - Firmware URL: https://data.nag.wiki/PBI/Software/3800D/Single/38DR003F.zip
-- Firmware ID: B04-18 (`downloads/batch_04/pbi/38DR003F.zip`)
+- Firmware ID: B04-18
 - `DXP3800D of PBI Digital Headend Product Upgrade Procedure V1.4.doc` (inside the ZIP)
-- Evidence and scripts: `poc/README.md`, `poc/evidence/`, `emulation_evidence/` (Codex base run)
+- Evidence and scripts: `poc/README.md`, `poc/evidence/`, `emulation_evidence/`

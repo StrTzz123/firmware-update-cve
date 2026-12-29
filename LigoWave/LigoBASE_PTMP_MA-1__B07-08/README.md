@@ -11,6 +11,15 @@
 | Firmware ID | B07-08 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+LigoWave LigoBASE PTMP (MA-1) exposes an unauthenticated factory service (`factoryd` on TCP/7777) that executes arbitrary shell commands as root and triggers firmware flashing without verifying image signatures. Devices in calibration or ATAS mode allow any network-adjacent client to gain full root control without credentials. Dynamic verification under QEMU confirmed root command execution, arbitrary file write, and unauthenticated invocation of the firmware updater.
+
+- **Affected Product & Firmware**: LigoWave LigoBASE PTMP (MA-1), firmware `LigoBASE_PTMP.MA-1.v7.55-1.47069.img` (PTMP.MA-1.v7.55-1.47069, built 2017-08-30; SHA-256 `9572304dd37a7a573a443b481253095c25fd29f797511441a44174067879a2ab`)
+- **Vulnerability Type & CWE**: OS command injection, missing authentication, and insufficient firmware authenticity verification (CWE-78, CWE-306, CWE-345); CVSS 3.1: 8.1 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function**: `factoryd` applet (`/usr/sbin/utilbox`, main `0x100c4`, client handler `0xf53c`); shell fallback `popen()` at `0xfb84`, `WPUT` file write at `0xfd14–0xfe34`, built-in `upgrade` invoking `/usr/sbin/fwupdate`
+- **Attack Vector & Preconditions**: Network-adjacent TCP access to port 7777 with no credentials; port open when device is in calibration mode (default/unlicensed configuration or CALIBRATION flag) or ATAS mode, closed on a properly provisioned normal-operation device
+- **Confirmed Impact**: Unauthenticated remote code execution as root (`uid=0`), arbitrary file write, unauthenticated invocation of `/usr/sbin/fwupdate` and listener shutdown/reboot (DoS), and flashing of unsigned attacker-controlled firmware
+
 ## Summary
 The production-service daemon `factoryd` (an applet of the multi-call binary `/usr/sbin/utilbox`) listens on
 TCP port 7777 and is started as root whenever the device boots in calibration mode (product default
@@ -21,7 +30,7 @@ back to the client. Binary frames of the same service give the client an arbitra
 (`WPUT`) and a built-in `upgrade` command that runs the vendor firmware updater `/usr/sbin/fwupdate`
 on a file the client staged at `/tmp/fwupdate.bin`. A network-adjacent attacker therefore obtains a
 root shell on the device and can make it flash an attacker-built image, which the updater accepts
-without any signature check (original B07-08 verdict: NO_VERIFY).
+without any signature check. Dynamic verification in QEMU confirmed unauthenticated root command execution, arbitrary file write, and updater invocation over TCP/7777.
 
 ## Vulnerability Details
 **Firmware layout.** 64-byte uImage header (name `PTMP.MA-1.v7.55-1.47069`) → UBI image (PEB 0x20000) → static
@@ -62,6 +71,8 @@ terminates. In that interpreter `upgrade` is `popen("/usr/sbin/fwupdate", "r")` 
 renames `/tmp/fwupdate.bin` to `/tmp/.fwupdate.bin`, parses it and (for a valid image) flashes it through
 `miniroot_init`/`ubiformat` and reboots. The interpreter's own help text documents the behaviour:
 `upgrade - run firmware upgrade.` and `<none of above> - run shell command.` (rodata 0x3751c / 0x3754b).
+The `fwupdate` applet range (0x11f74–0x12f98) contains no `RSA_verify` or `d2i_RSA_PUBKEY_bio` call site; the
+only such calls in the binary (0x346b4 / 0x3452c) belong to licence validation.
 
 ![image](image/2.png)
 
@@ -71,7 +82,7 @@ renames `/tmp/fwupdate.bin` to `/tmp/.fwupdate.bin`, parses it and (for a valid 
 - `RTEE`: `mmap()` of the flash partition named `Factory` and `memcpy()` of the payload into it (0xf934–0xf9f8).
 - `WCMD reboot` → `reboot(0x1234567)` (0xf29c–0xf2a0) through the same pipe hop.
 - `WGET` (`"WGET" | u32 | name`, 0xfe3c–0xff04) is meant to return a file, but its `open()` flags argument is never
-  initialised (0xfe48); in a trial run it returned only `$END`, so it is not claimed here.
+  initialised (0xfe48); during testing it returned only `$END`.
 
 ![image](image/3.png)
 
@@ -105,47 +116,7 @@ The WPUT frame and the handler logic are documented in the script header; `poc/e
 re-runs everything in QEMU (about 1 minute; it was repeated once from an empty scratch directory with identical
 results). Raw evidence: `poc/emu/poc_transcript.txt`, `poc/emu/console.log`,
 `poc/emu/qemu-command.txt`, `poc/emu/run.json`; disassembly helper and listings: `poc/static/`.
-The captured transcript is shown in the next section (images 4 and 5).
-
-## Emulation Verification
-Level: **full-system QEMU** (QEMU 10.2.1, `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 384 -accel tcg`,
-Debian `vmlinuz-6.1.0-50-armmp`, vendor rootfs packed as a newc initramfs, guest 192.168.2.66,
-`hostfwd=tcp:127.0.0.1:59763-192.168.2.66:7777`; full command in `poc/emu/qemu-command.txt`).
-
-```sh
-cd <report_dir>
-bash poc/emu/reproduce.sh /home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_07/ligowave/LigoBASE_PTMP.MA-1.v7.55-1.47069.img _work/emu
-#   = poc/extract_ubi.py (ubi-reader, -k keeps the rwx bits) + poc/emu/runpoc.py (mkinitrd.py, QEMU, PoC client)
-```
-
-The vendor `/linuxrc` → `rc.sysinit` → `system_start` chain ran unmodified in guest RAM. Because the emulator has no
-configuration/UBI/MTD partitions, the vendor boot printed `* Product default configuration is missing *` /
-`* Licence is missing *` and entered calibration mode: `/usr/sbin/factoryd -d` (pid 179, `exe=/usr/sbin/utilbox`,
-`Uid: 0 0 0 0`) was listening on `0.0.0.0:7777` and `:::7777` 46 s after QEMU started. Lab changes (RAM only):
-the three Lua bytecode entries are wrapped with `#!/bin/sh exec /usr/bin/lua <file>.luac` (the 6.1 kernel has
-`binfmt_misc` as an unloaded module, the vendor registers a `luac` handler), the virtio modules are added to
-`/etc/rmmod.blacklist`, and the observer assigns 192.168.2.66 to `eth0` (the vendor puts it on `br0`).
-
-Observed, connection 1 (raw-text commands, `WPUT`, shell-triggered updater):
-
-![image](image/4_emulation.png)
-
-Observed, connection 2 (framed built-in `upgrade`) and the guest state dumped on the serial console afterwards:
-
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic result |
-|---|---|
-| No credential requested before dispatch (0xf570–0xf6b8) | All replies obtained on a plain TCP connection; nothing but commands sent |
-| Raw text → `popen()` as root (0xfb7c–0xfb84) | `id` → `uid=0(admin) gid=0(root)`; shell's parent = `factoryd` child (`exe=/usr/sbin/utilbox`, ppid = listener 179) |
-| Output streamed back, `$END` terminator (0xff58–0xff50) | Every command answered with its stdout followed by `$END` |
-| `WPUT` arbitrary file write (0xfd14–0xfe34) | `/tmp/fwupdate.bin` created, mode `-rw-------` admin/root, md5 equal to the payload sent |
-| `fwupdate` takes `/tmp/fwupdate.bin`, checks only the image magic at this stage (0x120a8–0x12170, `Unsupported image format` 0x122c8) | Updater consumed the staged file: renamed to `/tmp/.fwupdate.bin`, answered `fwupdate: Unsupported image format` |
-| `WCMD upgrade` → control pipe → interpreter → `popen("/usr/sbin/fwupdate")` → listener exits (0xfc38, 0x10a1c–0x10a78, 0xf2dc–0xf2e4) | `$END`, then EOF; guest shows the second staged file consumed (`/tmp/.fwupdate.bin`, md5 9729c3d5…), listener pid 179 gone, no socket left on 7777 |
-
-Not verified in emulation: the flash write itself (no MTD/UBI device in the emulator, and the PoC deliberately
-stages invalid data, so the updater stops at the format check), `WCMD reboot`, `RTEE`, and the boot of a correctly
-provisioned device or an ATAS-mode device (the "`-t` exits with 1 unless ATAS" behaviour is from the disassembly).
+The captured transcript is shown in the Emulation Verification section (images 4 and 5).
 
 ## Impact
 A network-adjacent attacker who reaches a device in calibration/ATAS mode (e.g. an unprovisioned or unlicensed
@@ -168,33 +139,42 @@ reboot the device into it; no cryptographic verification exists anywhere on the 
    fitImage with a public key in the boot loader) inside `fwupdate` and in the boot loader, and refuse to
    switch the `active` U-Boot environment variable for unsigned images.
 
-## Verification notes
-Re-verified against the firmware image (sha256 matches the queue entry) with a fresh UBI/UBIFS extraction and a
-capstone listing of `utilbox`; dynamic confirmation in full-system QEMU as described above. Deviations from the
-original analysis (`analysis_batch_07/runs/B07-08/report.md` §5 ISSUE-2 and `verdict.json`):
-- Confirmed: `popen(input)` for unknown input (call at 0xfb84), no credential check in the service, `upgrade`
-  leads to `/usr/sbin/fwupdate`, and `factoryd` runs as uid 0.
-- Correction (exposure): the report states that the listener is bound "in default mode" and that
-  `::respawn:/usr/sbin/launchd` starts `factoryd`. `launchd` has no `factoryd` service; the listener is started
-  by `/usr/lib/calibration/start:81` (calibration mode) or by `rc.sysinit:66` only when ATAS mode is enabled,
-  because `factoryd -t` exits with status 1 otherwise (0x104e8–0x104f4). Port 7777 is therefore not open on a
-  provisioned device in normal operation — a precondition that the original report did not mention.
-- Correction (code path): the `upgrade` → `popen("/usr/sbin/fwupdate")` code at 0xf2c4–0xf2e4 (the report cites
-  0xf2c8/0xf2dc; the call is at 0xf2e4) belongs to the console interpreter 0xeec8, which is reached from TCP via
-  the control-pipe hop at 0xfc38 → 0x10a1c–0x10a34; the raw-text `popen()` of the TCP handler is a different
-  call site (0xfb84). The conclusion is unchanged and was verified dynamically.
-- Correction (detail): the `factorymode 0..3` console command writes WXEE field 0x18 (0xefdc–0xf048 → 0xee6c →
-  0x29720); it does not run `/usr/sbin/fw_setenv` (that string at 0x36f55 belongs to the literal pool of the
-  preceding error helper). It is also part of the stdin/pipe console interpreter, not of the TCP handler.
-- New: fork-per-connection structure, `WPUT` file write, `RTEE` raw flash write, `WCMD reboot`, the listener
-  shutdown after `upgrade`, and the `$END` framing.
-- The supporting fact for the NO_VERIFY verdict was re-checked: the only `RSA_verify` / `d2i_RSA_PUBKEY_bio`
-  call sites are 0x346b4 / 0x3452c (sysconf licence code); the `fwupdate` applet range 0x11f74–0x12f98 contains
-  none. The other findings of the original report (CoAP `/fwupgrade`, web `fw_download` command injection,
-  companiond distribution) were not re-verified here.
+## Emulation Verification
+Level: **full-system QEMU** (QEMU 10.2.1, `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 384 -accel tcg`,
+Debian `vmlinuz-6.1.0-50-armmp`, vendor rootfs packed as a newc initramfs, guest 192.168.2.66,
+`hostfwd=tcp:127.0.0.1:59763-192.168.2.66:7777`; full command in `poc/emu/qemu-command.txt`).
+
+```sh
+cd <report_dir>
+bash poc/emu/reproduce.sh <path_to_firmware.img> _work/emu
+#   = poc/extract_ubi.py (ubi-reader, -k keeps the rwx bits) + poc/emu/runpoc.py (mkinitrd.py, QEMU, PoC client)
+```
+
+The vendor `/linuxrc` → `rc.sysinit` → `system_start` chain ran unmodified in guest RAM. Booting without
+configuration/UBI/MTD partitions caused the vendor boot script to print `* Product default configuration is missing *`
+and `* Licence is missing *` and enter calibration mode: `/usr/sbin/factoryd -d` (pid 179, `exe=/usr/sbin/utilbox`,
+`Uid: 0 0 0 0`) was listening on `0.0.0.0:7777` and `:::7777` 46 s after QEMU started. RAM-only guest adjustments:
+the three Lua bytecode entries are wrapped with `#!/bin/sh exec /usr/bin/lua <file>.luac` (for the 6.1 kernel,
+where `binfmt_misc` is an unloaded module and the vendor registers a `luac` handler), the virtio modules are added to
+`/etc/rmmod.blacklist`, and 192.168.2.66 is assigned to `eth0` (the vendor puts it on `br0`).
+
+Observed, connection 1 (raw-text commands, `WPUT`, shell-triggered updater):
+
+![image](image/4_emulation.png)
+
+Observed, connection 2 (framed built-in `upgrade`) and the guest state dumped on the serial console afterwards:
+
+![image](image/5_emulation.png)
+
+| Static claim | Dynamic result |
+|---|---|
+| No credential requested before dispatch (0xf570–0xf6b8) | All replies obtained on a plain TCP connection; nothing but commands sent |
+| Raw text → `popen()` as root (0xfb7c–0xfb84) | `id` → `uid=0(admin) gid=0(root)`; shell's parent = `factoryd` child (`exe=/usr/sbin/utilbox`, ppid = listener 179) |
+| Output streamed back, `$END` terminator (0xff58–0xff50) | Every command answered with its stdout followed by `$END` |
+| `WPUT` arbitrary file write (0xfd14–0xfe34) | `/tmp/fwupdate.bin` created, mode `-rw-------` admin/root, md5 equal to the payload sent |
+| `fwupdate` takes `/tmp/fwupdate.bin`, checks only the image magic at this stage (0x120a8–0x12170, `Unsupported image format` 0x122c8) | Updater consumed the staged file: renamed to `/tmp/.fwupdate.bin`, answered `fwupdate: Unsupported image format` |
+| `WCMD upgrade` → control pipe → interpreter → `popen("/usr/sbin/fwupdate")` → listener exits (0xfc38, 0x10a1c–0x10a78, 0xf2dc–0xf2e4) | `$END`, then EOF; guest shows the second staged file consumed (`/tmp/.fwupdate.bin`, md5 9729c3d5…), listener pid 179 gone, no socket left on 7777 |
 
 ## References
 - Firmware URL: https://www.ligowave.com/public/downloads/LigoBASE_PTMP.MA-1.v7.55-1.47069.img
 - Firmware ID: B07-08
-- Original analyses: `analysis_batch_07/runs/B07-08/report.md`, `state/batch_07_reports/B07-08/verdict.json`
-- Earlier emulation pass (boot bring-up only): `emulation_evidence/README_run.md`

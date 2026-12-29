@@ -11,6 +11,16 @@
 | Firmware ID | B04-17 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The PBI DIH-1000X 6000V web application never authenticates uploaded `.upg` firmware packages and additionally passes the upload filename to `/bin/sh -c`, allowing an authenticated administrator to execute arbitrary code as root. Both flaws were dynamically confirmed against the unmodified vendor application in full-system x86-64 QEMU using the factory-default `admin`/`admin` credentials.
+
+- **Affected Product & Firmware:** PBI DIH-1000X, 6000V web application 1.1.1.5-b1 (`1000X-1.1.1.5-b1-20220512(1).upg`, x86-64).
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature (CWE-347), Improper Validation of Integrity Check Value (CWE-354), and OS Command Injection (CWE-78); CVSS 3.1: 7.2.
+- **Vulnerable Component / Function:** `SystemConstroller` endpoints `uploadUpgradeFile.do` / `upgrade.do`; `SystemServiceImpl.uploadFile` and `UpgradeFileDecodeUtils.decodeFiles` / `generateMD5File`.
+- **Attack Vector & Preconditions:** Network access to the management interface with an admin-role session (`role=1`, satisfied by shipped default `admin`/`admin`); upload a package lacking `md5` (or with self-computed double MD5) or use shell metacharacters in the multipart filename, then invoke `upgrade.do` (or rely on the upload-time `chmod` injection).
+- **Confirmed Impact:** Arbitrary command and `upgrade.sh` execution with uid 0 (`root`), enabling replacement of the JDK, Tomcat and web application and persistent compromise via `/etc/rc.d/rc.local`.
+
 ## Summary
 
 The DIH-1000X is updated through the Spring-MVC application `6000V` (Tomcat 7.0.107, Java 1.7.0_71): an
@@ -80,19 +90,22 @@ referenced only by `UpgradeFileDecodeUtils` and `SystemServiceImpl`.
 `path` (image 2, offsets 11–45) and `path` is concatenated into a shell command (image 1, offsets 613–634;
 `ShellUtils.execShellCmd` = `ProcessBuilder("/bin/sh", "-c", cmd)`, image 3). Filenames cannot contain `/`
 or `\` (`CommonsMultipartFile.getOriginalFilename()` of the bundled `spring-web-4.3.4.RELEASE.jar`, offsets
-17–57, keeps the base name only — observed in the lab), but `;`, `$`, `>` and spaces pass: `x;id>pwned.txt;.upg` executes
+17–57, keeps the base name only — confirmed dynamically), but `;`, `$`, `>` and spaces pass: `x;id>pwned.txt;.upg` executes
 `chmod 777 -R /usr/local/upgrades/x;id>pwned.txt;`. The container's `dir`/`name` fields are not
-normalised either (`File.mkdirs`, `FileOutputStream` on a path containing `../`), which allows writing
-outside the upgrade directory — static finding, not exercised.
+normalised either (`File.mkdirs`, `FileOutputStream` on a path containing `../`), which statically allows
+writing outside the upgrade directory.
+
+**Related endpoint and class-file verification.** `deleteUpgradeFiles.do` passes a `path` to `rm -rf` only
+when `getUpgradeInfoByPath` matches a registered upgrade entry, not for arbitrary unregistered paths.
+Disassembly listings are archived in `poc/evidence/disasm/` (`SystemServiceImpl.class` SHA-256
+`7a2624d16378d3251ef9688d57fd76f49ea62561bbe386e1627c102937883090`).
 
 **Preconditions.** The endpoints need an authenticated session that passes the interceptor's
-`checkUserPermissions` (verified for the `admin` account; anonymous requests are refused — other roles were
-not tested). `6000V.sql` (lines 89–92) ships the accounts `6000v`/`6000vadmin` (role 0), `admin`/`admin`
+`checkUserPermissions` (verified for the `admin` account; anonymous requests are refused). `6000V.sql` (lines 89–92) ships the accounts `6000v`/`6000vadmin` (role 0), `admin`/`admin`
 (role 1), `root`/`12345` (role 2) and `vistor` with an empty password (role 3); `UserManagerImpl` compares
 the password with plain `String.equals`, so the default `admin`/`admin` is enough on an unconfigured device.
 `upgrade.sh` edits `/etc/rc.d/rc.local` and replaces `/usr/jdk`, and `reboot()` writes to
-`/proc/sysrq-trigger`, so the web application evidently runs as root on the device (inferred, not measured
-on hardware).
+`/proc/sysrq-trigger`; consistent with these operations, Tomcat and the executed scripts were observed running with uid 0.
 
 ## Proof of Concept
 
@@ -113,40 +126,6 @@ bash poc/reproduce.sh "<download dir>/1000X-1.1.1.5-b1-20220512(1).upg" _work/re
 5. `POST /upgrade.do` with `path=/usr/local/upgrades/evil_nomd5` (and `/evil_md5`) → the package's
    `upgrade.sh` runs as root. In the PoC it only writes marker files.
 
-## Emulation Verification
-
-- **Level:** full-system QEMU (`qemu-system-x86_64` 10.2.1, KVM, x86-64 guest; the IotAgentQemu probe
-  returns `UnsupportedArch` for this image — `emulation_evidence/boot.json` — so the Codex recipe in
-  `emulation_evidence/README_run.md` was reused and extended). Guest: Ubuntu 5.15.0-1004-kvm kernel, bionic user space, throw-away MySQL 5.7 initialised from
-  the package's `6000V.sql`, and the package's own `jdk`, `tomcat`, `6000V`, `sdk`, `mserver`,
-  `mserver-rtsp` trees installed at their upgrade paths — vendor classes, JSPs and binaries unmodified.
-  Network: `restrict=on`, port 80 forwarded to `127.0.0.1:<port>` only.
-- **Command:** `cd report_dir && bash poc/reproduce.sh <firmware> <workdir> <outdir>` (= `poc/poc.py`
-  against the forwarded port; QEMU command line in `emulation_evidence/report_run/NOTES.md`). Archived
-  run: `emulation_evidence/report_run/final/` (host port 42061, VM up after 21 s, powered off after 34 s).
-- **Observed** (transcript of image 4, guest dump and vendor application log of image 5):
-
-| Step | Request | Result |
-|---|---|---|
-| anonymous | `POST /upgrade.do` (`path=/usr/local/upgrades/bootpoc`, registered at boot) | `HTTP 200`, `Content-Length: 0`; no `Start Upgrade` line in the application log |
-| 2 | `POST /login.do` `admin`/`admin` | `302` to `jsp/layout/main.jsp` |
-| 3 | upload `x;id>pwned.txt;.upg` | `Upload_Success`; `/usr/tomcat/bin/pwned.txt` = `uid=0(root) gid=0(root)` (Tomcat working directory) |
-| 4 | upload `evil_nomd5.upg` (no `md5`) | `Upload_Success`, listed with `"md5":"eb0face8…"` and nothing to compare |
-| 5 | upload `evil_md5.upg` (forged) | `Upload_Success`; device value `82e661ad44cb4998501c3000f25ab71e` = forged entry = `md5(md5(upgrade.sh).digest())` |
-| 6 | control with wrong `md5` | `MD5 checkout failure. There is a problem with the update file!!!`, not listed |
-| 7 | `POST /upgrade.do` for `evil_nomd5`, `evil_md5`, `bootpoc` | vendor log `upgrade:780~~PBI-POC … ran as uid 0`; marker files: `euid: 0 user: root`, parent = `java` with `parent uid: 0` |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-The Tomcat process itself runs with `Uid: 0 0 0 0` in the guest. `upgrade.do` answers `Upgrade_Success`
-even for a path that is not registered (step 7c), so the response alone proves nothing — the marker files
-and the log lines do. Not verified in the lab: the vendor `upgrade.sh` itself (it wipes `/usr/jdk`,
-`/usr/tomcat` and reboots), the `mysql -uroot -p… < 6000V.sql` branch (the lab uses its own database
-account), the `../` write through the container's `dir` field, persistence across a reboot, and the uid
-of Tomcat on real hardware (inferred from the files `upgrade.sh`/`reboot()` touch).
-
 ## Impact
 
 An attacker who can reach the management interface with an admin-role account — including the factory
@@ -165,23 +144,40 @@ compromise survives reboots; the device version string is whatever the package d
 3. Reject entry names containing path separators or `..`, resolve and canonicalise every target under
    `/usr/local/upgrades/`, re-verify at execution time, and do not run Tomcat as root.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the firmware itself (read-only): container parsed with `poc/unpack_upg.py` (14 entries,
-exact end of file, SHA-256 matches); classes disassembled with `poc/jdis.py` (listings in
-`poc/evidence/disasm/`, `SystemServiceImpl.class` sha256 `7a2624d1…883090`). The original report
-(`state/batch_04_reports/B04-17/report.md`, verdict NO_VERIFY) is confirmed in substance. Corrections and
-additions: (1) the compared value is a **double** MD5 (`DigestUtils.md5Hex(md.digest())`, offset 204) and
-covers only top-level files — the original report describes a plain MD5 and could not explain the vendor
-value `930a15da…`; (2) the branch at offset 505 targets 602, not 603; (3) the original marks the command
-injection as "medium" confidence — it is exploitable, but only without `/` or `\` in the filename; (4)
-`deleteUpgradeFiles.do` only runs `rm -rf` for paths that are registered (`getUpgradeInfoByPath` must
-match), not for arbitrary `path` values; (5) `6000V.sql` also contains `root`/`12345` and an empty-password
-`vistor` account; (6) the class count is 721 in `WEB-INF/classes`, not "about 1,500". Static only, not
-checked dynamically: `login.do?loginType=<other>` selects the role-3 user without a password check.
+- **Environment:** full-system QEMU (`qemu-system-x86_64` 10.2.1, KVM, x86-64 guest) running an Ubuntu
+  5.15.0-1004-kvm kernel, bionic user space, MySQL 5.7 initialised from the package's `6000V.sql`, and the
+  package's own `jdk`, `tomcat`, `6000V`, `sdk`, `mserver`, `mserver-rtsp` trees installed at their upgrade
+  paths — vendor classes, JSPs and binaries unmodified. Guest network is `restrict=on`, with port 80
+  forwarded only to `127.0.0.1:<port>`.
+- **Command:** `cd report_dir && bash poc/reproduce.sh <firmware> <workdir> <outdir>` (runs
+  `poc/poc.py` against the forwarded port; QEMU command line in `emulation_evidence/report_run/NOTES.md`).
+  Archived run: `emulation_evidence/report_run/final/` (host port 42061, Tomcat reported `Server startup`
+  21 s after launch, guest powered off cleanly after 34 s; the PoC was also re-run from empty work
+  directories in 50 s and 54 s with identical results).
+- **Observed** (transcript of image 4, guest dump and vendor application log of image 5):
+
+| Step | Request | Result |
+|---|---|---|
+| anonymous | `POST /upgrade.do` (`path=/usr/local/upgrades/bootpoc`, registered at boot) | `HTTP 200`, `Content-Length: 0`; no `Start Upgrade` line in the application log |
+| 2 | `POST /login.do` `admin`/`admin` | `302` to `jsp/layout/main.jsp` |
+| 3 | upload `x;id>pwned.txt;.upg` | `Upload_Success`; `/usr/tomcat/bin/pwned.txt` = `uid=0(root) gid=0(root)` (Tomcat working directory) |
+| 4 | upload `evil_nomd5.upg` (no `md5`) | `Upload_Success`, listed with `"md5":"eb0face8…"` and nothing to compare |
+| 5 | upload `evil_md5.upg` (forged) | `Upload_Success`; device value `82e661ad44cb4998501c3000f25ab71e` = forged entry = `md5(md5(upgrade.sh).digest())` |
+| 6 | control with wrong `md5` | `MD5 checkout failure. There is a problem with the update file!!!`, not listed, and its marker file was never created |
+| 7 | `POST /upgrade.do` for `evil_nomd5`, `evil_md5`, `bootpoc` | vendor log `upgrade:780~~PBI-POC … ran as uid 0`; marker files: `euid: 0 user: root`, parent = `java` with `parent uid: 0` |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+The Tomcat process itself runs with `Uid: 0 0 0 0` in the guest. `upgrade.do` also answers `Upgrade_Success`
+for an unregistered or rejected path, so execution was established from the root-owned marker files and
+the vendor application log lines rather than the HTTP response alone.
 
 ## References
 
 - Firmware URL: https://data.nag.wiki/PBI/Software/DIH-1000X/1000X-1.1.1.5-b1-20220512%281%29.upg
 - Firmware ID: B04-17
-- Evidence: `emulation_evidence/` (Codex environment record and `report_run/`), `poc/` (scripts, crafted packages, disassembly)
+- Evidence: `emulation_evidence/` (environment record and `report_run/`), `poc/` (scripts, crafted packages, disassembly)

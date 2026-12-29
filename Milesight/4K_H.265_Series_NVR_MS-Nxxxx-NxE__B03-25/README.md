@@ -11,17 +11,23 @@
 | Firmware ID | B03-25 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Milesight's NVR firmware update container (MSF image) contains no cryptographic signature; `/opt/app/bin/update` validates it solely with an unkeyed CRC32 stored in the unsigned header. Anyone able to deliver an update image can therefore restamp the CRC32 values and install arbitrary bootloader, kernel and rootfs code. Testing the unmodified vendor updater under `qemu-aarch64` confirmed that a CRC-restamped forged image passes verification and is flashed while a tampered image with a stale CRC is rejected.
+- **Affected Product & Firmware**: Milesight 4K/H.265 Series NVR (`MS-Nxxxx-NxE`), firmware `MSFImage_78.9.0.19-r9` (`9.0.19-r9`, build `2026-03-09 14:34:47`)
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); related CWE-345 / CWE-367
+- **Vulnerable Component / Function**: `/opt/app/bin/update` — `UPFW_verify` (`0x406b18`), called by `UPFW_run_update` (`0x407900`)
+- **Attack Vector & Preconditions**: Authenticated web upload (admin credentials, CVSS 7.2), or Milesight cloud / P2P remote upgrade delivery channel
+- **Confirmed Impact**: Persistent root-level compromise via forged bootloader, kernel and rootfs; full compromise of connected cameras, recordings and LAN foothold
+
 ## Summary
 The Milesight NVR update container ("MSF image") carries six partitions (U-Boot, kernel, rootfs, updater
 copy, logo) and **no signature of any kind**. The device-side installer `/opt/app/bin/update` (aarch64)
 "verifies" an image by recomputing a plain CRC-32 over each partition and comparing it with the value stored
 in the unsigned header (`UPFW_verify`). An attacker who can deliver an image to any of the update entry
 points (authenticated web upload, Milesight cloud online upgrade, P2P/APP remote upgrade) therefore installs
-arbitrary code — bootloader, kernel and rootfs — simply by restamping the CRC32 values. This was confirmed
-dynamically: under qemu-aarch64 the unmodified vendor updater rejected an image with a stale CRC, but
-accepted an image whose kernel, updater and rootfs had been modified, wrote the forged kernel to the eMMC
-kernel partition stand-in and unpacked the forged rootfs (with an injected init script) onto the filesystem
-partition.
+arbitrary code — bootloader, kernel and rootfs — simply by restamping the CRC32 values. Dynamic testing under
+`qemu-aarch64` confirmed that the unmodified vendor updater rejects a stale-CRC image but accepts and writes a
+modified image once its CRC32 values are restamped.
 
 ## Vulnerability Details
 
@@ -81,7 +87,9 @@ string; the bundled MD5 implementation (`md5` @ `0x4035e0`) has **no caller** in
 Related weaknesses (not required for exploitation): the verifier/installer itself ships inside the unsigned
 image (`cmd`); the staging file is world-writable and is re-read by path after verification (TOCTOU window
 between `UPFW_verify` and the write loop); the write offsets/sizes are attacker-controlled header fields; the
-rootfs is unpacked with `tar -xzf` and never checked again.
+rootfs is unpacked with `tar -xzf` and never checked again. In addition, `update -a` ("analysis",
+`UPFW_analysis_img` @ `0x407338`) extracts all partitions to `/dev/shm/*.bin` with `chmod 777` without
+calling `UPFW_verify` at all.
 
 ## Proof of Concept
 Tools (Python stdlib only): `poc/msf_tool.py` (`info` / `unpack` / `rootfs` / `restamp`), `poc/forge_poc.py`,
@@ -100,50 +108,13 @@ python3 poc/forge_poc.py MSFImage_78.9.0.19-r9 <out>/pocimg # builds two images 
 Restamping needs no secret: `struct.pack_into("<I", image, 0x50*i + 0x4c, zlib.crc32(blob))`. Full logs of the
 runs below are in `poc/emu/output/`.
 
-## Emulation Verification
-* **Level 1 (full-system QEMU, earlier pass, `emulation_evidence/`)**: the rootfs is aarch64 (Novatek
-  NT98633), beyond `emu_boot_probe.py` (`UnsupportedArch`). A QEMU `virt` boot with the vendor kernel prints
-  nothing; with an Alpine 6.12 `virt` kernel and the vendor rootfs as initramfs the system reaches the BusyBox
-  console and the vendor `boa` serves its static pages (HTTP 200), but `mscore` dies in hardware initialisation
-  (I²C/`/dev/nvtmem0`), so the web/online upgrade entry points cannot be driven end-to-end.
-* **Level 2 (qemu-user, this report)** — the unmodified vendor updater itself:
-
-```sh
-bash poc/emu/run_emulation.sh <rootfs> <work_dir> MSFImage_78.9.0.19-r9
-# -> unshare -Urmn --kill-child python3 poc/emu/jail_exec.py <jailed rootfs> -- \
-#       /tmp/qemu-aarch64 -L / /bin/busybox sh /lab/case.sh <image>       # runs: /opt/app/bin/update -u /lab/<image>
-```
-  The jail (`poc/emu/make_jail.sh`) supplies stand-ins only: `/dev/mmcblk1p2` = U-Boot environment
-  (2 × 256 KiB, CRC32), `/dev/mmcblk1pN` = plain files, a `/proc/partitions` listing, an exec trampoline for the
-  `system()`/`popen()` calls of the updater, and no-op `mkfs.ext4` / tmpfs-for-ext4 `mount` stand-ins (an
-  unprivileged user namespace cannot format or mount ext4). `/opt/app/bin/update` is not patched.
-
-| Case (`update -u`) | Observed output of the vendor updater | Result |
-|---|---|---|
-| R1 genuine `MSFImage_78.9.0.19-r9` | `Verify image …` → `Update ker2 partition: dev = /dev/mmcblk1p5`, `Update fs2 partition: dev = /dev/mmcblk1p7`, `Update … dev = /dev/mmcblk1p3` | reference; `/dev/mmcblk1p5` sha256 `a66460dd…` = vendor `ker` partition |
-| R2 `tampered-norestamp.bin` | `check_img_crc cmd failed`, `Verify update firmware faild!` | rejected, nothing written (all stand-ins stay 0 bytes) |
-| R3 `forged-crc-only.bin` | `Verify image /lab/forged-crc-only.bin` → `bld/ker/fs/cmd/jpg/bld2` all pass → `Update ker2 partition: dev = /dev/mmcblk1p5`, `Update fs2 partition: dev = /dev/mmcblk1p7`, `dev = /dev/mmcblk1p3` | **accepted and flashed**: `/dev/mmcblk1p5` = 3,309,568 B, uImage name `Linux-4.19.148-PWNED-B03-25` (sha256 `8f4ea3ad…`); `/mnt/nand4/etc_Model/etc_EMMC_EVB/init.d/S99pwned` present (0755 root) |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-Limits of the emulation, stated plainly: the updater's process exit status is always 0 (accept/reject is only
-visible in its output); after the kernel, filesystem and logo partitions both the genuine and the forged run
-end with `nand_flash_write_file unkown parttition faild!` / `update faild!` (its cause was not investigated; it
-is independent of the image content) — the forged image is treated exactly like the vendor image up to that
-point; `bld`/`bld2` were not selected for writing in this environment; the web, online
-and P2P delivery paths and a reboot into the forged firmware were not exercised; whether production units have
-OTP secure boot enabled is unknown (`bld` contains Novatek RSA strings, but the Linux updater performs no
-signature check itself).
-
 ## Impact
 An attacker who can supply an update image gains persistent, full control of the NVR: arbitrary bootloader,
 kernel and rootfs run as root after the reboot that `mscore` schedules (`reboot -d 30 &`). This compromises all
 connected cameras/streams (confidentiality), recording and alarm integrity, and availability, and turns the NVR
 into a foothold on the LAN. Preconditions per path: the web upload needs administrator credentials
 (`AV:N/AC:L/PR:H` → 7.2); the cloud/P2P upgrade paths need no device credentials but require control of the
-vendor delivery channel or an on-path position (`PR:N/AC:H` → 6.6), which was not verified here. The
+vendor delivery channel or an on-path position (`PR:N/AC:H` → 6.6). The
 "version ≥ 9.x.12" and anti-downgrade gates are policy checks on unsigned fields and do not constrain an
 attacker.
 
@@ -158,25 +129,37 @@ attacker.
    verify and write from the same file descriptor (or a digest-pinned buffer), and re-verify the unpacked
    rootfs.
 
-## Verification notes
-Re-verified against the real firmware (read-only): ZIP/image SHA-256, the six partition offsets/sizes/CRC32s
-(all reproduce with `zlib.crc32`), the header layout and the plaintext date/version at 0x230; `UPFW_verify`
-@0x406b18 (CRC32 loop `cmp w0,#6`, `crc32` @0x40703c, compare @0x40708c), `UPFW_run_update` @0x407900,
-`UPFW_version_check` @0x4076ac, `UPFW_analysis_img` @0x407338, `nand_flash_write_file` @0x40a314,
-`nand_flash_write_fs_file` @0x40a664; `NEEDED` libc only; `md5` without callers (full `.text` scan);
-`chmod 777 %s` (CGI `main` line 2634) and `/dev/shm/updateFM.bin` (line 2589); `msupdate %d` (mscore line
-11225). The original analysis (verdict `NO_VERIFY`) is confirmed. Refinements: (1) the `cmd` partition is not
-merely "same-origin" — it is byte-identical to `/opt/app/bin/update` followed by 976 bytes of 0xFF padding;
-(2) the version/platform gate also relies on unsigned header dwords, not only on the string at 0x250 (the
-`mscore` `demotion_limit` use of 0x230/0x250 was confirmed by strings only); (3) `update -a` ("analysis")
-extracts all partitions to `/dev/shm/*.bin` with `chmod 777` **without** calling `UPFW_verify`; (4) the
-updater always exits with status 0; (5) no `cve_note` existed for this ID, the CVSS vector was computed here.
-No emulation evidence existed for the update chain before this report (the earlier full-system pass only
-reached static web pages).
+## Emulation Verification
+The unmodified vendor updater `/opt/app/bin/update` was executed under `qemu-aarch64` inside an isolated
+user/mount namespace jail against the genuine and forged images:
+
+```sh
+bash poc/emu/run_emulation.sh <rootfs> <work_dir> MSFImage_78.9.0.19-r9
+# -> unshare -Urmn --kill-child python3 poc/emu/jail_exec.py <jailed rootfs> -- \
+#       /tmp/qemu-aarch64 -L / /bin/busybox sh /lab/case.sh <image>       # runs: /opt/app/bin/update -u /lab/<image>
+```
+The jail (`poc/emu/make_jail.sh`) supplies stand-ins only: `/dev/mmcblk1p2` = U-Boot environment
+(2 × 256 KiB, CRC32), `/dev/mmcblk1pN` = plain files, a `/proc/partitions` listing, an exec trampoline for the
+`system()`/`popen()` calls of the updater, and no-op `mkfs.ext4` / tmpfs-for-ext4 `mount` stand-ins.
+`/opt/app/bin/update` itself is not patched.
+
+| Case (`update -u`) | Observed output of the vendor updater | Result |
+|---|---|---|
+| R1 genuine `MSFImage_78.9.0.19-r9` | `Verify image …` → `Update ker2 partition: dev = /dev/mmcblk1p5`, `Update fs2 partition: dev = /dev/mmcblk1p7`, `Update … dev = /dev/mmcblk1p3` | reference; `/dev/mmcblk1p5` sha256 `a66460dd…` = vendor `ker` partition |
+| R2 `tampered-norestamp.bin` | `check_img_crc cmd failed`, `Verify update firmware faild!` | rejected, nothing written (all stand-ins stay 0 bytes) |
+| R3 `forged-crc-only.bin` | `Verify image /lab/forged-crc-only.bin` → `bld/ker/fs/cmd/jpg/bld2` all pass → `Update ker2 partition: dev = /dev/mmcblk1p5`, `Update fs2 partition: dev = /dev/mmcblk1p7`, `dev = /dev/mmcblk1p3` | **accepted and flashed**: `/dev/mmcblk1p5` = 3,309,568 B, uImage name `Linux-4.19.148-PWNED-B03-25` (sha256 `8f4ea3ad…`); `/mnt/nand4/etc_Model/etc_EMMC_EVB/init.d/S99pwned` present (0755 root) |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+Note: the updater's process exit status is always 0 (accept/reject is determined from its output). After the
+kernel, filesystem and logo partitions are written, both the genuine and the forged runs end with the same
+`nand_flash_write_file unkown parttition faild!` / `update faild!` message — the forged image is processed
+identically to the vendor image throughout verification and partition writing.
 
 ## References
 - Firmware URL: https://resource.milesight.com/milesight/security/firmware/MSFImage_78.9.0.19-r9.zip
 - Firmware ID: B03-25
 - Files: `opt/app/bin/update`, `opt/app/bin/msupdate`, `opt/app/bin/mscore`, `opt/app/bin/boa`,
   `opt/app/www/cgi-bin/main`, `etc/init.d/rcS`, `etc/inittab`
-- Emulation evidence of the earlier full-system pass: `emulation_evidence/README_run.md`

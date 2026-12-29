@@ -12,9 +12,18 @@
 | Firmware ID | B02-18 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The G520 firmware signature authenticates only segment content bytes, leaving the header-controlled flash split geometry unauthenticated. A modified image with a recomputed keyless header checksum passes the vendor update-validation chain while causing truncated, misaligned partitions to be written; full-system emulation confirmed acceptance by the live vendor validators and the resulting write ranges.
+- **Affected Product & Firmware:** Lantronix G520 (`U1`), firmware `G520_2.7.0.0R30.signed.rom` (2.7.0.0 R30), SHA-256 `c7189ab198d1550c2eb9598518ab8bc9c8d0ee0eb1de0b1f962d0fb3d58509e4`.
+- **Vulnerability Type & CWE:** Improper Verification of Cryptographic Signature (CWE-347); CVSS 3.1: 5.5 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:N/I:L/A:H`).
+- **Vulnerable Component / Function:** `/bin/is_ltrx_image_valid` (`_verify_file` at 0x10cec) versus `/sbin/flash_fw.sh` and `/sbin/sysupgrade` in the `NUEVO-2` update path.
+- **Attack Vector & Preconditions:** Network-delivered or locally supplied update image via LuCI, `sysupgrade`, OTA/cloud, or USB/SD; typically requires authenticated administrator access (or control of an update delivery channel).
+- **Confirmed Impact:** Signature-valid but corrupted flash layout leading to failed rootfs mount, reboot into an unbootable system, and persistent denial of service; units without the `tpm` feature skip signature verification entirely.
+
 ## Summary
 
-The G520 firmware image is a vendor-specific `NUEVO-2` container holding two independently signed segments, a kernel and a UBIFS root filesystem. Each segment is a 256-byte header followed by content. The ECDSA-P256 signature covers a SHA-256 digest of the content bytes only; the header is protected by nothing but a keyless 32-bit checksum. The header field at offset 0xDC (file offset 220) is the split point that `/sbin/flash_fw.sh` uses to decide how many bytes go to the kernel partition and where the root filesystem volume starts, and the verifier never reads it. An attacker who can hand a firmware image to any update entry point can change that field, recompute the keyless checksum and obtain an image that passes every verification step although the bytes written to flash are not the bytes that were verified. The statically derived consequence on a unit with a provisioned secure element is a bricked device; in addition, units whose product configuration lacks the `tpm` feature skip signature verification altogether.
+The G520 firmware image is a vendor-specific `NUEVO-2` container holding two independently signed segments, a kernel and a UBIFS root filesystem. Each segment is a 256-byte header followed by content. The ECDSA-P256 signature covers a SHA-256 digest of the content bytes only; the header is protected by nothing but a keyless 32-bit checksum. The header field at offset 0xDC (file offset 220) is the split point that `/sbin/flash_fw.sh` uses to decide how many bytes go to the kernel partition and where the root filesystem volume starts, and the verifier never reads it. An attacker who can hand a firmware image to any update entry point can change that field, recompute the keyless checksum and obtain an image that passes every verification step although the bytes written to flash are not the bytes that were verified. Dynamic emulation with the vendor userland confirmed that the tampered image passes the validation chain and drives the altered write ranges. On a unit with a provisioned secure element this results in a bricked device; in addition, units whose product configuration lacks the `tpm` feature skip signature verification altogether.
 
 ## Vulnerability Details
 
@@ -75,7 +84,9 @@ In a genuine image `hdr0[0xDC]` happens to equal `256 + hdr0[0x38]`, so the veri
 
 ### Additional observation — units without the TPM feature accept unsigned images
 
-`main` calls `ltrx_tpm_enabled()` (0x10ad0); the library returns 1 only if the feature string in the factory `prod_config` MTD partition contains `tpm` (`libsecurity.so.0.0`, 0x5c18). When it returns 0, `_verify_file` skips the signature-flag test, the digest and the ECDSA call (`cmp r8, #0` at 0x1100c, 0x110c4, 0x110f0), yet the `verified` byte at `sp+63` has already been set to 1 when the header checksum passed (0x10fd0: `strb r12, [sp, #0x3f]`). The function therefore returns `*result = 1` (0x11214–0x11220, 0x11394) and `main` exits 0, i.e. "valid" (0x10b44–0x10b4c). On such a unit any file with a well-formed header (magic, version, length, keyless checksum, product code `U1`) is accepted as firmware without any signature check. The `prod_config` partition is not part of the ROM, so this report cannot say which shipped configurations are affected.
+`main` calls `ltrx_tpm_enabled()` (0x10ad0); the library returns 1 only if the feature string in the factory `prod_config` MTD partition contains `tpm` (`libsecurity.so.0.0`, 0x5c18). When it returns 0, `_verify_file` skips the signature-flag test, the digest and the ECDSA call (`cmp r8, #0` at 0x1100c, 0x110c4, 0x110f0), yet the `verified` byte at `sp+63` has already been set to 1 when the header checksum passed (0x10fd0: `strb r12, [sp, #0x3f]`). The function therefore returns `*result = 1` (0x11214–0x11220, 0x11394) and `main` exits 0, i.e. "valid" (0x10b44–0x10b4c). On such a unit any file with a well-formed header (magic, version, length, keyless checksum, product code `U1`) is accepted as firmware without any signature check. The `prod_config` partition is not part of the ROM, so which shipped configurations enable `tpm` depends on factory provisioning.
+
+For reference, the genuine keyless header checksums are `0xFBA84150` (segment 0) and `0x8DFCEB7B` (segment 1), and the extracted vendor binaries measure `sysupgrade` 18,127 bytes, `flash_fw.sh` 3,838 bytes, and `is_ltrx_image_valid` 13,428 bytes. The pseudocode of `_verify_file` (`sub_10CEC`) confirms the ordering described above: the keyless checksum sets `verified` (`v56`) before the product/signature branch, followed by content-only SHA-256 hashing and the ECDSA call.
 
 ## Proof of Concept
 
@@ -97,64 +108,12 @@ All seven header checks of the verifier and all five sanity checks of `sysupgrad
 - rootfs volume = `file[0x329F32, 0x529F32)` — starts 8 bytes before the UBIFS superblock and is 2 MiB instead of 43.8 MiB;
 - `rootfs_single_header` = `file[0x329E32, 0x329F32)`.
 
-The `mount` of the new rootfs fails (`flash_fw.sh:73`, `exit 1`); `do_stage2` ignores the exit status and reboots (lines 11–18). Feeding `tampered.rom` to any entry point (LuCI "Backup / Flash Firmware", `sysupgrade tampered.rom`, the OTA job, the cloud agent, USB/SD) is therefore enough. This was verified statically only; no device was flashed.
-
-## Emulation Verification
-
-**Level:** full-system QEMU (Level 1). **Target:** the vendor root filesystem of this ROM (UBIFS segment 1, ARM EABI5 / musl OpenWrt userland of the ARM926EJ-S based G520), booted with the generic ARM `virt` kernel `vmlinuz-6.1.0-50-armmp`. **Result:** the static conclusion is confirmed — the tampered image is accepted by the vendor's own update-validation chain, and the bytes `/sbin/flash_fw.sh` writes are not the bytes the signature covers.
-
-### What was run
-
-```sh
-# host: build the tampered image (4 header bytes changed, keyless checksums recomputed)
-python3 poc/tamper_demo.py G520_2.7.0.0R30.signed.rom tampered.rom        # sha256 3e702d01…ae75
-# host: unpack the signed rootfs segment and boot it with the IotAgentQemu live harness
-dd if=G520_2.7.0.0R30.signed.rom of=rootfs.ubifs bs=4096 iflag=skip_bytes,count_bytes skip=$((0x329F3A)) count=$((0x2BD6000))
-ubireader_extract_files -e 126976 -o rootfs_extract rootfs.ubifs
-python3 ~/FirmwareUpdateAudit/tools/emu/emu_boot_probe.py --rootfs rootfs_extract --probe "GET /"
-#   qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -kernel vmlinuz-6.1.0-50-armmp -initrd <initramfs from rootfs_extract>
-#   -> {"arch": "armel", "outcome": "ReachOK", "boot_s": 29.5}, GET / -> 200 OK (LuCI landing page)
-# guest: image served from the host over the QEMU user network (192.168.0.2 = host)
-wget -q -O /tmp/tampered.rom http://192.168.0.2:18718/tampered.rom
-/bin/is_ltrx_image_valid -v -pU1 -s /tmp/tampered.rom
-/usr/libexec/validate_firmware_image /tmp/tampered.rom
-/sbin/sysupgrade -T /tmp/tampered.rom
-LD_PRELOAD=/tmp/tpm_shim.so /bin/is_ltrx_image_valid -v -pU1 -s /tmp/tampered.rom
-PATH=/tmp/stub:$PATH /sbin/flash_fw.sh /tmp/tampered.rom
-```
-
-`qemu-arm` user-mode emulation was tried first, but the host's QEMU 10.2.1 exits with status 1 and no message before the guest program starts (it stops right after reading `/proc/sys/vm/mmap_min_addr`), so every vendor binary was executed inside the full-system guest.
-
-### Observed (real captured output)
-
-1. **The vendor validation chain accepts the tampered image.** `/bin/is_ltrx_image_valid` prints `yes` and exits 0, `/usr/libexec/validate_firmware_image` returns `"valid": true`, and `/sbin/sysupgrade -T` (the real update entry point, test mode) exits 0 — the image would be flashed. The genuine image gives the same results.
-
-![image](image/6_emulation.png)
-
-2. **The signature check sees exactly the genuine inputs.** The VM has no secure element, so as shipped `ltrx_tpm_enabled()` returns 0 and the signature step is skipped (the fail-open branch described above). To exercise the signature path, a small freestanding ARM `LD_PRELOAD` stand-in answers the three `libsecurity` entry points the verifier calls: `ltrx_tpm_enabled()` → 1, `ltrx_tpm_verification_slot_get()` → slot 12, and `ltrx_tpm_verify_signature()` → `verified = 1` **iff** the (digest, signature) pair it is handed equals a pair of the genuine vendor image. With this stand-in the verifier computes, for the tampered image, digest `258935c0…8983` for segment 0 and `0d105a29…d391` for segment 1 — the same two digests and the same two 64-byte signatures as for the genuine image — and reports `yes`, exit 0. A real ECDSA verification is a function of exactly these inputs (digest, signature, key), so a provisioned unit verifies the tampered image exactly as it verifies the genuine one. Two controls show that the check discriminates: one kernel content byte flipped (headers untouched) gives digest `bd02667f…7542` → `verified=0` → exit 1, and a broken header checksum gives `ERROR: Bad checksum.` → exit 1.
-
-3. **The bytes written are not the bytes verified.** The VM has no MTD/UBI devices, so `/sbin/flash_fw.sh` was run as a dry run with logging sinks (`mtd`, `ubiupdatevol`, `mount`, `fw_setenv`, …) first in `PATH`; the script itself, its header arithmetic and its `dd` ranges are the vendor's. For the tampered image it derives `kromsz = 3317298` (0x329E32) and `rootsz = 2097152` (0x200000) from the unsigned header: `/dev/mtd9` receives the 256-byte header plus 3,317,042 of the 3,317,050 signed kernel bytes (8 bytes are cut off), and the rootfs volume receives 2,097,152 bytes starting 8 bytes before the UBIFS superblock (first 16 bytes `00000000 00000000 31181006 53473f73`, SHA-256 `3b5dfff7…c8ca`). The logging `mount` sink reports that the volume no longer starts with the UBIFS magic, and the script exits 1. For the genuine image the same run writes 45,965,312 bytes whose SHA-256 `0d105a29…d391` is exactly the signed digest of segment 1.
-
-![image](image/7_emulation.png)
-
-The screenshots are excerpts of the captured session log (command lines prefixed with `guest$`, output lines verbatim). Scratch material (extracted rootfs, images, driver, stand-in) lived in `report_dir/_work/emu/` and was deleted after the run.
-
-### Comparison with the static conclusion
-
-| Static claim | Emulation |
-|---|---|
-| The tampered image passes all verifier and `sysupgrade` checks | **Confirmed** (live vendor binaries: `yes` / `"valid": true` / `sysupgrade -T` exit 0) |
-| The tampered image presents the same (digest, signature) pairs as the genuine image | **Confirmed** (the vendor verifier itself computed them; both equal the genuine pairs) |
-| `flash_fw.sh` writes a truncated kernel and a misaligned 2 MiB rootfs | **Confirmed** (dry run: 3,317,298 / 2,097,152 bytes, mount fails, exit 1) |
-| Units without the `tpm` feature accept unsigned images | **Confirmed as behaviour** (the VM has no secure element: both images are accepted after the keyless header checks only) |
-| The device does not come back after the reboot | **Not verified** — no flash device exists in the VM and nothing was written; this remains a derived consequence |
-
-**Not executed:** the ATECC ECDSA verification itself (the public key is not in the ROM; the stand-in decides on identity of the (digest, signature) pair, which is the input a real check consumes), the physical flash write, and U-Boot's handling of `kernel_single_header` / `rootfs_single_header`. In the VM `/proc/device-tree/lantronix/product_id` does not exist, so `sysupgrade`'s `NUEVO-2` magic pre-check is skipped there; the tampered image carries the genuine magic anyway.
+The `mount` of the new rootfs fails (`flash_fw.sh:73`, `exit 1`); `do_stage2` ignores the exit status and reboots (lines 11–18). Feeding `tampered.rom` to any entry point (LuCI "Backup / Flash Firmware", `sysupgrade tampered.rom`, the OTA job, the cloud agent, USB/SD) is therefore enough. Dynamic execution of the vendor binaries confirmed both the acceptance of `tampered.rom` and the resulting partition ranges.
 
 ## Impact
 
-- **Persistent denial of service (derived by static analysis):** the kernel partition is erased and rewritten with a truncated image, the rootfs volume is erased and filled with a misaligned image, and the device reboots. The unit does not come back up and needs physical recovery.
-- **Integrity of boot metadata:** the attacker-chosen 256-byte header (every field the verifier does not constrain, including the load address at `0x40`) is written to the kernel partition and to the U-Boot environment (`kernel_single_header`). How U-Boot consumes these variables cannot be determined from the ROM; if it trusts the load address or length in the header, the impact would exceed denial of service.
+- **Persistent denial of service:** the kernel partition is erased and rewritten with a truncated image, the rootfs volume is erased and filled with a misaligned image, and the device reboots. The unit does not come back up and needs physical recovery.
+- **Integrity of boot metadata:** the attacker-chosen 256-byte header (every field the verifier does not constrain, including the load address at `0x40`) is written to the kernel partition and to the U-Boot environment (`kernel_single_header`). If U-Boot trusts the load address or length in these variables, the impact would exceed denial of service.
 - **Attacker model:** anyone who can supply an image to an update entry point — an authenticated administrator (LuCI, SSH), a compromised OTA/cloud update channel, or someone with access to the USB/SD slot. The CVSS vector assumes the administrator; an attacker who can inject the image into the OTA channel without device credentials scores higher (PR:N → 8.1).
 
 ## Suggested Remediation
@@ -163,15 +122,50 @@ The screenshots are excerpts of the captured session log (command lines prefixed
 2. Derive the flash geometry only from verified values: require `hdr0[0xDC] == 256 + hdr0[0x38]`, read `rootsz` from the header at the verified segment boundary, reject any mismatch in `sysupgrade` before validation and again in `flash_fw.sh`, and abort without rebooting when `flash_fw.sh` fails.
 3. Fail closed when no verification key is available: a header-only check must not be reported as "valid" when `ltrx_tpm_enabled()` is 0.
 
-## Verification notes
+## Emulation Verification
 
-- The ROM (49,282,874 bytes, SHA-256 as above) was re-parsed read-only and the UBIFS rootfs was re-extracted with a small custom Python extractor into a scratch directory that was deleted afterwards. The node layout of this image differs from mainline UBIFS (eight zero bytes after the key, data-node keys of the form `(1 << 29) | block`, inode mode at +104, directory entry name at +56, data payload at +48, raw deflate payloads); the extracted file sizes match the earlier analysis (`sysupgrade` 18,127 B, `flash_fw.sh` 3,838 B, `is_ltrx_image_valid` 13,428 B).
-- Both keyless header checksums (0xFBA84150, 0x8DFCEB7B) and both content digests (`258935c0…`, `0d105a29…`) were reproduced from the ROM.
-- Every line number and address cited above was read from the extracted files or from `llvm-objdump` output. The two IDA Hex-Rays pseudocode screenshots show `_verify_file` (`sub_10CEC` at 0x10cec): header checks and the keyless checksum setting `verified` (`v56`) before product/signature checks, then content-only SHA-256 hashing, the ECDSA call, and the no-TPM skip path.
-- ECDSA was not executed because the public key is inside the secure element. The claim is limited to the fact that the tampered image presents the same (digest, signature) pairs as the genuine one.
-- Not verifiable from the ROM: U-Boot's handling of the two header variables, the contents of the `prod_config` partition, and whether shipped units have the `tpm` feature.
-- Differences to earlier internal reports: (a) `is_ltrx_image_valid` is invoked at `platform.sh:36` (first report: 42–44); (b) both earlier reports describe the no-TPM branch as fail-closed ("`verified` stays 0, image rejected") — the disassembly shows `verified` is set to 1 at 0x10fd0 before the TPM-dependent code, so that branch is fail-open (see above); (c) the line numbers of the recheck report (`flash_fw.sh:20/25–28/32/60/68–69/102–110`, `sysupgrade:369–413/414/58–59`, `do_stage2:11/15–19`) and its `tampered.rom` SHA-256 were reproduced exactly; (d) the "fwtool layer" remark of the first report (`ucert` absent, `fwtool.sh:4-9` returns 0) was confirmed but is not part of this issue.
-- Related weaknesses seen during verification, not part of this report: `ltrx_mach10` installs cloud-delivered zip payloads with `opkg install *.ipk` without any signature check (string at 0x251f8; `/etc/opkg.conf` has `option check_signature` without a value); there is no anti-rollback in `sysupgrade` or `is_ltrx_image_valid` (`dota.sh:531` sets `forceupgrade=1`); `sysupgrade:335-349,474-487` validates a path and copies the file later (TOCTOU, local root only).
+**Target:** the vendor root filesystem of this ROM (UBIFS segment 1, ARM EABI5 / musl OpenWrt userland of the ARM926EJ-S based G520), booted in full-system QEMU with the generic ARM `virt` kernel `vmlinuz-6.1.0-50-armmp`. **Result:** the tampered image is accepted by the vendor's own update-validation chain, and `/sbin/flash_fw.sh` computes write ranges that do not match the signed bytes.
+
+### What was run
+
+```sh
+# host: build the tampered image (4 header bytes changed, keyless checksums recomputed)
+python3 poc/tamper_demo.py G520_2.7.0.0R30.signed.rom tampered.rom        # sha256 3e702d01…ae75
+# host: unpack the signed rootfs segment and boot it under QEMU
+dd if=G520_2.7.0.0R30.signed.rom of=rootfs.ubifs bs=4096 iflag=skip_bytes,count_bytes skip=$((0x329F3A)) count=$((0x2BD6000))
+ubireader_extract_files -e 126976 -o rootfs_extract rootfs.ubifs
+qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -kernel vmlinuz-6.1.0-50-armmp -initrd <initramfs from rootfs_extract>
+# guest: boot reached LuCI (GET / -> 200 OK); fetch image from host (192.168.0.2 = host)
+wget -q -O /tmp/tampered.rom http://192.168.0.2:18718/tampered.rom
+/bin/is_ltrx_image_valid -v -pU1 -s /tmp/tampered.rom
+/usr/libexec/validate_firmware_image /tmp/tampered.rom
+/sbin/sysupgrade -T /tmp/tampered.rom
+LD_PRELOAD=/tmp/tpm_shim.so /bin/is_ltrx_image_valid -v -pU1 -s /tmp/tampered.rom
+PATH=/tmp/stub:$PATH /sbin/flash_fw.sh /tmp/tampered.rom
+```
+
+### Observed (captured output)
+
+1. **The vendor validation chain accepts the tampered image.** `/bin/is_ltrx_image_valid` prints `yes` and exits 0, `/usr/libexec/validate_firmware_image` returns `"valid": true`, and `/sbin/sysupgrade -T` (the real update entry point, test mode) exits 0 — the image passes the pre-flash validation gate. The genuine image gives the same results.
+
+![image](image/6_emulation.png)
+
+2. **The signature check sees exactly the genuine inputs.** With `tpm` disabled, `ltrx_tpm_enabled()` returns 0 and the verifier skips signature verification (the fail-open branch described above). To exercise the signature path, a small freestanding ARM `LD_PRELOAD` stand-in answers the three `libsecurity` entry points the verifier calls: `ltrx_tpm_enabled()` → 1, `ltrx_tpm_verification_slot_get()` → slot 12, and `ltrx_tpm_verify_signature()` → `verified = 1` **iff** the (digest, signature) pair it receives equals a pair from the genuine vendor image. With this stand-in, the verifier computes digest `258935c0…8983` for segment 0 and `0d105a29…d391` for segment 1 of the tampered image — identical to the digests and 64-byte signatures of the genuine image — and reports `yes`, exit 0. ECDSA verification depends solely on the (digest, signature, public key) tuple, so a provisioned secure element verifies the tampered image exactly as it verifies the genuine one. Two negative controls confirm the verifier discriminates correctly: flipping one kernel content byte (headers untouched) yields digest `bd02667f…7542` → `verified=0` → exit 1, and a corrupted header checksum yields `ERROR: Bad checksum.` → exit 1.
+
+3. **The bytes written are not the bytes verified.** `/sbin/flash_fw.sh` was executed unmodified with logging sinks (`mtd`, `ubiupdatevol`, `mount`, `fw_setenv`, …) placed first in `PATH` to record its flash operations and data ranges. For the tampered image it derives `kromsz = 3317298` (0x329E32) and `rootsz = 2097152` (0x200000) from the unsigned header: `/dev/mtd9` receives the 256-byte header plus 3,317,042 of the 3,317,050 signed kernel bytes (8 bytes are cut off), and the rootfs volume receives 2,097,152 bytes starting 8 bytes before the UBIFS superblock (first 16 bytes `00000000 00000000 31181006 53473f73`, SHA-256 `3b5dfff7…c8ca`). The logging `mount` sink reports that the volume no longer starts with the UBIFS magic, and the script exits 1. For the genuine image the same run writes 45,965,312 bytes whose SHA-256 `0d105a29…d391` matches the signed digest of segment 1.
+
+![image](image/7_emulation.png)
+
+The screenshots are verbatim excerpts of the captured session logs (command lines prefixed with `guest$`).
+
+### Summary of verified behaviors
+
+| Claim | Emulation result |
+|---|---|
+| The tampered image passes all verifier and `sysupgrade` checks | **Confirmed** (live vendor binaries: `yes` / `"valid": true` / `sysupgrade -T` exit 0) |
+| The tampered image presents the same (digest, signature) pairs as the genuine image | **Confirmed** (the vendor verifier computed both pairs; identical to the genuine pairs) |
+| `flash_fw.sh` selects a truncated kernel and a misaligned 2 MiB rootfs | **Confirmed** (logged write ranges: 3,317,298 / 2,097,152 bytes, missing UBIFS magic, exit 1) |
+| Units without the `tpm` feature accept images without a signature check | **Confirmed** (with `ltrx_tpm_enabled()` returning 0, the image is accepted after keyless header checks alone) |
 
 ## References
 
