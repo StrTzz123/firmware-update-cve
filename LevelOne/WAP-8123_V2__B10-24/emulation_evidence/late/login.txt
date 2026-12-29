@@ -1,0 +1,325 @@
+HTTP/1.1 200 OK
+Vary: Accept-Encoding
+Content-Type: text/html
+Accept-Ranges: bytes
+ETag: "200185502"
+Last-Modified: Thu, 24 Aug 2023 09:54:42 GMT
+Content-Length: 8884
+Connection: close
+Date: Mon, 28 Dec 2026 21:06:15 GMT
+Server: lighttpd/1.4.45
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link href="/public/css/element.css" rel="stylesheet" >
+	<link href="../../css/style.css" rel="stylesheet" >
+	<link href="../../css/login.css" rel="stylesheet" >
+	
+	<script  src="/public/js/vue.min.js"></script>
+	<script  src="/public/js/axios.min.js"></script>
+	<script src="/public/js/element.js"></script>
+	<script src="/public/js/common.js"></script>
+	<script src="/public/lang/b28n.js"></script>
+	<script>
+		var lang = getCookie("lang");
+		Butterlate.setTextDomain(lang,"lang");
+		Butterlate.setTextDomain(lang,"check_input");
+	</script>
+	<script src="/public/js/config.js"></script>
+	
+	<title></title>
+	<style>
+		.is_show { position: absolute; vertical-align: middle; right: 125px; top: 18px;}
+		.login_put .el-input__inner {padding-right:160px}
+	</style>
+</head>
+<body>
+	<div id="app" class="login_container"
+		v-custom_loading="{show:loading,text:loading_txt}"
+	>
+		 <div class="white_font" style="margin-top: 75px;">
+			<img :src="logoSrc" />
+		</div>
+		
+		<div class="circle">
+			<div class="halo"></div>
+			<div class="halo"></div>
+			<div class="halo"></div>
+			<div class="halo"></div>
+		</div>
+		<div class="circle_ico">
+			<img src="../../images/login_ico1.png" />
+			<img src="../../images/login_ico2.png" />
+			<img src="../../images/login_ico3.png" />
+			<img src="../../images/login_ico4.png" />
+			<img src="../../images/login_ico5.png" />
+		</div>
+		<div class="circle_logo">
+			<img src="../../images/login_log.png" />
+		</div>
+		<div class="login_box">
+			<el-select v-show="lang_list.length>1" @change="changeLang" class="lang_box frt" v-model="lang">
+				<el-option v-for="(item,index) in lang_list" :label="config_obj.lang[item.value]" :value="item.value"></el-option>
+			</el-select>
+			<div class="clear" style="margin-top: 130px;">
+				<el-input
+					class="login_put"
+					:type="input_type"
+					v-model="pwd"
+					autofocus="autofocus"
+					:placeholder="_('thinap_prompt')"
+					maxlength="64"
+					>
+					<img slot="suffix" :src="is_show_ico" class="is_show cur" @click="visiblePwd" />
+					<button slot="suffix" class="login_btn green_border cur" @click="subFun">{{_('thinap_login')}}</button>
+				</el-input>
+			</div>
+			<div style="margin-top: 30px;">
+				<el-popover
+					placement="top-start"
+					width="300"
+					trigger="click"
+					:content="_('forgot_pwd_tip')">
+					<span slot="reference" class="white_font cur" >
+						{{_('login_forget_password')}}<img src="../../images/question.png" width="17" style="vertical-align: middle; margin-left: 5px;" />
+					</span>
+				</el-popover>
+			</div>
+			<div  v-if="d_name!=undefined" v-show="d_name!=''" class="mode_txt_box white_font align_c" style=" margin-top: 60px;" >
+				<img class="" src="../../images/location2.png" style="vertical-align:middle" height="22">
+				<span style="padding-left: 10px;">{{d_name}}</span>
+			</div>
+		</div>
+		<div class="align_c version_box white_font">
+			{{version_name}}&nbsp;&nbsp;{{versiob_val}}
+		</div>
+		<el-alert
+			v-if="show_alert"
+			:title="confirm_tip_title"
+			type="error"
+			:description="mac_error_tip"
+			center
+			:closable="false"
+		>
+		</el-alert>
+	</div>
+	<script>
+		new Vue({
+			el: '#app',
+			data: function() {
+				return {
+					loading:false,
+					loading_txt:"",
+					lang_list:[],
+					lang:lang,
+					title_rate:devive_title,
+					title_name:_('wireless_aps'),
+					pwd:"",
+					version_name:_("versionNum"),
+					versiob_val:getCookie("ver"),
+					d_name:'',
+					input_type:'password',
+					is_show_ico:'../../images/hide_ico.png',
+					logoSrc:'',
+					istest:'0', //1 is test
+					show_alert:false,
+					confirm_tip_title:_("confirm_tip_title"),
+					mac_error_tip:_("mac_error_tip")
+				}
+			},
+			methods:{
+				visiblePwd:function(){
+					if(this.input_type=='text'){
+						this.input_type='password';
+						this.is_show_ico='../../images/hide_ico.png';
+					}else{
+						this.input_type='text';
+						this.is_show_ico='../../images/show_ico.png';
+					}
+				},
+				
+				changeLang:function(){
+					var _this = this;
+					var postData = {
+						url: 'sys_dev',
+						method: 'post',
+						data: {
+							funname:'config',
+							action:'lang',
+							default_language:this.lang
+						}
+					}
+					requestApi(postData).then(function (response) {
+						_this.loading = false;
+						if (response.result == '0') {
+							window.location.href = '/index.html';
+						} else {
+							_this.$message.error(_('set_failure'));
+						}
+					}).catch(function (error) {
+						_this.loading = false;
+						_this.$message.error(_('server_error'));
+					});
+				},
+				subFun:function(){
+					var _this = this;
+					if(_this.pwd==""){
+						this.$message({
+							message: _("thinap_prompt"),
+							type: 'error'
+						});
+						return false;
+					}
+					_this.loading_txt = _("login_waiting");
+					_this.loading = true;
+					var postData = {
+						url: 'login',
+						method: 'post',
+						data: {
+							funname:'login',
+							action:'login',
+							username:'admin',
+							password:_this.pwd
+						}
+					}
+					
+					requestApi(postData).then(function (response) {
+						_this.loading = false;
+						if (response.result == '0') {
+							if(response.check_mac == '1'){
+								setCookie("stork",response.token);
+							//	setCookie("devip",response.devip);
+								setTimeout(function() {
+									window.location.href = '../home/main_status.html';
+								}, 500);
+								
+							}else{
+								if(_this.istest!="1"){
+									_this.$confirm(_("mac_error_tip"),_("confirm_tip_title"), {
+										confirmButtonText: _("btn_sure"),
+										cancelButtonText: _("btn_cancel"),
+										type: 'warning'
+									}).then(function(){
+										window.location.href = '/desktop/views/system/mac_error.html';                
+									}).catch(function(){
+									
+									});
+								}
+								
+							}
+						} else {
+							_this.$message.error(_("login_pwd_error"));
+						}
+					}).catch(function (error) {
+						_this.loading = false;
+						_this.$message.error(_("server_error"));
+					});
+				},
+				loadLangList:function(){
+					var _this = this;
+					var postData = {
+						url: 'program_dict',
+						method: 'post',
+						data: {
+							funname:'dict',
+							action:'lang'
+						}
+					}
+					requestApi(postData).then(function (response) {
+						if (response) {
+							_this.lang_list = [];
+							for(var i=0;i<response.dict_lang.length-1;i++){
+								if(response.dict_lang[i].value!=''){
+									_this.lang_list.push(response.dict_lang[i]);
+								}
+							}
+						} else {
+							
+						}
+					}).catch(function (error) {
+						_this.$message.error(_("server_error"));
+					});
+				},
+				getInfo:function(){
+					var _this = this;                        
+					var postData = {
+						url: 'sys_dev',
+						method: 'post',
+						data: {
+							funname:'info',
+							action:'info'
+						}
+					}
+					requestApi(postData).then(function (response) {
+						if (response) {
+							_this.d_name = response.NAME;
+							var isFitAP = response.PSMODE;  // 1->fit 0-> fat
+							_this.istest = response.TESTMODE;
+							if(response.CHECK_MAC!="1"&&response.TESTMODE=="1"){
+								// _this.$notify.error({
+								// 	title: _('confirm_tip_title'),
+								// 	message: _("mac_error_tip"),
+								// 	duration: 0
+								// });
+								_this.show_alert = true;
+							}
+							setTimeout(function() {
+								if(isFitAP=='1'){
+									location.href ='/desktop/views/fit/login.html';
+								}
+							}, 200);   
+						}
+					}).catch(function (error) {
+						
+					});
+				}
+				
+			},
+			beforeCreate:function(){
+				moveCookie('stork','/');
+			//	moveCookie('stork','/cgi-bin');
+			},
+			beforeMount:function() {
+				if(getCookie("lang")=='zh'){
+					this.logoSrc = '/public/images/login_logo.png';
+				}else{
+					this.logoSrc = '/public/images/login_logo_en.png';
+				}
+			},
+			mounted:function (){
+				this.$nextTick(function () {              
+					var _this = this;
+					_this.loadLangList();
+					setTimeout(function(){
+						_this.getInfo();	
+					}, 200);
+					moveCookie("stork");
+					document.onkeydown = function(event) {
+					var e = event ? event : (window.event ? window.event : null);
+						if (e.keyCode == 13) {
+							_this.subFun();
+						}
+					}
+				})
+              
+          }
+		}) 
+	</script>
+	<style>
+		.el-popover{ line-height: 22px;word-break:break-word}
+		.el-alert {
+			top: 0;
+			position: fixed;
+		}
+		.el-alert__title {
+			font-size: 30px;
+		}
+		.el-alert .el-alert__description {
+			font-size: 24px;
+		}
+	</style>
+</body>
+</html>

@@ -1,0 +1,113 @@
+#!/bin/sh
+# Guest-side observer for the firmware-update PoC.  Started by /b11/pre before the
+# vendor init.  It does NOT upload anything itself: all requests are sent by the host
+# driver over the forwarded HTTP port, exactly as a LAN attacker would.
+# (Vendor BusyBox 1.22.1 has no $((..)) arithmetic, no mv, no dd, no tr, no hexdump: hence expr/cp/head/grep.)
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+up() { cut -d' ' -f1 /proc/uptime; }
+i=0
+while [ $i -lt 120 ]; do
+    pidof lighttpd >/dev/null && break
+    sleep 1
+    i=$(expr $i + 1)
+done
+sleep 14   # let the rest of the vendor rcS finish (systemconf, getty)
+echo "+++ POCWATCH armed (guest uptime $(up) s) +++"
+echo "lighttpd pid      : $(pidof lighttpd)"
+netstat -lnt 2>/dev/null | grep ':80 '
+echo "--- /etc/passwd as written by vendor rcS:61-63 on every boot ---"
+cat /etc/passwd
+echo "--- lab stand-ins, guest RAM only, installed AFTER the vendor boot completed ---"
+echo "1) Malta has no MTD/flash: the target partition /dev/mtdblock3 is a regular file"
+rm -f /dev/mtdblock3
+: > /dev/mtdblock3
+echo "2) sysupgrade schedules '/sbin/delayreboot.sh 3' after a successful write; its RAM copy"
+echo "   now logs the call instead of rebooting, so the evidence can be collected"
+cat > /sbin/delayreboot.sh <<'EOF'
+#!/bin/sh
+echo "B11-POC: /sbin/delayreboot.sh args=[$*] at $(cut -d' ' -f1 /proc/uptime) s, caller: pid $PPID comm [$(cat /proc/$PPID/comm 2>/dev/null)] ; reboot suppressed in lab" > /dev/console
+EOF
+chmod 755 /sbin/delayreboot.sh
+echo "3) the CGI redirects sysupgrade's output to /dev/null; a logging wrapper in front of the"
+echo "   UNMODIFIED vendor binary keeps a byte-identical copy (/bin/sysupgrade -> /bin/sysupgrade.real)"
+cp /bin/sysupgrade /bin/sysupgrade.real
+if [ "$(md5sum /bin/sysupgrade.real | cut -d' ' -f1)" = "932692daafde9ccd8b3d0a104548b8a9" ]; then
+cat > /bin/sysupgrade <<'WRAP'
+#!/bin/sh
+{
+    echo "B11-POC: /bin/sysupgrade args=[$*] at $(cut -d' ' -f1 /proc/uptime) s, caller: pid $PPID comm [$(cat /proc/$PPID/comm 2>/dev/null)]"
+    echo "B11-POC: staged image file md5: $(md5sum "$1" 2>/dev/null)"
+    echo "B11-POC: ---- output of the unmodified vendor binary /bin/sysupgrade.real ----"
+    /bin/sysupgrade.real "$@"
+    echo "B11-POC: ---- vendor sysupgrade exit code: $? ----"
+} > /dev/console 2>&1
+WRAP
+chmod 755 /bin/sysupgrade
+echo "   wrapper installed (md5 of the vendor copy verified: 932692daafde9ccd8b3d0a104548b8a9)"
+else
+echo "   checksum of the vendor copy unexpected: wrapper NOT installed"
+fi
+ls -l /dev/mtdblock3 /bin/sysupgrade /bin/sysupgrade.real /sbin/delayreboot.sh
+echo "flash stand-in before any upload: $(md5sum /dev/mtdblock3) size $(wc -c < /dev/mtdblock3)"
+echo "+++ POCWATCH armed END +++"
+lasttok=unset
+last=none
+n=0
+t=0
+busy=0
+fb=0
+while [ $t -lt 150 ]; do
+    if [ -f /var/usertoken ]; then
+        tc=$(md5sum /var/usertoken)
+        if [ "$tc" != "$lasttok" ]; then
+            lasttok=$tc
+            echo "+++ TOKEN STORE /var/usertoken (guest uptime $(up) s) +++"
+            echo "<client ip> <token>: $(cat /var/usertoken)"
+            if [ ! -s /var/usertoken ]; then echo "(token store file is empty: no session exists)"; fi
+            echo "+++ TOKEN STORE END +++"
+        fi
+    fi
+    if [ $n -eq 0 ] && [ $fb -eq 0 ] && [ $t -ge 80 ]; then
+        fb=1
+        echo "+++ FALLBACK (guest uptime $(up) s): no web-triggered flash write seen."
+        echo "    Running the exact command line the CGI uses, from a local root shell +++"
+        cp /b11/poc_accepted.bin /var/upgrade_sw.bin
+        /bin/sysupgrade /var/upgrade_sw.bin >/dev/null 2>&1 &
+    fi
+    if [ -f /var/upgrade_sw.bin ] && [ "$busy" = 0 ]; then
+        cur=$(md5sum /var/upgrade_sw.bin | cut -d' ' -f1)
+        if [ "$cur" != "$last" ]; then
+            last=$cur
+            h=$(head -c 48 /var/upgrade_sw.bin | md5sum | cut -d' ' -f1)
+            echo "+++ STAGED IMAGE /var/upgrade_sw.bin (guest uptime $(up) s) +++"
+            ls -l /var/upgrade_sw.bin
+            echo "file md5                     : $cur"
+            if [ "$cur" = 45459ad1f0e802ec8974fe6cf70373c0 ]; then echo "= poc_accepted.bin as uploaded (header MD5 recomputed over the modified payload)"; fi
+            if [ "$cur" = bedca4c0b0a61648c608ef0e0f61d48a ]; then echo "= poc_badmd5.bin as uploaded (official MD5 left in the header)"; fi
+            if [ "$h" = a61ac18abf2c3e9cae41e6f26ab97261 ]; then echo "48-byte header (md5 of head -c 48): header MD5 field = 38c70af1b2556afed1e85b30181aedcb (recomputed)"; fi
+            if [ "$h" = 5b3b706ad894f1b0d8078b9c346ef3e6 ]; then echo "48-byte header (md5 of head -c 48): header MD5 field = 9a9648c77dbe3d573e8f2de50b990063 (official, stale)"; fi
+            echo "+++ STAGED IMAGE END +++"
+        fi
+    else
+        last=none
+    fi
+    if [ -s /dev/mtdblock3 ] && [ "$busy" = 0 ]; then
+        busy=1
+        n=$(expr $n + 1)
+        echo "+++ FLASH WRITE #$n DETECTED (guest uptime $(up) s) +++"
+        ls -l /dev/mtdblock3
+        echo "md5 /dev/mtdblock3           : $(md5sum /dev/mtdblock3 | cut -d' ' -f1)"
+        echo "bytes written                : $(wc -c < /dev/mtdblock3)"
+        echo "attacker marker in flash, grep -c PoC-BACKDOOR-MARKER-B11-25 /dev/mtdblock3 : $(grep -c PoC-BACKDOOR-MARKER-B11-25 /dev/mtdblock3)"
+        echo "flash bytes 0x20..0x39 as text (head -c 58 | tail -c 26): $(head -c 58 /dev/mtdblock3 | tail -c 26)"
+        echo "guest uptime now: $(up) s (same boot: the reboot was suppressed, see delayreboot log line)"
+        echo "+++ FLASH WRITE #$n END +++"
+        : > /dev/mtdblock3
+        busy=0
+        echo "+++ POCWATCH: emulated flash truncated again for the next test (uptime $(up) s) +++"
+    fi
+    sleep 1
+    t=$(expr $t + 1)
+done
+if [ -f /var/upgrade_sw.bin ]; then st=$(md5sum /var/upgrade_sw.bin | cut -d' ' -f1); else st=absent; fi
+echo "+++ POCWATCH final: flash_size=$(wc -c < /dev/mtdblock3) bytes, staged_image=$st, writes_seen=$n, fallback_used=$fb +++"

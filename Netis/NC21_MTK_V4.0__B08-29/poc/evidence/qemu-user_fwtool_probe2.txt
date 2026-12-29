@@ -1,0 +1,25 @@
+== A. flip ONE byte of the image body, keep the vendor metadata block ==
+fwtool -i flip_kernel@0x1000         rc=1 CRC error
+fwtool -i flip_uimage_hdr@0x20       rc=1 CRC error
+fwtool -i flip_squashfs@0x300000     rc=1 CRC error
+fwtool -i flip_squashfs_end@0xa30000 rc=1 CRC error
+== B. vendor fwtool -I twice on the same input: is the varying 4-byte field constant? ==
+run 0 rc=0 block_len=164 tail=7d207d0a465778307dfdd37101000000000000a4
+     fwtool -i on the re-stamped file: rc=0 
+run 1 rc=0 block_len=164 tail=7d207d0a465778307dfdd37101000000000000a4
+     fwtool -i on the re-stamped file: rc=0 
+== C. does the checksum depend on the JSON content? restamp with an edited JSON ==
+extracted meta file len=140 repr tail=b'" } }\n' ; identical to embedded json+\n: False
+ver99      rc=0 len=164 tail=7d207d0a46577830ecea85bd01000000000000a4
+           fwtool -i: rc=0  ; extracted=b'{   "supported_devices":["nc21"], "version": { "dist": "LEDE", "versio'
+dev_nc99   rc=0 len=164 tail=7d207d0a465778301595947f01000000000000a4
+           fwtool -i: rc=0  ; extracted=b'{   "supported_devices":["nc99"], "version": { "dist": "LEDE", "versio'
+extra_key  rc=0 len=179 tail=7d207d0a46577830331db7a501000000000000b3
+           fwtool -i: rc=0  ; extracted=b'{   "supported_devices":["nc21"],"up_model":"X", "version": { "dist": '
+== D. is the 4-byte field a CRC32 of the json? brute-force a few ranges/functions on the vendor block ==
+target fields: {'802cb2f8': 'vendor', '7dfdd371': 'restamped'}  vendor block head: deadc0de00000000000000007b20202022737570  restamped head: 00000000000000007b20202022737570706f7274
+Traceback (most recent call last):
+  File "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Netis/NC21_MTK_V4.0__B08-29/_work/scripts/fwtool_probe2.py", line 59, in <module>
+    if hx == targets[bname]:
+             ~~~~~~~^^^^^^^
+KeyError: 'vendor'

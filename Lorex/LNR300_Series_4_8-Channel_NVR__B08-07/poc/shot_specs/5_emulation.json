@@ -1,0 +1,22 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Lorex/LNR300_Series_4_8-Channel_NVR__B08-07/image/5_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "code": "$ qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024M -smp 1 -accel tcg -nodefaults \\\n-display none -no-reboot -monitor none -serial stdio -kernel \\\n/home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd \\\n../_work/verify/fs/virt.cpio -append console=ttyAMA0,115200 rdinit=/lab/init \\\nrootfstype=ramfs panic=-1 -pidfile ../_work/verify/fs/virt.pid\n[lab] === in-guest verification begin ===\n[lab] Linux version 6.1.0-50-armmp (debian-kernel@lists.debian.org) (gcc-12 (Debian 12.2.0-14+deb12u1)\n      12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #1 SMP Debian 6.1.176-1 (2026-07-02)\n[lab] --- header check only: /lab/hicore_stub /lab/images/orig.dav\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076\n[vendor]   files=23 language=1 device_class=0x10\n[vendor]   oemCode=0xffffffff devDes=Lorex\n[lab] exit=0\n[lab] --- header check + per-file write of start.sh (table index 9): /lab/hicore_stub /lab/images/orig.dav 9\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076\n[vendor]   files=23 language=1 device_class=0x10\n[vendor]   oemCode=0xffffffff devDes=Lorex\n[stub] file[9] \"start.sh\" at buf+10112394\n[stub]   size=960 stored_sum=0x13f1e\n[vendor] sys_upg_write_flash_one_file() returned 0\n[lab] exit=0\n[lab] lines mentioning busybox in the written /home/hik/start.sh:\n[lab] written /home/hik/start.sh == start.sh payload of orig.dav\n[lab] --- header check only: /lab/hicore_stub /lab/images/forged.dav\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbe6e header_length=1076\n[vendor]   files=23 language=1 device_class=0x10\n[vendor]   oemCode=0xffffffff devDes=Lorex\n[lab] exit=0\n[lab] --- header check + per-file write of start.sh (table index 9): /lab/hicore_stub\n      /lab/images/forged.dav 9\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbe6e header_length=1076\n[vendor]   files=23 language=1 device_class=0x10\n[vendor]   oemCode=0xffffffff devDes=Lorex\n[stub] file[9] \"start.sh\" at buf+10112394\n[stub]   size=960 stored_sum=0x13eeb\n[vendor] sys_upg_write_flash_one_file() returned 0\n[lab] exit=0\n[lab] lines mentioning busybox in the written /home/hik/start.sh:\nchmod 4777 /bin/busybox     \n[lab] written /home/hik/start.sh == start.sh payload of forged.dav\n[lab] --- header check only: /lab/hicore_stub /lab/images/tampered_stale_sum.dav\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076\n[vendor]   files=23 language=1 device_class=0x10\n[vendor]   oemCode=0xffffffff devDes=Lorex\n[lab] exit=0\n[lab] --- header check + per-file write of start.sh (table index 9): /lab/hicore_stub\n      /lab/images/tampered_stale_sum.dav 9\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076\n[vendor]   files=23 language=1 device_class=0x10\n[vendor]   oemCode=0xffffffff devDes=Lorex\n[stub] file[9] \"start.sh\" at buf+10112394\n[stub]   size=960 stored_sum=0x13f1e\n[CRIT][system/upgrade/upgrade.c #1371]: iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!\n[vendor] sys_upg_write_flash_one_file() returned 3\n[lab] exit=3\n[lab] lines mentioning busybox in the written /home/hik/start.sh:\n[lab] written /home/hik/start.sh DIFFERS from the start.sh payload of tampered_stale_sum.dav\n[lab] === in-guest verification end ===\n",
+ "hl_lines": [
+  10,
+  16,
+  22,
+  27,
+  28,
+  34,
+  35,
+  40,
+  43,
+  46,
+  53,
+  59,
+  60
+ ],
+ "title": "5. Full system: vendor userland on qemu-system-arm virt, vendor functions run natively in the guest - poc/emu/fs_console.log"
+}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Only this RAM copy of the device-node script changes. Keep the vendor init/rcS intact.
+sed 's@^mknod /dev/mtdblock2 b 31 2$@ln -s /b11/factory.bin /dev/mtdblock2@' /sbin/makedevlinks.sh > /b11/makedevlinks.ram
+if grep -q 'ln -s /b11/factory.bin /dev/mtdblock2' /b11/makedevlinks.ram; then
+    cp /b11/makedevlinks.ram /sbin/makedevlinks.sh && chmod 755 /sbin/makedevlinks.sh
+    echo 'B11: simulated board MAC data for /dev/mtdblock2 in guest RAM'
+fi
+if [ -x /b11/reboot-log ] && [ -L /sbin/reboot ]; then
+    rm /sbin/reboot && ln -s /b11/reboot-log /sbin/reboot
+    echo 'B11: reboot call logging enabled, reboot still executed'
+fi
+if [ -f /b11/no-button ]; then
+    # No physical reset button on the Malta test machine. Guest RAM only.
+    chmod 0644 /bin/checkreset && echo 'B11: physical reset monitor disabled in guest RAM'
+    ls -l /bin/checkreset /sbin/reboot
+fi

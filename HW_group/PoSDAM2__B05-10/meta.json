@@ -1,0 +1,37 @@
+{
+  "id": "B05-10",
+  "vendor": "HW group",
+  "product": "PoSDAM2 (Poseidon2 family) firmware 3.9.1 build 7215, ColdFire V2 bare-metal",
+  "title": "HW group PoSDAM2 firmware package (.hwg) is only XOR-obfuscated with a fixed, key-less stream (plain[i] = cipher[i] ^ ((0x52+7i)&0xff)) and exposes no container signature header or trailer; device-side upload acceptance and flash updater code are absent from the .hwg image and remain unverified on hardware",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-494 (Download of Code Without Integrity Check)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "needs_review",
+  "firmware": {
+    "file": "posdam2_3-9-1-7215.hwg",
+    "sha256": "cde2852e6513b7cdf39fdab65dc3795741241c8f4e2e36246098a3e98bd0406c",
+    "size": 1033594,
+    "decoded_sha256": "8609dac23792515b6c8631081c1b5999d25538e1bc2a4bd39d1a03072a629c963",
+    "url": "https://www.hw-group.com/files/download/fw/version/posdam2_3-9-1-7215.hwg",
+    "original_verdict": "NO_VERIFY (keep=false, tier C_restore)"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "m68k ColdFire V2 (bare-metal MCF52xx family, IPSBAR 0x40000000; Unicorn CPU model M5208)",
+    "command": "cd <report_dir> && python3 poc/hwg_tool.py decode posdam2_3-9-1-7215.hwg orig.dec.bin && python3 poc/hwg_tool.py forge posdam2_3-9-1-7215.hwg forged.hwg e617d ef && python3 poc/hwg_tool.py forge forged.hwg forged2.hwg e613f 5a && python3 poc/hwg_tool.py decode forged2.hwg forged2.dec.bin && python3 poc/emu_cf_coldfire.py orig.dec.bin forged2.dec.bin",
+    "observed": "orig.dec.bin: 0xE617C code 72 f7 CFMCUST 0xFF -> 0xF7 [8 insns]; 0xE6192 code 72 08 CFMCUST 0x00 -> 0x08 [8 insns]; 0xE6046 QSPI transfer x4 code 70 10 rx buffer <- a0 a1 a2 a3 [78 insns, QAR<-0x01, QAR<-0x01, QIR<-0x300, QMR<-0x8000, QDR<-0x10, QAR<-0x101]. forged2.dec.bin: 0xE617C code 72 ef CFMCUST 0xFF -> 0xEF; 0xE6046 code 70 5a ... QDR<-0x5a; exit=0. Level 1: emu_boot_probe.py -> arch=unknown, web_daemon='', supported_by_substrate=false, outcome=UnsupportedArch, exit=1.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Bare-metal ColdFire image: no rootfs, no MCF5282 machine model in QEMU, so Level 1 is not feasible. Level 2 (function-level Unicorn) confirms that the key-less XOR transform recovers executable vendor code and that a re-encoded forged .hwg changes device-side behaviour under the emulated CPU. NOT verified: the device's acceptance of a forged file - the HTTP upload handler, flash updater and device-side de-obfuscation loop are not among the blocks shipped in this .hwg (503 jsr/jmp targets lie in 0xFF regions incl. main at 0x05D43E; zero references to the multipart/.hwg string pool); also unverified: authentication required for the upload form and anti-rollback behaviour. No QEMU VM was left running."
+  },
+  "notes": "Re-verified on the real file: SHA-256/size, XOR formula, every quoted string offset, block-header structure, call-target statistics; emulation run on 2026-12-29. Corrections vs. the original analysis report: (1) upload <form ... action=upload> is at dec.bin 0x06C34B (report 0x6C28A = page start); 'Invalid firmware file.' at 0x0B4ADF (report 0xB4AC2 = page start); 'Successfully uploaded' at 0x0B4A6B (report 0xB49EA); 'File System Corrupted' at 0x0B4B22 (report 0xB4B1E); 'Upgrade only in http mode' at 0x0A3953 and 0x0E5108 (report: near 0x5F874 - wrong). (2) Bytes 0x0-0x8 are a file-system block header [attr u24][00][idx u16][flag][D2 04], not a ColdFire vector table ('PC=0xD2' is coincidence); startup code starts at 0x19, not 0x22. (3) Layout is interleaved code/web/data blocks over the whole 1 MB, not 'app 0x0-0x6C000 + web bundle 0x70000+'. (4) 0xFF regions are blocks absent from this .hwg (not runtime relocation / partial-write semantics); the report's chain 'XOR -> CFM/QSPI flash programming -> reboot' is an inference, only driver primitives were found. (5) Crypto-constant offsets quoted by the report (MD5 0x1B28, SHA-1 0x1B45, TLS 0x2FE35, PEM 0x30D80) were not re-checked. Status partially_confirmed: container XOR obfuscation and lack of a header/trailer signature structure are confirmed, whereas device-side acceptance of a re-encoded .hwg is not demonstrable from this partial image because the upload handler and flash updater reside in unshipped 0xFF regions. Primary CVSS (7.2 AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H) models the conditional impact if the device updater accepts re-encoded packages uploaded by an authenticated administrator; an in-transit HTTP replacement scenario would separately require on-path interception and operator upload (AC:H/PR:N/UI:R = 7.5), and unauthenticated upload access (unverified) would correspond to PR:N (9.8). Earlier emulation_evidence/ (Codex) only records binwalk/unblob failing on the still-obfuscated file; it was not usable as evidence of the firmware's behaviour. [Peer-review triage: downgraded status to needs_review pending real-hardware verification of shipping configuration / unextracted device-side updater components.]"
+}

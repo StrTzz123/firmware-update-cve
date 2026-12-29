@@ -1,0 +1,57 @@
+{
+  "id": "B02-03",
+  "vendor": "LevelOne",
+  "product": "WAP-8131 (V1, firmware WAP-8131-V1-S-Build20221116092728-EN; Qualcomm IPQ6018, aarch64 musl, OpenWrt Chaos Calmer 15.05.1 / QSDK 2016.01, Linux 4.4.60)",
+  "title": "LevelOne WAP-8131 — Firmware update is never authenticated: attacker-controlled rootfs (and boot loader on the fail-open path) is installed as supplied; FIT CRC32 values are not even compared",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-494 (Download of Code Without Integrity Check), CWE-354 (Improper Validation of Integrity Check Value)",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "status_original": "NO_VERIFY, keep=false (analysis_batch_02/runs/B02-03/verdict.json; issues NO_VERIFY high, VERIFY_BYPASS medium, OTHER_AUTH medium)",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_02/levelone/WAP-8131-V1-S-Build20221116092728-EN.zip",
+  "sha256": "5c2353c62c076dd88e841ab1a4a49fe38875ef69b4c9215086e861f3301debe8",
+  "update_file": "WAP-8131-V1-S-Build20221116092728-EN (2).ubin (U-Boot FIT, 32,808,528 B)",
+  "update_file_sha256": "a2c65e152a4fa7b052e726af2221fe6576a63f2dde97e9963e5042e8dd1a586a",
+  "file_url": "https://download.level1.info/Project/Firmware/WAP-8131-V1-S-Build20221116092728-EN.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "rootfs www/cgi-bin/parentcgi 0x4280-0x435c and upgrade() 0x40ec-0x413c, usr/lib/libcomm_api.so save_queue_for_upload 0x8ac0 - session check only when macmanage authmac answers OK; uploaded body stored as /tmp/upgrade_sw.bin and handed to /sbin/sysupgrade",
+    "image/2.png": "rootfs lib/upgrade/platform.sh:219-330 - flash_section() writes raw sections to partitions (ubi -> ubiformat, u-boot -> 0:APPSBL); platform_check_image() = structure checks + dumpimage -c, no signature verification",
+    "image/3.png": "rootfs usr/bin/dumpimage 0x10878-0x108d0, 0xe428-0xe45c, 0xe3a0-0xe3f8 - the '-c' check returns 0 (passed) when the secure-boot sysfs gates are absent or read 0",
+    "image/4_emulation.png": "QEMU full-system run, session A: multipart POST of the forged image to /cgi-bin/sys_mamage?opcode=5&reset=1 without any cookie -> HTTP/1.1 200 OK {\"result\":\"0\",...}; vendor sysupgrade chain runs to 'Upgrade completed' and hands the attacker's u-boot (md5 b77c2b12...) and rootfs image (md5 17e1d36b...) to mtd write / ubiformat",
+    "image/5_emulation.png": "qemu-aarch64 user mode: unmodified vendor /usr/bin/dumpimage -c on the vendor image and two forged images in 4 device-state scenarios - exit code 0 for all three when the sysfs gates are absent or only sec_auth exists (records written to sec_auth shown); with authenticate=1 the tool crashes (exit 139) on every image"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "aarch64 (ARMv8-A, musl; Qualcomm IPQ6018 / QSDK 2016.01) on qemu-system-aarch64 10.2.1 -machine virt,gic-version=3 -cpu cortex-a57 -accel tcg -smp 2 -m 1024M with the Debian bookworm 6.1.0-50-arm64 netboot kernel and the vendor rootfs as initramfs (unmodified vendor /init -> procd -> Lighttpd 1.4.55, parentcgi, sysupgrade, dumpimage); additionally Level-2 qemu-aarch64 user mode (bwrap jail) for usr/bin/dumpimage -c",
+    "command": "poc/emu/prep_kernel.sh <work>; poc/emu/l1_fullsystem.sh <work> <work>/emu/out-A <work>/poc/evil_restamp.ubin 1  (QEMU: qemu-system-aarch64 -machine virt,gic-version=3 -cpu cortex-a57 -accel tcg -smp 2 -m 1024M -nodefaults -display none -serial stdio -monitor none -no-reboot -kernel <Debian arm64 Image> -initrd fw.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/lab/start net.ifnames=0 loglevel=7 panic=1' -netdev user,id=lab,restrict=on,net=192.168.76.0/24,host=192.168.76.2,dhcpstart=192.168.76.10,hostfwd=tcp:127.0.0.1:<port>-192.168.76.10:80 -device virtio-net-device,netdev=lab,mac=52:54:00:02:03:01 ...; full line in poc/emu/evidence/out-A_qemu_command.txt). PoC from the host: curl -F 'file=@evil_restamp.ubin;type=application/octet-stream' 'http://127.0.0.1:<port>/cgi-bin/sys_mamage?opcode=5&reset=1'. Sessions B (evil_badcrc.ubin, reset=1) and C (vendor image, reset=0) likewise. Level 2: poc/emu/l2_dumpimage_check.sh <work> <vendor.ubin> <evil_restamp.ubin> <evil_badcrc.ubin>",
+    "observed": "(1) Session A, forged image sha256 1c886a92... (backdoored rootfs + 1-byte u-boot change, CRC32 re-stamped), reset=1, no cookie/session: GET / -> 200 (index.html sha256 4f6c9d07..., identical to the firmware file); POST -> HTTP/1.1 200 OK {\"result\":\"0\",\"devip\":\"192.168.188.253\"} in 5.46 s; vendor /sbin/sysupgrade -n /tmp/upgrade_sw.bin ran with the 32,808,582-byte upload; 'Performing system upgrade...', 'Flashed sbl1-/tz-/devcfg-/rpm-/ddr-...-C1/u-boot-/ubi-...', 'Upgrade completed', reboot; the flash utilities received exactly the attacker's sections: 'mtd -e /dev/mtd8 write - /dev/mtd8' stdin 606208 bytes md5 b77c2b12deb0c36da5dcb0cafbc35b7e (modified u-boot padded to 2048) and 'ubiformat /dev/mtd10 -y -f /tmp/ubi-....bin' 29622272 bytes md5 17e1d36bf3e3e45a6c5e82807f1ecc01 (backdoored rootfs image). (2) Session B, evil_badcrc.ubin (same payload changes, stale CRC32 nodes), sha256 518ce77d...: identical outcome (HTTP 200 result 0, same md5 values handed to mtd/ubiformat) - the FIT CRC32 values are never compared. (3) Session C, vendor image, reset=0: dumpimage -c prints 'stat: No such file or directory' and '/sys/devices/system/qfprom/qfprom0/authenticate: No such file or directory' and the image is accepted; 'sysupgrade nand /tmp/upgrade_sw.bin', 'ubiformat /dev/mtd10 -y', then 'sysupgrade successful', reboot. (4) Level 2, vendor dumpimage -c: gates absent -> exit code 0 for the vendor image and both forged images; /sys/sec_upgrade/sec_auth present -> exit code 0 and '<sw_id> <path>' records for u-boot, the kernel extracted from ubi, tz, sbl1, rpm, devcfg written to the node, identical for the forged images (also when no kernel MTD partition is reachable: 'Error finding mtd part', exit 0); qfprom authenticate='1' -> SIGSEGV, exit code 139, on the vendor image and on the forged ones.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Core claim confirmed dynamically with the unmodified vendor web CGI, sysupgrade scripts and dumpimage: a forged update file passes every check of the vendor chain and its boot loader and rootfs sections reach the flash utilities. Limits: QEMU has no IPQ6018/NOR/NAND, so the vendor mtd and ubiformat failed for lack of an MTD device - the real flash write and the boot of the forged image were not exercised (vendor binaries kept, logging wrappers in front of them); lab stand-ins for /proc/mtd, /sys/class/mtd/*/writesize, board name and board-data partitions; the TrustZone path was only run up to the records written to sec_auth (what TrustZone does with them is hardware behaviour); the QFPROM-authenticate=1 branch crashes and is unverified; normal-state admin login and the cloud/CAPWAP download paths are static only."
+  },
+  "corrections_vs_original_report": [
+    "The web handler reads the query parameter 'reset' (parentcgi 0x434c), not UPGRADE_RESET; UPGRADE_RESET and 'rm -f /var/dataconfig/product.conf' belong to the legacy sys_dev handler (0x7a14, branch 0x7e70-0x7ef4).",
+    "The dumpimage -c registry is in .data (0x2e000-0x30218), not .bss.",
+    "Two different sysupgrade flows were merged: reset=1 -> sysupgrade -n -> run_ramfs do_upgrade -> platform_do_upgrade/flash_section; reset=0 (web UI default) -> platform_pre_upgrade -> ubus nandupgrade -> sysupgrade nand <file> -> nand_upgrade_stage2 (lib/upgrade/nand.sh:287-313) -> nand_do_upgrade_stage2 (:275-285, file type identified by its first 4 bytes only). Neither verifies anything.",
+    "dumpimage 0xe3a0 returns 0 on open() failure or byte '0' (fail-open); a read() of <= 0 bytes returns 1.",
+    "The records written to /sys/sec_upgrade/sec_auth are '<sw_id> <path>' pairs, not 'name version' strings.",
+    "The build-system names used in the original report (xbl.elf, tz.mbn, u-boot.mbn, rpm.mbn, devcfg.mbn) do not occur in the image; the FIT sections are sbl1-<sha1>, tz-<sha1>, u-boot-<sha1>, ... The finding itself holds: certificate markers only in sbl1 and tz.",
+    "The version/anti-rollback check is not 'off by default' but conditional: skipped when the QFPROM *_version values cannot be read (dumpimage 0xe6b8 -> 0xe468).",
+    "Session authentication, left open by the original report, is documented: normal state needs the admin token; the MAC-error state (macmanage authmac != OK) needs none; lighttpd's auth.require block is inactive (mod_auth not loaded)."
+  ],
+  "additional_findings": [
+    "On the QFPROM-authenticated path (authenticate = '1') the vendor dumpimage -c crashes with SIGSEGV while parsing SW_ID of its own sbl1 section (0xecc8 -> 0xe6f8, fault at 0xe734) - observed in qemu-user with stand-in sysfs values; not verified on hardware.",
+    "Out of scope of this report: the session check is skipped in the MAC-error state; a fixed root password is set at etc/init.d/configinit:35; etc/init.d/configinit:41-57 starts 'telnetd -l /bin/sh' when the MAC is 78:D3:8D:00:00:00, all-zero or all-FF."
+  ],
+  "notes": "Re-verified read-only against the firmware (zip sha256 as in the queue entry; the .ubin inside is 32808528 bytes, sha256 a2c65e15...): 7z -> FIT parse (17 images, each exactly one hash@1 node with algo crc32, no signature or configurations node, all 17 CRC32 values recomputed) -> sections extracted with the vendor dumpimage itself -> ubireader_extract_images/unsquashfs. All quoted file:line references were re-checked (lib/upgrade/platform.sh 47-68, 88-98, 159-183, 219-254, 264-267, 269-330, 346-381; sbin/sysupgrade 127, 186-196, 226-241; lib/upgrade/common.sh 228-249; lib/upgrade/nand.sh 287-313; etc/lighttpd/lighttpd.conf 14-28, 224, 262-269; www/desktop/views/system/dev_upgrade.html 106, 110-112; usr/sbin/upgradecw.sh 17-32; lib/ipq806x.sh 101-117; lib/upgrade/platform.sh 363), as were the disassembly of parentcgi (0x40ec, 0x4280-0x42b4, 0x434c, table at .data 0x1f008), libcomm_api.so 0x8ac0, libdev_op_api.so 0x6000, macmanage and dumpimage (0x10878, 0xe428, 0xe3a0, registry 0x2ea78 with the only handler relocation at 0x2f138 -> 0xf7e8), the certificate markers per section and the quoted strings of cloud-client, WTP, U-Boot and the (gzip-compressed) kernel. The boot-only Codex record in emulation_evidence/ (HTTP 200 for GET /) was used as the boot recipe; the PoC sessions were run for this report with the packaged scripts in poc/emu (raw records in poc/emu/evidence/). Forged images: evil_restamp.ubin sha256 1c886a92654314de972bc92d73379ea4bcfdad9062855ac98d686f0df51fbac0, evil_badcrc.ubin sha256 518ce77d0af6bd8584398fc4adf7b5232fa73ad15fb2dd3cc554b411c3dab0c4 (deterministic build). The hard-coded root password of configinit:35 is deliberately not reproduced. Tool notes: the server lacks unsquashfs/binwalk/7z/cpio/mksquashfs in the default PATH (conda env iotverify provides them); the IotAgentQemu harness only ships 32-bit kernels, so the aarch64 firmware was booted with a Debian arm64 kernel; shot.py needs an absolute output path."
+}

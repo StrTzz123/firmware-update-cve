@@ -1,0 +1,30 @@
+{
+  "id": "B10-20",
+  "vendor": "NETGEAR",
+  "product": "Nighthawk RAX120",
+  "title": "NETGEAR Nighthawk RAX120 — Undocumented ubootupg.cgi endpoint writes uploaded data to /dev/mtd/0 and reboots without image integrity or timestamp token checks",
+  "cwe": "CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "6.8 CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "aarch64 (musl), qemu-aarch64 10.2.1 in a bubblewrap jail (own PID/net namespaces, no /proc); full-system qemu-system-aarch64 -M virt record from the earlier pass kept as supplementary evidence",
+    "command": "bash poc/emu/run_l2_ubootupg.sh <rootfs> <out> 127.0.0.1 ; bash poc/emu/run_l2_ubootupg.sh <rootfs> <out2> 192.168.1.100 ; HIJACK_PROCESS=1 bash poc/emu/run_l2_ubootupg.sh <rootfs> <out3> 192.168.1.100  (runs the unmodified /usr/sbin/net-cgi: env -i <CGI env> bwrap --unshare-user --unshare-pid --unshare-net --unshare-ipc --unshare-uts --ro-bind <rootfs> / ... -- /bin/sh -c '/opt/datalib /opt/out/datalib.conf; /opt/qemu -L / -strace /usr/sbin/net-cgi < request.body > http_response.txt 2> qemu_strace.log; /bin/sleep 8')",
+    "observed": "Unmodified net-cgi, fed the multipart POST for /ubootupg.cgi whose file part is 65536 bytes of marker data (no header, byte sum 0x07, no 'device:RAX120'): openat('/tmp/uboot-upgrade.bin', O_WRONLY|O_CREAT|O_TRUNC); execve('/bin/sh', {'sh','-c','cp /sbin/reboot /tmp/'}); fork; execve('/bin/sh', {'sh','-c','/sbin/mtd write /tmp/uboot-upgrade.bin /dev/mtd/0 > /dev/null'}); sleep 6; execve('/bin/sh', {'sh','-c','/sbin/reboot > /dev/console'}); HTTP/1.0 200 OK. The data handed to 'mtd write' is byte-identical to the payload (sha256 fcfd6a76b366a81190e3416cac16478f604ca2eee7a539f7824ed2c01d9b918c). Negative control with hijack_process=3 and no credentials from 192.168.1.100: HTTP/1.0 401 Unauthorized + WWW-Authenticate: Basic realm=\"NETGEAR RAX120\", 'rm /tmp/is_login_*', handler not reached. With hijack_process=1 (setup-wizard state) the same unauthenticated POST reaches the handler.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Handler behaviour, the missing timestamp check (request carried no timestamp field) and both gate outcomes were reproduced with the vendor binary unmodified. Not emulated: the admin password verification itself (the authenticated run uses net-cgi's own loopback rule, REMOTE_ADDR 127.0.0.1 => AUTH_OK; seeding the AUTH_login_* session files was not sufficient because the session check also needs the client's IPv6 neighbour entry), the real NAND write, the reboot, and a browser-based CSRF. The earlier full-system run (emulation_evidence/) boots to DUT_boot_up_done with lighttpd listening but every page returns HTTP 500 because net-cgi's main() exits early ('lang_flash or pot flash partition is missing ...') when part_dev does not return mtd devices, so the HTTP path was moved to qemu-user."
+  },
+  "notes": "Core finding (batch report issue 2) re-verified from the firmware: net-cgi dispatch record at .data 0x4c5770 ('ubootupg.cgi'), handler 0x40746c-0x40755c, strings 0x47b6c8 '/tmp/uboot-upgrade.bin', 0x47b748 '/sbin/mtd write %s /dev/mtd/0 > /dev/null', 0x47b778 '/sbin/reboot > /dev/console'. Corrections/additions vs the batch report: (1) dispatch records are 48 bytes {name, type, header, upload handler (+0x18), page handler (+0x20), ...}, not 32 bytes; (2) firmware_update 'mvn w0,w0' is at 0x401074, not 0x401070; (3) the authentication question marked UNKNOWN is resolved: a central credential gate exists (net-cgi 0x410e70, called at 0x4083c8) and blocks unauthenticated requests when config hijack_process == '3' (dynamically: 401), but returns AUTH_OK with no credentials when hijack_process != '3' (setup wizard not finished, dynamically confirmed) or for REMOTE_ADDR 127.0.0.1; (4) the timestamp/permission check 0x40a58c is called by the restore/langupg/upgrade_check handlers (0x407174, 0x407290, 0x40734c) but not by the ubootupg handler, so no CSRF token is needed; (5) ubootupg.cgi is not referenced by any file under /www (hidden endpoint); (6) mtd0 is described by the firmware's /sbin/bit_flip_check as one of the 'uboot' partitions (mtd0-mtd18), the SMEM partition name is not in the image. This report focuses on issue 2 of the batch report; the NO_VERIFY verdict (issues 1/3/4: additive checksum only, curl -k/FTP+MD5 update channel) was spot-checked (cmp w19,#0xff at 0x414214) but not re-derived line by line. The 'ssh Tsinghua' step of the prompt cannot work from this job because the job runs on the server itself; everything was done locally inside report_dir."
+}

@@ -1,0 +1,14 @@
+2026-12-28T21:00:58.810685+00:00 qemu-system-aarch64 -name B10-20-ramcfg -machine virt,gic-version=2 -cpu cortex-a57 -m 768 -smp 1 -accel tcg -display none -no-user-config -nodefaults -monitor none -no-reboot -kernel /home/tangzhizhuo/lab_runs/B10-20/_work/netboot/debian-installer/arm64/linux -initrd /home/tangzhizhuo/lab_runs/B10-20/_work/run.cpio -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 rdinit=/lab/start loglevel=7 panic=-1' -serial file:/home/tangzhizhuo/lab_runs/B10-20/out/ramcfg/console.log -chardev file,id=logger,path=/home/tangzhizhuo/lab_runs/B10-20/out/ramcfg/observer.log -device virtio-serial-device,id=vser -device virtserialport,bus=vser.0,nr=1,chardev=logger,name=lab.log -object rng-random,id=rng0,filename=/dev/urandom -device virtio-rng-device,rng=rng0 -netdev user,id=labnet,restrict=on,ipv6=off,net=192.168.1.0/24,host=192.168.1.2,dhcpstart=192.168.1.15,hostfwd=tcp:127.0.0.1:59933-192.168.1.1:80,hostfwd=tcp:127.0.0.1:48005-192.168.1.1:443 -device virtio-net-device,netdev=labnet,mac=52:54:00:10:20:01
+2026-12-28T21:00:58.811931+00:00 pid 239254
+2026-12-28T21:02:13.832797+00:00 ss -lntp '( sport = :59933 or sport = :48005 )'
+2026-12-28T21:02:13.859405+00:00 curl -q --noproxy '*' -sS --max-time 10 --connect-timeout 3 --http1.1 --raw -i -v -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:59933/
+2026-12-28T21:02:23.869397+00:00 http 1 exit 28 bytes 0 status b''
+2026-12-28T21:02:23.870178+00:00 curl -q --noproxy '*' -sS --max-time 10 --connect-timeout 3 --http1.1 --raw -i -v -H 'Host: 192.168.1.1' -H 'Connection: close' -k https://127.0.0.1:48005/
+2026-12-28T21:02:26.879750+00:00 https 1 exit 28 bytes 0 status b''
+2026-12-28T21:02:28.919015+00:00 ss -lntp '( sport = :59933 or sport = :48005 )'
+2026-12-28T21:02:28.949728+00:00 curl -q --noproxy '*' -sS --max-time 10 --connect-timeout 3 --http1.1 --raw -i -v -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:59933/
+2026-12-28T21:02:38.960049+00:00 http 2 exit 28 bytes 0 status b''
+2026-12-28T21:02:38.960246+00:00 curl -q --noproxy '*' -sS --max-time 10 --connect-timeout 3 --http1.1 --raw -i -v -H 'Host: 192.168.1.1' -H 'Connection: close' -k https://127.0.0.1:48005/
+2026-12-28T21:02:41.971181+00:00 https 2 exit 28 bytes 0 status b''
+2026-12-28T21:02:41.971310+00:00 sending SIGTERM to owned pid 239254
+2026-12-28T21:02:42.047419+00:00 QEMU exit 0 elapsed 103.2

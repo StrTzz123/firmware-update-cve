@@ -1,0 +1,27 @@
+# bin/upgrade  main() @ 0x10000c20 (272 bytes)  -  capstone listing, GOT slots resolved through .dynsym (poc/disasm_verify.py)
+# every call of main() is listed: strlen / memset / strcpy / adpCmdExec / snprintf / adpCmdExec / printf / exit
+0x10000c44: bnez    $a0, 0x10000ce8              
+0x10000c58: sltiu   $v0, $v0, 0x40               
+0x10000c5c: beqz    $v0, 0x10000d08              
+0x10000c94: lw      $t9, -0x7f50($gp)            ; GOT slot -> adpCmdExec
+0x10000c98: jalr    $t9                          ; call adpCmdExec
+0x10000c9c: addiu   $a0, $a0, 0x1d68             ; = 0x10001d68  /mnt/tmpfs/upgradePrep.sh
+0x10000cb0: lw      $t9, -0x7f1c($gp)            ; GOT slot -> snprintf
+0x10000cb4: addiu   $a2, $a2, 0x1d88             ; = 0x10001d88  %s %s 
+0x10000cb8: lw      $t0, 4($s1)                  
+0x10000cbc: jalr    $t9                          ; call snprintf
+0x10000cc0: addiu   $a3, $a3, 0x1d90             ; = 0x10001d90  /mnt/tmpfs/upgradeCustom.sh
+0x10000cc8: lw      $t9, -0x7f50($gp)            ; GOT slot -> adpCmdExec
+0x10000cd0: jalr    $t9                          ; call adpCmdExec
+0x10000cd8: bnez    $v0, 0x10000d28              
+0x10000cdc: lw      $t9, -0x7f7c($gp)            ; GOT slot -> exit
+0x10000ce0: jalr    $t9                          ; call exit
+0x10000ce4: move    $a0, $zero                   
+0x10000cf4: jalr    $t9                          ; call printf
+0x10000cf8: addiu   $a0, $a0, 0x1d08             ; = 0x10001d08  Usage: %s <firmware file> 
+
+0x10000cfc: lw      $t9, -0x7f7c($gp)            ; GOT slot -> exit
+0x10000d00: jalr    $t9                          ; call exit
+0x10000d04: addiu   $a0, $zero, -1               ; a0 = -1
+0x10000d28: jalr    $t9                          ; call exit
+0x10000d2c: addiu   $a0, $zero, -1               ; a0 = -1

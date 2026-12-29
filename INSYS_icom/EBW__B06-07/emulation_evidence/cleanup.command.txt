@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$HOME/lab_runs/B06-07"
+export BASE=$PWD
+date -Is
+echo 'pgrep -a qemu-system (PID/name only for other jobs)'
+rows=$(pgrep -a qemu-system || true)
+printf '%s\n' "$rows" | awk -v dir="$BASE/" 'index($0,dir)||index($0,"B06-07-"){print;next} NF{print $1,$2,"(other job)"}'
+if grep -F -e "$BASE/" -e 'B06-07-' <<< "$rows"; then exit 1; fi
+echo '0 matching QEMU processes'
+sha256sum -c out/sample.sha256
+if [[ "$BASE" == "$HOME/lab_runs/B06-07" && ! -L "$BASE/_work" ]]; then
+  rm -rf -- "$BASE/_work"
+fi
+test ! -e "$BASE/_work" && echo '_work absent'
+sha256sum -c out/sample.sha256
+date -Is

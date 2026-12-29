@@ -1,0 +1,100 @@
+{
+  "start": "2026-12-28T14:50:50.989169+00:00",
+  "host": "127.0.0.1:50985",
+  "steps": [
+    {
+      "step": "index",
+      "request": "GET /",
+      "note": "web UI reachable (vendor lighttpd 1.4.50)",
+      "status": 200,
+      "seconds": 0.07,
+      "response_bytes": 1427,
+      "file": "index.http",
+      "response_head": "<!DOCTYPE html>\r\n<html lang=\"en\">\r\n<head>\r\n    <meta charset=\"UTF-8\">\r\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\r\n    <meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\" />\r\n    <script type=\"text/javascript\" src=\"/public/js/jquery-1.7.2.min.js\"></script>\r\n    <script type=\"text/javascript\" src=\"/public/js/cookie.js\" ></script>\r\n    <title></title>\r\n    <script>\r\n     // window.location = '/desktop/views/login/login.html';\r\n        function systemInfo(data){\r\n            $.cookie(\"is_first\",data.run_first,{path:'/'});\r\n            $.cookie(\"thisLang\",data.LANG"
+    },
+    {
+      "step": "A_no_login_no_cookie",
+      "request": "POST /cgi-bin/dev_manage?opcode=4&UPGRADE_RESET=0&UPGRADE_HOUR=0&UPGRADE_MIN=0",
+      "note": "UNAUTHENTICATED: crafted image (header MD5 recomputed), no prior login, no Cookie header (image md5 45459ad1f0e802ec8974fe6cf70373c0)",
+      "status": 200,
+      "seconds": 8.66,
+      "response_bytes": 25,
+      "file": "A_no_login_no_cookie.http",
+      "response_head": "{\"result\":\"0\",\"lanip\":\"\"}",
+      "guest_delta": {
+        "sysupgrade_invoked": 1,
+        "delayreboot_called": 1,
+        "flash_writes": 1,
+        "staged_images": 1
+      }
+    },
+    {
+      "step": "login",
+      "request": "POST /cgi-bin/login",
+      "note": "factory default credentials admin/admin from etc_ro/defconfig/def_misc.conf:5-6",
+      "status": 200,
+      "seconds": 0.08,
+      "response_bytes": 76,
+      "file": "login.http",
+      "response_head": "{\"result\":\t \"1\",\"token\":\t \"\",\"clientip\":\t \"192.168.188.2\",\"check_mac\":\t \"0\"}"
+    },
+    {
+      "step": "B_wrong_cookie",
+      "request": "POST /cgi-bin/dev_manage?opcode=4&UPGRADE_RESET=0&UPGRADE_HOUR=0&UPGRADE_MIN=0",
+      "note": "crafted image, wrong session cookie stork=0000000000000000 (image md5 45459ad1f0e802ec8974fe6cf70373c0)",
+      "status": 200,
+      "seconds": 8.53,
+      "response_bytes": 25,
+      "file": "B_wrong_cookie.http",
+      "response_head": "{\"result\":\"0\",\"lanip\":\"\"}",
+      "guest_delta": {
+        "sysupgrade_invoked": 1,
+        "delayreboot_called": 1,
+        "flash_writes": 1,
+        "staged_images": 1
+      }
+    },
+    {
+      "step": "C_valid_token",
+      "request": "POST /cgi-bin/dev_manage?opcode=4&UPGRADE_RESET=0&UPGRADE_HOUR=0&UPGRADE_MIN=0",
+      "note": "crafted image (header MD5 recomputed) with the admin session token (image md5 45459ad1f0e802ec8974fe6cf70373c0)",
+      "status": 200,
+      "seconds": 8.64,
+      "response_bytes": 25,
+      "file": "C_valid_token.http",
+      "response_head": "{\"result\":\"0\",\"lanip\":\"\"}",
+      "guest_delta": {
+        "sysupgrade_invoked": 1,
+        "delayreboot_called": 1,
+        "flash_writes": 1,
+        "staged_images": 1
+      }
+    },
+    {
+      "step": "D_badmd5_valid_token",
+      "request": "POST /cgi-bin/dev_manage?opcode=4&UPGRADE_RESET=0&UPGRADE_HOUR=0&UPGRADE_MIN=0",
+      "note": "control: same modification, official MD5 left in header, valid token (image md5 bedca4c0b0a61648c608ef0e0f61d48a)",
+      "status": 200,
+      "seconds": 8.59,
+      "response_bytes": 25,
+      "file": "D_badmd5_valid_token.http",
+      "response_head": "{\"result\":\"0\",\"lanip\":\"\"}",
+      "guest_delta": {
+        "sysupgrade_invoked": 1,
+        "delayreboot_called": 0,
+        "flash_writes": 0,
+        "staged_images": 1
+      }
+    }
+  ],
+  "pid": 2251719,
+  "token_in_login_response": "",
+  "token_store_wait": true,
+  "token_store_candidates": [
+    "FF634A54757DF6C7"
+  ],
+  "token_used": "FF634A54757DF6C7",
+  "final_seen": true,
+  "end": "2026-12-28T14:54:15.843978+00:00",
+  "qemu_exit": 0
+}

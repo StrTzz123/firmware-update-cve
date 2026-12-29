@@ -1,0 +1,15 @@
+#!/bin/sh
+# EMULATION STUB (not vendor code). The QEMU virt machine has no NAND/MTD device, so the real
+# mtd-utils "nandwrite" cannot be used. This stub records what the unmodified vendor scripts hand
+# to nandwrite: the target partition and the exact bytes (stdin when the last argument is "-").
+last=""
+for a in "$@"; do last=$a; done
+mkdir -p /tmp/poc_nand
+if [ "$last" = "-" ]; then
+    out=/tmp/poc_nand/$(basename "$2").stdin.bin
+    cat > "$out"
+    echo "[STUB nandwrite] dev=$2 source=stdin bytes=$(wc -c < "$out") sha256=$(sha256sum "$out" | cut -d' ' -f1)"
+else
+    echo "[STUB nandwrite] dev=$2 file=$last bytes=$(wc -c < "$last") sha256=$(sha256sum "$last" | cut -d' ' -f1)"
+fi
+exit 0

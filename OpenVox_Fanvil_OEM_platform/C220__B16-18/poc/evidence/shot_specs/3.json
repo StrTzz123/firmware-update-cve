@@ -1,0 +1,21 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/OpenVox_Fanvil_OEM_platform/C220__B16-18/image/3.png",
+ "lang": "bash",
+ "start_line": 1,
+ "hl_lines": [
+  [
+   5,
+   5
+  ],
+  [
+   11,
+   12
+  ],
+  [
+   25,
+   30
+  ]
+ ],
+ "title": "rootfs/usr/script/system_burning.sh:1-31 (root loop started by init): runs /tmp/partition_burning.sh without any re-verification",
+ "code": "#!/bin/sh\n\nwhile true\ndo\n    if [ -f \"/tmp/ota_download_start\" ]; then\n        echo 3 > /proc/sys/vm/drop_caches\n        sync\n        rm -rf /tmp/ota_download_start\n        echo \"cache clear.\"\n    fi\n    if [ -f \"/tmp/ota_download_success\" ] && [ -f \"/tmp/partition_burning.sh\" ]; then\n        sleep 3\n        if [ ! -f \"/tmp/ota_recovery_mode\" ]; then\n            fuser -km /app\n            fuser -km /customer\n            umount /app\n            umount /customer\n        fi\n\n        if [ -f /bin/system_upgrade_ui ];then\n            /bin/system_upgrade_ui &\n        fi\n\n        kill -9 `cat /var/run/udhcpc.pid`\n        chmod 777 /tmp/partition_burning.sh\n        cat /tmp/partition_burning.sh\n        /tmp/partition_burning.sh\n        setctrl -u 1\n        echo reboot start\n        reboot\n        exit 0\n"
+}

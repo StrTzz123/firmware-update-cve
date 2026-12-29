@@ -1,0 +1,39 @@
+qemu-system-arm -M netduinoplus2 -cpu cortex-m4 -accel tcg -nic none -display none -monitor none -qmp stdio -S -no-reboot -no-shutdown -kernel _work/reset.bin -device loader,file=_work/bank1.bin,addr=0x08010000,force-raw=on -plugin _work/board.so,mode=lan -netdev user,id=lan0,restrict=on,ipv6=off,net=192.168.0.0/24,dhcpstart=192.168.0.100,hostfwd=tcp:127.0.0.1:49585-192.168.0.100:80,hostfwd=tcp:127.0.0.1:57741-192.168.0.100:25000 -netdev hubport,id=n0,hubid=0,netdev=lan0 -netdev socket,id=cable,fd=4 -netdev hubport,id=n1,hubid=0,netdev=cable -serial file:out/lan/uart1.log -serial file:out/lan/uart2.log -serial file:out/lan/uart3.log -serial file:out/lan/uart4.log -serial file:out/lan/uart5.log -serial file:out/lan/uart6.log -serial file:out/lan/uart7.log -serial file:out/lan/uart8.log -d cpu_reset,in_asm,int,guest_errors,unimp
+
+CPU#0
+R00=00000000 R01=0000ffff R02=000007de R03=00000003
+R04=00000000 R05=1000afc8 R06=00000000 R07=00000000
+R08=00000000 R09=00000000 R10=00000000 R11=00000000
+R12=08066255 R13=1000afb8 R14=0804d7eb R15=0804e6b4
+XPSR=61000000 -ZC- T priv-thread
+s00=41400279 s01=40c00000 d00=40c0000041400279
+s02=41400279 s03=3f3cf000 d01=3f3cf00
+
+CPU#0
+R00=00000001 R01=00000000 R02=00000000 R03=200038c4
+R04=00000000 R05=00000000 R06=00000000 R07=00000000
+R08=00000000 R09=00000000 R10=00000000 R11=00000000
+R12=08065dcd R13=1000aff0 R14=0802824f R15=0801b9dc
+XPSR=01000000 ---- T priv-thread
+s00=41400279 s01=40c00000 d00=40c0000041400279
+s02=41400279 s03=3f3cf000 d01=3f3cf00
+
+CPU#0
+R00=e000ed04 R01=0000080b R02=20004224 R03=00000005
+R04=e000e000 R05=00000000 R06=00000000 R07=00000000
+R08=00000000 R09=00000000 R10=00000000 R11=00000000
+R12=08066949 R13=2002f76c R14=0801023d R15=08066962
+XPSR=2100000b --C- T handler
+s00=41400279 s01=40c00000 d00=40c0000041400279
+s02=41400279 s03=3f3cf000 d01=3f3cf000414
+
+CPU#0
+R00=e000ed04 R01=00000001 R02=20004224 R03=00000005
+R04=e000e000 R05=00000000 R06=00000000 R07=00000000
+R08=00000000 R09=00000000 R10=00000000 R11=00000000
+R12=08066949 R13=2002f76c R14=0801023d R15=0806695e
+XPSR=2100000b --C- T handler
+s00=41400279 s01=40c00000 d00=40c0000041400279
+s02=41400279 s03=3f3cf000 d01=3f3cf000414
+pid 2021148, exit 0, reaped 2026-12-29T01:44:28+0800
+

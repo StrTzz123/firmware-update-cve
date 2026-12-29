@@ -1,0 +1,104 @@
+0000b5c4  mov	r2, #120
+0000b5c8  mov	r0, r7
+0000b5cc  bl	0x9428 <memset@plt>
+0000b5d0  mov	r1, #1
+0000b5d4  mov	r2, #120
+0000b5d8  ldr	r3, [r4, #0x90]
+0000b5dc  mov	r0, r7
+0000b5e0  bl	0x96ec <fread@plt>
+; NOTE  save header[0:16] (the stored MD5), then zero header[0:16]
+0000b5e4  ldm	r7, {r0, r1, r2, r3}
+0000b5e8  mov	r6, #0
+0000b5ec  sub	r10, r11, #72
+0000b5f0  stm	r10, {r0, r1, r2, r3}
+0000b5f4  str	r6, [r7, #0x8]
+0000b5f8  mov	r2, r7
+0000b5fc  mov	r0, r7
+0000b600  mov	r1, #120
+0000b604  str	r6, [r7]
+0000b608  str	r6, [r7, #0x4]
+0000b60c  str	r6, [r7, #0xc]
+; NOTE  sub_C774(buf, len, out): MD5_Init + MD5_Update + MD5_Final (0xc774) - the only crypto the updater imports
+0000b610  bl	0xc774 <.text+0x3004>
+0000b614  mov	r0, r10
+0000b618  mov	r1, r7
+0000b61c  mov	r2, #16
+; NOTE  memcmp(computed MD5, MD5 stored in the same file, 16)  -> 'FW Header Chceksum Error!!' on mismatch
+0000b620  bl	0x9368 <memcmp@plt>
+0000b624  cmp	r0, #0
+0000b628  str	r0, [r11, #-0xd0]
+0000b62c  ldr	r8, [pc, #0x43c]
+0000b630  bne	0xb874 <.text+0x2104>
+
+0000b6e8  ldr	r3, [r4, #0x98]
+0000b6ec  ldr	r5, [pc, #0x39c]
+0000b6f0  mov	r0, r3
+0000b6f4  str	r3, [r4, #0x9c]
+; NOTE  section 1 uboot-min : MD5(payload[0x78 ...], header[0x38]) vs header[0x28]
+0000b6f8  ldr	r1, [r7, #0x38]
+0000b6fc  mov	r2, r10
+0000b700  bl	0xc774 <.text+0x3004>
+0000b704  mov	r0, r10
+0000b708  add	r1, r5, #40
+0000b70c  mov	r2, #16
+0000b710  bl	0x9368 <memcmp@plt>
+0000b714  subs	r6, r0, #0
+0000b718  ldr	r4, [pc, #0x350]
+0000b71c  bne	0xb930 <.text+0x21c0>
+0000b720  ldr	r2, [r4, #0x98]
+0000b724  ldr	r3, [r5, #0x38]
+0000b728  add	r3, r2, r3
+0000b72c  mov	r0, r3
+0000b730  ldr	r1, [r5, #0x4c]
+0000b734  mov	r2, r10
+0000b738  str	r3, [r4, #0x9c]
+; NOTE  section 2 U-Boot    : MD5(..., header[0x4C]) vs header[0x3C]
+0000b73c  bl	0xc774 <.text+0x3004>
+0000b740  mov	r0, r10
+0000b744  add	r1, r5, #60
+0000b748  mov	r2, #16
+0000b74c  bl	0x9368 <memcmp@plt>
+0000b750  subs	r7, r0, #0
+0000b754  bne	0xb9f8 <.text+0x2288>
+0000b758  ldr	r1, [r5, #0x4c]
+0000b75c  ldr	r3, [r5, #0x38]
+0000b760  ldr	r2, [r4, #0x98]
+0000b764  add	r3, r1, r3
+0000b768  add	r3, r2, r3
+0000b76c  mov	r0, r3
+0000b770  ldr	r1, [r5, #0x60]
+0000b774  mov	r2, r10
+0000b778  str	r3, [r4, #0x9c]
+; NOTE  section 3 kernel    : MD5(..., header[0x60]) vs header[0x50]
+0000b77c  bl	0xc774 <.text+0x3004>
+0000b780  mov	r0, r10
+0000b784  add	r1, r5, #80
+0000b788  mov	r2, #16
+0000b78c  bl	0x9368 <memcmp@plt>
+0000b790  subs	r6, r0, #0
+0000b794  bne	0xb9b0 <.text+0x2240>
+0000b798  ldr	r2, [r5, #0x38]
+0000b79c  ldr	r1, [r5, #0x4c]
+0000b7a0  ldr	r3, [r5, #0x60]
+0000b7a4  add	r1, r1, r2
+0000b7a8  ldr	r2, [r4, #0x98]
+0000b7ac  add	r3, r1, r3
+0000b7b0  add	r3, r2, r3
+0000b7b4  mov	r0, r3
+0000b7b8  ldr	r1, [r5, #0x74]
+0000b7bc  mov	r2, r10
+0000b7c0  str	r3, [r4, #0x9c]
+; NOTE  section 4 filesystem: MD5(..., header[0x74]) vs header[0x64]
+0000b7c4  bl	0xc774 <.text+0x3004>
+0000b7c8  mov	r0, r10
+0000b7cc  add	r1, r5, #100
+0000b7d0  mov	r2, #16
+0000b7d4  bl	0x9368 <memcmp@plt>
+0000b7d8  cmp	r0, #0
+0000b7dc  bne	0xba2c <.text+0x22bc>
+0000b7e0  ldr	r0, [r4, #0x90]
+0000b7e4  bl	0x93bc <fclose@plt>
+; NOTE  all five digests equal -> return 1 (image accepted). No key, no signature, no version check
+0000b7e8  mov	r0, #1
+0000b7ec  b	0xb454 <.text+0x1ce4>
+

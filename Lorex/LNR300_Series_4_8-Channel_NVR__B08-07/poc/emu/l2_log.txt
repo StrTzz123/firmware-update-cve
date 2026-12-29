@@ -1,0 +1,82 @@
+$ python3 run_l2.py l2 orig.dav
+[stub] image /images/orig.dav: 13710700 bytes read, raw first word 0xb6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+ __ func checkFirmware 328, pFirmHeader->devDes Lorex 
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 0
+[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=Lorex
+exit=0
+
+$ python3 run_l2.py l2 orig.dav 9 --rw /home/hik
+[stub] image /images/orig.dav: 13710700 bytes read, raw first word 0xb6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+ __ func checkFirmware 328, pFirmHeader->devDes Lorex 
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 0
+[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=Lorex
+[stub] file[9] "start.sh" at buf+10112394
+[stub]   size=960 stored_sum=0x13f1e
+[stub] calling sys_upg_write_flash_one_file(table, idx, data, mode=0, idx)
+[vendor] sys_upg_write_flash_one_file() returned 0
+exit=0
+
+$ python3 run_l2.py l2 forged.dav
+[stub] image /images/forged.dav: 13710700 bytes read, raw first word 0xb6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+ __ func checkFirmware 328, pFirmHeader->devDes Lorex 
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 0
+[vendor] decoded header: magic=SWKH header_check_sum=0xbe6e header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=Lorex
+exit=0
+
+$ python3 run_l2.py l2 forged.dav 9 --rw /home/hik
+[stub] image /images/forged.dav: 13710700 bytes read, raw first word 0xb6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+ __ func checkFirmware 328, pFirmHeader->devDes Lorex 
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 0
+[vendor] decoded header: magic=SWKH header_check_sum=0xbe6e header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=Lorex
+[stub] file[9] "start.sh" at buf+10112394
+[stub]   size=960 stored_sum=0x13eeb
+[stub] calling sys_upg_write_flash_one_file(table, idx, data, mode=0, idx)
+[vendor] sys_upg_write_flash_one_file() returned 0
+exit=0
+
+$ python3 run_l2.py l2 tampered_stale_sum.dav 9 --rw /home/hik
+[stub] image /images/tampered_stale_sum.dav: 13710700 bytes read, raw first word 0xb6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+ __ func checkFirmware 328, pFirmHeader->devDes Lorex 
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 0
+[vendor] decoded header: magic=SWKH header_check_sum=0xbda2 header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=Lorex
+[stub] file[9] "start.sh" at buf+10112394
+[stub]   size=960 stored_sum=0x13f1e
+[stub] calling sys_upg_write_flash_one_file(table, idx, data, mode=0, idx)
+[CRIT][system/upgrade/upgrade.c #1371]: iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!
+[vendor] sys_upg_write_flash_one_file() returned 3
+exit=3
+
+$ python3 run_l2.py l2 badmagic.dav
+[stub] image /images/badmagic.dav: 13710700 bytes read, raw first word 0xa6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 3
+[vendor] decoded header: magic=SWKX header_check_sum=0xbda2 header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=Lorex
+exit=3
+
+$ python3 run_l2.py l2 baddevdes.dav
+[stub] image /images/baddevdes.dav: 13710700 bytes read, raw first word 0xb6f79ae9
+[stub] device table @0xfc90bc set by stub: language=1 device_class=0x10 oemCode=0xffffffff
+ __ func checkFirmware 328, pFirmHeader->devDes LoreX 
+[vendor] checkFirmware(buf, 0x434, 0x434) returned 3
+[vendor] decoded header: magic=SWKH header_check_sum=0xbd82 header_length=1076
+[vendor]   files=23 language=1 device_class=0x10
+[vendor]   oemCode=0xffffffff devDes=LoreX
+exit=3
+

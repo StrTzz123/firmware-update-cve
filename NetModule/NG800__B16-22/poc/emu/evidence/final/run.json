@@ -1,0 +1,76 @@
+{
+  "start": "2026-12-28T21:35:45+08:00",
+  "firmware": "NG800_Software_Release-signed.img (NETBIRD 5.0.0.104, armhf/musl)",
+  "kernel": "/home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp",
+  "tar": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/fw/payload-1000.tar",
+  "probes": [
+    {
+      "probe": "A telnet root, empty password",
+      "shell_reached": true
+    },
+    {
+      "probe": "B ssh root (PubkeyAuthentication=no, password auth only)",
+      "uid0": true,
+      "auth_line": "Authenticated to 127.0.0.1 ([127.0.0.1]:47695) using \"none\"."
+    },
+    {
+      "probe": "P poc/telnet_blank_login.py",
+      "exit": 2,
+      "uid0": false
+    },
+    {
+      "probe": "E telnet admin, empty password",
+      "login_prompt": true,
+      "password_prompt": false,
+      "login_incorrect": false,
+      "cli_banner": true,
+      "negotiation": "DO ECHO; DO 31; WILL ECHO; WILL SGA"
+    },
+    {
+      "probe": "C serial console root, empty password",
+      "uid0": false,
+      "end_marker": false
+    },
+    {
+      "probe": "D1 run vendor modifyAdminAccount with no admin password set",
+      "shell_reached": false
+    },
+    {
+      "probe": "D2 telnet root, password admin01 (after modifyAdminAccount)",
+      "shell_reached": false
+    }
+  ],
+  "host_ports": {
+    "80": 41185,
+    "23": 35049,
+    "22": 47695
+  },
+  "argv": "/usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 768 -accel tcg -nodefaults -display none -monitor none -chardev socket,id=con0,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/serial.sock,server=on,wait=off -serial chardev:con0 -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/boot.cpio.gz -pidfile /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/virt.pid -append 'console=ttyAMA0,115200 rdinit=/init panic=2 loglevel=7' -netdev user,id=lan,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:41185-192.168.0.1:80,hostfwd=tcp:127.0.0.1:35049-192.168.0.1:23,hostfwd=tcp:127.0.0.1:47695-192.168.0.1:22 -device virtio-net-device,netdev=lan,mac=52:54:00:16:22:01 -device virtio-rng-device -chardev file,id=report,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu_out/observation.log -device virtio-serial-device,id=vserial -device virtserialport,chardev=report,name=lab.report,nr=1",
+  "qemu_pid": 2569488,
+  "boot_cycles": [
+    {
+      "cycle": 1,
+      "serial_offset": 32526,
+      "at": "2026-12-28T21:38:31+08:00",
+      "uptime_s": 136
+    },
+    {
+      "cycle": 2,
+      "serial_offset": 32631,
+      "at": "2026-12-28T21:39:45+08:00",
+      "uptime_s": 136
+    }
+  ],
+  "first_login_prompt_s": 169.0,
+  "http_admin_login": {
+    "status": "HTTP/1.1 200 OK",
+    "bytes": 16327,
+    "exit": 0,
+    "factory_setup_form": true
+  },
+  "elapsed_s": 242.6,
+  "shutdown": "SIGTERM from runner",
+  "end": "2026-12-28T21:39:50+08:00",
+  "qemu_returncode": 0,
+  "qemu_left_for_this_report_dir": []
+}

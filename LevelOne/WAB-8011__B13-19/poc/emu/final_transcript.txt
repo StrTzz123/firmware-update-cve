@@ -1,0 +1,51 @@
+B13-19 LevelOne WAB-8011 -- guest-side transcript of the final emulation run (2026-12-28, qemu-system-mips Malta,
+vendor rootfs as initramfs, lab console on ttyS1). Lines are the captured serial output; removed for readability:
+repeated 'ps w' snapshots of '/bin/sh /sbin/sysupgrade /tmp/upgrade_sw.bin' and the @@BEGIN/@@END markers of the
+command channel (full log: serial_ttyS1_final_run.log). The PoC image was uploaded with poc/poc_web_upload.py.
+
+@@RUN-START
+fw: LevelOne-WAB-8011-V1-S-Build20191219100710 | uptime: 43.82s | board: ap152 | upgrade-app md5: 8386f71b3bed3c89f29e23795a4d1dc4
+  938 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+
+[lab console /dev/ttyS1; /tmp/upgrade.log symlinked to it so the output of /sbin/sysupgrade is captured live]
+mon2 started (poc)
+ 4558 root      1540 S N  {upgrade-app} /bin/sh /var/upgrade-app /tmp/upgrade_sw.bin 0
+/sbin/sysupgrade: eval: line 1: can't open /proc/mtd: no such file
+sh: -ge: argument expected
+ 4577 root      1728 S N  {sysupgrade} /bin/sh /sbin/sysupgrade /tmp/upgrade_sw.bin
+--- [poc] /tmp/upgrade_sw.bin @78s ---
+-rw-r--r--    1 root     root      14942241 Dec 28 19:46 /tmp/upgrade_sw.bin
+0ac25c707365611d30bbdbf739908280  /tmp/upgrade_sw.bin
+87471c23577be709f1b6d86b9a9ed183  /lab/poc/img_B.bin
+md5 of the first 14942208 bytes of the stored file (image size):
+87471c23577be709f1b6d86b9a9ed183  -
+head:
+00000000  68 73 71 73 00 00 00 00  00 00 00 00 00 00 00 00  |hsqs............|
+00000010  55 4e 53 49 47 4e 45 44  2d 50 4f 43 2d 42 20 42  |UNSIGNED-POC-B B|
+00000020  31 33 2d 31 39 20 28 6e  6f 20 76 65 6e 64 6f 72  |13-19 (no vendor|
+00000030  20 73 69 67 6e 61 74 75  72 65 29 20 6b 65 72 6e  | signature) kern|
+tail:
+00000000  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+00000030  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 0d  |................|
+00000040  0a 2d 2d 2d 2d 2d 2d 50  6f 43 42 31 33 5f 31 39  |.------PoCB13_19|
+00000050  37 66 33 61 39 31 63 32  65 35 62 34 2d 2d 0d 0a  |7f3a91c2e5b4--..|
+00000060
+Cannot save config while running from ramdisk.
+killall: watchdog: no process killed
+Sending TERM to remaining processes ... sleep sqlsocketserver sqlsocketserver snmpd checkapp ntpd rcS logger klogd sh sleep hotplug2 ubusd sh sleep pctools pc-manager upgrade-app sleep Terminated
+ 4558 root         0 Z N  [upgrade-app]
+checkapp mini_httpd 
+Sending KILL to remaining processes ... sleep sleep Killed
+
+Performing system upgrade...
+Cannot access MTD device /dev/mtd1: No such file or directory
+sh: invalid number ''
+Updating boot command to: bootm 0x9fe80000
+ 6208 root       912 R N  mtd -j /tmp/sysupgrade.tgz write - firmware
+Could not open mtd device: firmware
+Can't open device for writing!
+Upgrade completed
+Rebooting system...
+
+[ttyS0 kernel console] [   92.654538] reboot: Restarting system

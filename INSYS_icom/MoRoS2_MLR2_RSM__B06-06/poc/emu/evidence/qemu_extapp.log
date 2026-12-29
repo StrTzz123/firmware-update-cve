@@ -1,0 +1,22 @@
+$ qemu-arm -L <rootfs> -E LD_LIBRARY_PATH=<cramfs> <cramfs>/openssl bf -in <monitoring.bin> -out monitoring.dec -d -k baicew4Esohph8Ve
+# (<monitoring.bin> = Monitoring_2.6.3 without its 64-byte uImage header; <cramfs> = unpacked data partition)
+*** WARNING : deprecated key derivation used.
+Using -iter or -pbkdf2 would be better.
+rc=0
+$ head -c 4 monitoring.dec | xxd
+00000000: 1f8b 0800                                ....
+$ tar -tzf monitoring.dec | head -n 12
+app.bin
+app.info
+app.init
+app_httpd
+app_iod
+app_logod
+app_messaged
+app_modbusd
+app_mqttclntd
+app_s7d
+app_timerd
+check_app_info
+$ tar -tzf monitoring.dec | wc -l
+191

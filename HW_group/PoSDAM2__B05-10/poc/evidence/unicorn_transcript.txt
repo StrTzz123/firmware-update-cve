@@ -1,0 +1,24 @@
+$ sha256sum posdam2_3-9-1-7215.hwg
+cde2852e6513b7cdf39fdab65dc3795741241c8f4e2e36246098a3e98bd0406c  posdam2_3-9-1-7215.hwg
+$ python3 poc/hwg_tool.py forge posdam2_3-9-1-7215.hwg forged.hwg e617d ef   # CFMCUST mask f7 -> ef
+patch plain[0e617d]: f7 -> ef
+forged file  : forged.hwg (1033594 bytes, sha256 e44385054521de21aa4a9e585df97a3a580a19eb635d93b6652919d63141d2c3)
+round trip   : decode(forge(x)) == patched plain: OK
+$ python3 poc/hwg_tool.py forge forged.hwg forged2.hwg e613f 5a             # QSPI push word 10 -> 5a
+patch plain[0e613f]: 10 -> 5a
+forged file  : forged2.hwg (1033594 bytes, sha256 9813d5b4f4e5f585dba06bacdf8a059375f2b6d156acbc81eae3daf6878ee3c4)
+round trip   : decode(forge(x)) == patched plain: OK
+$ python3 poc/hwg_tool.py decode posdam2_3-9-1-7215.hwg orig.dec.bin
+posdam2_3-9-1-7215.hwg -> orig.dec.bin  (1033594 bytes, sha256 8609dac23792515b6c8631081c1b5999d25538e1bc2a4bd39d1a03072a629c63)
+$ python3 poc/hwg_tool.py decode forged2.hwg forged2.dec.bin
+forged2.hwg -> forged2.dec.bin  (1033594 bytes, sha256 74bb68eaacf5e005c5e4fe025ff2910ce757ee0bdbef3e26616f224b5c474dbd)
+$ python3 poc/emu_cf_coldfire.py orig.dec.bin forged2.dec.bin    # Unicorn 2.1.4, m68k CPU M5208 (ColdFire V2)
+== orig.dec.bin
+0xE617C CFMCUST clear bit3   code 72 f7 : CFMCUST 0xFF -> 0xF7   [8 insns, CFMCUST<-0xf7]
+0xE6192 CFMCUST set bit3     code 72 08 : CFMCUST 0x00 -> 0x08   [8 insns, CFMCUST<-0x08]
+0xE6046 QSPI transfer x4      code 70 10 : rx buffer <- a0 a1 a2 a3   [78 insns, QAR<-0x01, QAR<-0x01, QIR<-0x300, QMR<-0x8000, QDR<-0x10, QAR<-0x101]
+== forged2.dec.bin
+0xE617C CFMCUST clear bit3   code 72 ef : CFMCUST 0xFF -> 0xEF   [8 insns, CFMCUST<-0xef]
+0xE6192 CFMCUST set bit3     code 72 08 : CFMCUST 0x00 -> 0x08   [8 insns, CFMCUST<-0x08]
+0xE6046 QSPI transfer x4      code 70 5a : rx buffer <- a0 a1 a2 a3   [78 insns, QAR<-0x01, QAR<-0x01, QIR<-0x300, QMR<-0x8000, QDR<-0x5a, QAR<-0x101]
+exit=0

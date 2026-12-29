@@ -1,0 +1,62 @@
+$ qemu-arm -L <scratch rootfs> <rootfs>/bin/busybox tar xzvf ../<name>.tar.gz   (cwd = scratch/mnt/d1; vendor BusyBox 1.20.2)
+=== member '../tmp/probe_a' rc=0
+tmp/probe_a
+tmp/probe_a
+stderr: tar: using fallback suid method
+tar: removing leading '../' from member names
+guest /tmp       : []
+guest /mnt/d1    : ['tmp']
+guest /mnt/d1/tmp: ['probe_a']
+guest /mnt       : ['abs.tar.gz', 'd1', 'dot_dotdot.tar.gz', 'inner_dotdot.tar.gz', 'rel.tar.gz', 'rel_dotdot.tar.gz', 'tmp_up2.tar.gz']
+guest /tmp/probe_a: -
+=== member '/tmp/probe_b' rc=0
+tmp/probe_b
+tmp/probe_b
+stderr: tar: using fallback suid method
+tar: removing leading '/' from member names
+guest /tmp       : []
+guest /mnt/d1    : ['tmp']
+guest /mnt/d1/tmp: ['probe_a', 'probe_b']
+guest /mnt       : ['abs.tar.gz', 'd1', 'dot_dotdot.tar.gz', 'inner_dotdot.tar.gz', 'rel.tar.gz', 'rel_dotdot.tar.gz', 'tmp_up2.tar.gz']
+guest /tmp/probe_a: -
+=== member 'tmp/probe_c'  rc=0
+tmp/probe_c
+tmp/probe_c
+stderr: tar: using fallback suid method
+guest /tmp       : []
+guest /mnt/d1    : ['tmp']
+guest /mnt/d1/tmp: ['probe_a', 'probe_b', 'probe_c']
+guest /mnt       : ['abs.tar.gz', 'd1', 'dot_dotdot.tar.gz', 'inner_dotdot.tar.gz', 'rel.tar.gz', 'rel_dotdot.tar.gz', 'tmp_up2.tar.gz']
+guest /tmp/probe_a: -
+=== member './../tmp/probe_d' rc=0
+tmp/probe_d
+tmp/probe_d
+stderr: tar: using fallback suid method
+tar: removing leading './../' from member names
+guest /tmp       : []
+guest /mnt/d1    : ['tmp']
+guest /mnt/d1/tmp: ['probe_a', 'probe_b', 'probe_c', 'probe_d']
+guest /mnt       : ['abs.tar.gz', 'd1', 'dot_dotdot.tar.gz', 'inner_dotdot.tar.gz', 'rel.tar.gz', 'rel_dotdot.tar.gz', 'tmp_up2.tar.gz']
+guest /tmp/probe_a: -
+=== member 'x/../../tmp/probe_e' rc=0
+x/
+tmp/probe_e
+tmp/probe_e
+stderr: tar: using fallback suid method
+tar: removing leading 'x/../../' from member names
+guest /tmp       : []
+guest /mnt/d1    : ['tmp', 'x']
+guest /mnt/d1/tmp: ['probe_a', 'probe_b', 'probe_c', 'probe_d', 'probe_e']
+guest /mnt       : ['abs.tar.gz', 'd1', 'dot_dotdot.tar.gz', 'inner_dotdot.tar.gz', 'rel.tar.gz', 'rel_dotdot.tar.gz', 'tmp_up2.tar.gz']
+guest /tmp/probe_a: -
+=== member 'tmp/../../../tmp/probe_f' rc=0
+tmp/
+tmp/probe_f
+tmp/probe_f
+stderr: tar: using fallback suid method
+tar: removing leading 'tmp/../../../' from member names
+guest /tmp       : []
+guest /mnt/d1    : ['tmp', 'x']
+guest /mnt/d1/tmp: ['probe_a', 'probe_b', 'probe_c', 'probe_d', 'probe_e', 'probe_f']
+guest /mnt       : ['abs.tar.gz', 'd1', 'dot_dotdot.tar.gz', 'inner_dotdot.tar.gz', 'rel.tar.gz', 'rel_dotdot.tar.gz', 'tmp_up2.tar.gz']
+guest /tmp/probe_a: -

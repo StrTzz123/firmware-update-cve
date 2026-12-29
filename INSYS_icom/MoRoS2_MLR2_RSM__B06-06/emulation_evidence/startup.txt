@@ -1,0 +1,53 @@
+--- /etc/inittab and /etc/rc ---
+::sysinit:/etc/rc
+::respawn:/usr/bin/check
+#!/bin/sh
+PATH="$PATH:/bin:/sbin:/usr/bin"
+/usr/bin/startup_moros
+--- /usr/bin/startup_moros (selected lines) ---
+7:ln -s /dev/mtdblock3 /dev/part_cramfs
+8:ln -s /dev/mtdblock4 /dev/part_config
+10:ln -s /dev/mtdblock6 /dev/part_data
+41:mount -t squashfs /dev/part_cramfs /cramfs || mount -t cramfs /dev/part_cramfs /cramfs
+42:fw_printenv > /etc/boot_env
+55:mount -t jffs2 /dev/part_config /etc_flash
+57:! [ -e /etc_flash/daemons ] && write_default
+60:cat /dev/part_data > /usr/bin/https
+62:cp -a /etc_flash/* /etc/
+64:fw_printenv > /etc/boot_env
+77:mcip
+79:io_handler
+81:if [ "$(fgrep "NAND" /etc/boot_env)" = "NAND=1" ] ; then
+92:ifconfig eth0 hw ether $MAC1
+97:    ifconfig eth1 hw ether 02$MAC_TAIL
+110:    ifconfig eth1 hw ether $MAC2
+113:ifconfig eth0 up
+114:ifconfig eth1 up
+117:ifconfig eth1 promisc
+119:brctl addbr br0
+120:brctl setfd br0 1
+121:brctl addif br0 eth0
+130:/etc_flash/switch
+136:if [ "$(fgrep "mlr2=1" /etc/boot_env)" ] ; then
+151:/usr/bin/start_daemons &
+--- /etc/net ---
+IP_ETH0=192.168.1.1
+NETMASK_ETH0=255.255.255.0
+IP_ETH1=192.168.2.1
+NETMASK_ETH1=255.255.255.0
+--- /etc/httpd (ports and local service flags only) ---
+THTTPD_PORT=80
+THTTPD_SSL_PORT=443
+HTTP_LOCAL=1
+HTTPS_LOCAL=1
+--- /etc/stunnel.conf ---
+cert=/usr/bin/https
+[https]
+accept=:::443
+connect=:::80
+--- entry points ---
+lrwxrwxrwx 1 tangzhizhuo users    11 Dec 29 01:24 _work/rootfs/init -> bin/busybox
+lrwxrwxrwx 1 tangzhizhuo users    21 Dec 29 01:24 _work/rootfs/usr/bin/check -> ../../lib/libmoros.so
+lrwxrwxrwx 1 tangzhizhuo users    21 Dec 29 01:24 _work/rootfs/usr/bin/io_handler -> ../../lib/libmoros.so
+-rwxr-xr-x 1 tangzhizhuo users 72492 Dec 29 01:24 _work/rootfs/usr/bin/thttpd
+lrwxrwxrwx 1 tangzhizhuo users    21 Dec 29 01:24 _work/rootfs/var/web/index.cgi -> ../../lib/libmoros.so

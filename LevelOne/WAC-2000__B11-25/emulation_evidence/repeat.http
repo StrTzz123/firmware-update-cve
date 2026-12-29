@@ -1,0 +1,58 @@
+HTTP/1.1 200 OK
+Vary: Accept-Encoding
+Content-Type: text/html
+Accept-Ranges: bytes
+ETag: "195177774"
+Last-Modified: Wed, 26 Apr 2023 06:47:52 GMT
+Content-Length: 1427
+Connection: close
+Date: Mon, 28 Dec 2026 11:47:27 GMT
+Server: lighttpd/1.4.50
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <script type="text/javascript" src="/public/js/jquery-1.7.2.min.js"></script>
+    <script type="text/javascript" src="/public/js/cookie.js" ></script>
+    <title></title>
+    <script>
+     // window.location = '/desktop/views/login/login.html';
+        function systemInfo(data){
+            $.cookie("is_first",data.run_first,{path:'/'});
+            $.cookie("thisLang",data.LANG,{path:'/'});
+            console.log(data.run_first)
+            if(data.run_first=='2'){
+                window.location = '/desktop/views/login/login.html';
+            }else{
+                window.location.href = "/desktop/views/setup/wizard.html";
+            }
+            
+        }
+        window.onload = function(){
+            $.ajax({
+                type: "POST",
+                dataType: 'json',
+                url: "/cgi-bin/sysinfo",
+                processData: false,
+                data: "opcode=1",
+                async: false,
+                success:function(data)
+                {
+                    systemInfo(data)
+                },
+                timeout: 20000
+            });
+        }
+    </script>
+</head>
+<style>
+   
+</style>
+<body>
+    
+</body>
+
+</html>

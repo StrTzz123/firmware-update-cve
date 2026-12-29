@@ -1,0 +1,69 @@
+[1] cipher / keystream / plain     k[i] = (0x52 + 7*i) & 0xff, i = file offset (same rule for every byte)
+    offset    .hwg bytes (cipher)          keystream k[i]                 plain = cipher ^ k
+    0x000000  52 59 40 67 6e 75 7c 51   52 59 60 67 6e 75 7c 83   00 00 20 00 00 00 00 d2
+                 -> '00 00 20 00 00 00 00 d2 04 20 01 00 00 00 00 40 10 7a c5 0f 00 e5 43 0e 9b' (block header + first code)
+    0x02FBEE  87 af 83 9b 84 db de 20   d4 db e2 e9 f0 f7 fe 05   53 74 61 72 74 2c 20 25
+                 -> b'Start, %lu, Ver.:3.9.1, Bu'
+    0x06BCC8  e4 b9 af b8 e6 98 84 97   ca d1 d8 df e6 ed f4 fb   2e 68 77 67 00 75 70 6c
+                 -> b'.hwg'
+    0x0A3953  c2 ee c2 de d2 de a4 e8   97 9e a5 ac b3 ba c1 c8   55 70 67 72 61 64 65 20
+                 -> b'Upgrade only in http mode<'
+    67 runs of >=64 plain 0xFF bytes: there cipher == ~k[i], i.e. erased flash also goes through the same XOR
+
+[2] container facts
+    file size            : 1033594 bytes (0xFC57A)   sha256 cde2852e6513b7cdf39fdab65dc3795741241c8f4e2e36246098a3e98bd0406c
+    plain sha256         : 8609dac23792515b6c8631081c1b5999d25538e1bc2a4bd39d1a03072a629c63
+    first 9 plain bytes  : 00 00 20 00 00 00 00 d2 04   -> file-system block header [attr u24][00][idx u16][flag][magic D2 04]
+    block headers found  : 27 after 0xFF gaps (+1 at offset 0)
+    header fields        : attr u24 | 00 | idx u16 | flag | magic "D2 04"  -> no length, CRC, MAC or signature
+      0x00A036: 00 00 10 00 00 2e 00 d2 04  attr=0x000010 idx=46 flag=0 magic=D2 04
+      0x00E051: 01 40 00 00 00 ec 01 d2 04  attr=0x014000 idx=236 flag=1 magic=D2 04
+      0x01F22B: 02 00 20 00 00 51 00 d2 04  attr=0x020020 idx=81 flag=0 magic=D2 04
+      0x021234: 02 00 40 00 00 31 00 d2 04  attr=0x020040 idx=49 flag=0 magic=D2 04
+      0x02A24F: 02 00 30 00 00 06 00 d2 04  attr=0x020030 idx=6 flag=0 magic=D2 04
+      0x0442FB: 01 c0 00 00 00 f4 01 d2 04  attr=0x01C000 idx=244 flag=1 magic=D2 04
+    last 16 plain bytes  : 72 3e 3c 74 64 20 63 1a 1a 1a 1a 1a 1a 1a 1a 1a   | b'me"/></xsl:attribute></input></td></tr><tr><td c'
+    -> no trailer after the last data block: the file ends in 9 bytes of 0x1A padding
+    occurrences of b'signature': 0
+    occurrences of b'Signature': 0
+    occurrences of b'manifest' : 0
+    occurrences of b'checksum' : 0
+    occurrences of b'firmware sign': 0
+    occurrences of b'pubkey'   : 0
+    occurrences of b'Public key': 2
+
+[3] update-related content (decoded image offsets; plain text stored in the device flash file system)
+    0x06C34B  upload form (built-in page)
+              "<form enctype="multipart/form-data" name="form1" method="post" action="upload">"
+    0x0B4930  upload form (legacy UI)
+              "<input type="file" name="filename" size="30">"
+    0x0A3953  UI: firmware upgrade disabled on HTTPS   (also at 0x0E5108)
+              "Upgrade only in http mode"
+    0x0A39A1  UI: "Update FW" button
+              "onclick="window.location.href = 'upload';" value="Update FW""
+    0x0A2635  UI: firmware row
+              "<a href="upload">update</a>"
+    0x0644F2  UI: download link for new firmware
+              "<URLUploadFW> http://"
+    0x0B4A6B  response page
+              "Successfully uploaded, wait a while until flashed and restarted"
+    0x0B4ADF  response page (only rejection message)
+              "Error during upload. Invalid firmware file."
+    0x0B4B22  response page
+              "File System Corrupted - Please upload new firmware."
+    0x06BCC7  string pool: extension filter + URL path
+              "\0.hwg\0upload\0"
+    0x06BC97  string pool: multipart parser
+              "\0multipart/form-data;\0boundary="
+    0x06BCF8  string pool: HTTP server banner   (also at 0x07229B)
+              "HTTP/1.0 200 OK\r\nServer: shServer"
+    0x02FBEE  version string
+              "Start, %lu, Ver.:3.9.1, Build: 7215"
+
+[4] what the .hwg does NOT contain (absolute-long call/jump targets vs. erased 0xFF regions)
+    jsr/jmp abs.l whose target lies in included code : 5328
+    jsr/jmp abs.l whose target lies in a 0xFF region : 503
+    e.g. startup "jmp 0x05D43E" at 0x0000BB (main) -> target bytes are 0xFF: the callee is not in the file
+    absolute-long pointers to the "multipart/form-data;.hwg.upload" pool (0x06BC98-0x06BCD3): 0
+    -> the HTTP upload handler, the flash updater and their de-obfuscation loop are not shipped in this file;
+       no signature / verify / checksum code for the update is shipped either.

@@ -1,0 +1,61 @@
+{
+  "name": "web4",
+  "start": "2026-12-28T21:08:27.674015+00:00",
+  "command": "qemu-system-arm -name B05-18-web -machine virt,highmem=off -cpu cortex-a15 -accel tcg -m 256 -smp 1 -no-reboot -display none -monitor none -serial file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Instar/IN-5905HD__B05-18/_work/emu/out/web4/console.log -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Instar/IN-5905HD__B05-18/_work/emu/_work/rootfs.cpio.gz -append 'console=ttyAMA0,115200 rdinit=/init panic=-1 loglevel=4 labmode=web' -netdev user,id=n0,restrict=on,net=192.168.0.0/24,host=192.168.0.2,dhcpstart=192.168.0.158,hostfwd=tcp:127.0.0.1:41435-192.168.0.158:80 -device virtio-net-device,netdev=n0",
+  "host_port": 41435,
+  "guest": "192.168.0.158:80",
+  "probes": [
+    {
+      "tag": "00-root-noauth",
+      "time": "2026-12-28T21:08:35.730611+00:00",
+      "rc": 0,
+      "status": "HTTP/1.1 401 Unauthorized",
+      "bytes": 677,
+      "error": "",
+      "secs": 0.05
+    },
+    {
+      "tag": "01-update-page",
+      "time": "2026-12-28T21:08:35.755371+00:00",
+      "rc": 0,
+      "status": "HTTP/1.1 200 OK",
+      "bytes": 3157,
+      "error": "",
+      "secs": 0.01
+    },
+    {
+      "tag": "02-insu-873284",
+      "time": "2026-12-28T21:08:35.802796+00:00",
+      "rc": 0,
+      "status": "HTTP/1.1 200 OK",
+      "bytes": 179,
+      "error": "",
+      "secs": 0.04
+    },
+    {
+      "tag": "03-upgrade-badflag",
+      "time": "2026-12-28T21:08:35.828473+00:00",
+      "rc": 0,
+      "status": "HTTP/1.1 400 Bad Request",
+      "bytes": 193,
+      "error": "",
+      "secs": 0.02
+    },
+    {
+      "tag": "04-upgrade-forged",
+      "time": "2026-12-28T21:08:35.847694+00:00",
+      "rc": 0,
+      "status": "HTTP/1.1 200 OK",
+      "bytes": 179,
+      "error": "",
+      "secs": 0.01
+    }
+  ],
+  "pid": 327337,
+  "http_ready": true,
+  "end": "2026-12-28T21:09:35.865545+00:00",
+  "exit": 0,
+  "elapsed_s": 68.2,
+  "poc_done": true,
+  "poc_started": true
+}

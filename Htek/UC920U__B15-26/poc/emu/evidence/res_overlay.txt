@@ -1,0 +1,23 @@
+$ 7z l -slt parts/RES_COM.zip | grep -A3 -E "Path = overlay/(wpa_supplicant|tcpdump|openvpn)$"   (overlay item of the vendor resource archive)
+Path = overlay/wpa_supplicant
+Size = 1381656
+Path = overlay/tcpdump
+Size = 918724
+Path = overlay/openvpn
+Size = 535604
+
+$ cat RES_COM.zip:manifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<resource version="1">
+	<item path="image" type="image"/>
+	<item path="font" type="font"/>
+	<item path="ring" type="ring"/>
+	<item path="overlay" type="overlay"/>
+	<item path="layout" type="layout"/>
+</resource>
+
+$ file <vendor overlay/wpa_supplicant> / <PoC replacement>
+vendor: ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux.so.3, BuildID[sha1]=fed95edbcb816a62749a2eb9772816f333a108bc, for GNU/Linux 3.2.0, stripped
+PoC   : ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, BuildID[sha1]=f1dcb5440df23adfaedebdcbc8875352ab5a20a3, not stripped
+2147eb807f59124c200ca14426f5617c958c60ba99f8563aaec19235bcf6876e   wpa_supplicant.orig
+985410461304f27b42b2f8756cf13675d9a2922097f47d267b1afe544d52b7b1   overlay_wpa_supplicant

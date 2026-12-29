@@ -1,0 +1,85 @@
+
+6.16.05
+type d: 55
+type f: 796
+type l: 290
+e00907d8b6e6250421d3d7173d342b829b90c5f382de4213d91b5758e3742188  bin/busybox
+40e9df5fa118702e4e00dc28e4b8e45535b04cd6ae9ab3e5e4346d7694128d25  etc/SysMnd
+8b07db03690feb1ab1cde3effc189b621337ec58b71416ede44d5e691653ae8c  usr/sbin/aistreamer
+7d0a2ca5416f207e2ce656029888e2ed5edd237c36e42bb86ef505753fc4a192  usr/sbin/dropbear
+f45428a216771d97c96a397b85e00181ec8b9d0a89f9465f010131f3e461c777  usr/sbin/wan_daemon
+3c7efc60eb5a65b658a992b5c1ba170241f643d5c078c4f9133cdd0dcea95639  WebUI/index.html
+69617b268efaee2570ee18fc5302c9f831d72aa633e1eeb0f68c6b2acc014815  WebUI/login.html
+ea28463b03ba6abaabd54c615ea76491b3928c5fb5ebc20fd02646912523c856  WebUI/login_err_mode.html
+PORT_HTTP='80'
+PORT_HTTPS='443'
+HTTP_STATE='1'
+PORT_RTSP='7070'
+17:::sysinit:/bin/mount -t proc proc /proc
+18:::sysinit:/bin/mount -o remount,rw /
+19:::sysinit:/bin/mount -t sysfs sysfs /sys
+20:::sysinit:/bin/mount -t tmpfs tmpfs /tmp
+22:::sysinit:/bin/mount -t ramfs mdev /dev
+23:::sysinit:/bin/echo /sbin/mdev > /proc/sys/kernel/hotplug
+24:::sysinit:/sbin/mdev -s
+40:ttyAM0::respawn:-/bin/sh
+44:ttyAM0::sysinit:/etc/init.d/rcS
+50:::once:/bin/stty -ixon
+51:::once:/etc/init.d/service
+43:/etc/init.d/network start
+55:/etc/init.d/oem start
+84:/etc/init.d/streaming start
+94:/usr/sbin/SysMnd &
+18:		aistreamer &
+19:		/etc/aistreamer_monitor.sh &
+25:		dropbear
+49:start_safemode () {
+69:	mv /var/www/login_err_mode.html /var/www/login.html
+73:	/usr/sbin/aistreamer ERROR_LOOP $TROUBLE_SHOOTING_CONTROL &
+110:	/usr/sbin/alive_check $PORT_HTTP 5 10 $cnt
+122:		if [ $cnt -gt 6 ]; then
+124:				acti_logger "No http response from aistreamer"
+127:				start_safemode
+
+6.17.02
+type d: 55
+type f: 797
+type l: 293
+c787b1ec30f9966ff8e8263c9febd4ed5eae85aedf565358df9f03178f5887fe  bin/busybox
+ed7cd7b8fce7cabe8b97981861d469d9a25d0074101ef1f7bb1397882e0e7728  usr/sbin/aistreamer
+b4b626a38c9c133dfc5e597775d98ad5837abfee2a7fc634c5312c4e0c51cfa9  usr/sbin/SysMnd
+7d0a2ca5416f207e2ce656029888e2ed5edd237c36e42bb86ef505753fc4a192  usr/sbin/dropbear
+eaedc1198cc0f8d337770d25762b3ad91858452f37b0228cdbeb8163bef3c5e4  usr/sbin/wan_daemon
+2d7e3c0899a3bebd08610fc2d0bfa9089a1e4a8edc25ef62237e3cc2322c96af  WebUI/index.html
+69617b268efaee2570ee18fc5302c9f831d72aa633e1eeb0f68c6b2acc014815  WebUI/login.html
+ea28463b03ba6abaabd54c615ea76491b3928c5fb5ebc20fd02646912523c856  WebUI/login_err_mode.html
+PORT_HTTP='80'
+PORT_HTTPS='443'
+HTTP_STATE='1'
+PORT_RTSP='7070'
+17:::sysinit:/bin/mount -t proc proc /proc
+18:::sysinit:/bin/mount -o remount,rw /
+19:::sysinit:/bin/mount -t sysfs sysfs /sys
+20:::sysinit:/bin/mount -t tmpfs tmpfs /tmp
+22:::sysinit:/bin/mount -t ramfs mdev /dev
+23:::sysinit:/bin/echo /sbin/mdev > /proc/sys/kernel/hotplug
+24:::sysinit:/sbin/mdev -s
+40:ttyAM0::respawn:-/bin/sh
+44:ttyAM0::sysinit:/etc/init.d/rcS
+50:::once:/bin/stty -ixon
+51:::once:/etc/init.d/service
+48:/etc/init.d/network start
+60:/etc/init.d/oem start
+89:/etc/init.d/streaming start
+99:/usr/sbin/SysMnd &
+29:				/tmp/aistreamer &
+37:			aistreamer &
+38:			/etc/aistreamer_monitor.sh &
+45:		dropbear
+49:start_safemode () {
+69:	mv /var/www/login_err_mode.html /var/www/login.html
+73:	/usr/sbin/aistreamer ERROR_LOOP $TROUBLE_SHOOTING_CONTROL &
+110:	/usr/sbin/alive_check $PORT_HTTP 5 10 $cnt
+122:		if [ $cnt -gt 6 ]; then
+124:				acti_logger "No http response from aistreamer"
+127:				start_safemode

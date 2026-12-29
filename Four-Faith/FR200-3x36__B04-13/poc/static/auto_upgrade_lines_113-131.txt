@@ -1,0 +1,19 @@
+cur_version=$(cat /tmp/fw_version)
+# uimage-F3x36H-STD-v2.0-20150620.flash
+firmware=$(ls /tmp/$src_disk_name/uimage-F3x36H-*.flash | sort -r | head -1)
+dst_date=`echo $firmware | cut -f5 -d "-"  | cut -f1 -d "."`
+#echo "dst dat is [$dst_date]"
+disk_version=$dst_date
+
+
+[ -z "$disk_version" -o -z "$cur_version" ] && {
+	exit 1
+}
+
+echo "Dst:[$disk_version]"
+echo "Cur:[$cur_version]"
+
+if [ "$disk_version" -gt "$cur_version" ]; then
+	echo "need upgrade"
+	ledtool 1 4
+	mtd -r write $firmware /dev/mtd5

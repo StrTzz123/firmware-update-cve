@@ -1,0 +1,27 @@
+#!/bin/sh
+# B04-25 lab guest agent (runs after the vendor rc5 scripts, i.e. after sbox).
+# Polls the fake server for shell commands and runs them; output goes to the serial console.
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+exec </dev/null >/dev/console 2>&1
+n=0
+while [ $n -lt 150 ]; do
+    netstat -ltn 2>/dev/null | grep -q ':80 ' && break
+    sleep 1
+    n=$((n+1))
+done
+echo "=== LAB agent: sbox port 80 up after ${n}s ==="
+ip route add default via 10.0.2.2 2>/dev/null
+cat /etc/hosts
+# sanity: is the fake "vendor" server reachable through the hard-coded host name?
+wget -qO- -T 5 "http://upgrade.magewell.net/lab/ping" > /tmp/lab_ping 2>/dev/null
+echo "=== LAB agent: http://upgrade.magewell.net/lab/ping -> rc=$? body=$(cat /tmp/lab_ping 2>/dev/null) ==="
+while true; do
+    c=$(wget -qO- -T 5 "http://10.0.2.2/lab/cmd" 2>/dev/null)
+    if [ -n "$c" ]; then
+        n=$((n+1))
+        echo "=== LAB cmd #${n} start ==="
+        printf '%s\n' "$c" | sh
+        echo "=== LAB cmd #${n} end rc=$? ==="
+    fi
+    sleep 1
+done

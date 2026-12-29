@@ -1,0 +1,59 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+snapshot() {
+    echo "=== $1 uptime ==="
+    cat /proc/uptime
+    echo "=== $1 ps ==="
+    ps w | grep -v '\['
+    echo "=== $1 interfaces ==="
+    ip addr
+    ip route
+    echo "=== $1 netstat ==="
+    netstat -lntup || netstat -ln
+    echo "=== $1 end ==="
+    ls -ld /var/www /var/log /var/run
+    if [ -f /var/log/lighttpd_error.log ]; then tail -n 12 /var/log/lighttpd_error.log; fi
+}
+sleep 2
+echo 'LAB: loading matching kernel modules'
+for m in virtio_mmio virtio-rng failover net_failover virtio_net llc stp bridge garp mrp 8021q; do
+    insmod /lab/$m.ko || echo "LAB: module error $m"
+done
+ifconfig lo up
+ifconfig eth0 up
+sleep 5
+echo 'LAB: in-memory board data for virtio (no real MTD devices)'
+if [ ! -e /dev/mtdblock15 ]; then cp /lab/nic.bin /dev/mtdblock15; fi
+if [ ! -e /dev/mtdblock12 ]; then cp /usr/sbin/6018_bootevn.bin /dev/mtdblock12; fi
+echo 'LAB: firmware MAC readback'
+macmanage get | grep '^MAC0'
+snapshot early
+sleep 22
+snapshot middle
+sleep 35
+snapshot native
+echo 'LAB: device and configuration status'
+cat /tmp/sysinfo/board_name /proc/mtd
+grep '^MAC0' /var/macaddr.conf
+ls -ld /var/systemconfig
+ls /sys/class/net
+cat /proc/1/comm
+cat /proc/modules | cut -d' ' -f1
+ls -l /dev/mtd* /var/www/index.html
+cat /tmp/mcs.conf | grep -E '^(BridgeName|ManagedInterfacesList)='
+ubus -t 3 call system board
+iface=eth0
+if [ -e /sys/class/net/br-lan/brif/eth0 ]; then iface=br-lan; fi
+if ! ip -4 addr show dev "$iface" | grep -q '192.168.76.10/'; then
+    echo "LAB: adding test address to $iface"
+    ifconfig eth0 up
+    ifconfig "$iface" up
+    ip addr add 192.168.76.10/24 dev "$iface"
+fi
+echo 'LAB: automatic startup only; no manual launch of web services'
+sleep 3
+snapshot test
+echo 'LAB: PROBE'
+sleep 14
+snapshot final
+echo 'LAB: DONE'

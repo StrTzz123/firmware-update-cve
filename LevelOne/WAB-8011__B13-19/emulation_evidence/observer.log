@@ -1,0 +1,738 @@
+=== QEMU guest observer ===
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+Loading Malta PCnet modules
+@@BEGIN modules
+pcnet32 49152 0 - Live 0xc006d000
+mii 20480 1 pcnet32, Live 0xc0053000
+@@END modules 0
+=== early ===
+12.01 3.06
+PID 1:
+/bin/busybox
+init       
+no rcS completion marker yet
+@@BEGIN ps-early
+  PID USER       VSZ STAT COMMAND
+    1 root      1540 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   61 root      1544 S    {observe} /bin/sh /lab/observe
+   89 root       824 S    /sbin/hotplug2 --set-worker /lib/hotplug2/worker_fork.so --set-rules-file /etc/hotplug2-init.rules --pers
+  155 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  156 root      1584 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  157 root      1540 S    logger -s -p 6 -t sysinit
+  164 root      1604 S    {S10boot} /bin/sh /etc/rc.common /etc/rc.d/S10boot boot
+  180 root      1600 S    /sbin/syslogd -C64
+  182 root      1536 S    /sbin/klogd
+  186 root      1540 S    ash
+  229 root      1540 R    ps w
+@@END ps-early 0
+@@BEGIN net-early
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          LOOPBACK  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+@@END net-early 0
+=== original ===
+56.89 41.56
+PID 1:
+/bin/busybox
+init       
+no rcS completion marker yet
+@@BEGIN ps-original
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   61 root      1544 S    {observe} /bin/sh /lab/observe
+  155 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  156 root      1584 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  157 root      1540 S    logger -s -p 6 -t sysinit
+  180 root      1600 S    /sbin/syslogd -C64
+  182 root      1536 S    /sbin/klogd
+  364 root      1548 S    init
+  411 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  417 root       904 S    /sbin/ubusd
+  418 root      1544 S    {S15maccheck} /bin/sh /etc/rc.d/S15maccheck boot
+  480 root      1536 S    telnetd -l /bin/sh
+  484 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+  486 root       992 S    checkdev_agent 192.168.0.255 /dev/mtdblock5
+  590 root      1540 R    ps w
+@@END ps-original 0
+@@BEGIN net-original
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:672 (672.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+@@END net-original 0
+@@BEGIN listen-original
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      480/telnetd
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           486/checkdev_agent
+@@END listen-original 0
+=== temporary PCnet address for loopback forwarding ===
+@@BEGIN interfaces
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:0.0.0.0  Mask:255.255.255.0
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:2 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:220 (220.0 B)  TX bytes:672 (672.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+@@END interfaces 0
+@@BEGIN addresses
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UNKNOWN qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fec0::5054:ff:fe12:3456/64 scope site dynamic 
+       valid_lft 86371sec preferred_lft 14371sec
+    inet6 fe80::5054:ff:fe12:3456/64 scope link 
+       valid_lft forever preferred_lft forever
+@@END addresses 0
+@@BEGIN routes
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+10.0.2.0        0.0.0.0         255.255.255.0   U     0      0        0 eth0
+@@END routes 0
+@@BEGIN netstat
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      480/telnetd
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           486/checkdev_agent
+@@END netstat 0
+@@BEGIN listeners
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           
+@@END listeners 0
+@@BEGIN processes
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   61 root      1544 S    {observe} /bin/sh /lab/observe
+  155 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  156 root      1584 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  157 root      1540 S    logger -s -p 6 -t sysinit
+  180 root      1600 S    /sbin/syslogd -C64
+  182 root      1536 S    /sbin/klogd
+  364 root      1548 S    init
+  411 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  417 root       904 S    /sbin/ubusd
+  418 root      1544 S    {S15maccheck} /bin/sh /etc/rc.d/S15maccheck boot
+  480 root      1536 S    telnetd -l /bin/sh
+  484 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+  486 root       992 S    checkdev_agent 192.168.0.255 /dev/mtdblock5
+  601 root      1540 R    ps w
+@@END processes 0
+@@CURL_READY
+=== late ===
+68.23 52.51
+PID 1:
+/bin/busybox
+init       
+no rcS completion marker yet
+@@BEGIN netstat-late
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      480/telnetd
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           486/checkdev_agent
+@@END netstat-late 0
+@@BEGIN ps-late
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   61 root      1544 S    {observe} /bin/sh /lab/observe
+  155 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  156 root      1584 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  157 root      1540 S    logger -s -p 6 -t sysinit
+  180 root      1600 S    /sbin/syslogd -C64
+  182 root      1536 S    /sbin/klogd
+  364 root      1548 S    init
+  411 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  417 root       904 S    /sbin/ubusd
+  418 root      1544 S    {S15maccheck} /bin/sh /etc/rc.d/S15maccheck boot
+  480 root      1536 S    telnetd -l /bin/sh
+  484 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+  486 root       992 S    checkdev_agent 192.168.0.255 /dev/mtdblock5
+  610 root      1540 R    ps w
+@@END ps-late 0
+@@BEGIN dmesg
+[    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+[    0.000000] FPU revision is: 00739300
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] Determined physical RAM map:
+[    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+[    0.000000] Kernel relocated by 0x(ptrval)
+[    0.000000]  .text @ 0x(ptrval)
+[    0.000000]  .data @ 0x(ptrval)
+[    0.000000]  .bss  @ 0x(ptrval)
+[    0.000000] Initial ramdisk at: 0x8ee40000 (18538458 bytes)
+[    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+[    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+[    0.000000]   Normal   [mem 0x0000000001000000-0x000000000fffefff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x000000000fffefff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffefff]
+[    0.000000] On node 0 totalpages: 65535
+[    0.000000]   DMA zone: 36 pages used for memmap
+[    0.000000]   DMA zone: 0 pages reserved
+[    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+[    0.000000]   Normal zone: 540 pages used for memmap
+[    0.000000]   Normal zone: 61439 pages, LIFO batch:15
+[    0.000000] percpu: Embedded 17 pages/cpu s40272 r8192 d21168 u69632
+[    0.000000] pcpu-alloc: s40272 r8192 d21168 u69632 alloc=17*4096
+[    0.000000] pcpu-alloc: [0] 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 64959
+[    0.000000] Kernel command line: rd_start=0xffffffff8ee40000 rd_size=18538458 console=ttyS0,115200 rdinit=/init rootfstype=ramfs panic=0 loglevel=7
+[    0.000000] Dentry cache hash table entries: 32768 (order: 5, 131072 bytes)
+[    0.000000] Inode-cache hash table entries: 16384 (order: 4, 65536 bytes)
+[    0.000000] Writing ErrCtl register=00000000
+[    0.000000] Readback ErrCtl register=00000000
+[    0.000000] Memory: 228700K/262140K available (7436K kernel code, 547K rwdata, 1616K rodata, 1844K init, 273K bss, 33440K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] ftrace: allocating 22823 entries in 45 pages
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.000000] NR_IRQS: 256
+[    0.000000] CPU frequency 320.03 MHz
+[    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11944369241 ns
+[    0.000209] sched_clock: 32 bits at 160MHz, resolution 6ns, wraps every 13420639228ns
+[    0.008581] Console: colour dummy device 80x25
+[    0.011538] Calibrating delay loop... 1038.33 BogoMIPS (lpj=2076672)
+[    0.034324] pid_max: default: 32768 minimum: 301
+[    0.036066] Security Framework initialized
+[    0.036386] Yama: disabled by default; enable with sysctl kernel.yama.*
+[    0.039485] AppArmor: AppArmor initialized
+[    0.040244] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+[    0.040483] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+[    0.078089] Performance counters: No available PMU.
+[    0.079609] rcu: Hierarchical SRCU implementation.
+[    0.086425] smp: Bringing up secondary CPUs ...
+[    0.086696] smp: Brought up 1 node, 1 CPU
+[    0.098314] devtmpfs: initialized
+[    0.109338] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.109827] futex hash table entries: 256 (order: 2, 16384 bytes)
+[    0.118902] NET: Registered protocol family 16
+[    0.121387] audit: initializing netlink subsys (disabled)
+[    0.134328] audit: type=2000 audit(1798452485.112:1): state=initialized audit_enabled=0 res=1
+[    0.135560] FPU Affinity set after 8304 emulations
+[    0.169622] vgaarb: loaded
+[    0.171155] SCSI subsystem initialized
+[    0.172183] libata version 3.00 loaded.
+[    0.174107] PCI host bridge to bus 0000:00
+[    0.174799] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+[    0.175174] pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+[    0.175462] pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+[    0.175748] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+[    0.177265] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000
+[    0.178433] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x00000fff pref]
+[    0.178499] pci 0000:00:00.0: reg 0x14: [mem 0x01000000-0x01000fff pref]
+[    0.178541] pci 0000:00:00.0: reg 0x18: [mem 0x1c000000-0x1c000fff]
+[    0.178558] pci 0000:00:00.0: reg 0x1c: [mem 0x1f000000-0x1f000fff]
+[    0.178575] pci 0000:00:00.0: reg 0x20: [mem 0x1be00000-0x1be00fff]
+[    0.178601] pci 0000:00:00.0: reg 0x24: [io  0x14000000-0x14000fff]
+[    0.181214] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100
+[    0.181916] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180
+[    0.182007] pci 0000:00:0a.1: reg 0x20: [io  0x0000-0x000f]
+[    0.182078] pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+[    0.182329] pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+[    0.182553] pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+[    0.182797] pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+[    0.183423] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300
+[    0.183513] pci 0000:00:0a.2: reg 0x20: [io  0x0000-0x001f]
+[    0.183763] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000
+[    0.184552] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+[    0.184851] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+[    0.185578] pci 0000:00:0b.0: [1022:2000] type 00 class 0x020000
+[    0.185630] pci 0000:00:0b.0: reg 0x10: [io  0x0000-0x001f]
+[    0.185652] pci 0000:00:0b.0: reg 0x14: [mem 0x00000000-0x0000001f]
+[    0.185720] pci 0000:00:0b.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+[    0.185963] pci 0000:00:12.0: [1013:00b8] type 00 class 0x030000
+[    0.186006] pci 0000:00:12.0: reg 0x10: [mem 0x00000000-0x01ffffff pref]
+[    0.186025] pci 0000:00:12.0: reg 0x14: [mem 0x00000000-0x00000fff]
+[    0.186083] pci 0000:00:12.0: reg 0x30: [mem 0x00000000-0x0000ffff pref]
+[    0.186446] pci 0000:00:12.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+[    0.187280] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+[    0.188592] pci 0000:00:12.0: BAR 0: assigned [mem 0x10000000-0x11ffffff pref]
+[    0.189038] pci 0000:00:0b.0: BAR 6: assigned [mem 0x12000000-0x1207ffff pref]
+[    0.189307] pci 0000:00:12.0: BAR 6: assigned [mem 0x12080000-0x1208ffff pref]
+[    0.189551] pci 0000:00:12.0: BAR 1: assigned [mem 0x12090000-0x12090fff]
+[    0.189813] pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+[    0.190018] pci 0000:00:0b.0: BAR 0: assigned [io  0x1060-0x107f]
+[    0.190213] pci 0000:00:0b.0: BAR 1: assigned [mem 0x12091000-0x1209101f]
+[    0.190424] pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+[    0.205595] clocksource: Switched to clocksource MIPS
+[    0.299462] VFS: Disk quotas dquot_6.6.0
+[    0.299922] VFS: Dquot-cache hash table entries: 1024 (order 0, 4096 bytes)
+[    0.304513] AppArmor: AppArmor Filesystem Enabled
+[    0.326339] NET: Registered protocol family 2
+[    0.327836] IP idents hash table entries: 4096 (order: 3, 32768 bytes)
+[    0.335649] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes)
+[    0.336045] TCP established hash table entries: 2048 (order: 1, 8192 bytes)
+[    0.336407] TCP bind hash table entries: 2048 (order: 2, 16384 bytes)
+[    0.336726] TCP: Hash tables configured (established 2048 bind 2048)
+[    0.495751] UDP hash table entries: 256 (order: 1, 8192 bytes)
+[    0.496245] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes)
+[    0.498427] NET: Registered protocol family 1
+[    0.498928] NET: Registered protocol family 44
+[    0.500096] pci 0000:00:0a.2: enabling device (0000 -> 0001)
+[    0.501346] PCI: CLS 0 bytes, default 16
+[    0.506319] Unpacking initramfs...
+[    1.530165] Freeing initrd memory: 18100K
+[    1.536839] Initialise system trusted keyrings
+[    1.538959] Key type blacklist registered
+[    1.539872] workingset: timestamp_bits=14 max_order=16 bucket_order=2
+[    1.548750] zbud: loaded
+[    3.359608] Key type asymmetric registered
+[    3.359845] Asymmetric key parser 'x509' registered
+[    3.360269] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+[    3.361265] io scheduler noop registered
+[    3.361457] io scheduler deadline registered
+[    3.362097] io scheduler cfq registered (default)
+[    3.362290] io scheduler mq-deadline registered
+[    3.367410] cirrusfb 0000:00:12.0: enabling device (0000 -> 0002)
+[    3.368919] cirrusfb 0000:00:12.0: Cirrus Logic chipset on PCI bus, RAM (4096 kB) at 0x10000000
+[    4.192127] Console: switching to colour frame buffer device 80x30
+[    4.210830] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    4.221020] console [ttyS0] disabled
+[    4.241557] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    4.243403] console [ttyS0] enabled
+[    4.243980] bootconsole [uart8250] disabled
+[    4.264210] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[    4.282909] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+[    4.288314] mousedev: PS/2 mouse device common for all mice
+[    4.294201] rtc_cmos 70.rtc: registered as rtc0
+[    4.295223] rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+[    4.298841] ledtrig-cpu: registered to indicate activity on CPUs
+[    4.301279] NET: Registered protocol family 10
+[    4.329390] Segment Routing with IPv6
+[    4.330130] mip6: Mobile IPv6
+[    4.330488] NET: Registered protocol family 17
+[    4.331358] mpls_gso: MPLS GSO support
+[    4.333704] registered taskstats version 1
+[    4.333914] Loading compiled-in X.509 certificates
+[    4.517722] Loaded X.509 cert 'Debian Secure Boot CA: 6ccece7e4c6c0d1f6149f3dd27dfcc5cbb419ea1'
+[    4.518650] Loaded X.509 cert 'Debian Secure Boot Signer 2021 - linux: 4b6ef5abca669825178e052c84667ccbc0531f8c'
+[    4.519028] Problem parsing in-kernel X.509 certificate list
+[    4.520322] zswap: loaded using pool lzo/zbud
+[    4.521935] AppArmor: AppArmor sha1 policy hashing enabled
+[    4.524347] rtc_cmos 70.rtc: setting system clock to 2026-12-28 10:08:11 UTC (1798452491)
+[    4.606527] Freeing unused kernel memory: 1844K
+[    4.606746] This architecture does not have kernel memory protection.
+[    4.607027] Run /init as init process
+[    4.713709] random: preinit: uninitialized urandom read (4 bytes read)
+[    4.719883] random: observe: uninitialized urandom read (4 bytes read)
+[    4.757110] random: sleep: uninitialized urandom read (4 bytes read)
+[    5.737588] urandom_read_iter: 28 callbacks suppressed
+[    5.737900] random: grep: uninitialized urandom read (4 bytes read)
+[    5.760636] random: cat: uninitialized urandom read (4 bytes read)
+[    5.784986] random: insmod: uninitialized urandom read (4 bytes read)
+[    5.805461] spurious 8259A interrupt: IRQ7.
+[    5.898015] pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+[    5.898530] pcnet32 0000:00:0b.0: enabling device (0000 -> 0003)
+[    5.899998] pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:12:34:56 assigned IRQ 10
+[    5.912139] pcnet32: eth0: registered as PCnet/PCI II 79C970A
+[    5.918248] pcnet32: 1 cards_found
+[    7.300033] urandom_read_iter: 18 callbacks suppressed
+[    7.300053] random: sleep: uninitialized urandom read (4 bytes read)
+[    8.276821] random: cat: uninitialized urandom read (4 bytes read)
+[    8.319140] random: lock: uninitialized urandom read (4 bytes read)
+[    8.341730] random: rm: uninitialized urandom read (4 bytes read)
+[    9.708774] pcnet32 0000:00:0b.0 eth0: link up
+[   22.353247] pcnet32 0000:00:0b.0 eth0: link up
+@@END dmesg 0
+@@BEGIN logread
+Dec 28 18:08:17 WAB-8011 syslog.info syslogd started: BusyBox v1.19.4
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: klogd started: BusyBox v1.19.4 (2019-11-26 10:29:04 CST)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] bootconsole [uart8250] enabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] FPU revision is: 00739300
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] MIPS: machine is mti,malta
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Software DMA cache coherency enabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Determined physical RAM map:
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000] Kernel relocated by 0x(ptrval)
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000]  .text @ 0x(ptrval)
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000]  .data @ 0x(ptrval)
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000]  .bss  @ 0x(ptrval)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Initial ramdisk at: 0x8ee40000 (18538458 bytes)
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Zone ranges:
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000]   Normal   [mem 0x0000000001000000-0x000000000fffefff]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Movable zone start for each node
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Early memory node ranges
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000]   node   0: [mem 0x0000000000000000-0x000000000fffefff]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffefff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000] On node 0 totalpages: 65535
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000]   DMA zone: 36 pages used for memmap
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000]   DMA zone: 0 pages reserved
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000]   Normal zone: 540 pages used for memmap
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000]   Normal zone: 61439 pages, LIFO batch:15
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] percpu: Embedded 17 pages/cpu s40272 r8192 d21168 u69632
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000] pcpu-alloc: s40272 r8192 d21168 u69632 alloc=17*4096
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.000000] pcpu-alloc: [0] 0 
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 64959
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    0.000000] Kernel command line: rd_start=0xffffffff8ee40000 rd_size=18538458 console=ttyS0,115200 rdinit=/init rootfstype=ramfs panic=0 loglevel=7
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Dentry cache hash table entries: 32768 (order: 5, 131072 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Inode-cache hash table entries: 16384 (order: 4, 65536 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Writing ErrCtl register=00000000
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Readback ErrCtl register=00000000
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] Memory: 228700K/262140K available (7436K kernel code, 547K rwdata, 1616K rodata, 1844K init, 273K bss, 33440K reserved, 0K cma-reserved)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] ftrace: allocating 22823 entries in 45 pages
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] rcu: Hierarchical RCU implementation.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] NR_IRQS: 256
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    0.000000] CPU frequency 320.03 MHz
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11944369241 ns
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.000209] sched_clock: 32 bits at 160MHz, resolution 6ns, wraps every 13420639228ns
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.008581] Console: colour dummy device 80x25
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.011538] Calibrating delay loop... 1038.33 BogoMIPS (lpj=2076672)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.034324] pid_max: default: 32768 minimum: 301
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.036066] Security Framework initialized
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.036386] Yama: disabled by default; enable with sysctl kernel.yama.*
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.039485] AppArmor: AppArmor initialized
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.040244] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.040483] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.078089] Performance counters: No available PMU.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.079609] rcu: Hierarchical SRCU implementation.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.086425] smp: Bringing up secondary CPUs ...
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.086696] smp: Brought up 1 node, 1 CPU
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.098314] devtmpfs: initialized
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.109338] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.109827] futex hash table entries: 256 (order: 2, 16384 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.118902] NET: Registered protocol family 16
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.121387] audit: initializing netlink subsys (disabled)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    0.134328] audit: type=2000 audit(1798452485.112:1): state=initialized audit_enabled=0 res=1
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.135560] FPU Affinity set after 8304 emulations
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.169622] vgaarb: loaded
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    0.171155] SCSI subsystem initialized
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.172183] libata version 3.00 loaded.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.174107] PCI host bridge to bus 0000:00
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.174799] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.175174] pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.175462] pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.175748] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.177265] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.178433] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x00000fff pref]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.178499] pci 0000:00:00.0: reg 0x14: [mem 0x01000000-0x01000fff pref]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.178541] pci 0000:00:00.0: reg 0x18: [mem 0x1c000000-0x1c000fff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.178558] pci 0000:00:00.0: reg 0x1c: [mem 0x1f000000-0x1f000fff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.178575] pci 0000:00:00.0: reg 0x20: [mem 0x1be00000-0x1be00fff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.178601] pci 0000:00:00.0: reg 0x24: [io  0x14000000-0x14000fff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.181214] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.181916] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.182007] pci 0000:00:0a.1: reg 0x20: [io  0x0000-0x000f]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.182078] pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.182329] pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.182553] pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.182797] pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.183423] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.183513] pci 0000:00:0a.2: reg 0x20: [io  0x0000-0x001f]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.183763] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.184552] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.184851] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.185578] pci 0000:00:0b.0: [1022:2000] type 00 class 0x020000
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.185630] pci 0000:00:0b.0: reg 0x10: [io  0x0000-0x001f]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.185652] pci 0000:00:0b.0: reg 0x14: [mem 0x00000000-0x0000001f]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.185720] pci 0000:00:0b.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.185963] pci 0000:00:12.0: [1013:00b8] type 00 class 0x030000
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.186006] pci 0000:00:12.0: reg 0x10: [mem 0x00000000-0x01ffffff pref]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.186025] pci 0000:00:12.0: reg 0x14: [mem 0x00000000-0x00000fff]
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.186083] pci 0000:00:12.0: reg 0x30: [mem 0x00000000-0x0000ffff pref]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.186446] pci 0000:00:12.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.187280] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.188592] pci 0000:00:12.0: BAR 0: assigned [mem 0x10000000-0x11ffffff pref]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.189038] pci 0000:00:0b.0: BAR 6: assigned [mem 0x12000000-0x1207ffff pref]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.189307] pci 0000:00:12.0: BAR 6: assigned [mem 0x12080000-0x1208ffff pref]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.189551] pci 0000:00:12.0: BAR 1: assigned [mem 0x12090000-0x12090fff]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.189813] pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.190018] pci 0000:00:0b.0: BAR 0: assigned [io  0x1060-0x107f]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.190213] pci 0000:00:0b.0: BAR 1: assigned [mem 0x12091000-0x1209101f]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.190424] pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.205595] clocksource: Switched to clocksource MIPS
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    0.299462] VFS: Disk quotas dquot_6.6.0
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.299922] VFS: Dquot-cache hash table entries: 1024 (order 0, 4096 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.304513] AppArmor: AppArmor Filesystem Enabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.326339] NET: Registered protocol family 2
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.327836] IP idents hash table entries: 4096 (order: 3, 32768 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.335649] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.336045] TCP established hash table entries: 2048 (order: 1, 8192 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.336407] TCP bind hash table entries: 2048 (order: 2, 16384 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.336726] TCP: Hash tables configured (established 2048 bind 2048)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.495751] UDP hash table entries: 256 (order: 1, 8192 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.496245] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.498427] NET: Registered protocol family 1
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.498928] NET: Registered protocol family 44
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.500096] pci 0000:00:0a.2: enabling device (0000 -> 0001)
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    0.501346] PCI: CLS 0 bytes, default 16
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    0.506319] Unpacking initramfs...
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    1.530165] Freeing initrd memory: 18100K
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    1.536839] Initialise system trusted keyrings
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    1.538959] Key type blacklist registered
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    1.539872] workingset: timestamp_bits=14 max_order=16 bucket_order=2
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    1.548750] zbud: loaded
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    3.359608] Key type asymmetric registered
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    3.359845] Asymmetric key parser 'x509' registered
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.360269] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.361265] io scheduler noop registered
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.361457] io scheduler deadline registered
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.362097] io scheduler cfq registered (default)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.362290] io scheduler mq-deadline registered
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.367410] cirrusfb 0000:00:12.0: enabling device (0000 -> 0002)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    3.368919] cirrusfb 0000:00:12.0: Cirrus Logic chipset on PCI bus, RAM (4096 kB) at 0x10000000
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.192127] Console: switching to colour frame buffer device 80x30
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.210830] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.221020] console [ttyS0] disabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.241557] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.243403] console [ttyS0] enabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.243980] bootconsole [uart8250] disabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.264210] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.282909] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.288314] mousedev: PS/2 mouse device common for all mice
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.294201] rtc_cmos 70.rtc: registered as rtc0
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.295223] rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.298841] ledtrig-cpu: registered to indicate activity on CPUs
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.301279] NET: Registered protocol family 10
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.329390] Segment Routing with IPv6
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.330130] mip6: Mobile IPv6
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.330488] NET: Registered protocol family 17
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.331358] mpls_gso: MPLS GSO support
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.333704] registered taskstats version 1
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    4.333914] Loading compiled-in X.509 certificates
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    4.517722] Loaded X.509 cert 'Debian Secure Boot CA: 6ccece7e4c6c0d1f6149f3dd27dfcc5cbb419ea1'
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    4.518650] Loaded X.509 cert 'Debian Secure Boot Signer 2021 - linux: 4b6ef5abca669825178e052c84667ccbc0531f8c'
+Dec 28 18:08:17 WAB-8011 kern.err kernel: [    4.519028] Problem parsing in-kernel X.509 certificate list
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.520322] zswap: loaded using pool lzo/zbud
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.521935] AppArmor: AppArmor sha1 policy hashing enabled
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.524347] rtc_cmos 70.rtc: setting system clock to 2026-12-28 10:08:11 UTC (1798452491)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.606527] Freeing unused kernel memory: 1844K
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    4.606746] This architecture does not have kernel memory protection.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    4.607027] Run /init as init process
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    4.713709] random: preinit: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    4.719883] random: observe: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    4.757110] random: sleep: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    5.737588] urandom_read_iter: 28 callbacks suppressed
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    5.737900] random: grep: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    5.760636] random: cat: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    5.784986] random: insmod: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.debug kernel: [    5.805461] spurious 8259A interrupt: IRQ7.
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    5.898015] pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    5.898530] pcnet32 0000:00:0b.0: enabling device (0000 -> 0003)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    5.899998] pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:12:34:56 assigned IRQ 10
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    5.912139] pcnet32: eth0: registered as PCnet/PCI II 79C970A
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    5.918248] pcnet32: 1 cards_found
+Dec 28 18:08:17 WAB-8011 kern.warn kernel: [    7.300033] urandom_read_iter: 18 callbacks suppressed
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    7.300053] random: sleep: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    8.276821] random: cat: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    8.319140] random: lock: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.notice kernel: [    8.341730] random: rm: uninitialized urandom read (4 bytes read)
+Dec 28 18:08:17 WAB-8011 kern.info kernel: [    9.708774] pcnet32 0000:00:0b.0 eth0: link up
+Dec 28 18:08:24 WAB-8011 user.info sysinit: insmod: /lib/modules/4.19.0-21-4kc-malta: No such file or directory
+Dec 28 18:08:27 WAB-8011 user.info sysinit: qcawifi: Detect failed
+Dec 28 18:08:28 WAB-8011 user.info sysinit: cat: can't open '/proc/mtd': No such file or directory
+Dec 28 18:08:28 WAB-8011 daemon.info init: reloading /etc/inittab
+Dec 28 18:08:28 WAB-8011 user.info sysinit: uci: Entry not found
+Dec 28 18:08:28 WAB-8011 user.info sysinit: uci: Parse error (invalid command) at line 16, byte 0
+Dec 28 18:08:29 WAB-8011 user.info sysinit: /etc/rc.d/S15maccheck: /var/macaddr.conf: line 1: Error:: not found
+Dec 28 18:08:29 WAB-8011 user.info sysinit: /etc/rc.d/S15maccheck: /var/macaddr.conf: line 3: Error:: not found
+Dec 28 18:08:29 WAB-8011 user.info sysinit: cp: can't stat '/rom/etc/config/systemconf/testconfig/*': No such file or directory
+Dec 28 18:08:29 WAB-8011 user.info sysinit: cp: can't stat '/rom/etc/config/systemconf/psmode.conf': No such file or directory
+Dec 28 18:08:29 WAB-8011 user.info sysinit: add bridge failed: Package not installed
+Dec 28 18:08:29 WAB-8011 user.info sysinit: bridge br0 does not exist!
+Dec 28 18:08:29 WAB-8011 user.info sysinit: interface eth1 does not exist!
+Dec 28 18:08:29 WAB-8011 user.info sysinit: set forward delay failed: No such device
+Dec 28 18:08:29 WAB-8011 kern.info kernel: [   22.353247] pcnet32 0000:00:0b.0 eth0: link up
+Dec 28 18:08:29 WAB-8011 user.info sysinit: ifconfig: SIOCSIFADDR: No such device
+Dec 28 18:08:30 WAB-8011 user.info sysinit: ifconfig: SIOCSIFADDR: No such device
+Dec 28 18:08:30 WAB-8011 daemon.crit mini_httpd[481]: bind 0.0.0.0 - Address already in use
+Dec 28 18:08:30 WAB-8011 daemon.warn mini_httpd[484]: started as root without requesting chroot(), warning only
+Dec 28 18:08:30 WAB-8011 daemon.notice mini_httpd[484]: mini_httpd/1.19 19dec2003 starting on WAB-8011, port 80
+@@END logread 0
+@@OBS_DONE

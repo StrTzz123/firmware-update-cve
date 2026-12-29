@@ -1,0 +1,33 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Lorex/LNR300_Series_4_8-Channel_NVR__B08-07/image/4_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "code": "# [vendor] lines = return values printed by the stub right after each unmodified vendor function returned\n$ qemu-arm -L / /hicore_stub /images/forged.dav 9   # /home/hik bound read-write\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[vendor] decoded header: magic=SWKH header_check_sum=0xbe6e header_length=1076\n[stub] file[9] \"start.sh\" at buf+10112394\n[stub]   size=960 stored_sum=0x13eeb\n[stub] calling sys_upg_write_flash_one_file(table, idx, data, mode=0, idx)\n[vendor] sys_upg_write_flash_one_file() returned 0\nexit=0\n...\n$ qemu-arm -L / /hicore_stub /images/tampered_stale_sum.dav 9   # /home/hik bound read-write\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 0\n[stub] file[9] \"start.sh\" at buf+10112394\n[stub]   size=960 stored_sum=0x13f1e\n[stub] calling sys_upg_write_flash_one_file(table, idx, data, mode=0, idx)\n[CRIT][system/upgrade/upgrade.c #1371]: iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!\n[vendor] sys_upg_write_flash_one_file() returned 3\nexit=3\n...\n$ qemu-arm -L / /hicore_stub /images/badmagic.dav\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 3\n[vendor] decoded header: magic=SWKX header_check_sum=0xbda2 header_length=1076\nexit=3\n...\n$ qemu-arm -L / /hicore_stub /images/baddevdes.dav\n[vendor] checkFirmware(buf, 0x434, 0x434) returned 3\n[vendor] decoded header: magic=SWKH header_check_sum=0xbd82 header_length=1076\nexit=3\n; matrix.py summary: host-side check of what the vendor code wrote into the jail\n02_orig_startsh                  orig.dav                   exit=0   \"start.sh\" created by vendor\n      fopen64(), 960 bytes\n        content == payload of orig.dav: YES\n        backdoor line present: False\n        payload sum=0x00013f1e stored=0x00013f1e\n04_forged_startsh                forged.dav                 exit=0   \"start.sh\" created by vendor\n      fopen64(), 960 bytes\n        content == payload of forged.dav: YES\n        backdoor line present: True\n        payload sum=0x00013eeb stored=0x00013eeb\n05_tampered_stale_sum_startsh    tampered_stale_sum.dav     exit=3   \"start.sh\" created by vendor\n      fopen64(), 0 bytes\n        content == payload of tampered_stale_sum.dav: NO\n        backdoor line present: False\n        payload sum=0x00013eeb stored=0x00013f1e\n",
+ "hl_lines": [
+  3,
+  4,
+  6,
+  8,
+  9,
+  12,
+  16,
+  17,
+  18,
+  21,
+  22,
+  23,
+  26,
+  28,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44
+ ],
+ "title": "4. Level 2: entry-patched vendor hicore under qemu-arm -L / (vendor uClibc) in a bwrap jail - poc/emu/l2_log.txt"
+}

@@ -1,0 +1,24 @@
+server.document-root        = "/www"
+server.errorlog             = "/var/log/lighttpd/error.log"
+index-file.names            = ( "index.php", "index.html", "home.html",
+                                "index.htm", "default.htm",
+server.port                 = 80
+$SERVER["socket"] == ":443" {
+$SERVER["socket"] == "[::]:80" {
+$SERVER["socket"] == "[::]:443" {
+include       "/etc/lighttpd/mime.conf"
+include_shell "cat /etc/lighttpd/conf.d/*[^old].conf"
+server.modules += ( "mod_cgi" )
+cgi.assign                 = (
+				"" => "/usr/sbin/net-cgi"
+				)
+cgi.x-sendfile = "enable"
+cgi.x-sendfile-docroot = ("/www/", "/tmp/mnt/")
+ 0x0000000000000001 (NEEDED)             Shared library: [libconfig.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libiconv.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libmtd.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcurl.so.4]
+ 0x0000000000000001 (NEEDED)             Shared library: [libssl.so.1.0.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.1.0.0]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]

@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo '[lab] QEMU virt block + network bootstrap'
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sysfs /sys
+mount -t proc proc /proc
+for m in virtio_mmio failover net_failover virtio_net virtio_blk crc16 crc32c_generic mbcache jbd2 ext4; do
+    echo "[lab] insmod $m"
+    insmod /qemu-modules/$m.ko
+done
+sleep 1
+for b in /sys/block/vd*; do
+    dev=/dev/${b##*/}
+    tag=$(cat "$b/serial")
+    echo "[lab] $dev serial=$tag size=$(cat "$b/size") sectors"
+    case "$tag" in
+        lab0) root="$dev" ;;
+        lab1) userdata="$dev" ;;
+    esac
+done
+test -b "$root" && test -b "$userdata" && test "$root" != "$userdata" || exit 1
+ln -s "$root" /dev/mmcblk0p8
+ln -s "$userdata" /dev/mmcblk0p10
+mount -t ext4 -o rw "$root" /newroot
+echo "[lab] switching to $root, userdata device $userdata. Next exec is original /init."
+umount /proc
+umount /sys
+umount /dev
+exec switch_root /newroot /init

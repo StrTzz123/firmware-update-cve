@@ -1,0 +1,33 @@
+{
+  "start": "2026-12-28T17:55:43+08:00",
+  "host_port": 45675,
+  "guest": "192.168.0.1",
+  "argv": "/usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 768 -accel tcg -nodefaults -display none -monitor none -no-reboot -serial file:/home/tangzhizhuo/lab_runs/B16-22/out/preinit/console.log -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/lab_runs/B16-22/_work/boot.cpio.gz -pidfile /home/tangzhizhuo/lab_runs/B16-22/_work/virt.pid -append 'console=ttyAMA0,115200 rdinit=/init panic=2 loglevel=7' -netdev user,id=lan,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:45675-192.168.0.1:80 -device virtio-net-device,netdev=lan,mac=52:54:00:16:22:01 -device virtio-rng-device -chardev file,id=report,path=/home/tangzhizhuo/lab_runs/B16-22/out/preinit/observation.log -device virtio-serial-device,id=vserial -device virtserialport,chardev=report,name=lab.report,nr=1",
+  "probes": [
+    {
+      "stamp": "2026-12-28T17:58:09+08:00",
+      "command": "curl -q --noproxy '*' --http1.1 -siS --raw --connect-timeout 3 --max-time 16 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45675/",
+      "name": "probes",
+      "exit": 0,
+      "bytes": 137,
+      "status": "HTTP/1.1 301 Moved Permanently"
+    },
+    {
+      "stamp": "2026-12-28T17:58:09+08:00",
+      "command": "curl -q --noproxy '*' --http1.1 -siS --raw --connect-timeout 3 --max-time 16 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:45675/admin/index.php",
+      "name": "index",
+      "exit": 0,
+      "bytes": 676,
+      "status": "HTTP/1.1 200 OK"
+    }
+  ],
+  "pid": 3754009,
+  "startup_banner": "2026-12-28T17:58:05+08:00",
+  "pre_probe_s": 146.07,
+  "banner_seen": true,
+  "shutdown": "SIGTERM from runner",
+  "end": "2026-12-28T17:58:20+08:00",
+  "returncode": 0,
+  "remaining": [],
+  "snapshots": 11
+}

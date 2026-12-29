@@ -1,0 +1,273 @@
+
+=== /etc/inittab (selected lines, source line numbers) ===
+59:::sysinit:/bin/mount -a
+61:::sysinit:/bin/echo '\000\000\000\000' > /proc/sys/kernel/hotplug
+63:::sysinit:/bin/hostname -F /etc/hostname
+65:::sysinit:/sbin/ifconfig lo 127.0.0.1 up
+66:::sysinit:/sbin/route add -net 127.0.0.0 netmask 255.0.0.0 lo
+67:::sysinit:/etc/init.d/rcS
+70:::sysinit:/bin/mkdir /dev/shm
+90:::respawn:/sbin/getty -L ttyS000 115200 vt100
+98:::restart:/sbin/init
+101:::ctrlaltdel:/sbin/reboot
+102:::shutdown:/bin/umount -a -r
+103:::shutdown:/sbin/swapoff -a
+106:::sysinit:/bin/touch /var/log/messages
+112:::once:/program/bin/init.sh &
+
+=== /etc/network/interfaces (selected lines, source line numbers) ===
+     1	# Configure Loopback
+     2	auto lo
+     3	iface lo inet loopback
+     4	
+     5	
+     6	auto eth0
+     7	iface eth0 inet static
+     8	address 192.168.0.13
+     9	netmask 255.255.255.0
+    10	gateway 192.168.0.1
+
+=== /etc/init.d/rcS (selected lines, source line numbers) ===
+     1	#! /bin/sh
+     2	
+     3	
+     4	echo "
+     5	            _ _ _ _ _ _ _ _ _ _ _ _
+     6	            \  _  _   _  _ _ ___
+     7	            / /__/ \ |_/
+     8	           / __   /  -  _ ___
+     9	          / /  / /  / /
+    10	  _ _ _ _/ /  /  \_/  \_ ______
+    11	___________\___\__________________
+    12	"
+    13	for initscript in /etc/init.d/S[0-9][0-9]*
+    14	do
+    15		if [ -x $initscript ] ;
+    16		then
+    17			echo "[RCS]: $initscript"
+    18			$initscript
+    19		fi
+    20	done
+    21	
+
+=== /etc/init.d/S40network (selected lines, source line numbers) ===
+     1	#!/bin/sh
+     2	#
+     3	# Start the network....
+     4	#
+     5	#netmask=255.255.255.0
+     6	#ipaddr=192.168.0.13
+     7	#gateway=192.168.0.1
+     8	
+     9	#network
+    10	
+    11	# set default eth0 config
+    12	#MAC will been set in uboot.
+    13	#ifconfig eth0 ${ipaddr} netmask ${netmask}
+    14	#route add default gw ${gateway}
+    15	#ifconfig lo 127.0.0.1
+    16	
+    17	#  set fixed eth0 config
+    18	start() {
+    19	 	echo "Starting network..."
+    20		if [ -r /config/interfaces ];then
+    21		/sbin/ifup -i /config/interfaces eth0
+    22		if [ 0 != $? ];then
+    23		/sbin/ifup -a
+    24		else
+    25		/sbin/ifup -i /config/interfaces lo
+    26		fi
+    27		else
+    28		/sbin/ifup -a
+    29		fi
+    30	
+    31		#telnet
+    32		telnetd& 
+    33	}	
+    34	stop() {
+    35		echo -n "Stopping network..."
+    36		/sbin/ifdown -a
+    37	}
+    38	restart() {
+    39		stop
+    40		start
+    41	}	
+    42	
+    43	start
+    44	
+
+=== /program/bin/init.sh (selected lines, source line numbers) ===
+    11	#FLASH存在坏块时，使用manuinfotool会打印bad block等字段导致解析错误。故在此先调用
+    12	#一次manuinfotool，会在/tmp/目录下生成manuinfo文件，后续manuinfotool优先访问该文件
+    13	/program/bin/manuinfotool get LENS >/dev/null
+    49	#无电子标签启动中止，自动启动dhcp等待写入电子标签
+    50	#check manuinfo
+    51	DEVICENAME=`/program/bin/manuinfotool | grep PROTOTYPE_NAME|cut -d : -f 2`
+    52	if [ -z "$DEVICENAME" ]; then
+    53	      # tmp默认为系统内存一半，部分产品内存较小，为了避免升级失败，这里统一调整大小为70M
+    54	    mount -oremount,size=80M /tmp
+    55	    #restart udhcpc & exit
+    56	    echo "-----------------------------------------------------------"
+    57	    echo "----------------begin to start udhcpc----------------------"
+    58	    echo "-----------------------------------------------------------"
+    59	    #无电子标签时 拷贝update 程序至/tmp/bin 支持版本升级
+    60	    cd /
+    61	    mkdir -p /tmp/bin   
+    62	    cp -rf /program/bin/update_move /tmp/bin/update
+    63	    chmod a+x /tmp/bin/update 
+    64	    cp -rf /usr/sbin/nandwrite_move /tmp/bin/nandwrite
+    65	    chmod a+x /tmp/bin/nandwrite 
+    66	    cp -rf /program/bin/reboot.sh  /tmp/bin/reboot.sh
+    67	    chmod a+x /tmp/bin/reboot.sh
+    68	
+    69	    cp /program/bin/mwarecmd.sh /tmp/bin/mwarecmd.sh -f
+    70	    chmod a+x /tmp/bin/mwarecmd.sh
+    71	
+    72	    killall -9 udhcpc
+    73	
+    74	    udhcpc -s /usr/share/udhcpc/udhcpc.script > /dev/null &
+    75	    exit 1
+    76	fi
+    77	
+    78	#单板类型需要用电子标签获得
+    79	BUILD_INFO=`/program/bin/manuinfotool | grep BUILD_INFO|cut -d : -f 2`
+    80	PROTOTYPE_NAME=`/program/bin/manuinfotool | grep PROTOTYPE_NAME|cut -d : -f 2`
+    81	
+    93	if [ -z "$PT_NAME" ];then
+    94	    PT_NAME="HICXXX"
+    95	fi
+    96	
+    97	if [ -r /lib/modules/$kernel_ver/extra/kgpio.ko ]; then
+    98	    insmod /lib/modules/$kernel_ver/extra/kgpio.ko  gszBuildInfo=$BUILD_INFO szPrototypeName=$PROTOTYPE_NAME szPTInfo=$PT_NAME
+    99	        case "$?" in
+   100	        0)
+   101	        UV_BOARD_NAE=$(cat /proc/driver/boardname)
+   102	        UV_SENSOR_TYPE=$(cat /proc/driver/sensortype)
+   103	        ;;
+   104	        *)
+   105	        echo "odporbe kgpio failed!"
+   283	if [ "$UV_SENSOR_TYPE" = "OV9712" ]; then
+   284			ln -sf /program/lib/libsns_ov9712.so /tmp/libsns.so;
+   285	fi
+   286	if [ "$UV_SENSOR_TYPE" = "IMX236+LVDS324" ]; then
+   287			ln -sf /program/lib/libsns_imx236.so /tmp/libsns.so;
+   288	fi
+   289	if [ "$UV_SENSOR_TYPE" = "IMX185" ]; then
+   290			ln -sf /program/lib/libsns_imx185.so /tmp/libsns.so;
+   291	fi
+   292	if [ "$UV_SENSOR_TYPE" = "IMX123" -o "$UV_SENSOR_TYPE" = "SPECIAL_SNS" ]; then
+   293			ln -sf /program/lib/libsns_imx123.so /tmp/libsns.so;
+   294	fi
+   295	
+   296	if [ "$UV_SENSOR_TYPE" = "IMX249" ]; then
+   352	if [ "$UV_SENSOR_TYPE" = "SC2310" ]; then
+   353	                ln -sf /program/lib/libsns_sc2310.so /tmp/libsns.so;
+   354	fi
+   355	if [ "$UV_SENSOR_TYPE" = "GZ_TEST" ]; then
+   356	               	ln -sf /program/lib/libsns_imx290.so /tmp/libsns.so;
+   357	fi
+   358	#load3516a
+   359	if [ -x /lib/modules/$kernel_ver/extra/load3516a ]; then
+   360	    #在线模式和离线模式选择
+   361		if [ -e "/config/online" ];then
+   362		/lib/modules/$kernel_ver/extra/load3516a
+   363		else
+   364		/lib/modules/$kernel_ver/extra/load3516a -offline -i
+   365		fi
+   366	fi
+   500	#Run mware.sh
+   501	/program/bin/mware_init.sh  &
+   502	
+   503	#只替换root用户密码部分，问题单PCD54901
+
+=== /program/bin/mware_init.sh (selected lines, source line numbers) ===
+     1	if [ ! -f "/program/bin/iwareserver" ]; then
+     2		UV_BOARD_NAME=$(cat /proc/driver/boardname)
+     3		cd /
+     4		mkdir -p /var/lib/
+     5		mkdir -p /var/run/
+     6		mkdir -p /etc/iscsi
+     7		mkdir -p /tmp/bin
+     8		mkdir -p /tmp/custom
+     9		ln -sf /program/bin/update_move /tmp/bin/update
+    10		chmod a+x /tmp/bin/update  
+    11		cp -rf /usr/sbin/nandwrite_move /tmp/bin/nandwrite
+    12		chmod a+x /tmp/bin/nandwrite 
+    13		cp -rf /usr/sbin/flashwrite_move /tmp/bin/flashwrite
+    14		chmod a+x /tmp/bin/flashwrite
+    15		echo kill -9 `pidof watchdog` "&" > /tmp/bin/killwatchdog.sh
+    16		echo killall -9 watchdog "&" >> /tmp/bin/killwatchdog.sh
+    17		chmod 777 /tmp/bin/killwatchdog.sh 
+    18		mkdir -p /tmp/update
+    19		mkdir -p /config/flashlog
+    20		ln /program/www -sf /www
+    21		ln -fs /config/flashlog /var/
+    46		fi
+    47		cp /program/bin/reboot.sh /tmp/bin/reboot.sh
+    48		chmod a+x /tmp/bin/reboot.sh
+    49		echo export LD_LIBRARY_PATH=/program/lib >> /etc/profile
+    50		echo PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/bin/X11:/usr/local/bin:/usr/local/sbin:/program/bin:/tmp/bin >> /etc/profile
+    51		source /etc/profile  1>/dev/null 2>&1
+    52		PATH=/program/bin:$PATH
+    53		comm_init
+    79		cp -f /program/www/skin/default_1/images/no_logo.png /tmp/logo.png 
+    80		cd /program/www/skin/default_1/images/
+    81		rm -rf logo.png
+    82		ln -sf /tmp/logo.png logo.png
+    83		cfgtool
+    84		if [ -f /config/calibration ];then
+    85			echo "state: [1]"  > /tmp/stateofmware
+    86		else
+    87			rm /config/flashlog/dmesg.log
+    88			date >> /config/flashlog/dmesg.log
+    89			uptime >> /config/flashlog/dmesg.log
+    90			dmesg | tail -n 300 >> /config/flashlog/dmesg.log
+    91			export LD_LIBRARY_PATH=/program/lib:$LD_LIBRARY_PATH
+    92			ifconfig lo up 
+    93			cd /program/lib/
+    94			#获取平台信息
+    95			CPUTYPE=`cat /proc/driver/gpiodev_info | head -1 | awk -F ':' '{print $2}' | awk '{print $1}'`
+    96			echo "CPU type is $CPUTYPE"
+    97			if [ "$CPUTYPE" = "mstar" ]; then
+    98				mwareserver 1>>/tmp/mstar00.log 2>&1 &
+    99				limit_size_log.sh /tmp/mstar00.log 64 &
+   100			else
+   101				mwareserver &
+   102			fi
+   103			sleep 2
+   104			#数字机芯不需要启动maintain
+   105			if [ -f "/program/bin/maintain" ];then 
+   106				maintain &
+   107			fi
+   108			#配置文件无Mware/Demo/Daemon/Enable节点或该节点值不为0时，启动daemon
+   109			if [ "0" != "$(sed -n '/<Demo>/,/<\/Demo>/p' /config/config_a.xml |sed -n '/<Daemon>/,/<\/Daemon>/p' | grep '<Enable>'|sed 's/\(.*\)<Enable>\(.*\)<\/Enable>\(.*\)/\2/')" ];then
+   110				daemon /program/www/daemon.cfg &		
+   111			fi
+   112			if [ ! -f /config/ssl_cert.pem ]; then
+   113				cp /program/www/ssl_cert.pem /config/ssl_cert.pem -f
+   114			fi
+   115			if [ ! -f /config/ssl_cert_nobrand.pem ]; then
+   116				cp /program/www/ssl_cert_nobrand.pem /config/ssl_cert_nobrand.pem -f
+   117			fi
+   118			echo 0 > /proc/sys/net/ipv4/tcp_timestamps
+   119		fi
+   120		sh /program/bin/autotestlog.sh &
+   121	else
+   122		cd /mnt/nand
+
+=== /program/www/mongoose_http.conf (selected lines, source line numbers) ===
+     1	# config mongoose WEB server
+     2	document_root /www/
+     3	listening_port 80
+
+=== /program/www/mongoose_https.conf (selected lines, source line numbers) ===
+     1	# config mongoose WEB server
+     2	document_root /www/
+     3	ssl_certificate /program/www/ssl_cert.pem
+     4	listening_port 443
+
+-rwxr-xr-x 1 tangzhizhuo users 141259 Oct 13 16:05 lib/modules/3.4.35/extra/kgpio.ko
+lrwxrwxrwx 1 tangzhizhuo users     19 Oct 13 16:18 program/lib/libsns.so -> ../../tmp/libsns.so
+-rwxr--r-- 1 tangzhizhuo users  27340 Oct 13 16:04 program/lib/libsns_imx290.so
+lib/modules/3.4.35/extra/kgpio.ko: ELF 32-bit LSB relocatable, ARM, EABI5 version 1 (SYSV), BuildID[sha1]=f0e15ac579fce1d27e5906a9be191c66f47c2445, not stripped
+vermagic=3.4.35 mod_unload ARMv7 p2v8 

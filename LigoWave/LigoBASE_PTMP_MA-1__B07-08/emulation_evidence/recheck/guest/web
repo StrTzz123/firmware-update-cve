@@ -1,0 +1,21 @@
+#!/bin/sh
+echo "== LAB: Web compatibility run after stock startup =="
+for mod in failover net_failover virtio_mmio virtio_net; do
+  test -d /sys/module/$mod || insmod "/labmod/$mod.ko"
+done
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 192.168.2.66 netmask 255.255.255.0 up
+if netstat -lnt | grep -qE ':(80|443)[[:space:]]'; then
+  echo "== LAB: guest Web listener already exists =="
+  exit 0
+fi
+/usr/bin/lua /lab/configure.lua
+echo "LAB configure rc=$?"
+ls -l /etc/http/ /tmp/www/active/index.html
+sleep 2
+if ! pidof wsxavante >/dev/null && ! netstat -lnt | grep -qE ':(80|443)[[:space:]]'; then
+  if [ -s /etc/http/web-ssl.json ] || [ -s /etc/http/web-plain.json ]; then
+    echo "== LAB starting vendor wsxavante with generated configs =="
+    /usr/sbin/wsxavante /etc/http &
+  fi
+fi

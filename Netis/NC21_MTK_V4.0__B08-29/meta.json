@@ -1,0 +1,29 @@
+{
+  "id": "B08-29",
+  "vendor": "Netis",
+  "product": "NC21 (MTK V4.0)",
+  "title": "Netis NC21 (MTK V4.0) — Unsigned firmware update chain (no cryptographic signature verification in sysupgrade), reachable without authentication via ubus routerd.passwd_set",
+  "cwe": "CWE-347 (primary), CWE-306",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel",
+    "command": "export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH; cd ~/IotAgentQemu; ~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu/emu_verify3.py <rootfs> <share_dir> <transcript.txt> <out.json> A|B|C   (boots qemu-system-mipsel -M malta -cpu 24Kf -kernel vmlinux-4.19.0-21-4kc-malta with the vendor squashfs as initramfs via the IotAgentQemu FamilyLiveRuntime; supplementary user-mode runs: qemu-mipsel -L <rootfs> <rootfs>/usr/bin/fwtool -i / -I on the test images)",
+    "observed": "sysupgrade -T: vendor image rc=0, attacker-rebuilt image stamped with the vendor fwtool (crafted_fwtool.bin, 10748068 bytes) rc=0, rebuilt image with the vendor trailer kept rc=1 ('Image metadata not found' / fwtool 'CRC error'), image without metadata rc=1. POST /ubus with the all-zero session token: routerd passwd_set -> result [0] and /etc/shadow + system.@system[0].passwd updated; session access system/upgrade -> access:false before, true after login with the new password (login result [0,{ubus_rpc_session, acls:{...'system':['upgrade','reboot']...}}]); POST /cgi-bin/upgrade?sid=<session> with file1=crafted_fwtool.bin -> 'result': [0], /tmp/system.img md5 6f5b567653f6136250e475ed4c9ed818 == crafted image, 'sysupgrade -F -c /tmp/system.img' running. qemu-user fwtool: one flipped byte anywhere in the image -> 'CRC error'; vendor 'fwtool -I meta.json' re-stamps any image (rc=0, deterministic). Not completed: mtd write / reboot -f (no MTD in the emulator); auto_update/Mesh/TR-069 paths not driven.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": ""
+  },
+  "notes": "Corrections to analysis_batch_08/runs/B08-29/report.md: (1) the firmware is NOT followed by 0xFF only: at 0xA40000 there is a fwtool metadata block (deADC0DE + zero length/crc, JSON supported_devices=[nc21]) plus a vendor 'FWx0' record with a 4-byte checksum over the whole image; therefore REQUIRE_IMAGE_METADATA=1 is effective and a modified image must be re-stamped. (2) The checksum is keyless: the fwtool shipped in the firmware recomputes it for arbitrary content (verified with qemu-user), so the finding stays 'no cryptographic signature verification' (CWE-347). Exact checksum algorithm not reversed (microMIPS binary). (3) Unauthenticated routerd passwd_set was confirmed dynamically (zero token -> [0] -> admin login), but a narrower ACL file unauthenticated.json.initialized exists and routerd contains the strings to install it; the swap was not triggered in the emulator by passwd_set or by initialized=1, so devices that finished the vendor setup wizard may not be exposed — undetermined. (4) Unauthenticated 'uci set auto_update' returns [0] but 'uci commit' is denied (Access denied) and uci show still reports allow='0'; auto_update.auto_update_set was not tested (appd not running). (5) Emulation deviations from a real device: Debian 4.19 malta kernel instead of the vendor 4.4.198 MT7621 kernel; /tmp/sysinfo/board_name set manually to nc21; / and /etc remounted rw (harness ships ro); ubusd/rpcd/routerd/uhttpd started by the driver (no procd); uci-defaults script 00-fix-customer-stage-0 exited 1. All other line numbers and string offsets of the original report were re-verified and match. The previous interrupted run left only a partially extracted rootfs in _work/; everything was re-extracted and re-derived."
+}

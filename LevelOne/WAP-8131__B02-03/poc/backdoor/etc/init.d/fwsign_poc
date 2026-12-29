@@ -1,0 +1,11 @@
+#!/bin/sh /etc/rc.common
+# Planted by the attacker-supplied firmware image (PoC): the device accepted this
+# rootfs because the update chain never verifies a vendor signature.
+# A real intruder would create an account / open a root shell here instead.
+
+START=99
+
+start() {
+	echo "FWPoc: attacker-supplied unsigned firmware is running" > /dev/console
+	echo "attacker firmware booted at $(date)" > /tmp/fwsign_poc_marker
+}

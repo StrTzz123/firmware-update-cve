@@ -1,0 +1,105 @@
+== qemu argv == /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -nographic -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /tmp/b1401emu/boot_profile.cpio.gz -append console=ttyAMA0 rdinit=/init -netdev user,id=n0,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:51983-192.168.0.1:80 -device virtio-net-device,netdev=n0 -drive file=/tmp/b1401emu/vmstate.qcow2,format=qcow2,if=none,id=hd0 -device virtio-blk-device,drive=hd0 -serial unix:/tmp/b1401emu/ttyS0.sock,server,nowait -qmp unix:/tmp/b1401emu/qmp.sock,server,nowait -monitor none -no-reboot -pidfile /tmp/b1401emu/qemu.pid
+== boot == {"ok": true, "boot_s": 10.935557816177607, "host_port": 51983, "initramfs": "/tmp/b1401emu/boot_profile.cpio.gz", "firmware_id": "B14-01", "provenance_keys": 0, "builtin_shims_applied": {}, "shims_failed": [], "port_forwards": {"80": 51983}, "init_daemons": [], "snapshots": ["Snap_init", "Snap_pre"]}
+== host_port == 51983
+== run.sh rc == 0
+# sh /ro_verifier/run.sh 2>&1
+--- guest: stub the DECT baseband loader (no 8000000.css in QEMU)
+--- guest: mount tmpfs on /hlfs
+--- guest: start /usr/bin/voip with the crash-reporting shim
+[    8.024958] process 'vendor_root/usr/bin/voip' started with executable stack
+[    9.454991] device eth0 entered promiscuous mode
+--- ps
+  170 root       0:04 /usr/bin/voip
+  171 root       0:05 /usr/bin/voip
+--- listening
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+--- minidumps
+--- log grep
+1:segv shim loaded
+2:tracer: seize pid=170 ret=0
+3:EV tid=170 st=0x0080057f
+4:tracer: setoptions ret=0
+5:EV tid=170 st=0x0000857f
+6:EV tid=170 st=0x0000857f
+7:EV tid=170 st=0x0000857f
+8:EV tid=170 st=0x0000857f
+9:EV tid=170 st=0x0000857f
+10:EV tid=170 st=0x0000857f
+11:EV tid=170 st=0x0000857f
+12:EV tid=170 st=0x0000857f
+13:EV tid=170 st=0x0000857f
+14:EV tid=170 st=0x0000857f
+15:EV tid=170 st=0x0000857f
+16:EV tid=170 st=0x0000857f
+17:EV tid=170 st=0x0000857f
+18:EV tid=170 st=0x0000857f
+19:EV tid=170 st=0x0000857f
+20:EV tid=170 st=0x0000857f
+21:EV tid=170 st=0x0000857f
+22:EV tid=170 st=0x0000857f
+23:EV tid=170 st=0x0000857f
+24:EV tid=170 st=0x0000857f
+25:EV tid=170 st=0x0000857f
+26:EV tid=170 st=0x0000857f
+27:EV tid=170 st=0x0000857f
+28:EV tid=170 st=0x0000857f
+29:EV tid=170 st=0x0000857f
+30:EV tid=170 st=0x0000857f
+31:EV tid=170 st=0x0000857f
+32:EV tid=170 st=0x0000857f
+33:EV tid=170 st=0x0000857f
+34:EV tid=170 st=0x0000857f
+35:EV tid=170 st=0x0000857f
+36:EV tid=170 st=0x0000857f
+37:EV tid=170 st=0x0000857f
+38:EV tid=170 st=0x0000857f
+39:EV tid=170 st=0x0000857f
+40:EV tid=170 st=0x0000857f
+41:EV tid=170 st=0x0000117f
+42:EV tid=170 st=0x0000857f
+43:EV tid=170 st=0x0000857f
+45:tracer: event 3 tid=170 msg=178
+373:[00-00 00:00:00 00:00:05] I/HPRFileManager: (292) HPR FileManager build dir [tracer: event 3 tid=178 msg=181
+374:tracer: event 3 tid=181 msg=182
+376:tracer: event 3 tid=178 msg=183
+377:tracer: event 3 tid=178 msg=184
+379:CRASH tid=178 sig=11 code=0x00000001 addr=0x0000006c pc=0x00000000 lr=0x00000000 sp=0x00000000
+382:SYS tid=170 nr=407 a0=0x00000000 a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+383:SYS tid=170 nr=407 a0=0xfffffdfc a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+384:SYS tid=170 nr=240 a0=0x007a4bb0 a1=0x00000081 a2=0x00000001 pc=0x43694344
+385:SYS tid=184 nr=240 a0=0x00000000 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+386:SYS tid=184 nr=240 a0=0xb6029614 a1=0x00000081 a2=0x00000001 pc=0x43694344
+387:SYS tid=184 nr=240 a0=0x00000001 a1=0x00000081 a2=0x00000001 pc=0x43694344
+388:SYS tid=184 nr=240 a0=0x007a4bb0 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+389:SYS tid=183 nr=240 a0=0x00000000 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+390:SYS tid=183 nr=240 a0=0xb6029614 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+391:SYS tid=170 nr=240 a0=0x00000001 a1=0x00000081 a2=0x00000001 pc=0x43694344
+392:SYS tid=170 nr=119 a0=0x00000000 a1=0x00000081 a2=0x00000001 pc=0x43562e98
+393:SYS tid=170 nr=407 a0=0xfffffffc a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+394:SYS tid=170 nr=407 a0=0x00000000 a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+395:SYS tid=178 nr=407 a0=0x00000000 a1=0x00000000 a2=0xb69c6a00 pc=0x435ce590
+396:SYS tid=178 nr=33 a0=0x0067cdec a1=0x00000000 a2=0xb69c74c4 pc=0x435f98d0
+397:SYS tid=178 nr=33 a0=0xfffffffe a1=0x00000000 a2=0xb69c74c4 pc=0x435f98d0
+398:CRASH tid=178 sig=11 code=0x00000001 addr=0x0000006c pc=0x00000000 lr=0x00000000 sp=0x00000000
+401:SYS tid=184 nr=240 a0=0x00000001 a1=0x00000081 a2=0x00000001 pc=0x43694344
+402:SYS tid=184 nr=240 a0=0x007a4bb0 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+403:SYS tid=183 nr=240 a0=0x00000000 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+404:SYS tid=183 nr=240 a0=0xb6029614 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+405:SYS tid=178 nr=174 a0=0x00000008 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+406:SYS tid=170 nr=240 a0=0x00000001 a1=0x00000081 a2=0x00000001 pc=0x43694344
+407:SYS tid=178 nr=174 a0=0x00000000 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+408:SYS tid=170 nr=119 a0=0x00000000 a1=0x00000081 a2=0x00000001 pc=0x43562e98
+409:SYS tid=178 nr=174 a0=0x00000004 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+410:SYS tid=178 nr=174 a0=0x00000000 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+411:SYS tid=178 nr=174 a0=0x00000007 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+412:SYS tid=178 nr=174 a0=0x00000000 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+413:SYS tid=178 nr=174 a0=0x00000005 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+414:SYS tid=178 nr=174 a0=0x00000000 a1=0xb69c3f00 a2=0x00000000 pc=0x43696224
+415:SYS tid=178 nr=173 a0=0x00000000 a1=0x00000000 a2=0x00a3077c pc=0x43562ea8
+416:SYS tid=178 nr=3063704068 a0=0x00000000 a1=0x006e3290 a2=0xb69c4970 pc=0x435870fc
+417:HANDLER sig=11 pc=0x00000000 lr=0x00000000 fault=0x00000000
+== probe root: GET / (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== closed ==

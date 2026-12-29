@@ -1,0 +1,100 @@
+# Level-2 (qemu-user) run of the vendor /usr/bin/dumpimage -c, 2026-12-29T03:17:51+08:00, x86_64 host, qemu-aarch64 version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# qemu-aarch64 -L <rootfs> <rootfs>/usr/bin/dumpimage -c <image>, inside: bwrap --ro-bind / / --dev /dev --bind <tmp> /tmp --tmpfs /proc --tmpfs /sys [+ stand-in nodes]
+
+## 1. unfused / un-provisioned chip: neither /sys/sec_upgrade/sec_auth nor qfprom0/authenticate exists
+dumpimage -c WAP-8131-V1-S-Build20221116092728-EN.ubin  [sha256 a2c65e152a4fa7b0...]
+    | stat: No such file or directory
+    | /sys/devices/system/qfprom/qfprom0/authenticate: No such file or directory
+    -> exit code 0
+dumpimage -c evil_restamp.ubin  [sha256 1c886a92654314de...]
+    | stat: No such file or directory
+    | /sys/devices/system/qfprom/qfprom0/authenticate: No such file or directory
+    -> exit code 0
+dumpimage -c evil_badcrc.ubin  [sha256 518ce77d0af6bd85...]
+    | stat: No such file or directory
+    | /sys/devices/system/qfprom/qfprom0/authenticate: No such file or directory
+    -> exit code 0
+
+## 2. /sys/sec_upgrade/sec_auth present (TrustZone secure-upgrade driver), with /proc/mtd 'kernel' + MEMGETINFO stand-ins
+dumpimage -c WAP-8131-V1-S-Build20221116092728-EN.ubin  [sha256 a2c65e152a4fa7b0...]
+    | TZ authentication enabled ...
+    | Kernel extracted from ubi image
+    -> exit code 0
+    -> lines written to /sys/sec_upgrade/sec_auth ("<sw_id> <path>" per section, handed to TrustZone):
+       0x9 /tmp/u-boot-5ed2e0a3d5935e809588d1f80dcea2110fe518de.bin
+       0x17 /tmp/tmp_kernel.bin
+       0x7 /tmp/tz-5371ff12800ec75037875b90289bbafe482dee9f.bin
+       0x0 /tmp/sbl1-2249111d25f08aa2014faed6fc66e35e084f6654.bin
+       0xA /tmp/rpm-f7ae6c6e3b03b2c11b4d154cf0db219dafdb96e3.bin
+       0x5 /tmp/devcfg-8666c73196e28125dc783776af0206b2c4b86a6b.bin
+dumpimage -c evil_restamp.ubin  [sha256 1c886a92654314de...]
+    | TZ authentication enabled ...
+    | Kernel extracted from ubi image
+    -> exit code 0
+    -> lines written to /sys/sec_upgrade/sec_auth ("<sw_id> <path>" per section, handed to TrustZone):
+       0x9 /tmp/u-boot-5ed2e0a3d5935e809588d1f80dcea2110fe518de.bin
+       0x17 /tmp/tmp_kernel.bin
+       0x7 /tmp/tz-5371ff12800ec75037875b90289bbafe482dee9f.bin
+       0x0 /tmp/sbl1-2249111d25f08aa2014faed6fc66e35e084f6654.bin
+       0xA /tmp/rpm-f7ae6c6e3b03b2c11b4d154cf0db219dafdb96e3.bin
+       0x5 /tmp/devcfg-8666c73196e28125dc783776af0206b2c4b86a6b.bin
+dumpimage -c evil_badcrc.ubin  [sha256 518ce77d0af6bd85...]
+    | TZ authentication enabled ...
+    | Kernel extracted from ubi image
+    -> exit code 0
+    -> lines written to /sys/sec_upgrade/sec_auth ("<sw_id> <path>" per section, handed to TrustZone):
+       0x9 /tmp/u-boot-5ed2e0a3d5935e809588d1f80dcea2110fe518de.bin
+       0x17 /tmp/tmp_kernel.bin
+       0x7 /tmp/tz-5371ff12800ec75037875b90289bbafe482dee9f.bin
+       0x0 /tmp/sbl1-2249111d25f08aa2014faed6fc66e35e084f6654.bin
+       0xA /tmp/rpm-f7ae6c6e3b03b2c11b4d154cf0db219dafdb96e3.bin
+       0x5 /tmp/devcfg-8666c73196e28125dc783776af0206b2c4b86a6b.bin
+
+## 2b. sec_auth present but no 'kernel' MTD partition reachable (tool cannot locate the kernel volume)
+dumpimage -c WAP-8131-V1-S-Build20221116092728-EN.ubin  [sha256 a2c65e152a4fa7b0...]
+    | TZ authentication enabled ...
+    | Error finding mtd part
+    -> exit code 0
+    -> lines written to /sys/sec_upgrade/sec_auth ("<sw_id> <path>" per section, handed to TrustZone):
+       0x9 /tmp/u-boot-5ed2e0a3d5935e809588d1f80dcea2110fe518de.bin
+       0x7 /tmp/tz-5371ff12800ec75037875b90289bbafe482dee9f.bin
+       0x0 /tmp/sbl1-2249111d25f08aa2014faed6fc66e35e084f6654.bin
+       0xA /tmp/rpm-f7ae6c6e3b03b2c11b4d154cf0db219dafdb96e3.bin
+       0x5 /tmp/devcfg-8666c73196e28125dc783776af0206b2c4b86a6b.bin
+dumpimage -c evil_restamp.ubin  [sha256 1c886a92654314de...]
+    | TZ authentication enabled ...
+    | Error finding mtd part
+    -> exit code 0
+    -> lines written to /sys/sec_upgrade/sec_auth ("<sw_id> <path>" per section, handed to TrustZone):
+       0x9 /tmp/u-boot-5ed2e0a3d5935e809588d1f80dcea2110fe518de.bin
+       0x7 /tmp/tz-5371ff12800ec75037875b90289bbafe482dee9f.bin
+       0x0 /tmp/sbl1-2249111d25f08aa2014faed6fc66e35e084f6654.bin
+       0xA /tmp/rpm-f7ae6c6e3b03b2c11b4d154cf0db219dafdb96e3.bin
+       0x5 /tmp/devcfg-8666c73196e28125dc783776af0206b2c4b86a6b.bin
+dumpimage -c evil_badcrc.ubin  [sha256 518ce77d0af6bd85...]
+    | TZ authentication enabled ...
+    | Error finding mtd part
+    -> exit code 0
+    -> lines written to /sys/sec_upgrade/sec_auth ("<sw_id> <path>" per section, handed to TrustZone):
+       0x9 /tmp/u-boot-5ed2e0a3d5935e809588d1f80dcea2110fe518de.bin
+       0x7 /tmp/tz-5371ff12800ec75037875b90289bbafe482dee9f.bin
+       0x0 /tmp/sbl1-2249111d25f08aa2014faed6fc66e35e084f6654.bin
+       0xA /tmp/rpm-f7ae6c6e3b03b2c11b4d154cf0db219dafdb96e3.bin
+       0x5 /tmp/devcfg-8666c73196e28125dc783776af0206b2c4b86a6b.bin
+
+## 3. QFPROM secure boot fused: qfprom0/authenticate = '1', with /proc/mtd, MEMGETINFO and QFPROM *._version stand-ins
+dumpimage -c WAP-8131-V1-S-Build20221116092728-EN.ubin  [sha256 a2c65e152a4fa7b0...]
+    | stat: No such file or directory
+    | Image with version information
+    | qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+    -> exit code 139
+dumpimage -c evil_restamp.ubin  [sha256 1c886a92654314de...]
+    | stat: No such file or directory
+    | Image with version information
+    | qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+    -> exit code 139
+dumpimage -c evil_badcrc.ubin  [sha256 518ce77d0af6bd85...]
+    | stat: No such file or directory
+    | Image with version information
+    | qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+    -> exit code 139

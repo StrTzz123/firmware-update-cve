@@ -1,0 +1,176 @@
+
+==== 1_login_hardcoded.log
+12:03:44.595 ** 2026-12-29T12:03:44+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:03:44.598 == tcp 127.0.0.1:47651
+12:03:44.639 <- WAP-8123 login:
+12:03:45.040 -> root
+12:03:45.046 <- root
+12:03:45.046 <- Password:
+12:03:45.260 -> 476t*_f0%g09y
+12:03:45.268 <- BusyBox v1.28.3 () built-in shell (ash)
+12:03:45.268 <-  ---------------------------------------------------------------
+12:03:45.268 <-    For those about to rock... (QCA9558.LN, unknown)
+12:03:45.268 <-  ---------------------------------------------------------------
+12:03:45.268 <- root@WAP-8123:~#
+12:03:48.761 -> id
+12:03:48.770 <- uid=0(root) gid=0(root) groups=0(root)
+12:03:48.770 <- root@WAP-8123:~#
+12:03:48.862 -> head -1 /etc/shadow
+12:03:48.869 <- root:$1$eDo7eq1r$PbfGMeUhN/hgIhUxSchRO1:20816:0:99999:7:::
+12:03:48.907 ** rc=0 : head -1 /etc/shadow
+12:03:48.907 -> uname -r
+12:03:48.909 <- root@WAP-8123:~#
+12:03:48.909 <- 4.19.0-21-4kc-malta
+12:03:48.939 ** rc=0 : uname -r
+12:03:48.939 -> cat /etc/openwrt_release | head -3
+12:03:48.940 <- root@WAP-8123:~#
+12:03:48.940 <- DISTRIB_ID='QSDK'
+12:03:48.940 <- DISTRIB_RELEASE='QCA9558.LN'
+12:03:48.940 <- DISTRIB_REVISION='unknown'
+12:03:48.940 <- root@WAP-8123:~#
+12:03:48.982 ** rc=0 : cat /etc/openwrt_release | head -3
+12:03:48.982 -> grep -n chpasswd.sh /etc/init.d/configinit
+12:03:48.985 <- 35:     /usr/sbin/chpasswd.sh root 476t*_f0%g09y
+12:03:48.985 <- root@WAP-8123:~#
+12:03:49.010 ** rc=0 : grep -n chpasswd.sh /etc/init.d/configinit
+12:03:49.011 -> ls -l /etc/rc.d/S98configinit
+12:03:49.012 <- lrwxrwxrwx    1 root     root            20 Aug 24  2023 /etc/rc.d/S98configinit -> ../init.d/configinit
+12:03:49.012 <- root@WAP-8123:~#
+12:03:49.038 ** rc=0 : ls -l /etc/rc.d/S98configinit
+12:03:49.038 -> netstat -lnt | grep ":23 "
+12:03:49.039 <- tcp        0      0 :::23                   :::*                    LISTEN
+12:03:49.039 <- root@WAP-8123:~#
+12:03:49.165 ** rc=0 : netstat -lnt | grep ":23 "
+12:03:49.165 ** RESULT: root / hard-coded password -> root shell (uid=0)
+
+==== 2_login_wrong_control.log
+12:03:49.167 ** 2026-12-29T12:03:49+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:03:49.167 == tcp 127.0.0.1:47651
+12:03:49.183 <- WAP-8123 login:
+12:03:49.583 -> root
+12:03:49.585 <- root
+12:03:49.585 <- Password:
+12:03:49.790 -> 476t*_f0%g09yx
+12:03:49.795 <- Login incorrect
+12:03:49.795 <- WAP-8123 login:
+12:03:53.291 ** RESULT: root / wrong password -> "Login incorrect" (rejected)
+
+==== 3_admin_change_and_reboot.log
+12:03:53.292 ** 2026-12-29T12:03:53+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:03:53.293 == tcp 127.0.0.1:47651
+12:03:53.361 <- WAP-8123 login:
+12:03:53.762 -> root
+12:03:53.763 <- root
+12:03:53.763 <- Password:
+12:03:53.967 -> 476t*_f0%g09y
+12:03:53.969 <- BusyBox v1.28.3 () built-in shell (ash)
+12:03:53.969 <-  ---------------------------------------------------------------
+12:03:53.969 <-    For those about to rock... (QCA9558.LN, unknown)
+12:03:53.969 <-  ---------------------------------------------------------------
+12:03:53.969 <- root@WAP-8123:~#
+12:03:57.469 -> id
+12:03:57.471 <- uid=0(root) gid=0(root) groups=0(root)
+12:03:57.504 -> head -1 /etc/shadow
+12:03:57.504 <- root@WAP-8123:~#
+12:03:57.504 <- root:$1$eDo7eq1r$PbfGMeUhN/hgIhUxSchRO1:20816:0:99999:7:::
+12:03:57.535 -> echo 'root:B10-24-Admin-Set-Pw-2026' | chpasswd
+12:03:57.537 <- root@WAP-8123:~#
+12:03:57.537 <- chpasswd: password for 'root' changed
+12:03:57.537 <- root@WAP-8123:~#
+12:03:57.602 -> head -1 /etc/shadow
+12:03:57.603 <- root:$1$x4iZxLxK$4p591DETu05UmXZDqSeLY.:20816:0:99999:7:::
+12:03:57.603 <- root@WAP-8123:~#
+12:03:57.618 ** RESULT: admin ran chpasswd rc=0; shadow root line changed: True
+12:03:57.618 -> exit
+12:03:57.619 <- exit
+
+==== 3a_login_admin_pw.log
+12:03:57.622 ** 2026-12-29T12:03:57+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:03:57.622 == tcp 127.0.0.1:47651
+12:03:57.631 <- WAP-8123 login:
+12:03:58.032 -> root
+12:03:58.034 <- root
+12:03:58.034 <- Password:
+12:03:58.245 -> B10-24-Admin-Set-Pw-2026
+12:03:58.247 <- BusyBox v1.28.3 () built-in shell (ash)
+12:03:58.247 <-  ---------------------------------------------------------------
+12:03:58.247 <-    For those about to rock... (QCA9558.LN, unknown)
+12:03:58.247 <-  ---------------------------------------------------------------
+12:03:58.247 <- root@WAP-8123:~#
+12:04:01.746 -> id
+12:04:01.754 <- uid=0(root) gid=0(root) groups=0(root)
+12:04:01.829 -> head -1 /etc/shadow
+12:04:01.830 <- root@WAP-8123:~#
+12:04:01.830 <- root:$1$x4iZxLxK$4p591DETu05UmXZDqSeLY.:20816:0:99999:7:::
+12:04:01.830 <- root@WAP-8123:~#
+12:04:01.874 ** rc=0 : head -1 /etc/shadow
+12:04:01.874 ** RESULT: root / admin password -> root shell (uid=0)
+
+==== 3b_login_hardcoded_after_change.log
+12:04:01.875 ** 2026-12-29T12:04:01+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:04:01.876 == tcp 127.0.0.1:47651
+12:04:01.901 <- WAP-8123 login:
+12:04:02.302 -> root
+12:04:02.303 <- root
+12:04:02.303 <- Password:
+12:04:02.509 -> 476t*_f0%g09y
+12:04:02.524 <- Login incorrect
+12:04:02.524 <- WAP-8123 login:
+12:04:06.009 ** RESULT: root / hard-coded password after admin change -> "Login incorrect" (rejected)
+
+==== 3c_reboot.log
+12:04:06.010 ** 2026-12-29T12:04:06+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:04:06.011 == tcp 127.0.0.1:47651
+12:04:06.038 <- WAP-8123 login:
+12:04:06.438 -> root
+12:04:06.442 <- root
+12:04:06.442 <- Password:
+12:04:06.650 -> B10-24-Admin-Set-Pw-2026
+12:04:06.655 <- BusyBox v1.28.3 () built-in shell (ash)
+12:04:06.655 <-  ---------------------------------------------------------------
+12:04:06.655 <-    For those about to rock... (QCA9558.LN, unknown)
+12:04:06.655 <-  ---------------------------------------------------------------
+12:04:06.655 <- root@WAP-8123:~#
+12:04:10.151 -> id
+12:04:10.155 <- uid=0(root) gid=0(root) groups=0(root)
+12:04:10.197 -> reboot -f
+12:04:10.197 ** SENT reboot -f at 2026-12-29T12:04:10+08:00
+12:04:10.197 <- reboot -f
+12:04:10.197 <- root@WAP-8123:~# reboot -f
+
+==== 3d_login_hardcoded_after_reboot.log
+12:06:07.771 ** 2026-12-29T12:06:07+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:06:07.772 == tcp 127.0.0.1:47651
+12:06:07.884 <- WAP-8123 login:
+12:06:08.285 -> root
+12:06:08.291 <- root
+12:06:08.291 <- Password:
+12:06:08.499 -> 476t*_f0%g09y
+12:06:08.502 <- BusyBox v1.28.3 () built-in shell (ash)
+12:06:08.502 <-  ---------------------------------------------------------------
+12:06:08.502 <-    For those about to rock... (QCA9558.LN, unknown)
+12:06:08.502 <-  ---------------------------------------------------------------
+12:06:08.502 <- root@WAP-8123:~#
+12:06:12.000 -> id
+12:06:12.004 <- uid=0(root) gid=0(root) groups=0(root)
+12:06:12.024 -> head -1 /etc/shadow
+12:06:12.026 <- root@WAP-8123:~#
+12:06:12.026 <- root:$1$pXFhwHgD$e/Pl1.5sQszlox6Y6J7qL1:20816:0:99999:7:::
+12:06:12.026 <- root@WAP-8123:~#
+12:06:12.061 ** rc=0 : head -1 /etc/shadow
+12:06:12.062 -> cat /proc/uptime
+12:06:12.063 <- 119.87 30.44
+12:06:12.088 ** rc=0 : cat /proc/uptime
+12:06:12.088 ** RESULT: root / hard-coded password after reboot -> root shell (uid=0)
+
+==== 3e_login_admin_pw_after_reboot.log
+12:06:12.089 ** 2026-12-29T12:06:12+08:00 stage=mac host 127.0.0.1:47651 -> guest 192.168.188.253:23 (telnetd)
+12:06:12.090 == tcp 127.0.0.1:47651
+12:06:12.113 <- WAP-8123 login:
+12:06:12.514 -> root
+12:06:12.515 <- root
+12:06:12.515 <- Password:
+12:06:12.735 -> B10-24-Admin-Set-Pw-2026
+12:06:12.738 <- Login incorrect
+12:06:12.738 <- WAP-8123 login:
+12:06:16.236 ** RESULT: root / admin password after reboot -> "Login incorrect" (rejected)

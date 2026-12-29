@@ -1,0 +1,81 @@
+# host: x86_64, qemu-mips version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# vendor tool: bin/CreateImage, sha256 585a30358594302a3be2106198012f109495a9b58ff61c8aded1aeaee2b9b7fc
+
+### case A_vendor__g_07600001: qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d orig.imag -o <out>
+    exit code: 0
+    stdout: magic number: 0x7600001
+    stdout: header crc: 0x77c483d0
+    stdout: date: 2020/12/3 16:36
+    stdout: filesize: 18534400
+    stdout: company: belkin
+    stdout: Data crc: 0x69f0419
+    stdout: version: 1.00.01.02
+    stdout: Module: IMG-1.00.01.02
+    stdout: Model: UßÜyb„óÀ
+    output directory: BKS-RTL93xx.image file_info.txt 
+    file_info.txt: Filename: orig.imag
+    file_info.txt: magic number: 0x07600001
+    file_info.txt: date: 2020/12/3 16:36
+    file_info.txt: size: 18534400
+    file_info.txt: Vendor: belkin
+    file_info.txt: version: 1.00.01.02
+    file_info.txt: module: IMG-1.00.01.02
+
+### case B_stale_crc__g_07600001: qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d tampered_stale_crc.imag -o <out>
+    exit code: 1
+    stdout: strerror:Invalid argument
+    output directory: 
+
+### case C_forged__g_07600001: qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d tampered.imag -o <out>
+    exit code: 0
+    stdout: magic number: 0x7600001
+    stdout: header crc: 0x26d9c3c5
+    stdout: date: 2020/12/3 16:36
+    stdout: filesize: 18534400
+    stdout: company: belkin
+    stdout: Data crc: 0x347be292
+    stdout: version: 1.00.01.02
+    stdout: Module: IMG-1.00.01.02
+    stdout: Model: UßÜyb„óÀ
+    output directory: BKS-RTL93xx.image file_info.txt 
+    file_info.txt: Filename: tampered.imag
+    file_info.txt: magic number: 0x07600001
+    file_info.txt: date: 2020/12/3 16:36
+    file_info.txt: size: 18534400
+    file_info.txt: Vendor: belkin
+    file_info.txt: version: 1.00.01.02
+    file_info.txt: module: IMG-1.00.01.02
+
+### case D_wrongmagic__g_07600001: qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d wrongmagic.imag -o <out>
+    exit code: 1
+    stdout: strerror:Invalid argument
+    output directory: 
+
+### case E_wrongmagic__g_07600002: qemu-mips -L <rootfs> bin/CreateImage -g 07600002 -d wrongmagic.imag -o <out>
+    exit code: 0
+    stdout: magic number: 0x7600002
+    stdout: header crc: 0xa08e1484
+    stdout: date: 2020/12/3 16:36
+    stdout: filesize: 18534400
+    stdout: company: belkin
+    stdout: Data crc: 0x347be292
+    stdout: version: 1.00.01.02
+    stdout: Module: IMG-1.00.01.02
+    stdout: Model: UßÜyb„óÀ
+    output directory: BKS-RTL93xx.image file_info.txt 
+    file_info.txt: Filename: wrongmagic.imag
+    file_info.txt: magic number: 0x07600002
+    file_info.txt: date: 2020/12/3 16:36
+    file_info.txt: size: 18534400
+    file_info.txt: Vendor: belkin
+    file_info.txt: version: 1.00.01.02
+    file_info.txt: module: IMG-1.00.01.02
+
+### case F_vendor__g_07600002: qemu-mips -L <rootfs> bin/CreateImage -g 07600002 -d orig.imag -o <out>
+    exit code: 1
+    stdout: strerror:Invalid argument
+    output directory: 
+
+### accepted containers decapsulated by the vendor tool:
+abb0f8cefee310acaceb5fa68a40a35627d0a1f7a3f354fd57a6d58c50cd8728  A_vendor__g_07600001/BKS-RTL93xx.image
+db7877f58aa95638a4302b0a03a7fb9cee6e39d2ce567c1518f16fd76b0ac530  C_forged__g_07600001/BKS-RTL93xx.image

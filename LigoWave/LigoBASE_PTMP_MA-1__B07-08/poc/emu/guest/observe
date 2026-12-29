@@ -1,0 +1,58 @@
+#!/bin/sh
+# Lab observer for the factoryd PoC run: snapshot the vendor state, bring the network up,
+# signal the host driver, then wait for the PoC marker and dump the guest-side state.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+snap() {
+  echo "== LAB SNAP $1 =="
+  cat /proc/uptime
+  cat /proc/1/cmdline | tr '\000' ' '; echo
+  ps
+  ifconfig -a
+  route -n
+  echo "== LAB NET $1 =="
+  netstat -lntup || netstat -lntu
+  echo "== LAB ENDNET $1 =="
+}
+n=0
+while [ $n -lt 45 ]; do
+  sleep 1
+  n=$((n+1))
+  if pidof launchd >/dev/null; then echo "== LAB launchd detected after $n s =="; break; fi
+done
+sleep 3
+snap vendor
+echo "== LAB: factoryd processes (vendor-started) =="
+for p in $(pidof factoryd); do
+  echo "pid=$p cmdline: $(tr '\000' ' ' </proc/$p/cmdline)"
+  echo "pid=$p exe: $(readlink /proc/$p/exe) ppid: $(cut -d' ' -f4 /proc/$p/stat)"
+  echo "pid=$p $(grep -E '^(Uid|Gid):' /proc/$p/status | tr '\n' ' ')"
+done
+for mod in failover net_failover virtio_mmio virtio_net; do
+  test -d /sys/module/$mod || insmod "/labmod/$mod.ko"
+done
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 192.168.2.66 netmask 255.255.255.0 up
+echo "== LAB READY =="
+n=0
+while [ $n -lt 150 ]; do
+  sleep 1
+  n=$((n+1))
+  if [ -s /tmp/B07-08_done ]; then break; fi
+done
+sleep 8
+echo "== LAB POC GUEST STATE =="
+echo "waited ${n}s for /tmp/B07-08_done, then 8s for the built-in 'upgrade'"
+ls -la /tmp/ | grep -E 'B07-08|fwupdate'
+echo "--- cat /tmp/B07-08_poc.txt"
+cat /tmp/B07-08_poc.txt 2>&1
+echo "--- md5sum /tmp/fwupdate.bin /tmp/.fwupdate.bin"
+md5sum /tmp/fwupdate.bin /tmp/.fwupdate.bin 2>&1
+echo "--- head -c 52 /tmp/.fwupdate.bin"
+head -c 52 /tmp/.fwupdate.bin 2>&1; echo
+echo "--- factoryd processes / TCP 7777 listeners after the PoC"
+pidof factoryd
+netstat -lnt | grep 7777
+echo "netstat-grep rc=$? (1 = no listener on 7777)"
+echo "--- dmesg | tail -n 5"
+dmesg | tail -n 5
+echo "== LAB END POC =="

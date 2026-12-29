@@ -1,0 +1,83 @@
+== update_ota.tar members
+  uboot.img       262144 B  sha256=d2d03008d0b2de4b5220998c35c3c818fb9ea0c141de0633bd2b372075ab51e3
+  boot.img       3273728 B  sha256=c3603bb45d420b5add619f115bddd3a83e929f134bf9c6c9a0b53ce759d4cf27
+  system.img    49713152 B  sha256=bba3071f9fa12bb66b942ca170fe5167f5871eda26e927cda8951097af2e5b3e
+  files matching manifest/signature/checksum patterns: []
+
+== uboot.img: FIT (flattened device tree image)
+  fdt totalsize=0x600  sha256=d2d03008d0b2de4b5220998c35c3c818fb9ea0c141de0633bd2b372075ab51e3
+  /configurations
+      default = "conf"
+  /configurations/conf
+      description = "rv1106-evb"
+      rollback-index = 00000000
+      loadables = "uboot"
+      fdt = "fdt"
+  /configurations/conf/signature
+      algo = "sha256,rsa2048"
+      key-name-hint = "dev"
+      sign-images = "loadables" "fdt"
+  -- integrity-related nodes (signature / hash / digest) with ALL their properties:
+  /images/uboot/digest
+      value = <32 bytes> 03bc12c3fa1a42ec3da909217d38c8b4
+      algo = "sha256"
+  /images/uboot/hash
+      value = <32 bytes> 8966a1f4e534fcd5205a457b2250b4f3
+      algo = "sha256"
+  /images/fdt/hash
+      value = <32 bytes> 9f596c5683acf8a637b6e1a3cb1669bf
+      algo = "sha256"
+  /configurations/conf/signature
+      algo = "sha256,rsa2048"
+      key-name-hint = "dev"
+      sign-images = "loadables" "fdt"
+      -> has 'value': False
+      -> has 'hashed-nodes': False
+
+== boot.img: FIT (flattened device tree image)
+  fdt totalsize=0x600  sha256=c3603bb45d420b5add619f115bddd3a83e929f134bf9c6c9a0b53ce759d4cf27
+  /configurations
+      default = "conf"
+  /configurations/conf
+      rollback-index = 00000000
+      fdt = "fdt"
+      kernel = "kernel"
+      multi = "resource"
+  /configurations/conf/signature
+      algo = "sha256,rsa2048"
+      padding = "pss"
+      key-name-hint = "dev"
+      sign-images = "fdt" "kernel" "multi"
+  -- integrity-related nodes (signature / hash / digest) with ALL their properties:
+  /images/fdt/hash
+      value = <32 bytes> 034ad17307c6b65f94daa3b81d1a0b87
+      algo = "sha256"
+  /images/kernel/hash
+      value = <32 bytes> 3e4aa9bf3003d54b45d31cbc6fe3b624
+      algo = "sha256"
+  /images/resource/hash
+      value = <32 bytes> 521684af80e748a68e8dc561e3c680f2
+      algo = "sha256"
+  /configurations/conf/signature
+      algo = "sha256,rsa2048"
+      padding = "pss"
+      key-name-hint = "dev"
+      sign-images = "fdt" "kernel" "multi"
+      -> has 'value': False
+      -> has 'hashed-nodes': False
+
+== U-Boot control DTB (uboot.img /images/fdt, the device tree U-Boot runs with)
+  bytes 0x2f200..0x317c6, 44 nodes
+  nodes named 'signature*': 0
+  properties named 'key-*' (rk,key-name-hint / key-source): 0
+  any property containing 'modulus' or 'rsa': 0
+
+== kernel (boot.img /images/kernel, xz-compressed zImage)
+  xz payload at 0x9800+0x2821, decompressed 6969728 B
+  Linux version 5.10.160 (tony@coder) (arm-rockchip830-linux-uclibcgnueabihf-gcc (crosstool-NG 1.24.0) 8.3.0, GNU ld (crosstool-NG 1.24.0) 2.32) #1 Tue Apr 28 09:25:34 CEST 2026
+  occurrences of b'dm-verity': 0
+  occurrences of b'verity': 1
+  occurrences of b'integrity': 2
+  occurrences of b'CONFIG_IMA': 0
+  occurrences of b'evm': 201
+  //chosen/bootargs of the board DTB: earlycon=uart8250,mmio32,0xff4c0000 console=ttyFIQ0 rootwait snd_soc_core.prealloc_buffer_size_kbytes=16 coherent_pool=0

@@ -1,0 +1,28 @@
+{
+  "id": "B14-14",
+  "vendor": "LANCOM",
+  "product": "LC-GS-3528X",
+  "title": "Flash gate mscc_vimage_validate() in switch_app accepts a keyless MD5 digest as the image signature (algorithm selected by image header +0x58; the official 4.30.0503-SU11 image is type 1 = MD5-only) - confirmed by executing the vendor function under qemu-mipsel; the claimed raw-image bypass of the UPX RSA layer is not supported, because every upload/download path calls FirmwareDownload::upx_unpack() first and it fails closed for non-UPX input",
+  "cwe": "CWE-327 (Use of a Broken or Risky Cryptographic Algorithm); CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "n/a",
+  "cvss31_conditional": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H (7.2) only if a path exists that reaches firmware_check() without upx_unpack(); no such path was found in this firmware",
+  "status": "needs_review",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "partially_confirmed",
+    "arch": "mipsel (MIPS32r2 LE, qemu-mipsel 10.2.1)",
+    "command": "cd <report_dir>/_work/emu && qemu-mipsel -L rootfs rootfs/usr/bin/switch_app_emu /tmp/<case>.bin b   # rootfs = squashfs #2 (file 0x276335) + squashfs #3 (0x8CC3BD); switch_app_emu = scratch copy of usr/bin/switch_app with the ELF entry replaced by poc/cave.S (poc/patch_entry.py) and GOT[-0x7fd8] (vtss_trace_global_module_lvl_get) redirected to a stub returning 10; driver: poc/run_emulation.sh, images: poc/make_cases.py",
+    "observed": "case0_official -> mscc_vimage_validate returns 1; case1_forged (TLV type 0, the 2.19 MB XZ OS payload, replaced by a 1.3 KB attacker payload, image_size adjusted, digest recomputed with hashlib.md5, no key) -> returns 1; case2_forged_stale_digest -> 0; case3_type2_rsa (header re-declared type 2, bogus 256-byte signature) -> 0; case4_official_tampered (one payload byte flipped) -> 0. Signature TLV found at image offset 0x68, length 0x10 (0x100 for case3). Level 1: emu_boot_probe.py --rootfs <rootfs> --probe 'GET /' -> outcome NoWebDaemon.",
+    "screenshots": [
+      "image/3_emulation.png"
+    ],
+    "reason": "The mscc gate itself is confirmed dynamically with the vendor's own code and libraries. mscc_vimage_hdrcheck, firmware_check and upx_unpack abort in user mode (control_system_assert_do_reset(): Assertion '0' failed / unhandled C++ exception) because application state (capability table, board info) is not initialised, so the full gate and the UPX container layer were verified statically only. No full-system boot: the management stack is the monolithic switch_app for a Microchip Jaguar2 switch SoC and the harness reports NoWebDaemon."
+  },
+  "notes": "Re-verified against downloads/batch_14/lancom/LC-GS-3528X-4.30.0503-SU11.upx (sha256 matches). CONFIRMED: mscc_vimage_validate @0x74AFA0 dispatches on the image-declared signature type (header +0x58); type 1 = keyless MD5 (md5_calc_n @0x74A754 + memcmp); the official image is type 1. RESOLVED (earlier report open point): the digest is MD5(image[0:0x68] || 0^16 || image[0x78:0x256388]) = 7326aae3e5381e8434d078a2035751d2; the signature is TLV type 1 at image +0x5C and image_size 0x256388 covers all six TLVs (type 1 signature, 0 XZ OS image, 2 squashfs stage2-loader, 3 kernel cmdline, 4 version/date, 5 XZ blob). CORRECTION to the earlier report's Issue 1 (VERIFY_BYPASS, high, cve_candidate=yes, 'Web POST /config/firmware and CLI TFTP/HTTP accept raw MFI images that only face the MD5 gate'): not supported. FirmwareDownload::check() @0x7393D0 -> firmware_check @0x746480 is only reached through FirmwareDownload::upx_unpack() @0x73A418 (callers: firmware_update_async 0x740DDC, firmware_update_async_commit 0x740BCC, download 0x73CD00 used by the icli upgrade/load_image/bootstrap/load_ram commands, and an internal caller at 0x7465B0), and upx_unpack returns 0 only when lc3upx::UpxFileHandler::CheckFirmware() (LANCOM two-level RSA, 'Secure update check failed') succeeds and ExtractFirmware() yields a non-empty image; a non-UPX file logs 'UPX firmware check failed.' and returns the handler status (e.g. 0xff540003) or -1, which callers return as an error. The UPX layer could not be executed under emulation (see emulation.reason), so this correction rests on static control-flow reading. Remaining weakness: the mscc gate itself is MD5-only for the vendor's own images (defence-in-depth failure, CWE-327/347); it becomes a full bypass on any path or model that reaches firmware_check() without upx_unpack(). NOT VERIFIED: UPX signature scheme details, sideband MD5-only data, LANconfig channel, other LANCOM models. No prior partial products existed in report_dir; everything was created in this run. _work/ deleted; poc/ keeps the harness and scripts."
+}

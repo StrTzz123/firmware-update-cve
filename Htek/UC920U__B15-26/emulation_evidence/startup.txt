@@ -1,0 +1,82 @@
+c92c4f7b540e3f872668ac32bcd938863872e7a7192f4e91108761780173db74  boot/uImage
+e31d7dbc6c3d7bcc4172b32a1b1281da4dae68a7225d3d9d9ee31c12d28bc14f  boot/dvf99-evb.dtb
+2d02d94d212e45d02edba031a6d498e44e2da6e550478f220eed51cf985abb37  bin/busybox
+517770dd9b1f9efb2ba1ca62f2006767f22daf354f339ea7e0ed2694a0837f87  data/index.html
+be9caf82aac1eb071485aab02e0a6ace3ba3e29131b2b60ea0590f9429fe611a  data/content.cgi
+142f54e4587972c252260ae99b68afec326f95d35d492d5e285b52a5107f4c10  usr/bin/voip
+1fd1a77594ab1b5d1207557a0c8c300364a12af5fc193dd8ee472d33550f99dc  usr/bin/voip_daemon
+62e1b01e0f61bea94e51bd33fabe5a80ad58b666ae2ec8c3fd0bb5eceb399fe9  etc/rc5.d/S80hlscript
+57e94706bc32e09a2455f6767583ec7e7087f8d8500b331e274659e216fe3b9e  css/cssload.sh
+--- Boot, web and hardware dependencies ---
+lrwxrwxrwx 1 tangzhizhuo users  19 Mar  6  2026 sbin/init -> /sbin/init.sysvinit
+-rw-r--r-- 1 tangzhizhuo users 698 Mar  6  2026 usr/bin/mini_httpd.conf
+lrwxrwxrwx 1 tangzhizhuo users  15 Mar  6  2026 usr/sbin/dropbear -> ./dropbearmulti
+
+etc/rc5.d:
+total 4
+lrwxrwxrwx 1 tangzhizhuo users   18 Mar  6  2026 S10dropbear -> ../init.d/dropbear
+lrwxrwxrwx 1 tangzhizhuo users   21 Mar  6  2026 S15mountnfs.sh -> ../init.d/mountnfs.sh
+lrwxrwxrwx 1 tangzhizhuo users   16 Mar  6  2026 S20syslog -> ../init.d/syslog
+-rwxr-xr-x 1 tangzhizhuo users 4119 Mar  6  2026 S80hlscript
+lrwxrwxrwx 1 tangzhizhuo users   22 Mar  6  2026 S99rmnologin.sh -> ../init.d/rmnologin.sh
+lrwxrwxrwx 1 tangzhizhuo users   23 Mar  6  2026 S99stop-bootlogd -> ../init.d/stop-bootlogd
+Missing link target usr/sbin/dropbearmulti
+5:id:5:initdefault:
+9:si::sysinit:/etc/init.d/rcS
+27:l5:5:wait:/etc/init.d/rc 5
+13:    ubiattach /dev/ubi_ctrl -m $rootfs_safe_new
+16:ubiattach /dev/ubi_ctrl -m 4
+17:until [ -e /dev/ubi1_0 ]
+20:    sleep 0.1
+23:mount -o sync -t ubifs /dev/ubi1_0 /hlfs
+24:mount_rootfs_new
+112:   /usr/bin/voip_daemon &
+118:telnetd &
+119:inetd &
+23:if grep "disable_css=on" /proc/cmdline 2>&1 > /dev/null ; then
+28:echo 1 > /sys/bus/platform/devices/8000000.css/load
+36:        echo 1 > /sys/class/firmware/8000000.css/loading
+38:        echo 0 > /sys/class/firmware/8000000.css/loading
+46:while :
+52:        	STATE=`cat /sys/bus/platform/devices/8000000.css/state`
+55:	if [ "$STATE" != "loaded" ]
+66:		app_dsp &
+26:gal_engine=bf533
+27:defaultmode=480x320-24bpp
+35:defaultmode=480x320-16bpp
+5:dir=/data
+10:port=80
+13:cgipat=**.cgi
+16:host=0.0.0.0
+5:	<frame src="content.cgi">
+--- usr/bin/voip_daemon ---
+ 0x00000001 (NEEDED)                     Shared library: [libjpeg.so.62]
+ 0x00000001 (NEEDED)                     Shared library: [libssl.so.1.1]
+ 0x00000001 (NEEDED)                     Shared library: [libcrypto.so.1.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libcurl.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+--- usr/bin/voip ---
+ 0x00000001 (NEEDED)                     Shared library: [libcurl.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libdl.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libssl.so.1.1]
+ 0x00000001 (NEEDED)                     Shared library: [libcrypto.so.1.1]
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libminigui_ths-3.0.so.12]
+ 0x00000001 (NEEDED)                     Shared library: [libdua.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [librtp.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libasound.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libjpeg.so.62]
+ 0x00000001 (NEEDED)                     Shared library: [liblfds711.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libtiny7z922_6.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libcares.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libresolv.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libdbus-1.so.3]
+ 0x00000001 (NEEDED)                     Shared library: [libglib-2.0.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libstdc++.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libgcc_s.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+--- data/content.cgi ---
+ 0x00000001 (NEEDED)                     Shared library: [libpthread.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]

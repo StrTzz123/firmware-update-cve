@@ -1,0 +1,320 @@
+<HTML lang=tw><HEAD><TITLE>LUMENS - Maintenance</TITLE>
+<META http-equiv=CACHE-CONTROL content=NO-CACHE charset=utf-8>
+<META http-equiv=X-UA-Compatible content=IE=8>
+<SCRIPT src="../bootjs/jquery-1.8.3.min.js"></SCRIPT>
+<!-- The jQuery UI widget factory, can be omitted if jQuery UI is already included -->
+<SCRIPT src="js/vendor/jquery.ui.widget.js"></SCRIPT>
+<!-- The Iframe Transport is required for browsers without support for XHR file uploads -->
+<SCRIPT src="js/jquery.iframe-transport.js"></SCRIPT>
+<!-- The basic File Upload plugin -->
+<SCRIPT src="js/jquery.fileupload.js"></SCRIPT>
+<!-- Bootstrap JS is not required, but included for the responsive demo navigation -->
+<SCRIPT src="js/jquery-ui.min.js"></SCRIPT>
+<!-- <script src="Jquery/bootstrap.min.js"></script> --><!-- Bootstrap styles --><LINK href="css/bootstrap.min.css" rel=stylesheet><!-- Generic page styles --><LINK href="css/style.css" rel=stylesheet><!-- CSS to style the file input field as button and adjust the Bootstrap progress bars --><LINK href="css/jquery.fileupload.css" rel=stylesheet>
+<script src="../js/config.js" type="text/javascript"></script>
+<SCRIPT language=javascript>
+
+  
+function d2h(d) {return d.toString(16);}
+	
+$(document).ready(function() {
+	var intervalID_FW_Upgrade=null;
+
+	var intervalID_FW_Loading	= null;
+	var intervalID_FW_Upgrade	= null;
+	var restart_Msg_Thr			= null;
+	var restartCounter			= 0;
+	var prog_loading_bar		= 0;
+	var restartRtyCnt			= 0;	//Jaison add 2017.06.28
+
+	$.ajax({
+		dataType: 'json',
+		url:   '../vb.htm?getfwupgradestatus=0',
+		data:  '',
+		cache: false,
+		error: function(){
+			alert("Need admin right to access.");
+			document.execCommand("ClearAuthenticationCache");
+	  	},
+		sucess: function(result) {
+		}
+	}).done(function( msg ) {
+		var options = {};
+		var percentVal;
+		var firmwareUpgradeStatus;
+		var firmwareStatus;
+		percentVal 				= msg.percentVal;
+		firmwareUpgradeStatus 	= msg.firmwareUpgradeStatus;
+		firmwareStatus			= msg.status;
+	
+		/* Check Firmware upgrade status */
+		if((percentVal > 1 && percentVal < 100) && (firmwareUpgradeStatus == 0) && (firmwareStatus == 3)){	/* 3 = LFW_SET_FIRMWARE_UPGRADE */
+			/* Running firmware upgarde produce */
+			if(intervalID_FW_Loading != null){
+				clearInterval(intervalID_FW_Loading);
+				intervalID_FW_Loading = null;
+			}
+			$(".container .fileinput-button").hide();
+			$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">System is upgrading now, please don't restart system<h3>");
+			$("#FirmwareUpgradeNotice" ).show( 'slide', options, 1000, null );
+			$('#progress').show();
+			if(intervalID_FW_Upgrade != null){
+				clearInterval(intervalID_FW_Upgrade);
+				intervalID_FW_Upgrade = null;
+			}
+			intervalID_FW_Upgrade = setInterval(checkUpgradePercentFn, 1000);
+		}else{
+			FirmwareUploadProcess();
+		}
+		
+	});
+
+	function confirmRestart()
+	{
+		if(confirm("Do you really want to restart the camera?"))
+			return true;	
+		return false;
+	}
+
+	function delineate(){
+		var theleft, theright;
+		var str = String(window.location);
+		theleft = str.indexOf("fwver=") + 6;
+		theright = str.lastIndexOf("&");
+		return(str.substring(theleft, theright));
+	}
+	
+	function ChangeButton(ctrlName,imageName){				
+		document.images[ctrlName].src=imageName;			
+	}	
+
+	function sleep(delay) {
+        var start = new Date().getTime();
+        while (new Date().getTime() < start + delay);
+    }
+
+	/* --------------------- Stage-1 ---------------------*/
+	function FirmwareUploadProcess(){
+		var url = 'lumens_update.cgi';
+		$('#progress').hide();
+		//$('#OldFW_Block').hide();
+		//$('#NewFW_Block').hide();
+		$('#fileupload').fileupload({
+			url: url,
+			autoUpload: true,
+			dataType: 'json',
+			add: function (e, data) {
+				data.submit(); //this will 'force' the submit in IE < 10
+			},
+			done: function (e, data) {
+				$("#progress" ).hide();
+				$('#progress .progress-bar').css(
+					'width','0%'
+				);
+				$("#FirmwareUpgradeNotice" ).hide();
+
+				/* Goto Stage-2 */
+				FirmwareUpgrade_Start();
+			},
+			fail: function(e, data) {
+			  $("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Uploading file failed!!<h3>");
+			},
+			start: function (e, data){
+				var options = {};
+				$(".container .fileinput-button").hide();
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Uploading...<h3>");
+				$("#FirmwareUpgradeNotice" ).show( 'slide', options, 1000, null );
+				$('#progress').show();
+				$('#progress .progress-bar').css(
+							'width', '0%'
+				);
+				$('#progress .progress-bar').css(
+					'background-color','#5CB85C'
+				);
+			},
+			stop: function (e, date){},
+			progressall: function (e, data) {
+				var progress = parseInt(data.loaded / data.total * 100, 10);
+				$('#progress .progress-bar').css(
+					'width',
+					progress + '%'
+				);
+			}
+		}).prop('disabled', !$.support.fileInput)
+			.parent().addClass($.support.fileInput ? undefined : 'disabled');
+
+		$('#FirmwareUpgradeNotice').hide();
+	}
+
+	/* --------------------- Stage-2 ---------------------*/
+	function refresh_firmware_bar(msg){
+		var percentVal;
+		var firmwareUpgradeStatus;
+		var firmwareStatus;
+		percentVal 				= msg.percentVal;
+		firmwareUpgradeStatus 	= parseInt(msg.firmwareUpgradeStatus);
+		firmwareStatus			= msg.status;
+		$('#OldFW_Block').html("<h4 style=\"color:white\">Old Firmware Version : " + msg.OldVersion + "</4>");
+		$('#NewFW_Block').html("<h4 style=\"color:white\">New Firmware Version : " + msg.NewVersion + "</h4>");
+		$('#OldFW_Block').show();
+		$('#NewFW_Block').show();
+		if( (firmwareUpgradeStatus > 0) || (firmwareStatus < 2) ){				/* 3 = LFW_SET_FIRMWARE_UPGRADE */
+			$('#progress').hide();
+			if(firmwareUpgradeStatus > 0)
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Firmware upgrade failed!! (Error Code : 0x"+d2h(firmwareUpgradeStatus)+")<h3>");
+			else
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Firmware upgrade abort!! <h3>");
+			clearInterval(intervalID_FW_Upgrade);
+			intervalID_FW_Upgrade = null;
+		}else if( percentVal == 100){
+			RestartMsgShow();
+		}else{
+			var progress = parseInt(percentVal / 100 * 100, 10);
+			$('#progress .progress-bar').css(
+				'width',
+				progress + '%'
+			);
+			$('#progress .progress-bar').css(
+				'background-color','red'
+			);
+		}
+	}
+	function checkUpgradePercentFn(){				
+		$.ajax({
+		  dataType: 'json',
+		  url:   '../vb.htm?getfwupgradestatus=0',
+		  data:  "",
+		  cache: false,
+		  error: function(){
+			//alert("Error occured during Ajax request...");
+		  }					  
+		}).done(function( msg ) {
+			refresh_firmware_bar(msg);	
+		});
+	}
+	function FirmwareUpgrade_Start(){
+		var options = {};
+		$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">System is upgrading now, please don't restart system<BR><h3>");
+		$("#FirmwareUpgradeNotice").show( 'slide', options, 1000, null );
+
+		$.ajax({
+		  type:  "GET",
+		  url:   '../vb.htm?setfirmwareupgrade=1',
+		  data:  "",
+		  cache: false,
+		  error: function(){
+		  }					  
+		}).done(function( msg ) {
+			var reponse_msg;
+			var serachRet;
+
+			$('#progress').show();
+			reponse_msg = String(msg);
+			serachRet = reponse_msg.search("NG");
+			if(serachRet == -1){
+				if(intervalID_FW_Upgrade != null){
+					clearInterval(intervalID_FW_Upgrade);
+					intervalID_FW_Upgrade = null;
+				}
+				intervalID_FW_Upgrade = setInterval(checkUpgradePercentFn, 1000);
+			}else{
+				$('#progress').hide();
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Firmware upgrade failed<h3>");
+			}
+
+		});
+	}
+
+	/* --------------------- Stage-3 ---------------------*/     
+	function reDarwRestartMsg(){
+		restartCounter = restartCounter+1;
+		if(restartCounter == 100)
+		{
+			restartRtyCnt++;
+			restartCounter = 90;
+		}
+		var progress = parseInt(restartCounter / 100 * 100, 10);
+		$('#progress .progress-bar').css(
+			'width', progress+'%'
+		);
+		if(restartCounter > 60){
+			$.ajax({
+			  type:  "GET",
+			  url:   '../vb.htm?getlumensstatus=1',
+			  data:  "",
+			  cache: false,
+			  async: true,
+			  error: function(){
+				//alert("Error occured during Ajax request...");
+			  }					  
+			}).done(function( msg ) {
+				if(restart_Msg_Thr != null){
+					clearInterval(restart_Msg_Thr);
+				}
+				$('#progress').hide();
+				var options = {};
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">The firmware has been updated!<h3>");
+				$("#FirmwareUpgradeNotice" ).show( 'slide', options, 1000, null );
+				$("#warningTxt").hide();
+			});
+		}
+
+		if (restartRtyCnt >= 2)
+		{
+				if(restart_Msg_Thr != null){
+					clearInterval(restart_Msg_Thr);
+				}
+				$('#progress').hide();
+				var options = {};
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">The firmware has been updated!<h3>");
+				$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Please reconnect the camera using the new IP address!<h3>");
+				$("#FirmwareUpgradeNotice" ).show( 'slide', options, 1000, null );
+				$("#warningTxt").hide();
+		}
+	}
+    function RestartMsgShow(){
+		var options = {};
+		$("#FirmwareUpgradeNotice").html ("<h3 style=\"color:white\">Restart System & Initialization ...<h3>");
+		$("#FirmwareUpgradeNotice" ).show( 'slide', options, 1000, null );
+		$('#progress .progress-bar').css(
+					'width', '0%'
+		);
+		$('#progress .progress-bar').css(
+			'background-color','blue'
+		);
+		$('#progress').show();
+		if(intervalID_FW_Upgrade != null){
+			clearInterval(intervalID_FW_Upgrade);
+			intervalID_FW_Upgrade = null;
+		}
+
+		if(restart_Msg_Thr != null){
+			clearInterval(restart_Msg_Thr);
+		}
+		restart_Msg_Thr = setInterval(reDarwRestartMsg, 1000);
+    }
+  });	//document END
+</SCRIPT>
+</HEAD>
+<BODY topMargin=0 leftMargin=0 scroll=no style="FONT-SIZE: 62.5%; BACKGROUND-IMAGE: url(images/background.jpg); BACKGROUND-REPEAT: no-repeat; BACKGROUND-COLOR: #000000"><BR>
+<TABLE style="TEXT-ALIGN: center; MARGIN: 0px auto" border=0 cellSpacing=0 cellPadding=0>
+<TBODY>
+<TR align=center vAlign=top>
+<TD style="TEXT-ALIGN: center; MARGIN: 0px auto"><BR>
+<H1 style="COLOR: #FFFFFF">Firmware Upload</H1><BR><BR>
+<DIV id=OldFW_Block>
+<H4>&nbsp;</H4></DIV>
+<DIV id=NewFW_Block>
+<H4>&nbsp;</H4></DIV>
+<DIV class=container><!-- The fileinput-button span is used to style the file input field as button --><SPAN class="btn btn-success fileinput-button"><I class="glyphicon glyphicon-plus"></I><SPAN>Select files...</SPAN> <!-- The file input field used as target for the file upload widget --><INPUT name=files id=fileupload type=file jQuery18306582384603819276="8" multiple> </SPAN><BR><BR>
+<DIV id=FirmwareUpgradeNotice style="HEIGHT: 135px; WIDTH: 640px; POSITION: relative; PADDING-BOTTOM: 0.4em; PADDING-TOP: 0.4em; PADDING-LEFT: 0.4em; DISPLAY: none; PADDING-RIGHT: 0.4em" jQuery18306582384603819276="11"></DIV><!-- The global progress bar -->
+<DIV class=progress id=progress style="DISPLAY: none" jQuery18306582384603819276="7">
+<DIV class="progress-bar progress-bar-success"></DIV></DIV><BR>
+<DIV id=warningTxt style="COLOR: #FFFFFF;FONT-SIZE: 14px"><B>Warning:</B> Upgrading firmware may take a few minutes, please don't turn off the power. </DIV></DIV>
+<DIV></DIV></TD></TR>
+<TR>
+<TD colSpan=4>&nbsp;</TD></TR>
+<TR>
+<TD></<TD>
+<TD colSpan=3></TD></TR></TBODY></TABLE></TR></TABLE>
+<DIV></DIV></BODY></HTML>

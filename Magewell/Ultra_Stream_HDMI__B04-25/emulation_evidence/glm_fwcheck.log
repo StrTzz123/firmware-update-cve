@@ -1,0 +1,39 @@
+# B04-25 Level 2 (qemu-user): the vendor's own .mwf parser (libmw_firmware.so, unmodified) on four packages
+2026-12-29T04:33:22+08:00
+# libraries from ultra_stream_hdmi_rev_e_1_5_372.mwf (Rev E rootfs), harness built by poc/qemu_user/build.sh
+94662214a342376497e0a39867ea7699e79e7ad8d740084913581f705928dd26  usr/lib/libmw_firmware.so.0.4.161
+2a3eeddac22bcd7fd31a0281cf192fe55a7afac33ed7f145ed8a8fa7c54d4fb7  usr/lib/libmw_base.so.0.4.186
+111bc351e898669056d048a90791d4655fcbce2ea9074c0db16f3b8131f91083  fwcheck
+
+$ sha256sum vendor_rev_e.mwf
+85d81aba054f78f2627520a25a3a0198397c1d95a13844d23e69067c9ec858d1  vendor_rev_e.mwf
+$ sha256sum forged_rev_e.mwf
+bed6a7ff1d18ef97caaf3b1569ed2acbe36a02b31ba2667cfa691a10d8a403f7  forged_rev_e.mwf
+$ sha256sum forged_corrupted.mwf
+11d004256d328b5a63d2830055f9ed70809182cfdb1d7930be2a73c7c984ac63  forged_corrupted.mwf
+$ sha256sum forged_badcrc_hdr.mwf
+9dc40b02dfcc8fd0ba60b5c5c5ca0b5251882377b858b89b67074fc5fda71615  forged_badcrc_hdr.mwf
+# forged_rev_e.mwf        = vendor Rev E package + extra ramdisk archive (etc/rcS.d/S99zzpoc), CRC32s recomputed (poc/craft_package.py)
+# forged_corrupted.mwf    = forged_rev_e.mwf with ONE byte flipped inside itb.normal (entry CRC32 not fixed)
+# forged_badcrc_hdr.mwf   = forged_rev_e.mwf with ONE bit flipped in the header CRC32 (file offset 4)
+
+$ qemu-arm -L <rootfs> ./fwcheck vendor_rev_e.mwf
+== vendor_rev_e.mwf
+mw_fw_create(&handle, path) = 0 -> OK (header CRC32 and all entry CRC32s match)
+mw_fw_get_info(handle, hdr) = 0 -> OK
+VERDICT: accepted by the vendor parser (only CRC32s were checked, no signature)
+[exit code 0]
+$ qemu-arm -L <rootfs> ./fwcheck forged_rev_e.mwf
+== forged_rev_e.mwf
+mw_fw_create(&handle, path) = 0 -> OK (header CRC32 and all entry CRC32s match)
+mw_fw_get_info(handle, hdr) = 0 -> OK
+VERDICT: accepted by the vendor parser (only CRC32s were checked, no signature)
+[exit code 0]
+$ qemu-arm -L <rootfs> ./fwcheck forged_corrupted.mwf
+== forged_corrupted.mwf
+mw_fw_create(&handle, path) = 21 -> ERROR (container check failed)
+[exit code 0]
+$ qemu-arm -L <rootfs> ./fwcheck forged_badcrc_hdr.mwf
+== forged_badcrc_hdr.mwf
+mw_fw_create(&handle, path) = 21 -> ERROR (container check failed)
+[exit code 0]

@@ -1,0 +1,51 @@
+{
+  "id": "B13-08",
+  "vendor": "NETGEAR",
+  "product": "ProSAFE FVS336Gv3 Gigabit Dual WAN SSL VPN Firewall, firmware 4.3.3-6 (fvs336gv3_v4.3.3-6.img: 64-byte NS01LTPA header + big-endian CramFS app partition; Cavium Octeon MIPS64r2 N32 big-endian, Linux 2.6.21.7-Cavium-Octeon, BusyBox 1.17.4, TeamF1/Kepler Lua-CGI web UI)",
+  "title": "NETGEAR ProSAFE FVS336Gv3 — Firmware upgrade erases and writes /dev/mtd2 without signature or integrity verification",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); related: CWE-347 (Improper Verification of Cryptographic Signature)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_13/netgear/fvs336gv3_v4.3.3-6.zip",
+  "sha256": "529fb53ea126274d47c3af90eb7a7f6a7eb38907675f3fd69344cfb8bda2699b",
+  "sha256_img": "17ef9066b38b61621fcda4e4f8fe1d9a5371794568f78f5ce9cf53fd60b50044",
+  "file_url": "https://www.downloads.netgear.com/files/GDC/FVS336GV3/fvs336gv3_v4.3.3-6.zip",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/5_emulation.png",
+    "image/4_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "mips64 big-endian (MIPS64r2 Cavium Octeon, N32 ABI) on qemu-system-mips64 -M malta -cpu MIPS64R2-generic (QEMU 10.2.1 patched: INSN_OCTEON, CP0C3_ULRI, $26 thread-pointer mirror on eret), Debian vmlinux-4.19.0-21-5kc-malta, guest initramfs = vendor base rootfs + CramFS app partition at /pfrm2.0",
+    "command": "poc/emu/build_qemu.sh; poc/emu/prepare_rootfs.py <work>; poc/emu/pack_guest.py; poc/emu/vm.py <logdir> <fifo>; echo '@file poc/emu/poc_firmware_upgrade.sh' > <fifo>  (exact QEMU argv: emulation_evidence/rerun_upgrade/argv.txt; replay: emulation_evidence/rerun_upgrade/commands.sh)",
+    "observed": "Vendor boot to '/sbin/rc complete' and 'FVS336GV3 login:', vendor httpd on 80/443 (Codex run: NETGEAR login page over HTTPS). Vendor firmware.upgrade('/tmp/upload/labpoc') without admin session -> ACCESS_DENIED ADMIN_REQD. With ACCESS_LEVEL=0 (authenticated administrator): the unmodified chain firmwareLib.so callFirmwareUpgrade -> bin/upgrade -> upgradeCopy.sh/upgradePrep.sh/upgradeCustom.sh/flashappimage -> mtd_debug ran; vendor mtd_debug printed 'Erased 30539776 bytes from address 0x00000000 in flash', the call returned 0 after 7 s, /sbin/reboot -d 10 was invoked, and the first 1167960 bytes read back from /dev/mtd2 had md5 4be6adc062db561d0ee0a509979c1089 = md5 of the forged image after its 64-byte header (marker lines 'PWNED-FVS336Gv3-UNSIGNED-IMAGE-...' at offset 0).",
+    "screenshots": [
+      "image/5_emulation.png",
+      "image/4_emulation.png"
+    ],
+    "reason": "Confirmed in full-system QEMU from settings_backup.htm:20 (firmware.upgrade()) down to the /dev/mtd2 write, with unmodified vendor binaries/scripts and real MEMERASE/MEMWRITE ioctls on a RAM-backed flash (tmpfs -> loop -> block2mtd, added because Malta has no flash; /sbin/reboot replaced by a logging stub). Not exercised: the HTTP front-end - the HTTPS login with admin/password was accepted by the vendor CGI ('Login Successful for geardomain user admin(Admin)') but the CGI then segfaults in libmips64-octeonmips64-octeon-linux-gnu-umi.so (no Octeon UMI hardware on Malta), so no session cookie is returned and the multipart upload could not be sent; see emulation_evidence/rerun_upgrade/web_frontend_attempt_run4.txt. The bootloader is not part of the image (boot-time verification unknown) and the CLI/TFTP path was verified statically only.",
+    "evidence": [
+      "emulation_evidence/rerun_upgrade/README_rerun.md",
+      "emulation_evidence/rerun_upgrade/transcript.txt",
+      "emulation_evidence/rerun_upgrade/lab_channel.log",
+      "emulation_evidence/rerun_upgrade/console.log",
+      "emulation_evidence/rerun_upgrade/argv.txt",
+      "emulation_evidence/rerun_upgrade/web_frontend_attempt_run4.txt",
+      "emulation_evidence/README_run.md",
+      "emulation_evidence/console.log",
+      "emulation_evidence/guest-page.raw"
+    ]
+  },
+  "notes": [
+    "Re-verified statically against the firmware (read-only): settings_backup.htm:12-31, firmware.lua bytecode strings, firmwareLib.so callFirmwareUpgrade@0xc50 (lua_tolstring, adpCmdExec, strlen, strcat, adpCmdExec; rodata 0xf78/0xf98/0xfb0), bin/upgrade main@0x10000c20, flashappimage, upgradeCustom.sh, upgradeCopy.sh, upgradePrep.sh, utilities.xml:102-111, utilitiesCLI.lua strings, teamf1.cfg.defaults.ascii:229-230.",
+    "Corrections to the analysis report: (1) line numbers - flashappimage dd is line 23 and mtd_debug write lines 26/28 (not 14-16), upgrade.sh md5sum lines 18-20 and dd lines 23/26 (not 12-14); (2) bin/upgrade call sites are the jalr at 0x10000c98/0x10000cbc/0x10000cd0 (the report's 0x10000c94/0xcb0/0xcc8 are the preceding GOT loads); 'exit(0)' at 0x10000ce0 is the failure path of upgradePrep.sh, the normal path ends with printf('Usage: %s <firmware file> ') and exit(-1); (3) the image does contain the kernel (Linux 2.6.21.7-Cavium-Octeon, gzip at CramFS offset 0x4c) and the base rootfs (built-in initramfs at vmlinux+0x47c000) - this closes the open point about /usr/bin/tftp: the client exists as a BusyBox 1.17.4 applet symlink.",
+    "New observations: firmware.upgrade() has a second ACCESS_LEVEL gate (ADMIN_REQD); the settings-restore branch of the same page calls config.verifyChecksum while the firmware branch does not; no boot-time verification of the app partition was found in sbin/rc, etc/userInit, etc/platformInit.",
+    "CVSS: the web path is scored with PR:H because both the page and the Lua library require the administrator role; the TFTP path needs no credentials but an administrator-initiated upgrade (UI:R) and an on-path/answering position (AC:H).",
+    "Deviation: the prompt asks to ssh to 'Tsinghua', but this session already runs on that server (hostname manakaao, no ssh alias); everything was done locally on the server."
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "B06-07",
+  "vendor": "INSYS icom",
+  "product": "EBW",
+  "title": "INSYS icom EBW 2.12.22: no firmware update path verifies a signature - images carry only keyless CRC32 (old-style uImage header), the web updater just displays an MD5 and runs write_flash on /dev/mtd_initramfs, and auto_update downloads <N>.<type>.tar.gz with wget over plain HTTP and trusts the .md5 shipped in the same tarball (no anti-rollback); a forged system image was flashed through the vendor web form and installed by the vendor auto_update from a fake update server in full-system QEMU",
+  "cwe": "CWE-354 (primary), CWE-345, CWE-319",
+  "cvss31": "8.1 CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "Update_EBW_2.12.22_Monitoring_2.6.3.zip (11304939 bytes)",
+  "sha256": "f4c9a060d7a5dbf3aa28876812b467eb9a6d7d764cab9103ef28133b8e4c75c5",
+  "file_url": "https://download.centerdevice.de/2147793b-3b19-4926-a58f-fdafb7b99e03",
+  "report_date": "2026-12-29",
+  "analysis_verdict": "NO_VERIFY (keep=false in the batch analysis: the chain has no signature verification at all)",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "system_EBW_2.12.22 @0: the complete 64-byte uImage header (hcrc a21207e7 / dcrc 0b7ddbe1 = CRC32, no signature field) and lib/libmoros.so web-update strings at file offsets: md5sum -c of the device's own MD5 (0x10499C), MD5 only displayed (0x101A8A), then write_flash to /dev/mtd_initramfs / /dev/mtd_cramfs and dd to part_oem",
+    "image/2.png": "lib/libmoros.so auto_update strings at file offsets: wget -T 120 http:// (0xD61CC), md5sum /tmp/update/%s compared with /tmp/update/%s.md5 from the same tarball (0xD62E8/0xD631C), 'Update succeeded, new system image installed' (0xD5A74) + /sbin/reboot -d1 (0xD5AA4); wiring in etc/crontab:1 and usr/bin/daemon_start:781-784",
+    "image/3.png": "var/web/e:803 UPDATE_PROCEED ('The MD5 checksum should be compared ...'), usr/bin/startup_rsmall:36-37 (update target partitions), :77-81 (shipped default htpasswd), etc/httpd:5 HTTP_REMOTE=1",
+    "image/4_emulation.png": "Full-system QEMU (vendor initramfs unmodified): 401 without credentials; /dev/mtd_initramfs MD5 before = vendor image; POST cgi_c_update with the forged image -> device echoes MD5 155e9b5c...; POST cgi_c_write_image type=k -> partition MD5 = forged image, header shows the recomputed hcrc c38f4827 / dcrc 2c2d0988",
+    "image/5_emulation.png": "Fake update server (plain HTTP) request log: GET /ebw/<serial>/46.system.tar.gz by Wget; device /var/log/auto_update: control run 'Update failed, MD5 checksum wrong' (no reboot), attack run 'Downloaded 46.system.tar.gz' / 'Update succeeded, new system image installed' followed by the self-reboot"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (OABI, glibc 2.3.5 / ELDK 4.1) on qemu-system-arm -M virt -cpu cortex-a15, QEMU 10.2.1, lab-built Linux 6.1.100 with OABI_COMPAT (vendor AT91 kernel cannot boot in QEMU)",
+    "command": "# Run 1 (web upload + auto-update flash): unshare -Urn sh -c 'ip link set lo up; exec python3 -I poc/emu_lab.py --work _work/lab --out _work/out1 --forged _work/lab/system_EBW_2.12.22_forged --hash 4aVoS990iF9vg --ttl 1800' & ; python3 -I poc/poc_run.py _work/lab/ctl.sock _work/out1/console.log _work/lab/system_EBW_2.12.22_forged _work/out1/transcript.txt labpass ; python3 -I poc/emu_ctl.py _work/lab/ctl.sock '{\"op\":\"stop\"}' ; # Run 2 (fresh VM for bad-.md5 control vs matching-.md5 auto_update): unshare -Urn sh -c 'ip link set lo up; exec python3 -I poc/emu_lab.py --work _work/lab --out _work/out2 --forged _work/lab/system_EBW_2.12.22_forged --hash 4aVoS990iF9vg --ttl 1800' & ; python3 -I poc/poc_autoupdate.py _work/lab/ctl.sock _work/out2/console.log _work/out2/transcript_autoupdate.txt labpass ; python3 -I poc/emu_ctl.py _work/lab/ctl.sock '{\"op\":\"stop\"}'",
+    "observed": "Vendor user space boots (thttpd:80, stunnel:443, dnsmasq, crond; unauthenticated GET / -> 401). Web path: POST /cgi_c_update (multipart field update = forged system image, 3,296,269 bytes, MD5 155e9b5c3b87784330b3db6581111876) -> 'Die Datei wurde erfolgreich geladen. MD5-Pruefsumme 155e9b5c...' + write form; POST /cgi_c_write_image type=k -> 'Update laeuft'; read back: head -c 3296269 /dev/mtd_initramfs | md5sum = 155e9b5c3b87784330b3db6581111876 (before: c53c010cd315fbbcbdd2e1b2843b48b7 = vendor image + 0xFF), header hcrc c38f4827 / dcrc 2c2d0988. Auto-update path (no credentials): device wgets http://192.168.1.2:8000/ebw/<serial>/12.data.tar.gz, /ebw/<MAC>/12.data.tar.gz, /ebw/12.data.tar.gz (404) and /ebw/<serial>/46.system.tar.gz; with a non-matching .md5 the device logs 'Update failed, MD5 checksum wrong' and does not write; with the matching .md5 from the same tarball it logs 'Update succeeded, new system image installed' and reboots itself (/sbin/reboot -d1). An exploratory run also stored an attacker-supplied config.txt ('Update succeeded, new configuration stored').",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "emulation_evidence/README_run.md (boot-only pass: 401 on both system images)",
+      "emulation_evidence/poc/run1_web_upload/",
+      "emulation_evidence/poc/run2_autoupdate/"
+    ],
+    "lab_substitutions": "lab web password via the firmware's own htpasswd_changed mechanism (default plaintext not in the image); volatile QEMU mtd-ram flash pre-loaded with the vendor system/data images; no TLS certificate",
+    "not_verified": "booting the forged image (vendor kernel needs AT91 hardware); persistence of the flashed system partition across reboot (in the captured runs LAB_INIT in poc/emu_lab.py invoked 'busybox od'/'tr' applets absent from the vendor BusyBox, causing the magic check to fall into its else branch and dd /lab/system.uimage back onto mtdblock13 on reboot); SMS-triggered update; default web password; Monitoring/ExtApp image",
+    "reason": ""
+  },
+  "notes": "Static evidence re-verified against the real zip (sha256 f4c9a060...): uImage headers (hcrc/dcrc recomputed identical), initramfs at 0x3409BC (5,080,576 bytes, 992 entries), every quoted string/file offset, var/web/e:803, etc/crontab:1, no RSA_verify/EVP_Verify/ECDSA_verify/RSA_public_decrypt in 430 rootfs files. Corrections to the original report: (1) this image boots etc/rc -> usr/bin/startup_rsmall, not startup_moros: /dev/mtd_initramfs -> /dev/mtd13, /dev/mtd_cramfs -> /dev/mtd14, config mtd15, OEM mtdblock16 (the report's partition table is the MoRoS one; update target names unchanged); (2) the auto_update cron line is etc/crontab:1, not line 2; (3) lib/libmoros.so does contain the reflected CRC32 polynomial constant 0xEDB88320 (file offset 0x11456C, zlib crc32 code; no static table) - 'no CRC32 constant' was inaccurate, conclusion unchanged (image with attacker-recomputed CRC32 flashed); (4) uImage header uses the old PPCBoot/U-Boot-1.x field order (hcrc at offset 4, time at 8), the report's CRC values are right; (5) auto_update URL scheme and tarball layout (<uri>/<serial>/<N>.<type>.tar.gz, members <type> + <type>.md5) established dynamically, no image-id request observed; (6) string positions given as file offsets because the report's libmoros_strings.txt line numbers were not re-verifiable; SMS trigger and Monitoring encryption not re-tested. The job prompt said to use 'ssh Tsinghua': the session runs on the Tsinghua server itself, so everything was done locally; all artifacts are on the server."
+}

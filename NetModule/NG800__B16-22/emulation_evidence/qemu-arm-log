@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+# Add a serial transcript and isolate slirp. Preserve hostfwd parameters.
+import os,sys,shlex
+out=os.environ['O']
+a=sys.argv[1:]
+if '-netdev' in a:
+    i=a.index('-netdev')+1
+    assert a[i].startswith('user,')
+    a[i]+=',restrict=on'
+if '-serial' in a:
+    i=a.index('-serial')
+    addr=a[i+1].split(',')[0]
+    assert addr.startswith('unix:'+os.environ['W']+'/')
+    a[i:i+2]=['-chardev', 'socket,id=bootlog,path='+addr[5:]+',server=on,wait=off,logfile='+out+'/harness-console.log','-serial','chardev:bootlog']
+with open(out+'/harness-qemu.txt','a') as f:
+    print(os.getpid(),shlex.join(['/usr/bin/qemu-system-arm',*a]),file=f)
+os.execv('/usr/bin/qemu-system-arm',['/usr/bin/qemu-system-arm',*a])

@@ -1,0 +1,73 @@
+### init chain (as shipped)
+# sysinit is run during boot
+::sysinit:/etc/system/sysinit
+# wait is run after sysinit and before once
+::wait:/etc/system/wait
+# once is run after wait scripts
+::once:/etc/system/once
+#
+# put a getty on a serial line (for a terminal)
+::respawn:-/sbin/getty -L ttyMSM0 115200
+#
+#
+# Stuff to do when restarting the init process
+::restart:/sbin/init
+#
+#
+# Stuff to do before rebooting
+::ctrlaltdel:/sbin/reboot 
+
+# Stuff to do before shutting down is in service_system
+::shutdown:/etc/init.d/service_system.sh system-stop
+148:SYSCFG_FILE=${SYSCFG_DIR}/syscfg.dat
+228:	    echo "[utopia][init] Starting syscfg with default settings using file store (/tmp/syscfg.db)"
+335:/usr/sbin/qrtr-cfg 1
+336:/usr/sbin/qrtr-ns
+337:qrtr_pid=$(pgrep qrtr-ns)
+358:apply_system_defaults
+384:execute_dir $INIT_DIR
+397:	execute_dir "/var/config/run_scripts" &
+826:echo "[utopia][init] Initializing BTLE interface" >> /dev/console
+13:sysevent set system-start
+35:      sysevent set phylink-start
+48:      sysevent set ${SERVICE_NAME}-status started
+### Web configuration flow
+lrwxrwxrwx 1 tangzhizhuo users 18 Oct 15  2021 /home/tangzhizhuo/lab_runs/B10-22/_work/ubi/1404302797/ubifs/etc/lighttpd.conf -> /tmp/lighttpd.conf
+lrwxrwxrwx 1 tangzhizhuo users 14 Oct 15  2021 /home/tangzhizhuo/lab_runs/B10-22/_work/ubi/1404302797/ubifs/www/JNAP/index.cgi -> /usr/sbin/jnap
+447:$lan_ifname=br0
+883:$lan_ipaddr=192.168.1.1
+1034:$http_admin_port=80
+1080:$mgmt_http_enable=1
+1081:$mgmt_https_enable=1
+1734:$ui::remote_disabled=1
+24:    if [ -f $SELF_BIN/lighttpd-rainier-conf.lua ]; then
+26:        lua $SELF_BIN/lighttpd-rainier-conf.lua > /tmp/lighttpd.conf
+52:   CONF_FILE=/etc/lighttpd.conf
+143:   $BIN -f $CONF_FILE
+251:                sysevent set jnap-status "ready"
+19:local remoteDisabled = sc:getboolean('ui::remote_disabled', false)
+20:local httpsEnabled = sc:getboolean('mgmt_https_enable', false)
+75:local function WriteProxyRules()
+80:    if not remoteDisabled then
+99:    if not remoteDisabled then
+192:    WriteProxyRules()
+227:server.document-root    = "/www"
+311:$HTTP["url"] =~ "^/$" {
+320:    if remoteDisabled then
+326:url.rewrite += ( "^/$" => "/ui/local/dynamic/index.html" )
+335:url.rewrite += ( "^/$" => "/ui/remote/dynamic/index.html" )
+432:$SERVER["socket"] == ":11161" { # IGNORE-PORT
+441:$SERVER["socket"] == "[::]:11161" { # IGNORE-PORT
+451:$SERVER["socket"] == ":80" {
+462:$SERVER["socket"] == "[::]:80" {
+470:if httpsEnabled then
+476:    $SERVER["socket"] == ":443" {
+493:    $SERVER["socket"] == "[::]:443" {
+512:$SERVER["socket"] == ":8080" {
+522:$SERVER["socket"] == "[::]:8080" {
+532:$SERVER["socket"] == ":52000" {
+540:$SERVER["socket"] == "[::]:52000" {
+548:$SERVER["socket"] == ":10000" {
+561:$SERVER["socket"] == "[::]:10000" {
+85180c11af61d3740b9107a6a4c865bafa66ee180280ec0ad8c59c2c208f3790  /home/tangzhizhuo/lab_runs/B10-22/_work/ubi/1404302797/ubifs/www/fwupdate.html
+26f30b68995fdfca3b252b6e22d8b311829d792cef2495684736d49622e403ee  /home/tangzhizhuo/lab_runs/B10-22/_work/ubi/1404302797/ubifs/www/ui/local/dynamic/index.html

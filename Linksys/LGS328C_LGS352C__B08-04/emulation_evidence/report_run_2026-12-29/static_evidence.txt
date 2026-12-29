@@ -1,0 +1,210 @@
+== bin/Mercury.snos: upgrade command strings (.rodata, virtual addresses) ==
+0x026297fc: "CreateImage -g '07600001' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null "
+           string start 0x026297fc: "CreateImage -g '07600001' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null "
+0x026299d8: 'cd /tmp/upgrade/image;./iss_imagecheck.sh %s'
+           string start 0x026299d8: 'cd /tmp/upgrade/image;./iss_imagecheck.sh %s'
+0x02629f2c: "(CreateImage -g '07600001' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null) & "
+           string start 0x02629f2c: "(CreateImage -g '07600001' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null) & "
+0x02629f80: '(cat /tmp/upgrade/file_info.txt 2> /dev/null  | grep \'magic number\' | awk \'FS=" "{print $3}\') &'
+           string start 0x02629f80: '(cat /tmp/upgrade/file_info.txt 2> /dev/null  | grep \'magic number\' | awk \'FS=" "{print $3}\') &'
+0x02629fec: '(cd /tmp/upgrade; tar -xf BKS-RTL93xx.image; rm BKS-RTL93xx.image) &'
+           string start 0x02629fec: '(cd /tmp/upgrade; tar -xf BKS-RTL93xx.image; rm BKS-RTL93xx.image) &'
+0x0262a034: '(cd /tmp/upgrade/image;./iss_imagecheck.sh %s) &'
+           string start 0x0262a034: '(cd /tmp/upgrade/image;./iss_imagecheck.sh %s) &'
+
+== bin/Mercury.snos: byte search for key fragments (all occurrences) ==
+CreateImage        6 hits (first 12, as vaddr): 0x26297b4 0x26297fc 0x2629f2d 0x262a3cb 0x262a510 0x262e33c
+iss_imagecheck.sh  2 hits (first 12, as vaddr): 0x26299f0 0x262a04d
+passwd_j           16 hits (first 12, as vaddr): 0x247393f 0x2629cd5 0x2629cfd 0x2629de5 0x2629e12 0x262a279 0x262a2af 0x262a2c9 0x262a2fc 0x262a318 0x262a4cb 0x262e23b
+BKS-RTL93xx        4 hits (first 12, as vaddr): 0x2629935 0x262994b 0x262a006 0x262a01c
+restore success    1 hits (first 12, as vaddr): 0x24b5258
+/tmp/upgrade       40 hits (first 12, as vaddr): 0x2629710 0x262972a 0x2629742 0x2629767 0x262978b 0x26297a1 0x26297cc 0x26297e0 0x262981a 0x262982e 0x2629858 0x262986c
+
+== bin/Mercury.snos: .dynsym FUNC symbols of interest (address size name) ==
+0x00e8e6c0   1592 HttpHandleUpgradeFromMSR
+0x00ecca84    272 sn_cli_fac_fw_cmd
+0x00eccb94    132 snfacDebugFWMode
+0x00f0914c    244 SnMagicNumberStrGet
+0x00f92d84    192 SN_RESTful_FW_Upgrade_TaskMain
+0x00fa7180   5888 SN_RESTful_System_Firmware_Post
+0x00fe762c   3328 SN_RESTful_FW_Uprade_Process
+0x00fe8688   5500 SN_RESTful_System_Config_Restore_Post
+0x01b6dc74    532 execmd_return
+0x01bb2550   1052 CliIssCopyToStartupFile
+0x01bbc970    628 IssFirmwareUpgrade
+0x01bcb930   1868 SNUpgradeFileCheck
+0x01bcc07c   2604 SNUpgradeFile
+0x01bccaa8   1216 SNUpgradeFileCheckInBackground
+0x01bccf68   1268 SNUpgradeFileInBackground
+0x01bcd45c   1808 SN_Upgrade_IMAGE_TO_FLASH
+
+== bin/CreateImage: main() getopt jump table (0x40445c, index = option char - 0x3f) ==
+  -a -> handler 0x401834
+  -b -> handler 0x401784
+  -c -> handler 0x401490
+  -d -> handler 0x4014c8
+  -e -> handler 0x4012b4
+  -f -> handler 0x4012f4
+  -g -> handler 0x401700
+  -h -> handler 0x401824
+  -i -> handler 0x4012c4
+  -m -> handler 0x4012d4
+  -n -> handler 0x401848
+  -o -> handler 0x4017a4
+  -r -> handler 0x401570
+  -t -> handler 0x4017e4
+  -u -> handler 0x401620
+  -v -> handler 0x40172c
+
+== bin/CreateImage: 'jal' targets inside main()'s -d handler (0x4014c8-0x401570) ==
+  0x4014dc: jal 0x403fe0 parser_filename
+  0x401504: jal 0x403860 check_file_crc32
+  0x401534: jal 0x404ae0 (PLT/libc)
+  0x401550: jal 0x404a60 (PLT/libc)
+
+== bin/CreateImage: is decapsulate/exportinfo/main's -d handler calling check_file_crc32? ==
+  decapsulate              0x402d38 size 1108  internal calls: print_image_header@0x402fe4, print_image_header@0x402ff8, exportinfo@0x40301c, exportinfo@0x4030e4
+  exportinfo               0x4029d8 size  864  internal calls: -
+  check_magic_number       0x400ddc size  908  internal calls: execmd_return@0x400e5c, execmd_return@0x400eb4, execmd_return@0x400f4c, execmd_return@0x400f98, execmd_return@0x400fdc, execmd_return@0x40104c, execmd_return@0x401090, execmd_return@0x401100, execmd_return@0x401144
+  check_file_crc32         0x403860 size  852  internal calls: update_crc32@0x403a74, update_crc32@0x403b24
+  check_file_crc32_uboot   0x403bb4 size  876  internal calls: crc32@0x403dbc, crc32@0x403e80
+  update_file_crc32        0x40362c size  564  internal calls: update_crc32@0x403784
+
+== bin/CreateImage: every 'jal' to check_file_crc32 / check_magic_number in the whole .text ==
+  0x401504 in main                       -> check_file_crc32
+  0x401834 in main                       -> check_magic_number
+
+== bin/Mercury.snos: shell command strings around the upgrade code (0x2629700-0x262a700) ==
+0x02629708  if [ -d /tmp/upgrade ];then rm -r /tmp/upgrade;fi;if [ -e /tmp/upgrade/file_info.txt ];then rm /tmp/upgrade/file_info.txt;fi;mkdir /tmp/upgrade; mv '%s' /tmp/upgrade;
+0x026297b4  CreateImage -g '%s' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null 
+0x026297fc  CreateImage -g '07600001' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null 
+0x0262984c  rm '%s/%s'
+0x02629858  /tmp/upgrade
+0x02629868  cat /tmp/upgrade/file_info.txt 2> /dev/null  | grep 'magic number' | awk 'FS=" "{print $3}'
+0x026298c4  cat /tmp/upgrade/file_info.txt 2> /dev/null  | grep 'module' | awk 'FS="-"{print $2}'
+0x0262991c  cd /tmp/upgrade; tar -xf BKS-RTL93xx.image; rm BKS-RTL93xx.image
+0x02629960  if [ -e /tmp/upgrade/current_config ];then echo 3 ;else if [ -e /tmp/upgrade/image ];then echo 1 ;else echo 2 ;fi;fi;
+0x026299d8  cd /tmp/upgrade/image;./iss_imagecheck.sh %s
+0x02629a08  if [ -d /tmp/upgrade ];then rm -r /tmp/upgrade;fi;
+0x02629a3c  cd /tmp/upgrade/image;./iss_imageupgrade.sh %d %s %s %s
+0x02629a74  /dev/mtd4
+0x02629a80  reserve
+0x02629a88  /dev/mtd5
+0x02629a94  cd /tmp/upgrade/image;./iss_nand_imageupgrade.sh %d %s %s %s
+0x02629ad4  /dev/mtd6
+0x02629ae0  cd /tmp/upgrade/image;./iss_nand_imageupgrade_with_rescue.sh %d %s %s %s %s
+0x02629b2c  /dev/mtd8
+0x02629b38  /dev/mtd9
+0x02629b44  [%s(%d)]: 
+0x02629b50  need to check HW spec
+0x02629b68  need to implement and design a backup image
+0x02629b98  if [ -d /tmp/upgrade ];then `rm -r /tmp/upgrade`;fi;
+0x02629bd0  fw_setsys dualfname0 %s
+0x02629be8  fw_setsys dualfname1 %s
+0x02629c00  Firmware upgrade successful ..!!!
+0x02629c24  cd /mnt/data/iss_config/;rm current_config/SNCSR.conf  current_config/users current_config/privil ;ls -al
+0x02629c90  cd  /tmp/upgrade;sed -i '1i root::0:0:root:/:/bin/sh' current_config/passwd_j;sed -i 's/ //g' current_config/passwd_j
+0x02629d08  cd  /tmp/upgrade;mv current_config/SNCSR.conf /mnt/data/iss_config/current_config;mv current_config/users /mnt/data/iss_config/current_config;mv current_config/privil /mnt/data/iss_config/current_config;mv current_config/passwd_j /mnt/data/iss_config/current_config/passwd_jwt; sleep 1; sync;
+0x02629e34  if [ -e /mnt/data/iss_config/current_config/SNCSR.conf ]; then echo 1;fi;
+0x02629e80  (if [ -d /tmp/upgrade ];then rm -r /tmp/upgrade;fi;if [ -e /tmp/upgrade/file_info.txt ];then rm /tmp/upgrade/file_info.txt;fi;mkdir /tmp/upgrade; mv '%s' /tmp/upgrade; ) &
+0x02629f2c  (CreateImage -g '07600001' -d '/tmp/upgrade/%s' -o /tmp/upgrade 2> /dev/null) & 
+0x02629f80  (cat /tmp/upgrade/file_info.txt 2> /dev/null  | grep 'magic number' | awk 'FS=" "{print $3}') &
+0x02629fe0  rm %s/%s
+0x02629fec  (cd /tmp/upgrade; tar -xf BKS-RTL93xx.image; rm BKS-RTL93xx.image) &
+0x0262a034  (cd /tmp/upgrade/image;./iss_imagecheck.sh %s) &
+0x0262a070  /mnt/data/iss_config/
+0x0262a088  sn_FWStatus.txt
+0x0262a098  Firmware upgrade fail
+0x0262a0b0  %s/image/series_vmlinux.bix
+0x0262a0d0  eraseall /dev/mtd4
+0x0262a0e4  eraseall /dev/mtd5
+0x0262a0f8  flash_eraseall /dev/mtd5
+0x0262a114  flash_eraseall /dev/mtd6
+0x0262a130  flash_eraseall /dev/mtd8
+0x0262a14c  flash_eraseall /dev/mtd9
+0x0262a168  nandwrite -p /dev/mtd5 /tmp/upgrade/image/series_vmlinux.bix
+0x0262a1a8  nandwrite -p /dev/mtd6 /tmp/upgrade/image/series_vmlinux.bix
+0x0262a1e8  nandwrite -p /dev/mtd8 /tmp/upgrade/image/series_vmlinux.bix
+0x0262a228  nandwrite -p /dev/mtd9 /tmp/upgrade/image/series_vmlinux.bix
+0x0262a268  %scurrent_config/passwd_jwt
+0x0262a284  cd /mnt/data/iss_config/;cp current_config/passwd_jwt current_config/passwd_j;sed -i '/root::0:0:root/d' current_config/passwd_j;
+0x0262a308   current_config/passwd_j
+0x0262a324  Account backup failed.
+0x0262a33c  rm -f /tmp/app/%s.cfg;cd /mnt/data/iss_config/;tar -cvf Config.tar.bz2 current_config/SNCSR.conf current_config/users current_config/privil %s;CreateImage -e -f  Config.tar.bz2 -g %s -v 3.01.158 -m %s -n %s -t Config -o /tmp/app; rm /mnt/data/iss_config/Config.tar.bz2 %s
+0x0262a44c  /tmp/app/%s.cfg
+0x0262a45c  current_config/iss.conf
+0x0262a474  current_config/SNCSR.conf
+0x0262a490  current_config/users current_config/privil 
+0x0262a4bc  current_config/passwd_jwt
+0x0262a4d8  current_config/sslservcert
+0x0262a4f4  current_config/banner.txt
+0x0262a510  CreateImage -e -f  Config.tar.bz2 -g %s -v 3.01.158 -m %s -n %s -t Config -o /tmp/app
+0x0262a568  cp Config.tar.bz2 /tmp/app/%s.cfg
+0x0262a58c  rm -f /tmp/app/%s.cfg;cd /mnt/data/iss_config/;tar -cvf Config.tar.bz2 %s %s %s %s %s %s; %s; rm /mnt/data/iss_config/Config.tar.bz2 %s
+0x0262a614  rm -f /tmp/app/%s.cfg;cd /mnt/data/iss_config/;cp  %s %s %s %s %s %s Config.tar.bz2; %s; rm /mnt/data/iss_config/Config.tar.bz2 %s
+0x0262a698  SNUpgradeFile
+0x0262a6a8  SN_Upgrade_IMAGE_TO_FLASH
+0x0262a6d0  WEBNM: Attempt to block the user failed
+0x0262a6f8  WEBNM: A
+
+== vendor files quoted in the report ==
+-- etc/inittab (3 lines)
+   1  ::sysinit:/etc/rc
+   2  ttyS0::respawn:/bin/sh
+-- etc/passwd (2 lines)
+   1  root::0:0:root:/:/bin/sh
+-- etc/rc (241 lines)
+ 201  if [ -f /sbin/ubusd ]; 
+ 202      then
+ 203      ubusd &
+ 204  fi;
+ 205  #if [ -f /sbin/uhttpd ]; 
+ 206  #    then
+ 207  #    mkdir /www
+ 208  #    uhttpd -p 80 -h /www -u /api -a b -X d &
+ 209  #fi;
+ 210  if [ -f /sbin/uhttpd ]; 
+ 211      then
+ 212      mkdir /www
+ 213      uhttpd -p 8000 -h /www -u /api -a b -X d &
+ 214  #    uhttpd -s 443 -C /etc/ssl/certs/device.crt -K /etc/ssl/certs/device.key -h /www -u /api -a b -X d &
+ 215  fi;
+ 217  if [ -f /usr/sbin/telnetd ]; 
+ 218      then
+ 219      telnetd -p 8088 &
+ 220  fi;
+ 222  if [ -f /mnt/data/iss_config/current_config/passwd_jwt ];
+ 223      then
+ 224      cp /mnt/data/iss_config/current_config/passwd_jwt  /etc/passwd
+ 225      sync
+ 226  fi;
+ 228  #
+ 229  # start application
+ 230  #
+ 231  #if [ $RESULT -eq 0 ] && [ -f "/bin/diag" ]; then
+ 232  #    diag
+ 233  #fi
+ 234  cd /tmp/app/
+ 235  mtd_debug read /dev/mtd5 0 100  image1.img 2> /dev/null
+ 236  CreateImage -r ./image1.img > image1.txt
+ 237  mtd_debug read /dev/mtd6 0 100  image2.img 2> /dev/null
+ 238  CreateImage -r ./image2.img > image2.txt
+ 239  CreateImage -a checkmagic_number
+ 240      Mercury.snos 
+-- etc/fw_env.config (20 lines)
+   1  # Configuration file for fw_(printenv/saveenv) utility.
+   2  # Up to two entries are valid, in this case the redundant
+   3  # environment sector is assumed present.
+   4  # Notice, that the "Number of sectors" is ignored on NOR and SPI-dataflash.
+   5  # Futhermore, if the Flash sector size is ommitted, this value is assumed to
+   6  # be the same as the Environment size, which is valid for NOR and SPI-dataflash
+   8  # NOR example
+   9  # MTD device name    Device offset    Env. size    Flash sector size    Number of sectors
+  10  /dev/mtd1        0x0000        0x10000        0x10000
+  11  #/dev/mtd2        0x0000        0x1000        0x1000
+  13  # MTD SPI-dataflash example
+  14  # MTD device name    Device offset    Env. size    Flash sector size    Number of sectors
+  15  #/dev/mtd5        0x4200        0x4200
+  16  #/dev/mtd6        0x4200        0x4200
+  18  # NAND example
+  19  #/dev/mtd0        0x4000        0x4000        0x20000            2

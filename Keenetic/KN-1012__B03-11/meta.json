@@ -1,0 +1,26 @@
+{
+  "id": "B03-11",
+  "vendor": "Keenetic",
+  "product": "KN-1012",
+  "title": "ECDSA firmware signature covers the image body only and excludes the 60-byte ZNBG trailer (verification scope gap; no impact demonstrated in ndm, bootloader not in image)",
+  "cwe": "CWE-347",
+  "cvss31": "n/a",
+  "status": "not_cve",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png"
+  ],
+  "notes": "Re-verified against the firmware (sha256 f4459c24bbf10c71bd30fb01925b70853ff4b87ccf940aa78286c24a6fe7abda) by static analysis only; no device, no network. CONFIRMED: the ECDSA signature (secp256k1/SHA-256, leaf 'Firmware Signing Certificate') covers exactly the image body [0, 0x1E60000) = 243 blocks of 0x20000 with the TLV block rebuilt (76-byte signature value and segment CRC field zeroed, 0xFF padding); reproduced offline, SHA-256 deb48dc90a81745c11c985c6355304c0c1531676dfc3c794f52ff5980bfa75aa, verify VALID. The 60-byte ZNBG trailer is outside the signature and is checked only by magic, a hard-coded firmware ID 0x00801012 (Firmware::Close) or a non-zero test (ndm_fw_dump_), a non-empty ID string and a CRC-32 of the body; a trailer with the ID string rewritten to 'KN-1012 9.99.C.9.9-9' passes all ndm checks and the signature still verifies (poc/verify_trailer_gap.py). NO IMPACT DEMONSTRATED: ndm does not consume the trailer fields (the ZNBG constant is referenced only in Firmware::Close; model/version/hardware-ID decisions use the signed TLV), and the traced install path does not write the trailer to flash (SysFlush 0x354f80 writes only full device buffers; Close validates the trailer from the unflushed buffer and verifies only the written bytes). Bootloader (U-Boot) is not in the image. Status needs_review: not CVE-worthy on the current evidence. Differences from the earlier analysis report: (1) the signing curve is secp256k1 with explicit ECParameters, not NIST P-256; (2) the signature verification was reproduced (earlier report: 50+ attempts failed); (3) the earlier claim that the trailer is written to and resides in flash is not supported by the traced install path; (4) Close compares the trailer firmware ID with the hard-coded 0x00801012, not with the TLV value; (5) unsquashfs is not installed on the server, the rootfs was re-extracted with a standard-library reader (SquashFS 4.0 variant: 32-byte basic directory inodes with 16-bit file_size/offset, directory file_size includes 3 padding bytes, some inodes span metadata blocks); (6) TLV tags and lengths are big-endian. Confirmed from the earlier report: TrailerSize()=60 (0x34f960), CheckSignature__ callers 0x2a47b8 and 0x356114, ndm_fw_dump_ 'sub x21, x2, #0x3c' at 0x132cbc, EVP_DigestVerify* addresses, X509_verify_cert 0x13583c, ndm_tlv_table_img_offs_crc = (8, 4), no certificate validity check (leaf expired 2023-11-17), no FIT signature node. Not verified: bootloader behaviour, other firmware versions, dynamic behaviour. CVSS is provisional (worst case: a bootloader consumes the trailer).",
+  "emulation": {
+    "level": "not_feasible",
+    "status": "not_verified",
+    "arch": "unknown",
+    "command": "n/a (static verification only)",
+    "observed": "No dynamic emulation was performed for this report.",
+    "screenshots": [],
+    "reason": "Static analysis report without dynamic emulation run."
+  }
+}

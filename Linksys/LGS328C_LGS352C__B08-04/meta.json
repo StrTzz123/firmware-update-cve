@@ -1,0 +1,58 @@
+{
+  "id": "B08-04",
+  "vendor": "Linksys",
+  "product": "LGS328C / LGS352C",
+  "title": "Linksys LGS328C / LGS352C 1.00.01.02: the firmware update has no signature verification - the vendor gate 'CreateImage -g 07600001 -d <file>' only compares a constant magic and two key-less CRC32 values (vendor crc32 = zlib.crc32(buf, 0xffffffff) ^ 0xffffffff), the model check (iss_imagecheck.sh), the support list and the flasher script are taken from the uploaded package itself, and series_vmlinux.bix is written with nandwrite without further checks; a container forged on the host (8 re-stamped CRC bytes) is accepted by the vendor CreateImage under qemu-mips and inside the full-system emulated device, where the package's replaced script runs as uid 0",
+  "cwe": "CWE-347 (primary), CWE-353, CWE-345",
+  "cvss31": "6.8 CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "LGS328C-LGS352C_1.00.01.02.imag (18534464 bytes, version 1.00.01.02, Realtek SDK 3.2.0)",
+  "sha256": "062d5c89f2645585f1ee2af3b198e1ab980065dacd9185c2555c49cf5dd04fa8",
+  "file_url": "https://downloads.linksys.com/support/assets/firmware/LGS328C-LGS352C_1.00.01.02.imag",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "bin/CreateImage (disassembly): main() '-d' handler calls check_file_crc32 at 0x401504 (unless -s); check_file_crc32 0x403860 compares the header magic with the -g value (0x4039e4) and two CRC32 values (0x403a74/0x403abc, 0x403b24/0x403b48) - no signature, no key",
+    "image/2.png": "bin/Mercury.snos .rodata 0x02629708-0x0262a034: popen() command strings of SNUpgradeFileCheck / SNUpgradeFile (gate 'CreateImage -g 07600001 -d ...', './iss_imagecheck.sh %s' and './iss_nand_imageupgrade.sh' taken from the package, 'root::' forced into restored account file, background variants with '&')",
+    "image/3.png": "image/iss_imagecheck.sh:1-13 (greps supportlist.txt shipped in the same package) and image/iss_nand_imageupgrade.sh:7-11,32-34,43-49 (optional u-boot write to /dev/mtd0, flash_eraseall + nandwrite of series_vmlinux.bix without verification)",
+    "image/4_emulation.png": "Level 2 (qemu-mips 10.2.1, vendor bin/CreateImage -L <rootfs>): vendor image exit 0; tampered container with stale CRC exit 1 'strerror:Invalid argument'; tampered container with re-computed CRC (data 0x347be292, header 0x26d9c3c5) exit 0 and decapsulated; wrong magic exit 1, accepted when passed as -g",
+    "image/5_emulation.png": "Level 1 (qemu-system-mips Malta, vendor CPIO rootfs): vendor command sequence replayed in the booted firmware - original package rejects an unknown board (1), stale CRC rejected (exit 1), forged container accepted (exit 0, type 1, PWN-BOARD line in its own support list, forged iss_imagecheck.sh returns 0 and 'ran as uid 0'); same VM: telnetd :8088 root login with empty password"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipseb (MIPS32r2 big-endian, uClibc 0.9.33, Realtek RTL930X/931X SDK 3.2.0); vendor kernel 3.18.24 replaced by Debian vmlinux-4.19.0-21-4kc-malta",
+    "command": "level 1: python3 -I poc/emu/run_vm.py <root.cpio> ~/datasets/kernels/mipseb <images> <work> <out>  (qemu-system-mips -M malta -cpu 24Kf -m 512M -accel tcg -kernel vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/init panic=-1' -netdev user,restrict=on,hostfwd=...:8000,hostfwd=...:8088 -device pcnet; poc/emu/guest_gate.sh replays the SNUpgradeFileCheck command strings); level 2: bash poc/gate_qemu_user.sh <rootfs> <images> <out>  (qemu-mips -L <rootfs> bin/CreateImage -g 07600001 -d <file> -o <dir>)",
+    "observed": "vendor init -> /etc/rc ran: uhttpd :8000 (HTTP/1.1 200 OK to GET /), telnetd :8088 (root, empty password, Uid 0); CreateImage -g '07600001' -d /tmp/upgrade/tampered_stale_crc.imag -> exit 1 'strerror:Invalid argument', no file_info.txt; same for /tmp/upgrade/tampered.imag -> exit 0, header crc 0x26d9c3c5, data crc 0x347be292, tar -xf unpacks FORGED.txt + replaced iss_imagecheck.sh (225 bytes), ./iss_imagecheck.sh NOT-A-LINKSYS-BOARD -> 0 (vendor script -> 1), /tmp/forged_marker.txt 'forged iss_imagecheck.sh ran as uid 0'; qemu-user cases A-F: exit 0/1/0/1/0/1; Mercury.snos itself exits 139 after 'NP_BOARD [SnBoardMagicNumberGet(1422)]: Fail'",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "emulation_evidence/README_run.md (Codex base record: boot to uhttpd, GET / -> 200)",
+      "emulation_evidence/report_run_2026-12-29/l1_full_system/",
+      "emulation_evidence/report_run_2026-12-29/l2_qemu_user_gate.log",
+      "emulation_evidence/report_run_2026-12-29/forge.log"
+    ],
+    "reason": "Scope: the verification covers the vendor gate tool (unmodified bin/CreateImage with the device's command line) and the vendor SNUpgradeFileCheck command sequence replayed inside the full-system guest, plus the telnet root login. The HTTP/REST upload handlers (hosted by Mercury.snos) could not be driven: Mercury.snos exits 139 on the Malta board because the Realtek switch driver cannot load, so no HTTP upload request was sent and the handlers' authentication was not re-verified; the NAND write (no MTD) and any U-Boot boot-time check (U-Boot is not in the image) were not exercised."
+  },
+  "notes": [
+    "Verdict of the analysis report (NO_VERIFY: no signature verification at all) holds; two of its technical statements were corrected by re-verification (static and dynamic):",
+    "CORRECTION 1: the report/verdict.json say check_file_crc32 is dead code on the device path and even the CRC32 is not executed. Wrong: main()'s '-d' option handler (bin/CreateImage 0x4014c8) calls check_file_crc32 at 0x401504 before decapsulate(); the upgrade command 'CreateImage -g 07600001 -d ... -o ...' has no '-s'. A container with stale CRC fields is rejected with exit code 1 ('strerror:Invalid argument').",
+    "CORRECTION 2: the report says the -g magic is never compared. Wrong: check_file_crc32 compares header word 0 with the value given by -g (0x4039c4-0x4039e4; -g handler strtoul at 0x401700 stores it at 0x4150b0). Only check_magic_number (0x400ddc, fw_printenv based) is limited to the '-a' mode.",
+    "Accurate description: key-less CRC32 + constant magic (0x07600001), i.e. an attacker re-computes 8 bytes. The vendor CRC is the standard CRC-32 table (poly 0xEDB88320 at 0x415210) with the register starting at 0 and no final complement = zlib.crc32(buf, 0xffffffff) ^ 0xffffffff; plain zlib.crc32 does not reproduce the vendor fields. The device itself builds config-backup containers with the same tool ('CreateImage -e -f Config.tar.bz2 -g %s ...', .rodata 0x0262a510).",
+    "Line/address corrections: active 'uhttpd -p 8000 -h /www -u /api -a b -X d &' is /etc/rc:213 (/etc/rc:214 is the commented-out HTTPS line); 'cp .../passwd_jwt /etc/passwd' is /etc/rc:224 (block 222-226, verdict.json says 226); telnetd -p 8088 is /etc/rc:219 (ok); CliIssCopyToStartupFile starts at 0x1bb2550 (size 1052), 0x1bb27a0 is inside it; container header layout: magic 0x00, header CRC 0x04, date 0x08, filesize 0x0c, company 0x10 (8 bytes), data CRC 0x18, version 0x1c (4 bytes), module 0x20.",
+    "The '<series>_u-boot.bin' -> /dev/mtd0 block (lines 10-41, write at line 34) was attributed to iss_imageupgrade.sh (NOR) only; it is present in iss_nand_imageupgrade.sh (the script the main chain runs) as well. In the NAND variant the preceding erase gets an unexpanded 'expr' string as size (lines 27-30 lack backticks), so only the write would be effective. Not exercised.",
+    "Verified unchanged: all quoted .rodata strings and addresses (0x02629708, 0x026297fc, 0x02629868, 0x0262991c, 0x02629960, 0x026299d8, 0x02629c90, 0x02629d08, 0x02629f2c, 0x02629fec, 0x0262a034), .dynsym addresses of HttpHandleUpgradeFromMSR 0xe8e6c0, IssFirmwareUpgrade 0x1bbc970, SNUpgradeFileCheck 0x1bcb930, SNUpgradeFile 0x1bcc07c, SNUpgradeFileCheckInBackground 0x1bccaa8, SN_RESTful_FW_Uprade_Process 0xfe762c, call graph (InBackground pair called only by SN_RESTful_FW_Uprade_Process; SNUpgradeFileCheck called by HttpHandleUpgradeFromMSR, IssFirmwareUpgrade, CliIssCopyToStartupFile, SN_RESTful_System_Config_Restore_Post), iss_imagecheck.sh, iss_nand_imageupgrade.sh:47-49, /etc/inittab, /etc/passwd, decapsulate S_ISREG 0x402df8 and size check 0x402f7c-0x402f90.",
+    "Extra dynamic finding: in the emulated device telnetd on TCP 8088 (started by /etc/rc:219) accepts user root with an empty password (shipped /etc/passwd 'root::0:0:root:/:/bin/sh').",
+    "PoC forged container: tampered.imag sha256 261080b888e3f46ca981b0ef4f7435f2daa5855865c1f949277db8c8565fd163 (series_vmlinux.bix byte-identical, sha256 82ab699eacfbdd978695fff658e3007ff56b8689528514092abb8bc0b58eb9c4); stale-CRC control sha256 87e5310e1fcf72b3f24f6b0e54e0a55e77d19b1e0b1e5cd57e6f13e657ff7867.",
+    "Job deviation: this job ran on the Tsinghua server itself (hostname manakaao); 'ssh Tsinghua' has no alias here, so all work was done directly on this machine inside report_dir.",
+    "PoC/tooling note: bin/CreateImage sprintf()s '<-o dir>/BKS-RTL93xx.image' into a 128-byte stack buffer in decapsulate (jal sprintf at 0x403058, buffer at fp+0xd8, saved $fp at fp+0x158): an '-o' path of 110 characters or more overwrites the saved frame pointer and the tool exits 139 (SIGSEGV under qemu-mips) after writing BKS-RTL93xx.image and file_info.txt; 109 characters or fewer are fine. Not reachable on the device, which passes -o /tmp/upgrade. poc/gate_qemu_user.sh runs every case in its own directory with '-o .'. poc/forge.py output is deterministic (new tar members carry the vendor header date)."
+  ]
+}

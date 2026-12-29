@@ -1,0 +1,16 @@
+$ SSH_ASKPASS=askpass_good.sh ssh -p 56053 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o GlobalKnownHostsFile=/dev/null -o LogLevel=INFO -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o ConnectTimeout=30 root@127.0.0.1 -- 'echo '"'"'--- PoC: persistent write surface from the SSH session ---'"'"'; touch /root/.poc_b12_20 && echo marker > /etc/poc_b12_20 && ls -la /root/.poc_b12_20 /etc/poc_b12_20; mkdir -p /mnt/boot && mount -t vfat /dev/mmcblk2p1 /mnt/boot && touch /mnt/boot/POC_MARKER && ls -la /mnt/boot'
+Warning: Permanently added '[127.0.0.1]:56053' (ED25519) to the list of known hosts.
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+--- PoC: persistent write surface from the SSH session ---
+-rw-------    1 root     root             7 Dec 28 14:27 /etc/poc_b12_20
+-rw-------    1 root     root             0 Dec 28 14:27 /root/.poc_b12_20
+total 28733
+drwx------    2 root     root         16384 Jan  1  1970 .
+drwxr-xr-x    3 root     root          1024 Dec 28 14:27 ..
+-rwx------    1 root     root      29346304 Nov 18 11:54 Image
+-rwx------    1 root     root             0 Dec 28 14:27 POC_MARKER
+-rwx------    1 root     root         55921 Nov 18 11:54 imx8mp-olimex.dtb
+
+[ssh exit=0]

@@ -1,0 +1,64 @@
+# usr/bin/rk_ota  (update_ota.tar -> system.img -> /usr/bin/rk_ota, stripped ARMv7-A)
+# llvm-objdump -d --start-address=0x14700 --stop-address=0x147f8  (+ .rodata string of movw/movt pairs)
+14700: push {r11, lr}
+14704: add r11, sp, #4
+14708: sub sp, sp, #64
+1470c: str r0, [r11, #-0x30]
+14710: str r1, [r11, #-0x34]
+14714: strd r2, r3, [r11, #-60]
+14718: bl 0x13674
+1471c: mov r3, r0
+14720: cmp r3, #0
+14724: beq 0x14744
+14728: sub r1, r11, #40
+1472c: ldrd r2, r3, [r11, #12]
+14730: strd r2, r3, [sp]
+14734: ldrd r2, r3, [r11, #-60]
+14738: ldr r0, [r11, #-0x30]
+1473c: bl 0x12c68
+14740: b 0x1475c
+14744: sub r1, r11, #40
+14748: ldrd r2, r3, [r11, #12]
+1474c: strd r2, r3, [sp]
+14750: ldrd r2, r3, [r11, #-60]
+14754: ldr r0, [r11, #-0x30]
+14758: bl 0x12fb4
+1475c: sub r1, r11, #24
+14760: ldrd r2, r3, [r11, #12]
+14764: strd r2, r3, [sp]
+14768: ldrd r2, r3, [r11, #4]
+1476c: ldr r0, [r11, #-0x34]
+14770: bl 0x12fb4
+14774: mov r3, #0
+14778: str r3, [r11, #-0x8]
+1477c: ldr r3, [r11, #-0x8]
+14780: cmp r3, #15
+14784: bgt 0x147e8
+14788: sub r2, r11, #40
+1478c: ldr r3, [r11, #-0x8]
+14790: add r3, r2, r3
+14794: ldrb r2, [r3]
+14798: sub r1, r11, #24
+1479c: ldr r3, [r11, #-0x8]
+147a0: add r3, r1, r3
+147a4: ldrb r3, [r3]
+147a8: cmp r2, r3
+147ac: beq 0x147d8
+147b0: movw r3, #0x9514
+147b4: movt r3, #0x2
+147b8: ldr r3, [r3]
+147bc: ldr r2, [r11, #-0x30]
+147c0: movw r1, #0x7bf4         ; "MD5Check is error of %s"
+147c4: movt r1, #0x1
+147c8: mov r0, r3
+147cc: bl 0x10ed8 <fprintf@plt>
+147d0: mvn r3, #0
+147d4: b 0x147ec
+147d8: ldr r3, [r11, #-0x8]
+147dc: add r3, r3, #1
+147e0: str r3, [r11, #-0x8]
+147e4: b 0x1477c
+147e8: mov r3, #0
+147ec: mov r0, r3
+147f0: sub sp, r11, #4
+147f4: pop {r11, pc}

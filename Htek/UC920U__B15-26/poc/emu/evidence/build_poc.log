@@ -1,0 +1,13 @@
+== 1. PoC payload (freestanding ARMv7 bind shell) replaces overlay/wpa_supplicant
+   ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, BuildID[sha1]=f1dcb5440df23adfaedebdcbc8875352ab5a20a3, not stripped
+== 2. rebuild RES_COM.zip (7z archive) with the replaced overlay binary
+   vendor  overlay/wpa_supplicant: 1381656 bytes, sha256 2147eb807f59124c200ca14426f5617c
+   PoC     overlay/wpa_supplicant: 1792 bytes, sha256 985410461304f27b42b2f8756cf13675
+   rebuilt RES_COM.zip: 4800314 bytes
+== 3. tampered.rom: flip one payload byte, keep the vendor header
+flipped byte at 0x700000: ff -> 00 (header left untouched)
+== 4. tampered_sumfix.rom: same byte flipped, only the 16-bit sum rebalanced
+rebalanced the checksum halfword at 0x04 (length word and stored MD5 left untouched) -> tampered_sumfix.rom
+== 5. forged.rom: replaced member + recomputed length word / checksum / MD5
+replaced member RES_COM.zip: 4800314 bytes from RES_COM.zip
+wrote forged.rom (41207136 bytes) with recomputed length word / checksum / MD5

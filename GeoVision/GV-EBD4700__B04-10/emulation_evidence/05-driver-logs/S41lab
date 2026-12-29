@@ -1,0 +1,20 @@
+#!/bin/sh
+# Guest RAM only. Generic factory profile and the sensor mapping in vendor init.sh.
+echo '[B04] generic UNIPC-C lab profile (synthetic, NOT a device identity)'
+mkdir -p /tmp/board-model /config /cfgbak /calibration
+echo NET_CAM > /tmp/board-model/producttype
+echo GZ_TEST > /tmp/board-model/sensortype
+echo UNIPC-C > /tmp/board-model/boardname
+echo 'CPU: hi3516a' > /tmp/board-model/gpiodev_info
+mount -o bind /tmp/board-model /proc/driver
+printf 'PROTOTYPE_NAME:UNIPC-C\nDEVICE_NAME:UNIPC-C\n$\n' > /tmp/manuinfo
+cp /program/factory/default_cfg_UNIPC-C.xml /config/config_a.xml
+cp /program/factory/device_cap_UNIPC-C.xml /config/device_cap.xml
+ln -sf /program/lib/libsns_imx290.so /tmp/libsns.so
+echo '[B04] prototype from cache:'
+/program/bin/manuinfotool get PROTOTYPE_NAME
+echo
+echo '[B04] prototype as seen by original init.sh pipeline:'
+/program/bin/manuinfotool | grep PROTOTYPE_NAME | cut -d : -f 2
+echo '[B04] diagnostic syslog'
+syslogd -O /tmp/lab-syslog

@@ -1,0 +1,103 @@
+#!/bin/sh
+# B04-10 lab driver. It is added to the initramfs as /etc/init.d/S41lab, so the unmodified
+# vendor /etc/init.d/rcS runs it (as root, after S40network) during the vendor boot.
+# Everything between the "---- vendor" markers is vendor code; the rest only prepares the
+# flash stand-in and reads results back.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/program/bin
+T='=== B04-10'
+echo "$T LAB start: $(grep ^Uid /proc/self/status | tr -s '\t ' ' ') $(uname -r) uptime=$(cut -d. -f1 /proc/uptime)s"
+echo "$T STEP 1: one RAM-backed NAND (Debian nandsim: 128 MiB, 128 KiB erase blocks) as flash stand-in"
+insmod /lab/nandsim.ko first_id_byte=0x98 second_id_byte=0xd1 third_id_byte=0x80 fourth_id_byte=0x15
+echo "$T insmod nandsim.ko rc=$?"
+mdev -s
+cat /proc/mtd
+flash_eraseall /dev/mtd0
+echo "$T erased NAND content: $(hexdump -C /dev/mtd0 | head -1 | cut -c10-57)"
+echo "$T STEP 2: the removable medium at /mnt (attacker controlled, no login involved)"
+ls -l /mnt
+
+run_vendor() {
+	echo "$T -- what /program/bin/init.sh:26-28 does at boot: echo 1 >/tmp/boot_over_flag ; /program/bin/update_usb &"
+	echo 1 >/tmp/boot_over_flag
+	echo "$T update_usb:23 version query -> $(/program/bin/update_move -v | grep 'Current version')"
+	echo "$T ---- unmodified vendor script /program/bin/update_usb ----"
+	/program/bin/update_usb
+	echo "$T ---- update_usb finished, exit code $? ----"
+	echo "$T update_usb:26-27 MD5 values read from the medium's VERSION:"
+	grep uimage.bin /tmp/VERSION
+	grep program.bin /tmp/VERSION
+	echo "$T update_usb:28-29 MD5 computed from the unpacked images:"
+	echo "MD5(/tmp/uimage.bin)  = $(md5sum /tmp/uimage.bin | cut -d' ' -f1)"
+	echo "MD5(/tmp/program.bin) = $(md5sum /tmp/program.bin | cut -d' ' -f1)"
+}
+
+echo "$T RUN A: /dev/mtd_kernel -> /dev/mtd0 (the kernel partition)"
+rm -f /dev/mtd_kernel /dev/mtd_program
+ln -sf /dev/mtd0 /dev/mtd_kernel
+ls -l /dev/mtd_kernel /dev/mtd_program 2>&1
+run_vendor
+echo "$T read-back of the kernel partition (first 3198 NAND pages): $(dd if=/dev/mtd0 bs=2048 count=3198 2>/dev/null | md5sum | cut -d' ' -f1)"
+echo "$T first 3198 pages of /tmp/uimage.bin                       : $(head -c 6549504 /tmp/uimage.bin | md5sum | cut -d' ' -f1)"
+hexdump -C /dev/mtd0 | head -4
+
+echo "$T RUN B: /dev/mtd_program -> /dev/mtd0 (the same RAM NAND, erased, now plays the program partition)"
+flash_eraseall /dev/mtd0
+rm -f /tmp/VERSION /tmp/uimage.bin /tmp/program.bin /dev/mtd_kernel
+ln -sf /dev/mtd0 /dev/mtd_program
+ls -l /dev/mtd_kernel /dev/mtd_program 2>&1
+run_vendor
+echo "$T read-back of the program partition (24768 NAND pages): $(dd if=/dev/mtd0 bs=2048 count=24768 2>/dev/null | md5sum | cut -d' ' -f1)"
+echo "$T /tmp/program.bin (whole file)                        : $(md5sum /tmp/program.bin | cut -d' ' -f1)"
+
+echo "$T RUN C: the main updater /program/bin/update_move with the uploaded package in /tmp/update (Web UI / LAPI upgrade)"
+echo "$T -- what /program/bin/mware_init.sh:7-18 sets up (update, nandwrite, /tmp/update); reboot.sh is a logging lab shim"
+mkdir -p /tmp/update /tmp/bin
+ln -sf /program/bin/update_move /tmp/bin/update
+cp -rf /usr/sbin/nandwrite_move /tmp/bin/nandwrite
+echo '#!/bin/sh' > /tmp/bin/reboot.sh
+echo 'echo "=== B04-10 reboot requested by the updater ($0 $@): suppressed by the lab"' >> /tmp/bin/reboot.sh
+chmod a+x /tmp/bin/update /tmp/bin/nandwrite /tmp/bin/reboot.sh
+# on the board mwareserver writes /etc/mwareversion ("Kernel  version: %s"); mwareserver needs the
+# camera hardware and does not run here, so the lab writes the file update_move reads back
+printf 'Kernel  version: V1.0\nFirmware  version: GIPCV600R001B02D025SP22C63L01\n' > /etc/mwareversion
+cat /etc/mwareversion
+rm -f /dev/mtd_kernel /dev/mtd_program
+cp /lab/webpkg/A02-GV-EBD4700_PoC.zip /tmp/update/
+echo "$T uploaded package unpacked into /tmp/update by mwareserver before the update command:"
+unzip -o -q /tmp/update/A02-GV-EBD4700_PoC.zip -d /tmp/update
+ls -l /tmp/update | tr -s ' ' | sed 's/\x1b\[[0-9;]*m//g'
+grep VER_COMP /tmp/update/VERSION
+echo "$T MD5 of the unpacked images:"
+echo "MD5(/tmp/update/uimage.bin)  = $(md5sum /tmp/update/uimage.bin | cut -d' ' -f1)"
+echo "MD5(/tmp/update/program.bin) = $(md5sum /tmp/update/program.bin | cut -d' ' -f1)"
+export PATH=/tmp/bin:/bin:/sbin:/usr/bin:/usr/sbin:/program/bin
+for sel in uimage.bin program.bin; do
+	flash_eraseall /dev/mtd0
+	rm -f /dev/mtd_kernel /dev/mtd_program
+	if [ "$sel" = uimage.bin ]; then
+		ln -sf /dev/mtd0 /dev/mtd_kernel
+	elif [ "$sel" = program.bin ]; then
+		ln -sf /dev/mtd0 /dev/mtd_program
+	else
+		ln -sf /dev/mtd0 /dev/mtd_kernel
+		ln -sf /dev/mtd0 /dev/mtd_program
+	fi
+	echo "$T ---- vendor command for the image named $sel: /tmp/bin/update -tftp 0.0.0.0 $sel -nf -rwf ----"
+	/tmp/bin/update -tftp 0.0.0.0 $sel -nf -rwf
+	echo "$T ---- update_move finished, exit code $? ----"
+	for f in /tmp/update/md5.out /tmp/update/md5.temp /tmp/update/md5.in; do [ -f "$f" ] && echo "$T $f: $(cat $f | tr -s '\n ' ' ')"; done
+	if [ "$sel" != program.bin ]; then
+		echo "$T read-back of the kernel partition (first 3198 NAND pages): $(dd if=/dev/mtd0 bs=2048 count=3198 2>/dev/null | md5sum | cut -d' ' -f1)"
+		echo "$T first 3198 pages of /tmp/update/uimage.bin     : $(head -c 6549504 /tmp/update/uimage.bin | md5sum | cut -d' ' -f1)"
+		hexdump -C /dev/mtd0 | head -3
+	fi
+	if [ "$sel" != uimage.bin ]; then
+		echo "$T read-back of the program partition (24768 NAND pages): $(dd if=/dev/mtd0 bs=2048 count=24768 2>/dev/null | md5sum | cut -d' ' -f1)"
+		echo "$T /tmp/update/program.bin (whole file)         : $(md5sum /tmp/update/program.bin | cut -d' ' -f1)"
+	fi
+done
+echo "$T forged program.bin (expected)      : 18ac6c3ebe09f93968f5e4f5ff1b5230"
+echo "$T vendor program.bin (for comparison) : 0be857bfa193ef3b6b1745a77ca8d6d1"
+echo "$T LAB DONE"
+sleep 1
+poweroff -f

@@ -1,0 +1,252 @@
+HTTP/1.1 200 OK
+Vary: Accept-Encoding
+Content-Type: text/html
+Accept-Ranges: bytes
+ETag: "2305529118"
+Last-Modified: Thu, 24 Aug 2023 09:54:42 GMT
+Content-Length: 6801
+Connection: close
+Date: Mon, 28 Dec 2026 21:06:15 GMT
+Server: lighttpd/1.4.45
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link href="/public/css/element.css" rel="stylesheet" >
+	<link href="../../css/style.css" rel="stylesheet" >
+	<link href="../../css/fit.css" rel="stylesheet" >
+
+	<script  src="/public/js/vue.min.js"></script>
+	<script  src="/public/js/axios.min.js"></script>
+	<script src="/public/js/element.js"></script>
+	<script src="/public/js/common.js"></script>
+	<script src="/public/lang/b28n.js"></script>
+	<script>
+		var lang = getCookie("lang");
+		Butterlate.setTextDomain(lang,"lang");
+		Butterlate.setTextDomain(lang,"check_input");
+	</script>
+	<script src="/public/js/config.js"></script>
+	
+	<title></title>
+	<style>
+		.is_show { position: absolute; vertical-align: middle; right: 125px; top: 18px;}
+	</style>
+</head>
+<body>
+	<div id="app" class="login_container white_bg"
+		v-custom_loading="{show:loading,text:loading_txt}"
+	>
+		<img :src="logoSrc" />
+		<el-select v-show="lang_list.length>1" @change="changeLang" class="lang_box frt" v-model="lang">
+			<el-option v-for="(item,index) in lang_list" :label="config_obj.lang[item.value]" :value="item.value"></el-option>
+		</el-select>
+		<div class="clear"></div>
+		<div class="login_box clear">
+			<div class="login_put_box" >
+				<el-input
+					:type="input_type"
+					v-model="pwd"
+					autofocus="autofocus"
+					:placeholder="_('thinap_prompt')"
+					maxlength="64"
+					>
+					<img slot="suffix" :src="is_show_ico" class="is_show cur" @click="visiblePwd" />
+					<button slot="suffix" class="login_btn green_border cur" @click="subFun">{{_('thinap_login')}}</button>
+				</el-input>
+			</div>
+			<div v-if="d_name!=undefined" v-show="d_name!=''" class="mode_txt_box white_font align_c"  style=" margin-top: 40px;" >
+				<img class="" src="../../images/location2.png" style="vertical-align:middle" height="22">
+				<span style="padding-left: 10px;">{{d_name}}</span>
+			</div>		
+		</div>
+		<div class="align_c version_box">
+			{{version_name}}&nbsp;&nbsp;{{versiob_val}}
+		</div>
+	</div>
+	<script>
+		new Vue({
+			el: '#app',
+			data: function() {
+				return {
+					loading:false,
+					loading_txt:"",
+					lang_list:[],
+					lang:lang,
+					title_rate:devive_title,
+					title_name:_('wireless_aps'),
+					pwd:"",
+					version_name:_("versionNum"),
+					versiob_val:getCookie("ver"),
+					d_name:'',
+					input_type:'password',
+					is_show_ico:'../../images/hide_ico.png'
+				}
+			},
+			methods:{
+				visiblePwd:function(){
+					if(this.input_type=='text'){
+						this.input_type='password';
+						this.is_show_ico='../../images/hide_ico.png';
+					}else{
+						this.input_type='text';
+						this.is_show_ico='../../images/show_ico.png';
+					}
+				},
+				getInfo:function(){
+					var _this = this;                        
+					var postData = {
+						url: 'sys_dev',
+						method: 'post',
+						data: {
+							funname:'info',
+							action:'info'
+						}
+					}
+					requestApi(postData).then(function (response) {
+						if (response) {
+							_this.d_name = response.NAME;
+							var isFitAP = response.PSMODE;  // 1->fit 0-> fat
+							setTimeout(function() {
+								if(isFitAP=='0'){
+									location.href ='/desktop/views/login/login.html';
+								}
+							}, 200); 
+						}
+					}).catch(function (error) {
+						
+					});
+				},
+				changeLang:function(){
+					var _this = this;
+					var postData = {
+						url: 'sys_dev',
+						method: 'post',
+						data: {
+							funname:'config',
+							action:'lang',
+							default_language:this.lang
+						}
+					}
+					requestApi(postData).then(function (response) {
+						_this.loading = false;
+						if (response.result == '0') {
+							window.location.href = '/index.html';
+						} else {
+							_this.$message.error(_('set_failure'));
+						}
+					}).catch(function (error) {
+						_this.loading = false;
+						_this.$message.error(_('server_error'));
+					});
+				},
+				subFun:function(){
+					var _this = this;
+					if(_this.pwd==""){
+						this.$message({
+							message: _("thinap_prompt"),
+							type: 'error'
+						});
+						return false;
+					}
+					_this.loading_txt = _("login_waiting");
+					_this.loading = true;
+					var postData = {
+						url: 'login',
+						method: 'post',
+						data: {
+							funname:'login',
+							action:'login',
+							username:'admin',
+							password:_this.pwd
+						}
+					}
+					
+					requestApi(postData).then(function (response) {
+						_this.loading = false;
+						if (response.result == '0') {
+							if(response.check_mac == '1'){
+								setCookie("stork",response.token);
+							//	setCookie("devip",response.devip);
+								window.location.href = './fit_info.html';
+							}else{
+								_this.$confirm(_("mac_error_tip"),_("confirm_tip_title"), {
+									confirmButtonText: _("btn_sure"),
+									cancelButtonText: _("btn_cancel"),
+									type: 'warning'
+								}).then(function(){
+									window.location.href = '/desktop/views/system/mac_error.html';                
+								}).catch(function(){
+								
+								});
+							}
+							
+						} else {
+							_this.$message.error(_("login_pwd_error"));
+						}
+					}).catch(function (error) {
+						_this.loading = false;
+						_this.$message.error(_("server_error"));
+					});
+				},
+				loadLangList:function(){
+					var _this = this;
+					var postData = {
+						url: 'program_dict',
+						method: 'post',
+						data: {
+							funname:'dict',
+							action:'lang'
+						}
+					}
+					requestApi(postData).then(function (response) {
+						if (response) {
+							_this.lang_list = [];
+							for(var i=0;i<response.dict_lang.length-1;i++){
+								if(response.dict_lang[i].value!=''){
+									_this.lang_list.push(response.dict_lang[i]);
+								}
+							}
+						} else {
+							
+						}
+					}).catch(function (error) {
+						_this.$message.error(_("server_error"));
+					});
+				}
+				
+			},
+			beforeCreate:function(){
+				moveCookie('stork','/');
+				//moveCookie('stork','/cgi-bin');
+			},
+			beforeMount:function() {
+				if(getCookie("lang")=='zh'){
+					this.logoSrc = '/public/images/fit_logo.png';
+				}else{
+					this.logoSrc = '/public/images/fit_logo_en.png';
+				}
+			},
+			mounted:function (){
+				this.$nextTick(function () {              
+					var _this = this;
+					_this.loadLangList();
+					_this.getInfo();
+					moveCookie("stork");
+					document.onkeydown = function(event) {
+					var e = event ? event : (window.event ? window.event : null);
+						if (e.keyCode == 13) {
+							_this.subFun();
+						}
+					}
+				})
+          	}
+		}) 
+	</script>
+	<style>
+		
+	</style>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "id": "B03-09",
+  "vendor": "MikroTik",
+  "product": "RouterOS 7.17.2 (ARM64)",
+  "title": "Claimed boot-time NPK signature-verification bypass not substantiated: /nova/bin/installer --reinstall verifies the Ed25519 signature of every package before staging it (0x1d990 -> 0x1dc94 -> 0x1c600 -> 0x1b510 -> eddsa::verify 0x1bb18)",
+  "cwe": "CWE-347 (claimed; not substantiated)",
+  "cvss31": "n/a",
+  "status": "not_cve",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5.png"
+  ],
+  "notes": "Static re-verification of the batch-03 VERIFY_BYPASS claim and of the recheck CONFIRMED_VDM against routeros-7.17.2-arm64.npk (sha256 8e6cd94ec087d44c419ba68e15af04830a0c25d64f867c1ecd7a94552ffb00d5; rootfs unpacked with a stdlib SquashFS reader, 514 regular files; installer sha256 2d53772fdc28609b13cce1146ed28fc9a3abf97a75ea6a601ddeb3e05275a0d1). The claim is refuted: the boot-time staging function 0x1d990 calls the full parser 0x1c600 at 0x1dc94 for every scanned .npk (0x1db0c-0x1dcac), which reaches eddsa::verify@plt at 0x1bb18 via 0x1b510 (0x1cbb8 / 0x1cb1c); a failed check logs 'installation of %s failed: broken package', empties the package list, and main does not mark /flash/PCKGS_CHANGED. Both earlier reports missed the 0x1dc94 call site. The signature check was reproduced offline: Ed25519, key .data 0x3125c (c293ced638a2a33c681fc8de98ee26c54eadc5390c2dfce197d35c83c416cf59), message SHA-256(NPK[0x0E:0xC0262E]), signature = type-9 payload +0x44..+0x84; a control with one flipped squashfs byte is rejected. Corrections: (1) the recheck's 'SHA1(stream)||12x00' is wrong, the type-0x19 marker at offset 8 selects SHA-256; (2) the TLV chain starts at offset 8 (type 0x19, then the type-1 name block at 0x0E; stable 0x38, arm64 0x44, description 0x4F, digest 0x83, squashfs 0xFFA), not at 0x10/0x44/0x50/0x5B/0x8C/0xFA as tabulated earlier; (3) 0x1d2f0-0x1d4b0 is the branding-only pre-scan loop mount at /ram/branding, not the install step for all packages; (4) the recheck's reboot-length TOCTOU window does not exist, verification happens in the same boot-time run before staging; (5) the streaming staging path string is /flash/var/pdb/image. Residual observations, not shown to be exploitable: staging addresses the package by path (0x17e48) rather than through the verified descriptor; the pre-scan loop-mounts an unverified 'branding' squashfs (ioctl 0x4C02 is the pre-2.6 LOOP_SET_STATUS value); a second, non-Ed25519 signature scheme (0x1bb24-0x1c3e0, 16-byte compare) is accepted as a fallback, strength not assessed; sysinit mounts the staged /var/pdb/system/image without its own check. Not verified: device behaviour, 27 unresolved blx rN sites, the second scheme. No device, no network activity; all work on the Tsinghua server inside report_dir.",
+  "emulation": {
+    "level": "not_feasible",
+    "status": "not_verified",
+    "arch": "unknown",
+    "command": "n/a (static verification only)",
+    "observed": "No dynamic emulation was performed for this report.",
+    "screenshots": [],
+    "reason": "Static analysis report without dynamic emulation run."
+  }
+}

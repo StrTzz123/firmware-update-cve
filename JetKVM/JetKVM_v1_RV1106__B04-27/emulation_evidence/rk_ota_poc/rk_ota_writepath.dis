@@ -1,0 +1,73 @@
+# usr/bin/rk_ota  (update_ota.tar -> system.img -> /usr/bin/rk_ota, stripped ARMv7-A)
+# llvm-objdump -d --start-address=0x14eec --stop-address=0x14f34  (+ .rodata string of movw/movt pairs)
+14eec: bl 0x13674
+14ef0: mov r3, r0
+14ef4: eor r3, r3, #1
+14ef8: uxtb r3, r3
+14efc: cmp r3, #0
+14f00: beq 0x14f5c
+14f04: ldr r3, [r11, #-0x40]
+14f08: mov r2, r3
+14f0c: asr r3, r2, #31
+14f10: ldr r1, [r11, #-0x74]
+14f14: str r1, [sp]
+14f18: ldr r0, [r11, #-0x70]
+14f1c: bl 0x1427c
+14f20: mov r3, r0
+14f24: str r3, [r11, #-0x10]
+14f28: ldr r3, [r11, #-0x10]
+14f2c: cmp r3, #0
+14f30: beq 0x14fb4
+# usr/bin/rk_ota  (update_ota.tar -> system.img -> /usr/bin/rk_ota, stripped ARMv7-A)
+# llvm-objdump -d --start-address=0x14fb4 --stop-address=0x15080  (+ .rodata string of movw/movt pairs)
+14fb4: ldr r3, [r11, #-0x40]
+14fb8: mov r2, r3
+14fbc: asr r3, r2, #31
+14fc0: strd r2, r3, [sp, #8]
+14fc4: vmov.i32 d16, #0x0
+14fc8: vstr d16, [sp]
+14fcc: mov r2, #0
+14fd0: mov r3, #0
+14fd4: ldr r1, [r11, #-0x70]
+14fd8: ldr r0, [r11, #-0x74]
+14fdc: bl 0x14700
+14fe0: mov r3, r0
+14fe4: str r3, [r11, #-0x10]
+14fe8: ldr r3, [r11, #-0x10]
+14fec: cmp r3, #0
+14ff0: bne 0x1505c
+14ff4: movw r3, #0x9514
+14ff8: movt r3, #0x2
+14ffc: ldr r3, [r3]
+15000: ldr r2, [r11, #-0x74]
+15004: movw r1, #0x7d44         ; "check %s ok."
+15008: movt r1, #0x1
+1500c: mov r0, r3
+15010: bl 0x10ed8 <fprintf@plt>
+15014: movw r3, #0x9514
+15018: movt r3, #0x2
+1501c: ldr r0, [r3]
+15020: ldr r3, [r11, #-0x74]
+15024: ldr r2, [r11, #-0x70]
+15028: movw r1, #0x7d80         ; "Write %s into %s successfully."
+1502c: movt r1, #0x1
+15030: bl 0x10ed8 <fprintf@plt>
+15034: ldr r0, [r11, #-0x70]
+15038: bl 0x10d7c <remove@plt>
+1503c: mov r3, r0
+15040: cmp r3, #0
+15044: movne r3, #1
+15048: moveq r3, #0
+1504c: uxtb r3, r3
+15050: cmp r3, #0
+15054: beq 0x150bc
+15058: b 0x15084
+1505c: movw r3, #0x9514
+15060: movt r3, #0x2
+15064: ldr r3, [r3]
+15068: ldr r2, [r11, #-0x74]
+1506c: movw r1, #0x7d60         ; "check %s failed."
+15070: movt r1, #0x1
+15074: mov r0, r3
+15078: bl 0x10ed8 <fprintf@plt>
+1507c: ldr r3, [r11, #-0x10]

@@ -1,0 +1,62 @@
+{
+  "id": "B04-27",
+  "vendor": "JetKVM",
+  "product": "JetKVM v1 (RV1106)",
+  "title": "JetKVM v1 (RV1106) underlying flasher (rk_ota) and FIT/U-Boot boot chain perform no cryptographic signature verification (MD5 read-back only, empty FIT signature nodes, no public key in U-Boot DTB, unsigned /userdata/init.d root execution; outer jetkvm_app updater not present in archive)",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (secondary CWE-345 Insufficient Verification of Data Authenticity)",
+  "cvss31": "6.8 CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "needs_review",
+  "firmware": "update_ota.tar (system version 0.2.8, GitHub release v0.2.8 of jetkvm/rv1106-system; members uboot.img/boot.img/system.img)",
+  "sha256": "fe8d636dbf2752ed7034eb0ded9ae3b9932cf286da5164bb144aef1dfb3a0f87",
+  "file_url": "https://github.com/jetkvm/rv1106-system/releases/download/release/v0.2.8/update_ota.tar",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "usr/bin/rk_ota @0x14eec-0x15038 (llvm-objdump, annotated): block_write of the package image to /dev/block/by-name/<part>_<slot>, then only checkdata (MD5 source == MD5 read-back) before 'Write ... successfully.'",
+    "image/2.png": "poc/verify_static.py output on the real update_ota.tar: boot.img FIT /configurations/conf/signature has algo/key-name-hint but no 'value' and no 'hashed-nodes'; U-Boot control DTB has 0 signature nodes / 0 key properties",
+    "image/3.png": "/oem/usr/bin/RkLunch.sh:119-126 (system.img): /userdata/jetkvm/jetkvm_app.update is moved over the application and executed as root at boot",
+    "image/4_emulation.png": "console_flash.log:363-381 — vendor rk_ota --misc=update --tar_path=<tampered package> --partition=system in the QEMU guest: block_write, MD5Check is ok, Write ... into /dev/block/by-name/system_b successfully, rc=0",
+    "image/5_emulation.png": "Second boot with the flashed partition as root: '[PoC-B04-27] injected /etc/init.d/S19poc executed as uid=0' and '[PoC-B04-27-ud] /userdata/init.d/S01poc executed as uid=0'; host check: flashed bytes identical to the tampered system.img"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armhf (ARMv7-A hard-float, uClibc) — qemu-system-arm -M virt -cpu cortex-a15 -smp 1 -m 768M -accel tcg (QEMU 10.2.1), Debian vmlinuz-6.1.0-50-armmp + virtio/ext4 modules, unmodified vendor system.img (ext4) as root file system, vendor init chain (/init, busybox init, inittab, rcS, S20linkmount, S21appinit, RkLunch.sh)",
+    "command": "sh poc/emu/run_poc.sh <update_ota.tar> ~/datasets/kernels/arm_virt <modulesdir> <report_dir>/_work <report_dir>/poc   # builds the tampered package + initramfs + lab disks (poc/emu/build.sh), boots VM 1 and runs as root in the guest: /usr/bin/rk_ota --misc=update --tar_path=/root/poc/update_ota_poc.tar --partition=system ; host check (poc/emu/host_check.sh) ; boots VM 2 with the flashed disk as root (poc/emu/run_vm.py --mode boot)",
+    "observed": "VM 1 (2026-12-29 04:35:06-04:35:53 CST): '[I/]RECOVERY tar path = /root/poc/update_ota_poc.tar', 'save path = /mnt/sdcard/rk_update', 'A/B-slot: A, successful: 1, tries-remain: 7', 'block_write src=/mnt/sdcard/rk_update/system.img dest=/dev/block/by-name/system_b.', 'new md5:8b093711b056b3effcfa7dedc44251f3', 'MD5Check is ok for /dev/block/by-name/system_b', 'check /dev/block/by-name/system_b ok.', 'Write /mnt/sdcard/rk_update/system.img into /dev/block/by-name/system_b successfully.', 'rk_ota rc=0'. Host after power-off: first 49713152 bytes of the system_b stand-in == tampered system.img (sha256 64d9fcb205be549e649c3c355be0264d951efd08f9a2770357e0d7aa08a05bec; vendor image bba3071f9fa12bb66b942ca170fe5167f5871eda26e927cda8951097af2e5b3e; system_a untouched); inode 1119 /etc/init.d/S19poc mode 0755 present only in the flashed image; misc A/B record rewritten by rk_ota (slot B priority 15, successful_boot 0, tries 7, crc32 0x20c0dc9e). VM 2 (04:35:54-04:36:15, root = flashed disk): '[PoC-B04-27] injected /etc/init.d/S19poc executed as uid=0 on JetKVM' (console_boot.log:213) and '[PoC-B04-27-ud] /userdata/init.d/S01poc executed as uid=0' (console_boot.log:232, script dropped on the writable userdata partition during VM 1 and executed by vendor RkLunch.sh). Tampered package sha256 a8c7ce814362ff419292c33db1014ddc86f1d7eede945281ba3d56ce9220c9fa (uboot.img/boot.img identical to the vendor files). Baseline of the earlier pass: tools/emu/emu_boot_probe.py -> NoWebDaemon (jetkvm_app is not shipped in this archive, no HTTP surface).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "not_verified": [
+      "boot-time behaviour of the vendor U-Boot 2022.09 / kernel 5.10.160 (FIT hash handling, slot selection): not executed in QEMU — no RV1106 machine model; the vendor kernel prints 0 bytes on -M virt; the slot switch was simulated by booting with the flashed disk as root",
+      "download and trigger stage of jetkvm_app (not part of update_ota.tar): unknown whether the application checks anything before calling rk_ota",
+      "jetkvm_app.update swap (RkLunch.sh:119-121) and dropbear.sh devmode.enable / serial root shell: statically confirmed only (the RkLunch.sh block is reached in the VM, the mv itself was not exercised)",
+      "no real device was used"
+    ],
+    "lab_adaptations": "generic Debian armmp kernel instead of the vendor kernel (vendor drivers fail to load); eMMC partitions replaced by virtio-blk disks; /dev/block/by-name/{system_a,system_b,misc} pointed at lab disks by the PoC; misc initialised with a valid 'AB0' record (slot A active); PoC package copied into /root/poc/ before boot. rk_ota, init scripts and busybox are unmodified."
+  },
+  "poc": [
+    "poc/build_poc_package.sh",
+    "poc/verify_static.py",
+    "poc/emu/rk_ota_disasm_annot.py",
+    "poc/emu/run_poc.sh",
+    "poc/emu/build.sh",
+    "poc/emu/preinit",
+    "poc/emu/run_vm.py",
+    "poc/emu/host_check.sh"
+  ],
+  "corrections_vs_original_report": [
+    "Updater entry point: the original report/verdict list 'rk_ota --tar_path=<path> [--partition=...] [--reboot]'. --tar_path alone is a no-op (main() dispatches on --misc only; observed exit code 2 with just the banner in a non-archived lab run); the update runs under 'rk_ota --misc=update --tar_path=<pkg> ...' (handler at 0x15718).",
+    "Function attribution: the code at 0x14fd8-0x1506c (called 'eMMC path' in the original report) is the common tail of the single per-partition updater 0x14e70 used for eMMC (block_write 0x1427c) and NAND (mtd_write 0x14168); the check call is bl 0x14700 at 0x14fdc. Substance unchanged.",
+    "Additions: A/B metadata is a 32-byte record with Rockchip magic 'AB0\\0' (not AVB 'nvAB') at offset 2048 of misc, CRC32 at +28, and the stored CRC is not validated when the record is read (lab record with CRC 0 accepted).",
+    "Minor: kernel xz stream at boot.img offset 0xC021 (0x9800 + 0x2821), original report says 0xC041."
+  ],
+  "notes": "Verdict of the original analysis (NO_VERIFY) re-verified on the real archive and confirmed dynamically. rk_ota (usr/bin/rk_ota, sha256 dfd8ee2957c73ae7e22c2288479039b26a0d83ccf84332acd64ea81370a977f4) imports no cryptographic code; its only check is MD5(source) == MD5(read-back). FIT signature nodes of uboot.img/boot.img carry algo/key-name-hint but no 'value'/'hashed-nodes'; the U-Boot control DTB (uboot.img /images/fdt) has 0 'signature' nodes; kernel 5.10.160 has no dm-verity. Secondary finding (queue first_hit): unverified code on the writable userdata partition runs as root at boot (/userdata/init.d/S??* and jetkvm_app.update via /oem/usr/bin/RkLunch.sh) — /userdata/init.d dynamically confirmed, jetkvm_app.update statically only. Status set to partially_confirmed because jetkvm_app (the outer web/cloud downloader and authentication layer) is not included in update_ota.tar, so any pre-invocation signature or authentication check in jetkvm_app could not be audited. Primary CVSS 6.7 (AV:L/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H) matches the verified privileged local/serial or writable-userdata persistence precondition (6.6 AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H if an authenticated administrator or high-complexity network path feeds an unverified package through jetkvm_app). Evidence: emulation_evidence/README_run.md (earlier boot baseline by the emulation pass) and emulation_evidence/rk_ota_poc/ (this run). [Peer-review triage: downgraded status to needs_review pending real-hardware verification of shipping configuration / unextracted device-side updater components.]"
+}

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Lab wrapper for /sbin/mtd (QEMU has no MTD device). Logs what the vendor update chain pipes
+# into "mtd ... write" and then runs the untouched vendor binary.
+if [ -n "$LD_TRACE_LOADED_OBJECTS" ]; then exit 0; fi
+echo "LAB-FLASH mtd invoked, argv: $*" > /dev/console
+if [ ! -t 0 ]; then
+	/bin/busybox tee /tmp/lab_mtd_stdin.bin | /bin/busybox wc -c > /tmp/lab_mtd_count
+	echo "LAB-FLASH mtd stdin: $(cat /tmp/lab_mtd_count) bytes, md5=$(/bin/busybox md5sum < /tmp/lab_mtd_stdin.bin | /bin/busybox cut -d' ' -f1)" > /dev/console
+fi
+if [ -x /sbin/mtd.real ]; then
+	/sbin/mtd.real "$@" > /tmp/lab_mtd.out 2>&1
+	echo "LAB-FLASH vendor mtd exit=$?: $(tr '\n' '|' < /tmp/lab_mtd.out)" > /dev/console
+else
+	echo "LAB-FLASH vendor /sbin/mtd not present in the ramfs stage" > /dev/console
+fi
+exit 1

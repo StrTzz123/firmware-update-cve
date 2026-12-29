@@ -1,0 +1,793 @@
+[lab] observer started
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+rd_start=0xffffffff8f0a0000 rd_size=16010802 console=ttyS0,115200 rdinit=/lab/init rootfstype=ramfs loglevel=7 panic=-1
+rootfs on / type rootfs (rw)
+proc on /proc type proc (rw,nosuid,nodev,noexec,noatime)
+sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,noatime)
+cgroup on /sys/fs/cgroup type cgroup (rw,nosuid,nodev,noexec,relatime,cpuset,cpu,cpuacct,blkio,memory,devices,freezer,net_cls,perf_event,net_prio,pids,rdma)
+tmpfs on /dev type tmpfs (rw,nosuid,noatime,size=512k,mode=755)
+devpts on /dev/pts type devpts (rw,nosuid,noexec,noatime,mode=600,ptmxmode=000)
+tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noatime)
+[lab] load Malta PCnet drivers
+pcnet32 49152 0 - Live 0xc006d000
+mii 20480 1 pcnet32, Live 0xc0053000
+=== initial ===
+17.88 5.59
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1436 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-mm_]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1608 S    /bin/sh /lab/observe
+  130 root       944 S    /sbin/ubusd
+  153 root       828 S    /sbin/askfirst /bin/login
+  337 root      1664 S    /bin/sh /etc/rc.common /etc/rc.d/S10boot boot
+  370 root      2172 S    /bin/sh /sbin/wifi detect
+  373 root      2172 S    /bin/sh /sbin/wifi detect
+  374 root      1600 S    sleep 3
+  376 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          LOOPBACK  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+--- NETSTAT-initial ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+--- END-initial ---
+[lab] mount state after procd initialization
+rootfs on / type rootfs (rw,noatime)
+proc on /proc type proc (rw,nosuid,nodev,noexec,noatime)
+sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,noatime)
+cgroup on /sys/fs/cgroup type cgroup (rw,nosuid,nodev,noexec,relatime,cpuset,cpu,cpuacct,blkio,memory,devices,freezer,net_cls,perf_event,net_prio,pids,rdma)
+tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noatime)
+tmpfs on /dev type tmpfs (rw,nosuid,relatime,size=512k,mode=755)
+devpts on /dev/pts type devpts (rw,nosuid,noexec,relatime,mode=600,ptmxmode=000)
+debugfs on /sys/kernel/debug type debugfs (rw,noatime)
+[lab] board data for virtual NIC in guest tmpfs
+-rw-------    1 root     root         65536 Dec 28 21:05 [0;0m/dev/mtdblock5[m
+MAC1=52:54:00:10:24:01
+MAC2=00:00:00:00:00:00
+=== stock ===
+57.30 25.20
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1500 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-mm_]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1608 S    /bin/sh /lab/observe
+  130 root       956 S    /sbin/ubusd
+  153 root       828 S    /sbin/askfirst /bin/login
+  533 root      1160 S    /sbin/logd -S 64
+  542 root      1620 S    /sbin/rpcd
+  547 root      4084 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  550 root      4372 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  569 root      1592 S    /sbin/netifd
+  779 root      4800 S    /usr/sbin/configserver
+  803 root      1604 S    syslogd
+  809 root      1604 S    klogd
+ 1225 root      4072 S    WTPDOG
+ 1237 root      1604 S    telnetd
+ 1238 root      6456 S    WTP /etc/capwap
+ 1282 root      6040 S    /usr/sbin/pctools
+ 1284 root      1076 S    /usr/sbin/interface-monitor -i eth0 -t 6
+ 1288 root      2984 S    /usr/sbin/lighttpd -f /etc/lighttpd/lighttpd.conf
+ 1297 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:32 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:32 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:2920 (2.8 KiB)  TX bytes:2920 (2.8 KiB)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+--- NETSTAT-stock ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      1288/lighttpd
+tcp        0      0 :::23                   :::*                    LISTEN      1237/telnetd
+udp        0      0 0.0.0.0:12225           0.0.0.0:*                           1238/WTP
+udp        0      0 0.0.0.0:8090            0.0.0.0:*                           1282/pctools
+--- END-stock ---
+--- board MAC reported at startup ---
+MAC1=52:54:00:10:24:01
+MAC2=00:00:00:00:00:00
+ls: /var/www: No such file or directory
+-rw-r--r--    1 root     root         65536 Dec 28 22:05 [0;0m/dev/mtdblock1[m
+-rw-------    1 root     root         65536 Dec 28 22:05 [0;0m/dev/mtdblock5[m
+-rw-r--r--    1 root     root             5 Dec 28 22:06 [0;0m/var/run/lighttpd.pid[m
+[lab] check Malta NIC addressing
+[lab] assigning lab eth0 192.168.188.253/24
+[lab] native listener on TCP 80 (no manual web launch)
+=== ready ===
+62.86 29.08
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1500 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-mm_]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1612 S    /bin/sh /lab/observe
+  130 root       956 S    /sbin/ubusd
+  153 root       828 S    /sbin/askfirst /bin/login
+  533 root      1160 S    /sbin/logd -S 64
+  542 root      1620 S    /sbin/rpcd
+  547 root      4084 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  550 root      4372 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  569 root      1592 S    /sbin/netifd
+  779 root      4800 S    /usr/sbin/configserver
+  803 root      1604 S    syslogd
+  809 root      1604 S    klogd
+ 1225 root      4072 S    WTPDOG
+ 1237 root      1604 S    telnetd
+ 1238 root      6456 S    WTP /etc/capwap
+ 1282 root      6040 S    /usr/sbin/pctools
+ 1284 root      1076 S    /usr/sbin/interface-monitor -i eth0 -t 6
+ 1288 root      2984 S    /usr/sbin/lighttpd -f /etc/lighttpd/lighttpd.conf
+ 1311 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          inet addr:192.168.188.253  Bcast:192.168.188.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe10:2401/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:7 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:826 (826.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:34 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:34 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:3416 (3.3 KiB)  TX bytes:3416 (3.3 KiB)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+192.168.188.0   0.0.0.0         255.255.255.0   U     0      0        0 eth0
+--- NETSTAT-ready ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      1288/lighttpd
+tcp        0      0 :::23                   :::*                    LISTEN      1237/telnetd
+udp        0      0 0.0.0.0:12225           0.0.0.0:*                           1238/WTP
+udp        0      0 0.0.0.0:8090            0.0.0.0:*                           1282/pctools
+--- END-ready ---
+[lab] PROBE_NOW
+=== final ===
+79.58 44.74
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1500 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1612 S    /bin/sh /lab/observe
+  130 root       956 S    /sbin/ubusd
+  153 root       828 S    /sbin/askfirst /bin/login
+  533 root      1160 S    /sbin/logd -S 64
+  542 root      1620 S    /sbin/rpcd
+  547 root      4084 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  550 root      4372 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  569 root      1592 S    /sbin/netifd
+  779 root      4800 S    /usr/sbin/configserver
+  803 root      1604 S    syslogd
+  809 root      1604 S    klogd
+ 1225 root      4072 S    WTPDOG
+ 1237 root      1604 S    telnetd
+ 1238 root      6456 S    WTP /etc/capwap
+ 1282 root      6040 S    /usr/sbin/pctools
+ 1284 root      1076 S    /usr/sbin/interface-monitor -i eth0 -t 6
+ 1288 root      3196 S    /usr/sbin/lighttpd -f /etc/lighttpd/lighttpd.conf
+ 1329 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          inet addr:192.168.188.253  Bcast:192.168.188.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe10:2401/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:37 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:36 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:2764 (2.6 KiB)  TX bytes:22509 (21.9 KiB)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:40 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:40 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:4904 (4.7 KiB)  TX bytes:4904 (4.7 KiB)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+192.168.188.0   0.0.0.0         255.255.255.0   U     0      0        0 eth0
+--- NETSTAT-final ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      1288/lighttpd
+tcp        0      0 :::23                   :::*                    LISTEN      1237/telnetd
+udp        0      0 0.0.0.0:12225           0.0.0.0:*                           1238/WTP
+udp        0      0 0.0.0.0:8090            0.0.0.0:*                           1282/pctools
+--- END-final ---
+--- LOGREAD ---
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] bootconsole [uart8250] enabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] FPU revision is: 00739300
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] MIPS: machine is mti,malta
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Software DMA cache coherency enabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Determined physical RAM map:
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000] Kernel relocated by 0x(ptrval)
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000]  .text @ 0x(ptrval)
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000]  .data @ 0x(ptrval)
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000]  .bss  @ 0x(ptrval)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Initial ramdisk at: 0x8f0a0000 (16010802 bytes)
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Zone ranges:
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000]   Normal   [mem 0x0000000001000000-0x000000000fffefff]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Movable zone start for each node
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Early memory node ranges
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000]   node   0: [mem 0x0000000000000000-0x000000000fffefff]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffefff]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000] On node 0 totalpages: 65535
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000]   DMA zone: 36 pages used for memmap
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000]   DMA zone: 0 pages reserved
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000]   Normal zone: 540 pages used for memmap
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000]   Normal zone: 61439 pages, LIFO batch:15
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] percpu: Embedded 17 pages/cpu s40272 r8192 d21168 u69632
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000] pcpu-alloc: s40272 r8192 d21168 u69632 alloc=17*4096
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.000000] pcpu-alloc: [0] 0 
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 64959
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    0.000000] Kernel command line: rd_start=0xffffffff8f0a0000 rd_size=16010802 console=ttyS0,115200 rdinit=/lab/init rootfstype=ramfs loglevel=7 panic=-1
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Dentry cache hash table entries: 32768 (order: 5, 131072 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Inode-cache hash table entries: 16384 (order: 4, 65536 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Writing ErrCtl register=00000000
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Readback ErrCtl register=00000000
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] Memory: 231168K/262140K available (7436K kernel code, 547K rwdata, 1616K rodata, 1844K init, 273K bss, 30972K reserved, 0K cma-reserved)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] ftrace: allocating 22823 entries in 45 pages
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] rcu: Hierarchical RCU implementation.
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] NR_IRQS: 256
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    0.000000] CPU frequency 320.00 MHz
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11945510761 ns
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.000207] sched_clock: 32 bits at 159MHz, resolution 6ns, wraps every 13421922300ns
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.008233] Console: colour dummy device 80x25
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.011176] Calibrating delay loop... 970.75 BogoMIPS (lpj=1941504)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.058087] pid_max: default: 32768 minimum: 301
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.059743] Security Framework initialized
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.060054] Yama: disabled by default; enable with sysctl kernel.yama.*
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.063015] AppArmor: AppArmor initialized
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.063716] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.063953] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.125585] Performance counters: No available PMU.
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.126845] rcu: Hierarchical SRCU implementation.
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.132410] smp: Bringing up secondary CPUs ...
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.132654] smp: Brought up 1 node, 1 CPU
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.143246] devtmpfs: initialized
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.155865] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.156331] futex hash table entries: 256 (order: 2, 16384 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.164931] NET: Registered protocol family 16
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.167391] audit: initializing netlink subsys (disabled)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    0.180255] audit: type=2000 audit(1798491909.132:1): state=initialized audit_enabled=0 res=1
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.181372] FPU Affinity set after 7760 emulations
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.214921] vgaarb: loaded
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    0.216446] SCSI subsystem initialized
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.217536] libata version 3.00 loaded.
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.219577] PCI host bridge to bus 0000:00
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.220491] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.220845] pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.221182] pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.221464] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.222934] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.224150] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x00000fff pref]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.224219] pci 0000:00:00.0: reg 0x14: [mem 0x01000000-0x01000fff pref]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.224257] pci 0000:00:00.0: reg 0x18: [mem 0x1c000000-0x1c000fff]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.224273] pci 0000:00:00.0: reg 0x1c: [mem 0x1f000000-0x1f000fff]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.224287] pci 0000:00:00.0: reg 0x20: [mem 0x1be00000-0x1be00fff]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.224312] pci 0000:00:00.0: reg 0x24: [io  0x14000000-0x14000fff]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.226768] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.227473] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.227560] pci 0000:00:0a.1: reg 0x20: [io  0x0000-0x000f]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.227628] pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.227884] pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.228174] pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.228405] pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.229003] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.229094] pci 0000:00:0a.2: reg 0x20: [io  0x0000-0x001f]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.229340] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.230141] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.230430] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.231223] pci 0000:00:12.0: [1022:2000] type 00 class 0x020000
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.231275] pci 0000:00:12.0: reg 0x10: [io  0x0000-0x001f]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.231294] pci 0000:00:12.0: reg 0x14: [mem 0x00000000-0x0000001f]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.231350] pci 0000:00:12.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.231950] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.233274] pci 0000:00:12.0: BAR 6: assigned [mem 0x10000000-0x1007ffff pref]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.233732] pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.234007] pci 0000:00:12.0: BAR 0: assigned [io  0x1060-0x107f]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.234205] pci 0000:00:12.0: BAR 1: assigned [mem 0x10080000-0x1008001f]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.234423] pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.248694] clocksource: Switched to clocksource MIPS
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    0.342846] VFS: Disk quotas dquot_6.6.0
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.343267] VFS: Dquot-cache hash table entries: 1024 (order 0, 4096 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.347827] AppArmor: AppArmor Filesystem Enabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.367324] NET: Registered protocol family 2
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.368660] IP idents hash table entries: 4096 (order: 3, 32768 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.375938] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.376458] TCP established hash table entries: 2048 (order: 1, 8192 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.376828] TCP bind hash table entries: 2048 (order: 2, 16384 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.377134] TCP: Hash tables configured (established 2048 bind 2048)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.380939] UDP hash table entries: 256 (order: 1, 8192 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.381363] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.383172] NET: Registered protocol family 1
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.383625] NET: Registered protocol family 44
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.384815] pci 0000:00:0a.2: enabling device (0000 -> 0001)
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    0.385774] PCI: CLS 0 bytes, default 16
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    0.390652] Unpacking initramfs...
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    2.136719] Freeing initrd memory: 15632K
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    2.143576] Initialise system trusted keyrings
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    2.145797] Key type blacklist registered
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    2.146661] workingset: timestamp_bits=14 max_order=16 bucket_order=2
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    2.155825] zbud: loaded
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    3.934195] Key type asymmetric registered
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    3.934440] Asymmetric key parser 'x509' registered
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.934885] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.935763] io scheduler noop registered
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.935951] io scheduler deadline registered
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.936761] io scheduler cfq registered (default)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.936988] io scheduler mq-deadline registered
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.942834] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.950851] console [ttyS0] disabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.967480] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.980913] console [ttyS0] enabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.981441] bootconsole [uart8250] disabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    3.995440] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.011727] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.016605] mousedev: PS/2 mouse device common for all mice
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.021654] rtc_cmos 70.rtc: registered as rtc0
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.022556] rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.028716] ledtrig-cpu: registered to indicate activity on CPUs
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.030817] NET: Registered protocol family 10
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.049786] Segment Routing with IPv6
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.050433] mip6: Mobile IPv6
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.050683] NET: Registered protocol family 17
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.051360] mpls_gso: MPLS GSO support
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.053300] registered taskstats version 1
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    4.053490] Loading compiled-in X.509 certificates
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    4.212949] Loaded X.509 cert 'Debian Secure Boot CA: 6ccece7e4c6c0d1f6149f3dd27dfcc5cbb419ea1'
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    4.213773] Loaded X.509 cert 'Debian Secure Boot Signer 2021 - linux: 4b6ef5abca669825178e052c84667ccbc0531f8c'
+Mon Dec 28 22:05:36 2026 kern.err kernel: [    4.214113] Problem parsing in-kernel X.509 certificate list
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.215259] zswap: loaded using pool lzo/zbud
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.216750] AppArmor: AppArmor sha1 policy hashing enabled
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.222374] rtc_cmos 70.rtc: setting system clock to 2026-12-28 21:05:15 UTC (1798491915)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.294982] Freeing unused kernel memory: 1844K
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [    4.295245] This architecture does not have kernel memory protection.
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    4.295556] Run /lab/init as init process
+Mon Dec 28 22:05:36 2026 user.info kernel: [    4.450938] init: Console is alive
+Mon Dec 28 22:05:36 2026 user.info kernel: [    5.463322] init: - preinit -
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    5.918566] random: mktemp: uninitialized urandom read (6 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    5.947045] random: mktemp: uninitialized urandom read (6 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    5.972625] random: mktemp: uninitialized urandom read (6 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [    7.618410] random: procd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    7.657744] pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    7.658379] pcnet32 0000:00:12.0: enabling device (0000 -> 0003)
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    7.660008] pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:10:24:01 assigned IRQ 10
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    7.668615] pcnet32: eth0: registered as PCnet/PCI II 79C970A
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    7.670755] pcnet32: 1 cards_found
+Mon Dec 28 22:05:36 2026 user.notice kernel: [    8.320428] mount_root: mounting /dev/root
+Mon Dec 28 22:05:36 2026 kern.info kernel: [    8.469183] pcnet32 0000:00:12.0 eth0: link up
+Mon Dec 28 22:05:36 2026 kern.debug kernel: [    8.470176] spurious 8259A interrupt: IRQ7.
+Mon Dec 28 22:05:36 2026 user.info kernel: [    8.538212] procd: - early -
+Mon Dec 28 22:05:36 2026 user.info kernel: [    9.162805] procd: - ubus -
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [   11.237283] random: ubusd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [   11.249512] random: ubusd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [   11.250171] random: ubusd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 22:05:36 2026 user.info kernel: [   11.259318] procd: - init -
+Mon Dec 28 22:05:36 2026 kern.info kernel: [   19.518307] do_page_fault(): sending SIGSEGV to insmod for invalid read access from 00000000
+Mon Dec 28 22:05:36 2026 kern.info kernel: [   19.518821] epc = 5560e9b7 in kmodloader[5560d000+3000]
+Mon Dec 28 22:05:36 2026 kern.info kernel: [   19.519289] ra  = 5560e997 in kmodloader[5560d000+3000]
+Mon Dec 28 22:05:36 2026 kern.warn kernel: [   23.047153] urandom_read_iter: 4 callbacks suppressed
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [   23.047394] random: uci: uninitialized urandom read (6 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [   23.677551] random: dd: uninitialized urandom read (1 bytes read)
+Mon Dec 28 22:05:36 2026 kern.notice kernel: [   23.720884] random: dd: uninitialized urandom read (2 bytes read)
+Mon Dec 28 22:05:37 2026 user.emerg syslog: Successfully initialized wpa_supplicant
+Mon Dec 28 22:05:37 2026 user.emerg syslog: /etc/rc.common: /etc/rc.d/S16qca-ssdk: line 150: syntax error: unexpected "}"
+Mon Dec 28 22:05:39 2026 user.emerg syslog: grep: /proc/device-tree/model: No such file or directory
+Mon Dec 28 22:05:39 2026 daemon.notice netifd: Interface 'loopback' is enabled
+Mon Dec 28 22:05:39 2026 daemon.notice netifd: Interface 'loopback' is setting up now
+Mon Dec 28 22:05:39 2026 user.emerg syslog: killall: iface-mgr: no process killed
+Mon Dec 28 22:05:39 2026 daemon.notice netifd: Interface 'loopback' is now up
+Mon Dec 28 22:05:39 2026 daemon.notice netifd: Network device 'lo' link is up
+Mon Dec 28 22:05:39 2026 daemon.notice netifd: Interface 'loopback' has link connectivity 
+Mon Dec 28 22:05:40 2026 user.emerg syslog: rm: can't remove '/var/run/son.conf': No such file or directory
+Mon Dec 28 22:05:41 2026 user.emerg syslog: Set to default Configuration 
+Mon Dec 28 22:05:42 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:42 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:42 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:43 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:43 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:44 2026 user.emerg syslog: chpasswd: password for 'root' changed
+Mon Dec 28 22:05:44 2026 user.err syslog: password for 'root' changed
+Mon Dec 28 22:05:44 2026 user.emerg syslog: Cannot parse config file: No such file or directory
+Mon Dec 28 22:05:45 2026 user.emerg syslog: Cannot parse config file: No such file or directory
+Mon Dec 28 22:05:45 2026 kern.info ConfigManageServer: Waiting for save data...
+Mon Dec 28 22:05:45 2026 kern.info config-tool: config-tool  0.1 init Starting.
+Mon Dec 28 22:05:45 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:45 2026 user.emerg syslog: can't delete bridge br-lan: Package not installed
+Mon Dec 28 22:05:45 2026 user.emerg syslog: add bridge failed: Package not installed
+Mon Dec 28 22:05:45 2026 user.emerg syslog: set forward delay failed: No such device
+Mon Dec 28 22:05:45 2026 user.emerg syslog: killall: ntpclient: no process killed
+Mon Dec 28 22:05:46 2026 user.emerg syslog: killall: syslogd: no process killed
+Mon Dec 28 22:05:47 2026 user.emerg syslog: killall: klogd: no process killed
+Mon Dec 28 22:05:47 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:47 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wlanconfig: ioctl: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:47 2026 user.emerg syslog: 
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:47 2026 user.emerg syslog: 
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:47 2026 user.emerg syslog: 
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:47 2026 user.emerg syslog: 
+Mon Dec 28 22:05:47 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:47 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: wifi0     no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:48 2026 user.emerg syslog: interface ath0 does not exist!
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: Error for wireless request "Set ESSID" (8B1A) :
+Mon Dec 28 22:05:48 2026 user.emerg syslog:     SET failed on device ath0 ; No such device.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: Error for wireless request "Set Fragmentation Threshold" (8B24) :
+Mon Dec 28 22:05:48 2026 user.emerg syslog:     SET failed on device ath0 ; No such device.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: Error for wireless request "Set RTS Threshold" (8B22) :
+Mon Dec 28 22:05:48 2026 user.emerg syslog:     SET failed on device ath0 ; No such device.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: Error for wireless request "Set Frequency" (8B04) :
+Mon Dec 28 22:05:48 2026 user.emerg syslog:     SET failed on device ath0 ; No such device.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: Error for wireless request "Set Tx Power" (8B26) :
+Mon Dec 28 22:05:48 2026 user.emerg syslog:     SET failed on device ath0 ; No such device.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:48 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:48 2026 user.emerg syslog: 
+Mon Dec 28 22:05:50 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:50 2026 user.emerg syslog: 
+Mon Dec 28 22:05:50 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:50 2026 user.emerg syslog: 
+Mon Dec 28 22:05:50 2026 user.emerg syslog: interface ath0 does not exist!
+Mon Dec 28 22:05:50 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:51 2026 user.emerg syslog: FAIL
+Mon Dec 28 22:05:51 2026 user.emerg syslog: FAIL
+Mon Dec 28 22:05:51 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:51 2026 user.emerg syslog: 
+Mon Dec 28 22:05:51 2026 user.emerg syslog: ath0      no private ioctls.
+Mon Dec 28 22:05:51 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: Error for wireless request "Set Frequency" (8B04) :
+Mon Dec 28 22:05:52 2026 user.emerg syslog:     SET failed on device ath0 ; No such device.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: /bin/sh: can't create /sys/class/leds/led_wlan/brightness: nonexistent directory
+Mon Dec 28 22:05:52 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:52 2026 user.emerg syslog: interface ath01 does not exist!
+Mon Dec 28 22:05:52 2026 user.emerg syslog: /bin/sh: can't create /sys/class/leds/led_wlan/brightness: nonexistent directory
+Mon Dec 28 22:05:52 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:52 2026 user.emerg syslog: interface ath02 does not exist!
+Mon Dec 28 22:05:52 2026 user.emerg syslog: /bin/sh: can't create /sys/class/leds/led_wlan/brightness: nonexistent directory
+Mon Dec 28 22:05:52 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:52 2026 user.emerg syslog: interface ath03 does not exist!
+Mon Dec 28 22:05:52 2026 user.emerg syslog: /bin/sh: can't create /sys/class/leds/led_wlan/brightness: nonexistent directory
+Mon Dec 28 22:05:52 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:52 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:52 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: wifi1     no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:53 2026 user.emerg syslog: interface ath1 does not exist!
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: Error for wireless request "Set ESSID" (8B1A) :
+Mon Dec 28 22:05:53 2026 user.emerg syslog:     SET failed on device ath1 ; No such device.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: Error for wireless request "Set Fragmentation Threshold" (8B24) :
+Mon Dec 28 22:05:53 2026 user.emerg syslog:     SET failed on device ath1 ; No such device.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: Error for wireless request "Set RTS Threshold" (8B22) :
+Mon Dec 28 22:05:53 2026 user.emerg syslog:     SET failed on device ath1 ; No such device.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: Error for wireless request "Set Frequency" (8B04) :
+Mon Dec 28 22:05:53 2026 user.emerg syslog:     SET failed on device ath1 ; No such device.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: Error for wireless request "Set Tx Power" (8B26) :
+Mon Dec 28 22:05:53 2026 user.emerg syslog:     SET failed on device ath1 ; No such device.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:53 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:53 2026 user.emerg syslog: 
+Mon Dec 28 22:05:55 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:55 2026 user.emerg syslog: 
+Mon Dec 28 22:05:55 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:55 2026 user.emerg syslog: 
+Mon Dec 28 22:05:55 2026 user.emerg syslog: interface ath1 does not exist!
+Mon Dec 28 22:05:55 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:55 2026 user.emerg syslog: FAIL
+Mon Dec 28 22:05:55 2026 user.emerg syslog: FAIL
+Mon Dec 28 22:05:55 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:55 2026 user.emerg syslog: 
+Mon Dec 28 22:05:55 2026 user.emerg syslog: ath1      no private ioctls.
+Mon Dec 28 22:05:55 2026 user.emerg syslog: 
+Mon Dec 28 22:05:56 2026 user.emerg syslog: Error for wireless request "Set Frequency" (8B04) :
+Mon Dec 28 22:05:56 2026 user.emerg syslog:     SET failed on device ath1 ; No such device.
+Mon Dec 28 22:05:57 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:57 2026 user.emerg syslog: interface ath11 does not exist!
+Mon Dec 28 22:05:57 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:57 2026 user.emerg syslog: interface ath12 does not exist!
+Mon Dec 28 22:05:57 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:05:57 2026 user.emerg syslog: interface ath13 does not exist!
+Mon Dec 28 22:05:57 2026 user.emerg syslog: killall: timertasket: no process killed
+Mon Dec 28 22:05:57 2026 user.emerg syslog: killall: client-monitor: no process killed
+Mon Dec 28 22:06:00 2026 user.emerg syslog: killall: udhcpc: no process killed
+Mon Dec 28 22:06:00 2026 user.emerg syslog: ifconfig: SIOCSIFHWADDR: No such device
+Mon Dec 28 22:06:00 2026 user.emerg syslog: ifconfig: SIOCSIFADDR: No such device
+Mon Dec 28 22:06:00 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:06:01 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:06:01 2026 user.emerg syslog: interface eth0.1 does not exist!
+Mon Dec 28 22:06:01 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:06:02 2026 user.emerg syslog: ifconfig: SIOCGIFFLAGS: No such device
+Mon Dec 28 22:06:02 2026 user.emerg syslog: interface eth0.2 does not exist!
+Mon Dec 28 22:06:02 2026 user.emerg syslog: killall: client-monitor: no process killed
+Mon Dec 28 22:06:02 2026 user.emerg syslog: route: SIOCDELRT: No such device
+Mon Dec 28 22:06:02 2026 user.emerg syslog: killall: udhcpc: no process killed
+Mon Dec 28 22:06:02 2026 user.emerg syslog: sh: you need to specify whom to kill
+Mon Dec 28 22:06:02 2026 user.emerg syslog: killall: cloud-client: no process killed
+Mon Dec 28 22:06:02 2026 user.emerg syslog: killall: WTPDOG: no process killed
+Mon Dec 28 22:06:02 2026 user.emerg syslog: killall: WTP: no process killed
+Mon Dec 28 22:06:05 2026 user.emerg syslog: killall: udhcpd: no process killed
+Mon Dec 28 22:06:06 2026 user.emerg syslog: /bin/sh: can't create /proc/sys/net/netfilter/nf_conntrack_max: nonexistent directory
+Mon Dec 28 22:06:06 2026 user.emerg syslog: /bin/sh: can't create /proc/sys/net/netfilter/nf_conntrack_expect_max: nonexistent directory
+Mon Dec 28 22:06:06 2026 user.emerg syslog: /bin/sh: can't create /proc/sys/net/ipv4/tcp_tw_recycle: nonexistent directory
+Mon Dec 28 22:06:06 2026 user.emerg syslog: killall: timereboot: no process killed
+Mon Dec 28 22:06:06 2026 user.emerg syslog: config-tool  0.1 init Starting.
+Mon Dec 28 22:06:06 2026 daemon.info procd: - init complete -
+Mon Dec 28 22:06:10 2026 daemon.notice netifd: Network device 'eth0' link is up
+--- lighttpd ---
+2026-12-28 22:06:06: (log.c.217) server started 
+2026-12-28 22:06:06: (server.c.1295) WARNING: unknown config-key: auth.debug (ignored) 
+2026-12-28 22:06:06: (server.c.1295) WARNING: unknown config-key: auth.backend (ignored) 
+2026-12-28 22:06:06: (server.c.1295) WARNING: unknown config-key: auth.backend.plain.userfile (ignored) 
+2026-12-28 22:06:06: (server.c.1295) WARNING: unknown config-key: auth.require (ignored) 
+[lab] FINISHED

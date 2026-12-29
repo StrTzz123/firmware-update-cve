@@ -1,0 +1,45 @@
+
+--- /etc/inittab ---
+56:::sysinit:/etc/init.d/rcS
+57:::once:/etc/init.d/service
+79:::respawn:-/bin/sh
+
+--- /etc/init.d/rcS ---
+3:/bin/mount -a
+15:for initscript in /etc/init.d/S[0-9][0-9]*
+17:	if [ -x $initscript ] ;
+19:		echo "[RCS]: $initscript"
+20:		$initscript
+
+--- /etc/init.d/S02ubifs ---
+28:UBIFS_CONFIG=/etc/config	#/dev/mtd6
+29:CONFIG_MTD_NUM=6
+33:UBIFS_BACKUP=/mtd_backup	#/dev/mtd7
+34:BACKUP_MTD_NUM=7
+
+--- /etc/init.d/S03eeprom ---
+5:DEFAULT_MODEL="E911-A-99-XXX-00000"
+19:	acti_logger "devcap: invalid serial no found. use ${DEFAULT_DEVCAP_FILE}"
+49:cp -f ${devcap_file} ${DEVCAP_DIR}/devcap
+
+--- /etc/init.d/service ---
+82:/etc/init.d/network start
+107:	/etc/init.d/ftpd start
+148:/usr/sbin/SysMnd &
+160:/etc/init.d/streaming start
+
+--- /etc/init.d/streaming ---
+19:		ivs &
+36:			aistreamer &
+37:			/etc/aistreamer_monitor.sh &
+44:		dropbear
+
+--- /etc/default/default.conf ---
+90:PORT_HTTP='80'
+91:PORT_HTTPS='443'
+94:PORT_SEARCH1='6005'
+96:PORT_CONTROL='6001'
+97:PORT_STREAM='6002'
+103:PORT_RTSP='7070'
+1055:NET_TYPE='1'
+1057:NET_IP='192.168.0.100'

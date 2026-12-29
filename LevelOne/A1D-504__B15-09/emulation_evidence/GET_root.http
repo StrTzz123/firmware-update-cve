@@ -1,0 +1,2630 @@
+HTTP/1.1 200 OK
+Server: Httpd v1.0 05may2008
+Content-Type: text/html
+Date: Sat, 31 Mar 2012 00:01:07 GMT
+Expires: Sat, 31 Mar 2012 00:01:07 GMT
+Last-Modified: Fri, 02 Jul 2021 07:42:15 GMT
+Accept-Ranges: bytes
+Content-Length: 76949
+Connection: Close
+Cache-Control: no-cache,no-store
+
+﻿<html>
+
+<head>
+    <meta http-equiv="cache-control" content="no-store, no-cache, must-revalidate"></meta>
+	<!--[if IE 9]><meta http-equiv="X-UA-Compatible" content="IE=Quirks"></meta><![endif]-->
+	<!--[if IE 8]><meta http-equiv="X-UA-Compatible" content="IE=Quirks;"></meta><![endif]-->
+	<!--[if !IE]><meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1;"></meta><![endif]-->
+	
+    <link rel="stylesheet" type="text/css" href='/css/style.css'>
+	<link rel="stylesheet" type="text/css" href='/css/jquery-ui.min.css'>
+	<script type="text/javascript" src="/js/jquery-1.10.2.min.js"></script>
+	<title>Web Configurator</title>	
+</head>
+<body  topmargin="0" leftmargin="0" rightmargin="0" bottommargin="0" scroll="no" >
+	<iframe id="main_frame" width="100%" height="100%" marginwidth="0" marginheight="0" hspace="0" vspace="0" frameborder="0" style="z-index:1;"></iframe>
+	<div id="divDragResizeifrm" class="ui-widget-content" style="z-index:100;display:none;position:absolute;">
+	  <iframe id="subordinate_frame" name="subordinate_frame" style="width:99%;height:99%;display:"></iframe>
+	</div>
+	<iframe id="PTZSubFrame" frameborder="0px" style="display: none; position: absolute;"></iframe>
+	<script type="text/javascript" src="/js/jquery-ui-1.11.4.c.min.js"></script>	
+	<script type="text/javascript" src="/js/js.js"></script>
+	<script type="text/javascript" src="/js/utility.js"></script>
+</body>
+</html>
+
+<Script type="text/javascript" language="javascript">
+	var gAccount="admin";
+	var gPwd="";
+	var gUserLevel=-1;	
+	var gAudioType=0; // 0: none 1: one way 2: two way
+	var gSerialPorts=0; // number of serial port
+	var gSensorBoard="";
+	var gModel="";
+	var gEXTENDED_IO = "";
+	var gLanguage=0;
+	var gNowLanguage;
+	var xmlLang;// = new ActiveXObject("Microsoft.XMLDOM");
+	var langType = 0;	
+	var gDNCtrl="";
+	var gDNElement="";
+	var gIR_Cut=0;
+	var gDI=0;
+	var gDO=0;
+	var gStorage = "";
+	var guest_preview = 0;
+	var gHttpPort = 80;
+	var gZoom_Capability ="";
+	var gZoomLens =1;
+	var gPT_Enable=0;
+	var gUnitType = "";
+	var gStreamCap = "";
+	var gIspGeneration = "";
+	var gFwType = "";
+	var gStreamMode = ""
+	var gHIGH_FRAME_MODE_CAP = "";
+	var gHIGH_FPS_MODE = "";
+    var sss = "Disable";
+	var gHighFpsMode ="";
+	var gAudioMicOptions;
+	var gAudioInLevelOption;
+	var gPMaskType;	
+	var PtzSpeedCookie = 3;
+	var PtzSpeed ;
+	var ZoomSpeedCookie = 5;
+	var ZoomSpeed ;	
+	var gCVBR = 0;	//new 2015/09/02
+	var gEXTENDED_IO = "";
+	var gTOUR_STATE ="";	//new 2015/09/14
+	var gTRACKING_STATE = ""; //new 2015/09/14
+	var Res1Changed = 0; //new 2015/09/14
+	var Res2Changed = 0; //new 2015/09/14
+	var Res3Changed = 0; //new 2015/09/14
+	var Res_S1 = ""; //new 2015/09/14
+	var Res_S2 = ""; //new 2015/09/14
+	var Res_S3 = ""; //new 2015/09/14
+	
+	var OBJ_Count_InOut_Cookie = 0;
+	var OBJ_Count_InOut ;
+	var gECMversion = "1,0,1,33";
+	
+	var login_name_err0 = "Rules of login name.\n 1. Only A~Z, a~z, 0~9, minus sign (-), underscore (_), period (.) and $ are allowed.\n 2. The first character is allowed to A~Z or a~z or 0~9 only.";
+	var pppoe_login_name_err0 = "Rules of login name.\n 1. Allow 0~9 A~Z a~z.\n 2. Allow special characters ! $ ( ) * + - . ; < = > @ [ ] ^ _ { } | ~ ";	
+	var pwd_err0 = "Rules of login password.\n 1. Allow 0~9 A~Z a~z\n 2. Allow special characters ! $ ( ) * + - . ; < = > @ [ ] ^ _ { } | ~\n 3. 6~63 characters";
+	var networking_name_err0 = "Rules of networking name.\n 1. Only A~Z, a~z, 0~9, minus sign (-), underscore (_), period (.) are allowed.\n 2. No blank or space characters are permitted as part of a name 3. The last character must not be a minus sign, underscore or period. 4. The first character is allowed to either a letter or a digit. 5. No NULL string is allowed.";
+	var err_EDGE = "Please use Microsoft Internet Explorer 9 ~ 11";
+	
+	function NetworkingCheck(Addr)
+	{
+		var pattern = /^([0-9a-zA-Z._-]*)$/;
+		var pattern2 = /^[0-9a-zA-Z]/;
+		var pattern3 = /[-_.]/;
+		
+		if(Addr != null) // 5.No NULL string is allowed
+		{
+			if(pattern.test(Addr) == true)
+			{
+				if(Addr.length == 0)
+					return false;
+				if(pattern2.test(Addr.substring(0,1))==false)//4.The first character is allowed to either a letter or a digit.
+					return false;
+				
+				if(pattern3.test(Addr.substring(Addr.length-1)) == false)//3. The last character must not be a minus sign(-), underscore(_) or period(.)
+				{
+					return true;
+				}
+				else
+				{
+					return false;
+				}	
+			}
+			else
+				return false;
+		}
+		else
+			return false;
+	}
+	
+	function LoginNameCheck(name)
+	{
+		var pattern = /^([0-9a-zA-Z@.\-_$!^]*)$/;
+		var pattern2 = /^[0-9a-zA-Z]/;
+		
+		if(pattern.test(name) == true)
+		{
+			if(pattern2.test(name) ==  true)
+			{
+				if(name.length == 0)
+					return false;
+				else
+					return true;
+			}
+			else
+				return false;
+		}
+		else
+			return false;		
+	}
+	
+	function PasswordCheck(PWD)
+	{
+		var pattern = /^([0-9a-zA-Z.\-_!$()*+;<=>@\[\]\^\{\}|~]*)$/;
+					
+		if(pattern.test(PWD) ==  true)
+		{
+			if(PWD.length < 6)
+				return false;
+			else
+				return true;
+		}
+		else
+				return false;
+		
+	}
+	
+	function GetSystemInfo()
+	{
+		var szSystem;
+		var szReturn;
+
+		szSystem="/cgi-bin/system?SYSTEM_INFO";		
+		szReturn = doRequest(szSystem) ;
+		
+		szReturn=szReturn.split('\n') ;		
+		var r=szReturn[0].substr(0,5);
+		
+		r=doSplitValue( szReturn[0] ) ;
+		
+		var i;
+		for(i=0; i<szReturn.length; i++){
+			r=doSplitValue( szReturn[i] ) ;
+			switch(r[0]){				
+				case "Audio":
+					gAudioType=parseInt(r[1]);
+					break;																
+				case "DO":
+					gDO=r[1].slice(1);						
+					break;									
+			}
+		}		
+	}
+
+	function IsRootAccountSet()
+	{
+		var szSystem = "/cgi-bin/system?AUTHEN_CONFIG";
+		var szReturn = top.doRequest(szSystem);
+
+		szReturn = szReturn.split('\n') ;
+		szTmp = doSplitValue( szReturn[0] ) ;
+
+		switch ( szTmp[0] ) {
+			case 'AUTHEN_CONFIG' :
+				if(szTmp[1] == '1') return true;
+				return false;
+		}
+		return true;
+	}
+	
+	function Page_onLoad()
+	{
+		//isEdge();
+		var szSystem = "/cgi-bin/system?" ;		
+		szSystem = szSystem + "V2_LANGUAGE" ;				
+		doCSSSetting();		
+        var szReturn = top.doRequest(szSystem) ;
+	
+		szReturn = szReturn.split('\n') ;
+		
+		for (nIdx=0; nIdx< szReturn.length; nIdx++) {
+            szTmp = top.doSplitValue( szReturn[nIdx] ) ;
+            
+            switch ( szTmp[0] ) {				
+				case 'V2_LANGUAGE' :
+					langType = szTmp[1] ;
+					gLanguage = langType;									
+					gNowLanguage = gLanguage;
+					break;
+			}
+		}		
+		LoadLangXml(langType);	
+		
+		if(IsRootAccountSet() == false) {
+			load_iframe("/login_set_root.html");
+		} else {
+			szSystem = "/cgi-bin/system?GUEST_PREVIEW" ;											
+			szReturn = top.doRequest(szSystem) ;		
+			if(szReturn.indexOf("ERROR") >  -1) {
+				load_iframe("/login.html");	
+			} else {
+				guest_preview = 1;
+				GetSystemInfo();
+				load_iframe("/live/live_layout.html");
+			}
+		}
+		setTimeout(function(){if(IsIE()){window.onresize=function(event){DefaultSubFrm();};}},300);
+	}
+	
+	function load_iframe(a){
+		document.getElementById('main_frame').src=a;
+	}
+	
+	function load_iframe_sub(a){	
+		document.getElementById('subordinate_frame').src=a;
+		if(document.getElementById('PTZSubFrame')==null){
+			//CrtPtzSubIfm();
+			DefaultSubFrm();
+		}
+	}
+
+	function LoadLangXml(lang)
+	{
+		var szLang = 'en-us' ;
+		var xmlFile;
+		
+		switch (lang) {
+			case "0" :  szLang = 'en-us'    ;      break ;
+			case "1" :  szLang = 'zh-tw'    ;      break ;
+			case "2" :  szLang = 'cn'       ;      break ;
+			case "3" :  szLang = 'jp'       ;      break ;
+			case "4" :  szLang = 'sp-sp'    ;      break ;
+			case "5" :  szLang = 'it'       ;      break ;
+			case "6" :  szLang = 'de'       ;      break ;
+			case "7" :  szLang = 'pt-pt'    ;      break ;
+			case "8" :  szLang = 'cz'       ;      break ;
+			case "9" :  szLang = 'fr'       ;      break ;
+			case "11" :  szLang = 'hu'      ;      break ;
+			case "13" :  szLang = 'gr'      ;      break ;
+			case "15" :  szLang = 'nl'      ;      break ;
+			case "16" :  szLang = 'ru'      ;      break ;
+			case "17" :  szLang = 'tr'      ;      break ;
+			case "18" :  szLang = 'id'      ;      break ;
+			case "19" :  szLang = 'se'      ;      break ;
+			case "20" :  szLang = 'pl'      ;      break ;
+			case "21" :  szLang = 'rm'      ;      break ;
+			case "22" :  szLang = 'kr'      ;      break ;
+			case "23" :  szLang = 'th'      ;      break ;
+			case "24" :  szLang = 'mn'      ;      break ;
+		}
+		xmlFile = './lang/' + szLang + '.xml';
+		var xmlhttp = new window.XMLHttpRequest();
+		xmlhttp.open("GET", xmlFile, false);
+		xmlhttp.send(null);
+		xmlLang = xmlhttp.responseXML;
+	}
+
+	function msieversion(){
+		var ua = window.navigator.userAgent;
+		var msie = ua.indexOf ( "MSIE " );
+
+		if ( msie > 0 ){      
+			return parseInt (ua.substring (msie+5, ua.indexOf (".", msie )));
+		} else {                 
+			return 0;
+		}
+	}
+	
+	function doCSSSetting(){
+		var ieVer=msieversion();
+		if(ieVer<=10&&ieVer>0){
+			var tmp= document.getElementById("main_frame");
+			tmp.className = tmp.className + "OlderIEStyle";
+		}
+	}	
+
+	function GetXmlLangTagByName(name)	
+	{	
+		var tmp;
+		tmp =  xmlLang.getElementsByTagName(name) ;	
+		return tmp[0].firstChild.data;
+	}
+	
+    function update_language(obj)
+    {
+        var LabelEls = obj.document.getElementsByTagName("label");
+        var InputEls = obj.document.getElementsByTagName("input");
+        var OptionEls = obj.document.getElementsByTagName("option");        
+		
+		for(i=0;i<LabelEls.length;i++)
+		{
+			try {LabelEls[i].innerHTML = GetXmlLangTagByName(LabelEls[i].id) ;} catch(e) {}
+		}
+		for(i=0;i<InputEls.length;i++)
+		{
+			if(InputEls[i].name == "")
+				continue;                
+			try {InputEls[i].value = GetXmlLangTagByName(InputEls[i].name);} catch(e) {}
+		}
+
+		for(i=0;i<OptionEls.length;i++) 
+		{	
+			try {OptionEls[i].innerHTML = GetXmlLangTagByName(OptionEls[i].id);} catch(e) {}
+		}	
+		//frontsize_switch(obj,top.gNowLanguage);
+	}
+
+	var xmlLang1;
+	function LoadLangOptionXml()
+	{
+		var xmlFile;
+		xmlFile = './lang/' + 'lang' + '.xml';
+		var xmlhttp = new window.XMLHttpRequest();
+		xmlhttp.open("GET", xmlFile, false);
+		xmlhttp.send(null);
+		xmlLang1 = xmlhttp.responseXML;
+	}
+	
+	function GetXmlLangTagByName_option(name)	
+	{	
+		var tmp;
+		tmp =  xmlLang1.getElementsByTagName(name) ;	
+		return tmp[0].firstChild.data;
+	}
+
+    function update_language_option(obj)
+    {
+        var OptionEls = obj.document.getElementsByTagName("option");        
+		
+		for(i=0;i<OptionEls.length;i++)
+		{	
+			//alert("OptionEls[i].id="+OptionEls[i].id)
+			try {OptionEls[i].innerHTML = GetXmlLangTagByName_option(OptionEls[i].id);} catch(e) {}
+			//alert(GetXmlLangTagByName_option(OptionEls[i].id))
+		}	
+	}	
+
+	function isEdge(){
+		if (navigator.userAgent.match(/Edge/)){      
+			try { err_EDGE = GetXmlLangTagByName("SETTING_BROWSER_EDGE_ERR") ; } catch(e) {}
+			alert(err_EDGE);
+			return;
+		}
+	}
+	
+	function IsIE()
+	{
+		if(document.documentMode)	
+			return true;
+		else		
+			return false;	
+	}
+
+	function DivEnterSetup()
+	{
+
+		if(top.guest_preview == 1)
+		{
+			top.guest_preview = 0;
+			top.load_iframe("/login.html");	
+		}	
+		else
+		{
+			if(typeof ptz_state !== 'undefined') {
+				if(ptz_state == 1){
+					//ptz_state = 0;
+					//PTZCtrlWindow.close();
+					document.getElementById("ptz_icon").click();
+				}
+			}
+			window.setTimeout("top.load_iframe('/setup/setup_layout.html')", 200 );
+		}	
+	}
+	
+	
+	Page_onLoad();
+    printf("AH1PL UI Mount");
+	//UI version = V1.00.23
+</Script>
+<script  type="text/javascript" language="javascript">
+//Sample_live
+//Fragment Module
+var FragmentModule = null;
+var FragmentInitialed = false;
+var Streams = null;
+var pvtCheckLiveTimer = null;	// check draw black when live
+
+//ALPlayer Module
+var ALPlayerMdl = null;
+var ALPlayerInitialed = false;
+var pvtALPlayer = {
+	module: null,
+	object: null,
+	bufferSize: 30,
+	format: 2,  //MONO16
+	frequency: 8000,
+	multi: 1,
+
+	//audio problem
+	interval: 200,
+	flusher: null,
+	audiodBuffer: null,
+	pushData: function (arr) {
+		if (this.flusher == null) {
+			this.flusher = window.setInterval(() => { this.flush() }, this.interval);
+			//this.flusher = window.setInterval(function(){ this.flush() }, this.interval);
+		}
+
+		if (this.audiodBuffer == null) {
+			this.audiodBuffer = new Uint8Array(arr.byteLength);
+			this.audiodBuffer.set(arr, 0);
+		} else {
+			var tmpBuffer = new Uint8Array(this.audiodBuffer.byteLength + arr.byteLength);
+			tmpBuffer.set(this.audiodBuffer, 0);
+			tmpBuffer.set(arr, this.audiodBuffer.byteLength);
+			
+			this.audiodBuffer = tmpBuffer;
+		}
+	},
+	flush: function () {
+		if (this.audiodBuffer == null) return;
+
+		if (this.object == null) {
+			this.object = this.module.createALPlayerObject(this.bufferSize, this.format, this.frequency);
+			this.object.setVolume(0);
+			this.object.play();
+		}
+		let heapu8Buffer = this.audiodBuffer;
+		var res = this.object.pushData(heapu8Buffer, heapu8Buffer.byteLength, this.multi);
+		if (res === false && this.multi === 1) {
+			//Safari have minimum sample rate limit
+			//  or will error with error code 40963 (invalid value)
+			//      Testing sample rate with 8000~48000, Safari is work with sample rate in range 22100~48000
+			//  sample rate 8K pushData failed upSample to 24K try again
+			this.multi = 24000 / this.sampleRate;
+			res = this.object.pushData(heapu8Buffer, heapu8Buffer.byteLength, this.multi);
+		}
+		if (res === false) {
+			console.error('AL pushData failed');
+		}
+
+		this.audiodBuffer = null;
+	},
+	destroy: function () {
+		if (this.object) {
+			this.object.destroy();
+			this.object = null;
+		}
+		if (this.flusher) {
+			window.clearInterval(this.flusher);
+			this.flusher = null;
+		}
+		this.audiodBuffer = null;
+	},
+    getDuration: function () {
+	  if (this.object) {
+		  var moduleDelay = this.object.getDuration() / 1000;
+		  //calculate duration of buffer here
+		  if (this.audiodBuffer) {
+			  var delay = 0;
+			  switch (this.format) {
+				  case 0://MONO8
+					  delay = this.audiodBuffer.byteLength;
+					  break;
+				  case 1://STEREO8
+					  delay = this.audiodBuffer.byteLength / 2;
+					  break;
+				  case 2://MONO16
+					  delay = this.audiodBuffer.byteLength / 2;
+					  break;
+				  case 3://STEREO16
+					  delay = this.audiodBuffer.byteLength / 4;
+					  break;
+				  default:
+					  break;
+			  }
+			  if (delay) {
+				  moduleDelay += delay / this.frequency;
+			  }
+		  }
+		  return moduleDelay;
+	  } else {
+		  return 0;
+	  }
+    },
+};
+
+//Audio and Video HTML5 element
+var Players = null;
+
+const FRAGMENT_PACK = {
+	//CONFG: 0x40,
+	IFRME: 0x20,
+	B2MPT: 0x10,
+	B2PCK: 0x08,
+	HEADR: 0x04,
+	AUDIO: 0x02,
+	VIDEO: 0x01
+};
+const FRAGMENT_HEADER_TYPE = {
+	H264: 1,
+	H265: 2,
+	AUDIO: 3,
+	MJPEG: 4
+};
+
+function CreatePlayer(object, videoID, audioID, bufferID) {
+	var player = {
+		video: {
+			mode: 1,
+			error: 0,
+			codec: 0,
+			elem: object.getElementById(videoID),
+			updateflag: 0,
+			framebuffer: null,
+			mediaSource: null,
+			sourceBuffer: null,
+			removeBufferPoint: 0,
+			removeBufferNextPoint: 0,
+			buffered: 0,
+			delayMax: 0.1
+			//debug only
+			//,debug_downloadbuffer: null
+			, bskip: false
+		},
+		audio: {
+			mode: 2,
+			error: 0,
+			codec: 0,
+			elem: object.getElementById(audioID),
+			updateflag: 0,
+			framebuffer: null,
+			mediaSource: null,
+			sourceBuffer: null,
+			removeBufferPoint: 0,
+			removeBufferNextPoint: 0,
+			buffered: 0,
+			delayMax: 0.1
+			//debug only
+			//,debug_downloadbuffer: null
+			, bskip: false
+		},
+		configure: {
+			muted: true,
+			decodeI: false,
+			noAudio: false,
+			noVideo: false
+		},
+		buftx: object.getElementById(bufferID),
+		working: false,
+		initialCodec: function (data, target, mimeCodec) {
+			data.updateflag = true;
+			if (mimeCodec == "MJPEG") {
+				//Skip JPEG Mime
+			} else if ('MediaSource' in window && MediaSource.isTypeSupported(mimeCodec)) {
+				data.mediaSource = new MediaSource();
+				data.mediaSource.mode = "sequence";
+				//data.mediaSource.mode = "segments";
+				data.mediaSourceURL = URL.createObjectURL(data.mediaSource);
+				
+				data.mediaSource.addEventListener("sourceopen", function () {
+					//console.log("onsourceopen");
+					data.mediaSource.duration = 0;
+					data.sourceBuffer = data.mediaSource.addSourceBuffer(mimeCodec);
+					
+					data.sourceBuffer.addEventListener("updateend", function (_) {
+						if (target.error) {
+							target.onerror();
+							return;
+						}
+						
+						if (data.removeBufferNextPoint > 0 && target.currentTime > data.removeBufferNextPoint) {
+							//Current time has achieve remove point
+							//Remove specific source buffer
+							data.sourceBuffer.remove(0, data.removeBufferPoint);
+							//Remove buffer will trigger updateend again when it's done
+							data.removeBufferPoint = data.removeBufferNextPoint;
+							data.removeBufferNextPoint = 0;
+						} else if (data.sourceBuffer && data.framebuffer != null) {
+							//Append Source buffer
+							data.sourceBuffer.appendBuffer(data.framebuffer);
+							//Append Source buffer will trigger updateend again when it's done
+							data.framebuffer = null;
+						} else {
+							data.updateflag = false;
+						}
+						
+						if (Players.working) {
+							if (syncPlayCheck() == 1) {
+								//Return 1 meams delay is over delayMax
+								//    Video and Audio Should reset together
+
+								//Sync elemt by controlling it's Current Time
+								if (isNaN(Players.video.elem.duration) === false) {
+									//Sync current time to latest time of buffer
+									Players.video.elem.currentTime = Players.video.elem.duration;
+								}
+								if (isNaN(Players.audio.elem.duration) === false) {
+									//Sync current time to latest time of buffer
+									Players.audio.elem.currentTime = Players.audio.elem.duration;
+								}
+
+								//ALPlayer Destroy
+								//    ALPlayer will re-new when get new audio frame
+								pvtALPlayer.destroy();
+							} else {
+								let delay = (target.duration - target.currentTime);
+								if (target.paused && delay > 0) {
+									target.play();
+								}
+							}
+						//} else {
+						//    //No control
+						//    let delay = (target.duration - target.currentTime);
+						//    if (target.paused && delay > 0) {
+						//        target.play();
+						//    }
+						}
+					});
+					
+					// Update to source buffer
+					//  framebuffer maybe already got frame during initial to onsourceopen
+					if (data.sourceBuffer && data.framebuffer != null) {
+						data.sourceBuffer.appendBuffer(data.framebuffer);
+						data.framebuffer = null;
+					}
+				});
+				/*
+				data.mediaSource.addEventListener("sourceended", function(e) {
+					console.log("onsourceended: " + e);
+				});
+				data.mediaSource.addEventListener("sourceclose", function(e) {
+					console.log("onsourceclose: " + e);
+				});
+				data.mediaSource.addEventListener("error", function(e) {
+					console.log("onerror: " + e);
+				});
+				*/
+				
+				target.src = data.mediaSourceURL;
+				
+				target.oncanplay = function () {
+					Players.working = true;
+				}
+				target.ontimeupdate = function () {
+				};
+				target.onerror = function () {
+					//console.log("updateend Error: " + target.error.code + " details: " + target.error.message);
+					FragmentModule.print(" - err " + mimeCodec + " : " + target.error.code + " details: " + target.error.message);
+					if (data.mode == 1) { //Audio
+						switch (target.error.code) {
+							case 3:
+								//error code = 3
+								//
+								//...Disable audio
+								break;
+							default:
+								disconnect();
+								break;
+						}
+					} else if (data.mode == 2) {  //Video
+						disconnect();
+					}
+				};
+			} else {
+				alert('Unsupported MIME type or codec: ' + mimeCodec);
+			}
+		},
+		//Release video/audio Element
+		releaseTag: function (obj) {
+			if (obj.sourceBuffer != null) {
+				obj.sourceBuffer.onupdateend = null;
+				if (obj.mediaSource) {
+					if (obj.mediaSource.readyState == 'open') {
+						obj.sourceBuffer.abort();
+						obj.mediaSource.endOfStream();
+					}
+					//obj.mediaSource.removeSourceBuffer(obj.sourceBuffer);
+					if (obj.mediaSource.sourceBuffers.length > 0)
+						obj.mediaSource.removeSourceBuffer(obj.mediaSource.sourceBuffers[0]);
+				}
+				obj.sourceBuffer = null;
+			}
+			if (obj.mediaSource) {
+				obj.mediaSource.onsourceopen = null;
+				URL.revokeObjectURL(obj.elem.src);
+				obj.mediaSource = null;
+			}
+			obj.updateflag = 0;
+			obj.framebuffer = null;
+			obj.buffered = 0;
+			//obj.delay = 0;
+			obj.bskip = 0;
+		},
+	};
+	
+	return player;
+}
+
+//application.js
+function a_SizeUp()
+{
+	SizeChange(1.5);
+}
+
+function a_SizeDown()
+{
+	SizeChange(0.6666666);
+	return;
+}
+
+function a_SetVolume(volume)
+{
+	if (pvtALPlayer.object == null) {
+		pvtALPlayer.object = pvtALPlayer.module.createALPlayerObject(pvtALPlayer.bufferSize, pvtALPlayer.format, pvtALPlayer.frequency);
+	}
+	pvtALPlayer.object.setVolume(volume);
+}
+
+function a_SetMute(mute)
+{
+	pvtConfigure.muted = (mute == 0) ? false : true;
+	setFragmentConfigure();
+}
+
+function SizeChange(n)
+{
+	var video = Players.video.elem;
+	obj.width *= n;
+	obj.height *= n;
+	if (obj.width > video.videoWidth || obj.height > video.videoHeight) {
+		obj.width = video.videoWidth;
+   		obj.height = video.videoHeight;
+	}
+		
+
+	obj.svg.style.width = obj.cvs.width = obj.video.width = obj.image.width = obj.titlebar.width = obj.width;
+	obj.svg.style.height = obj.cvs.height = obj.video.height = obj.image.height = obj.height;
+}
+
+//draw.js
+var obj = {};
+
+function setupPtzMove(mode) {
+	if (mode == 0) { // PTMOVE
+		obj.cvs.addEventListener("mousedown",	handleMode1MouseDown);
+		obj.cvs.addEventListener("mouseup",		handleMode1MouseUp);
+		obj.cvs.addEventListener("dblclick",	handleMode1MouseDblClick);
+		obj.cvs.addEventListener("mousemove",	handleMode1MouseMove);
+		obj.cvs.addEventListener("mouseout",	handleMode1MouseOut);
+		//obj.cvs.addEventListener("mouseenter",	handleMode1MouseUp);
+		obj.cvs.addEventListener('wheel',		handleMode1MouseWheel);
+	}
+
+	if (mode == 1) { // PIXEL_TO_PTZ
+		obj.cvs.addEventListener("mousedown",	handleMode2MouseDown);
+		obj.cvs.addEventListener("mouseup",		handleMode2MouseUp);
+		obj.cvs.addEventListener("dblclick",	handleMode2MouseDblClick);
+		obj.cvs.addEventListener("mousemove",	handleMode2MouseMove);
+		//obj.cvs.addEventListener("mouseout",	handleMode2MouseOut);
+		//obj.cvs.addEventListener("mouseenter",	handleMode2MouseEnter);
+		obj.cvs.addEventListener('wheel',		handleMode1MouseWheel);
+
+		curctx.clearRect(0,0,curxx.width, curxx.height);
+		curctx.drawImage(imgxx['CR'],0,0);
+		document.documentElement.style.cursor = 'url(' + curxx.toDataURL() + ') 0 0, auto';
+	}
+
+	// Right click menu
+	/*var obj.menu = document.getElementById('menu');
+	obj.cvs.oncontextmenu = function (e) {
+		console.log (e);
+		// prevent default behavior
+		e.preventDefault();
+		// show menu
+		obj.menu.style.display = 'initial';
+		obj.menu.style.left = e.clientX + 4 + 'px';
+		obj.menu.style.top = e.clientY + 4 + 'px';
+	};*/
+
+	//console.log (szReturn, values, tmp, obj);
+}
+
+function PTMove (x, y)
+{
+    var msg = "<WebSocket><Header><Command>/Media/Message</Command></Header><Body><CATAGORY>{CATAGORY_STR}</CATAGORY><REQRSP>{REQRSP_STR}</REQRSP></Body></WebSocket>";
+	var p = parseInt(obj.maxp * x);
+	var t = parseInt(obj.maxt * y);
+	/* Get MAX PT Speed */
+	//var szEncoder = "/cgi-bin/encoder?USER="+ top.gAccount +"&PWD="+ top.gPwd ;
+	//szEncoder += "&PT_MOVE=" + p + "," + t;
+	var reqrsp = msg.replace("{CATAGORY_STR}", "encoder")
+		.replace("{REQRSP_STR}", "PT_MOVE=" + p + "," + t);
+	WSSend(reqrsp);
+	//doRequest(szEncoder) ;
+	//setTimeout(function(){doRequest(szEncoder);}, 0);
+	//console.log (p, t);
+}
+
+function disarmPtzMove(mode) {
+	//console.log ("disarmPtzMove mode " + mode);
+	if (mode == 0) {
+		obj.cvs.removeEventListener("mouseup",		handleMode1MouseUp);
+		obj.cvs.removeEventListener("mousedown",	handleMode1MouseDown);
+		obj.cvs.removeEventListener("dblclick",		handleMode1MouseDblClick);
+		obj.cvs.removeEventListener("mousemove",	handleMode1MouseMove);
+		obj.cvs.removeEventListener("mouseout",		handleMode1MouseOut);
+		//obj.cvs.removeEventListener("mouseenter",	handleMode1MouseUp);
+	}
+}
+
+function handleMode1MouseWheel(e){
+	e.preventDefault();
+	e.stopPropagation();
+	if (obj.zooming)
+		return;
+	obj.zooming = 1;
+	var szEncoder = "/cgi-bin/encoder?USER="+ top.gAccount +"&PWD="+ top.gPwd ;
+	if (e.deltaY < 0) { // Up
+		szEncoder += "&ZOOM=TELE,3";
+		doRequest(szEncoder) ;
+	} else {
+		szEncoder += "&ZOOM=WIDE,3";
+		doRequest(szEncoder) ;
+	}
+	setTimeout(function(){sendEnc("&ZOOM=STOP");}, 300);
+}
+
+function sendEnc(cmd){
+	var szEncoder = "/cgi-bin/encoder?USER="+ top.gAccount +"&PWD="+ top.gPwd + cmd ;
+	doRequest(szEncoder) ;
+	obj.zooming = 0;
+}
+
+var imgxx = {};
+var curxx;
+var curctx;
+
+function handleMode1MouseUp(e)
+{
+	//console.log ("mouseup");
+	if (e.button != 0) //Left mouse
+		return;
+	e.preventDefault();
+	e.stopPropagation();
+	obj.mousedown = 0;
+	obj.ux = e.offsetX;
+	obj.uy = e.offsetY;
+	obj.ctx.clearRect(0,0,obj.cvs.width, obj.cvs.height);
+	PTMove(0,0);
+	//setTimeout(function(){PTMove(0,0);}, 1000);
+}
+
+function handleMode1MouseDown(e)
+{
+	//console.log ("mouse1 down");
+	if (e.button != 0) //Not left mouse
+		return;
+
+	console.log(obj.menu.style.display);
+	if (obj.menu.style.display != 'none') {
+		obj.menu.style.display = 'none';
+		return;
+	}
+
+	e.preventDefault();
+	e.stopPropagation();
+	obj.mousedown = 1;
+	obj.dx = e.offsetX;
+	obj.dy = e.offsetY;
+	handleMode1MouseMove(e);
+}
+
+function handleMode2MouseDown(e)
+{
+	//console.log ("mouse2 down");
+	if (e.button != 0) //Not left mouse
+		return;
+
+	if (obj.menu.style.display != 'none') {
+		obj.menu.style.display = 'none';
+		return;
+	}
+
+	e.preventDefault();
+	e.stopPropagation();
+	obj.mousedown = 1;
+	obj.dx = e.offsetX;
+	obj.dy = e.offsetY;
+	handleMode2MouseMove(e);
+}
+
+function handleMode2MouseMove(e)
+{
+	//console.log ("mouse2 move");
+	e.preventDefault();
+	e.stopPropagation();
+
+	if (!obj.mousedown)
+		return;
+
+	// Draw new line 
+	obj.ctx.clearRect(0, 0, obj.cvs.width, obj.cvs.height);
+	obj.ctx.strokeStyle = 'rgba(255, 0, 0, 1)';
+	obj.ctx.lineWidth = 4;
+	obj.ctx.beginPath();
+	//console.log ("rectr");
+	obj.ctx.rect (obj.dx, obj.dy, e.offsetX - obj.dx, e.offsetY - obj.dy);
+	obj.ctx.stroke();
+	
+	//PTMove ((e.offsetX - (obj.cvs.width/2))  / (obj.cvs.width/2), 
+	//		(e.offsetY - (obj.cvs.height/2)) / (obj.cvs.height/2));
+}
+
+function handleMode2MouseUp(e)
+{
+	//console.log ("mouseup");
+	if (e.button != 0) //Left mouse
+		return;
+	e.preventDefault();
+	e.stopPropagation();
+	obj.mousedown = 0;
+	obj.ux = e.offsetX;
+	obj.uy = e.offsetY;
+	obj.ctx.clearRect(0,0,obj.cvs.width, obj.cvs.height);
+	//console.log (obj.dx, obj.dy, e.offsetX, e.offsetY);
+	PixelsToPTZ(obj.dx, obj.dy, e.offsetX, e.offsetY, obj.cvs.width, obj.cvs.height);
+	//setTimeout(function(){PTMove(0,0);}, 1000);
+}
+
+function PixelsToPTZ (x1, y1, x2, y2, rw, rh)
+{
+    var msg = "<WebSocket><Header><Command>/Media/Message</Command></Header><Body><CATAGORY>{CATAGORY_STR}</CATAGORY><REQRSP>{REQRSP_STR}</REQRSP></Body></WebSocket>";
+	var tmp;
+
+	if (x1 > x2) { // swap
+		tmp = x2;
+		x2 = x1;
+		x1 = tmp;
+	}
+
+	if (y1 > y2) { // swap
+		tmp = y2;
+		y2 = y1;
+		y1 = tmp;
+	}
+
+	w = x2 - x1;
+	h = y2 - y1;
+	
+	x1 = x1 - (rw/2);
+	y1 = (rh/2) - y1;
+	/* Get MAX PT Speed */
+	var reqrsp = msg.replace("{CATAGORY_STR}", "encoder")
+		.replace("{REQRSP_STR}", "PIXELS_TO_PTZ=" + x1 + "," + y1 + "," + w + "," + h + "," + rw + "x" + rh);
+	setTimeout(function(){WSSend(reqrsp);}, 300);
+}
+
+function handleMode1MouseOut(e){
+	document.documentElement.style.cursor = 'default';
+}
+
+function loadCursors() {
+	var imgs = ["CR"];
+	imgs.forEach(function (item, index) {
+		imgxx[item] = new Image();
+		imgxx[item].src = 'images/' + item + '.png';
+	});
+}
+
+
+function rotateVec(vec, ang)
+{
+	ang = -ang * (Math.PI/180);
+	var cos = Math.cos(ang);
+	var sin = Math.sin(ang);
+	return new Array(Math.round(10000*(vec[0] * cos - vec[1] * sin))/10000, Math.round(10000*(vec[0] * sin + vec[1] * cos))/10000);
+};
+
+function getVecAngle(vec){
+	var angle = Math.atan2(vec[1], vec[0]);   //radians
+	// you need to devide by PI, and MULTIPLY by 180:
+	var degrees = 180*angle/Math.PI;  //degrees
+	return (360 - ((360+Math.round(degrees))%360)); //round number, avoid decimal fragments
+}
+
+function addVec(vec1, vec2)
+{
+	return new Array(vec1[0] + vec2[0], vec1[1] + vec2[1]);
+};
+
+gtimestamp = [];  // for sync playback
+gFPSIndex = 0
+function AddFPSTime(time)
+{
+	if (gFPSIndex >= 60)
+		gFPSIndex = 0;
+	gtimestamp[gFPSIndex] = time;
+	gFPSIndex++;
+}
+
+function GetFPS()
+{
+	var i = 0;
+	var fps = 0;
+	var curr = (new Date()).getTime();
+
+	for (i = 0; i < 60; i++) {
+		//console.log (i, gtimestamp[i]);
+		if (gtimestamp [i] > curr - 1000)
+			fps++;
+	}
+	return fps;
+}
+
+function handleMode1MouseDblClick(e)
+{
+	console.log ("dblckick");
+	e.preventDefault();
+	e.stopPropagation();
+
+	var vec = [20, 0], tmp;
+	var ang = 0, xag = 22;
+
+	// Draw new line 
+	obj.ctx.clearRect(0,0,obj.cvs.width, obj.cvs.height);
+	obj.ctx.strokeStyle = 'rgba(255, 0, 0, 1)';
+	obj.ctx.lineWidth = 2;
+	obj.ctx.beginPath();
+	obj.ctx.moveTo(obj.cvs.width/2,obj.cvs.height/2);
+	obj.ctx.lineTo(e.offsetX,e.offsetY);
+	ang = getVecAngle([e.offsetX - (obj.cvs.width/2), e.offsetY - (obj.cvs.height/2)]);
+	//console.log ("xy", e.offsetX, e.offsetY, ang);
+	//console.log ("rotate" + rotateVec (vec, 30));
+	//console.log ("add" + addVec (rotateVec (vec, 30), [e.offsetX, e.offsetY]));
+	tmp = addVec (rotateVec (vec, 180 - xag + ang), [e.offsetX, e.offsetY]);
+	obj.ctx.lineTo(tmp[0], tmp[1]);
+	obj.ctx.moveTo(e.offsetX,e.offsetY);
+	tmp = addVec (rotateVec (vec, 180 + xag + ang), [e.offsetX, e.offsetY]);
+	obj.ctx.lineTo(tmp[0], tmp[1]);
+	//obj.ctx.closePath();
+	obj.ctx.stroke();
+	console.log ("stroke");	
+	setTimeout(function(){obj.ctx.clearRect(0,0,obj.cvs.width, obj.cvs.height);console.log ("wait 1s clear");}, 3000);
+	console.log ("pixel to pos");
+	PixelsToPosition (e.offsetX, e.offsetY, obj.cvs.width, obj.cvs.height);
+}
+
+function handleMode2MouseDblClick(e)
+{
+	//console.log ("dblckick");
+	e.preventDefault();
+	e.stopPropagation();
+
+	PixelsToPosition (e.offsetX, e.offsetY, obj.cvs.width, obj.cvs.height);
+}
+
+function PixelsToPosition (x, y, w, h)
+{
+    var msg = "<WebSocket><Header><Command>/Media/Message</Command></Header><Body><CATAGORY>{CATAGORY_STR}</CATAGORY><REQRSP>{REQRSP_STR}</REQRSP></Body></WebSocket>";
+	x = x - (w/2);
+	y = y - (h/2);
+	/* Get MAX PT Speed */
+	var reqrsp = msg.replace("{CATAGORY_STR}", "encoder")
+		.replace("{REQRSP_STR}", "PIXELS_TO_POSITION=" + x + "," + y + "," + w + "x" + h);
+	setTimeout(function(){WSSend(reqrsp);}, 300);
+}
+
+function handleMode1MouseMove(e)
+{
+	//console.log ("mouse1 move which " + e.which);
+	e.preventDefault();
+	e.stopPropagation();
+
+	/* Prevent mouseup outside of canvas while moving */
+	if (obj.moving && e.which == 0)
+		PTMove(0,0);
+	if (!obj.mousedown) {
+		document.documentElement.style.cursor = 'default';
+		return;
+	} else {
+		document.documentElement.style.cursor = 'none';
+	}
+
+	var vec = [20, 0], tmp;
+	var ang = 0, xag = 22;
+
+	// Draw new line 
+	obj.ctx.clearRect(0,0,obj.cvs.width, obj.cvs.height);
+	obj.ctx.strokeStyle = 'rgba(255, 0, 0, 1)';
+	obj.ctx.lineWidth = 2;
+	obj.ctx.beginPath();
+	obj.ctx.moveTo(obj.cvs.width/2,obj.cvs.height/2);
+	obj.ctx.lineTo(e.offsetX,e.offsetY);
+	ang = getVecAngle([e.offsetX - (obj.cvs.width/2), e.offsetY - (obj.cvs.height/2)]);
+	//console.log ("xy", e.offsetX, e.offsetY, ang);
+	//console.log ("rotate" + rotateVec (vec, 30));
+	//console.log ("add" + addVec (rotateVec (vec, 30), [e.offsetX, e.offsetY]));
+	tmp = addVec (rotateVec (vec, 180 - xag + ang), [e.offsetX, e.offsetY]);
+	obj.ctx.lineTo(tmp[0], tmp[1]);
+	obj.ctx.moveTo(e.offsetX,e.offsetY);
+	tmp = addVec (rotateVec (vec, 180 + xag + ang), [e.offsetX, e.offsetY]);
+	obj.ctx.lineTo(tmp[0], tmp[1]);
+	//obj.ctx.closePath();
+	obj.ctx.stroke();
+
+	obj.moving = 1;	
+	PTMove ( (e.offsetX - (obj.cvs.width /2))  / (obj.cvs.width/2), 
+			-(e.offsetY - (obj.cvs.height/2)) / (obj.cvs.height/2));
+}
+
+function handleMode2MouseEnter(e)
+{
+	document.documentElement.style.cursor = 'url(' + curxx.toDataURL() + ') 0 0, auto';
+}
+
+obj.Date = function(date, UTC){
+	var dateobj = date ? new Date(date) : new Date();
+	if(UTC && typeof date=="string"){
+	    var test2 = dateobj.getMinutes();
+	    var test = dateobj.getTimezoneOffset();
+	    dateobj.setMinutes(dateobj.getMinutes() - dateobj.getTimezoneOffset());
+	}
+	return dateobj.valueOf()>0 ? dateobj : null;
+};
+
+obj.Date.timestamp = function(date, UTC){
+	return typeof date=="number" ? date : obj.Date(date, UTC).valueOf();
+};
+
+obj.Date.format = function(date, format, UTC){
+	format = format || "%Y-%m-%d %H:%i:%s %u";
+	var dateobj = obj.Date(date, UTC);
+	var weekday = ["¤é", "£¸", "¤G", "¤T", "¥|", "¤­", "¤»"];
+
+	return format.replace(/%([dHhimnpstuwY])/g, function(match0, match1){
+		function pad(num,dig){
+			num += '';
+			var temp = num.length;
+			for(var i=dig; i>temp; i--) num = "0"+num;
+			return num;
+		}
+
+		switch (match1){
+			case 'd': /* day 01-31 */		return pad(dateobj.getDate(), 2);
+			case 'H': /* hour 00-23 */		return pad(dateobj.getHours(), 2);
+			case 'h': /* hour 01-12 */		return pad(dateobj.getHours() % 12, 2);
+			case 'i': /* minute 01-60 */	return pad(dateobj.getMinutes(), 2);
+			case 'm': /* month 01-12 */		return pad(dateobj.getMonth() + 1, 2);
+			case 'n': /* newline */			return '\n';
+			case 'p': /* am / pm */			return dateobj.getHours() < 12 ? 'am' : 'pm';
+			case 's': /* second 01-60 */	return pad(dateobj.getSeconds(), 2);
+			case 't': /* tab */				return '\t';
+			case 'u': /* msecond 000-999 */	return pad(dateobj.getMilliseconds(), 3);
+			case 'w': /* weekday */			return weekday[dateobj.getDay()];
+			case 'Y': /* full year */		return dateobj.getFullYear();
+			default: return match0;
+		}
+	});
+};
+
+function drawTitleBar(text) {
+	ctx = obj.titlectx;
+	width = obj.titlebar.width;
+	height = obj.titlebar.height;
+	text = text || "";
+	ctx.fillStyle = "#0358F0";
+	ctx.fillRect(0, 0, width, height/2);
+	ctx.fillStyle = "#1a2660";
+	ctx.fillRect(0, height/2, width, height/2);
+
+	ctx.fillStyle = "#FFFFFF";
+	ctx.textAlign = "left";
+	ctx.font = '14px Arial';
+	ctx.textBaseline = "middle";
+	ctx.fillText(text, 5, 9);
+}
+
+var gtimestamp = [];  // for sync playback
+var gFPSIndex = 0;
+var timecode;
+function AddFPSTime(time)
+{
+	if (gFPSIndex >= 60)
+		gFPSIndex = 0;
+	gtimestamp[gFPSIndex] = time;
+	gFPSIndex++;
+}
+
+function GetFPS()
+{
+	var i = 0;
+	var fps = 0;
+	var curr = (new Date()).getTime();
+
+	for (i = 0; i < 60; i++) {
+		//console.log (i, gtimestamp[i]);
+		if (gtimestamp [i] > curr - 1000)
+			fps++;
+	}
+	return fps;
+}
+
+function RedirectToHttps()
+{
+	location.replace('https://' + window.location.hostname);
+}
+
+//Original code.
+
+function CreateStream() {
+	var stream = {
+		Object: null,
+		frameCallBack: function (buf, len, type, b2h, config) {
+			//Empty frame check
+			if (type & FRAGMENT_PACK.B2MPT) {  // empty B2 header.
+				//Empty frame, Don't process farer
+				return;
+			}
+			
+			//It is not empty frame
+			if (b2h && (type & FRAGMENT_PACK.VIDEO)) {
+				//Update Codec
+				Players.video.codec = b2h.Type;
+				//Draw title bar
+				if (typeof b2h.TS_sec === "number") {
+					timecode = Number(b2h.TS_sec) + (Number(b2h.TS_usec) / 1000000);
+					AddFPSTime ((new Date()).getTime());
+					drawTitleBar (obj.Date.format (timecode*1000, "1:  %Y-%m-%d %H:%i:%s                   FPS " + GetFPS() + "  "));
+				}
+				
+				//Live Check
+				if (pvtCheckLiveTimer) {
+					window.clearTimeout(pvtCheckLiveTimer);
+					pvtCheckLiveTimer = 0;
+				}
+				
+				pvtCheckLiveTimer = window.setTimeout(function () {
+					const debugHardwareDecodeForce = 0;
+					var initialcode = (debugHardwareDecodeForce << 1) + 1;
+					Streams.Object.initialFragment(initialcode);
+
+					window.clearTimeout(pvtCheckLiveTimer);
+					pvtCheckLiveTimer = 0;
+				}, 3000);
+			}
+			
+			//Audio update start
+			if ((type & FRAGMENT_PACK.AUDIO) && b2h) {
+				//Audio frame got B2 header means audio first frame
+				//Update Codec
+				if (Players.audio.codec !== b2h.Type) {
+					switch (b2h.Type) {
+						case 10:
+							//Reset AL-Player start to using audio
+							pvtALPlayer.destroy();
+							Players.audio.codec = b2h.Type;
+							break;
+						case 2:
+						case 3:
+						case 6:
+						case 7:
+						case 8:
+						case 9:
+						case 16:
+						case 17:
+							//Reset audio Start to using AL-Player
+							Players.releaseTag(Players.audio);
+							Players.audio.codec = b2h.Type;
+							break;
+						default:
+							//Reset audio Start to using AL-Player
+							Players.releaseTag(Players.audio);
+							Players.audio.codec = 0;
+							break;
+					}
+				}
+			}
+
+			//JPEG special
+			if (b2h && b2h.Type == FRAGMENT_HEADER_TYPE.MJPEG) {
+				// MJPEG judge ready by complete
+				var image = document.getElementById("image");
+				if (image.complete == false) {
+					return;
+				}
+				var preblob = image.src;
+				
+				var JEPGbuf = new Uint8Array(FragmentModule.HEAPU8.subarray(buf, (buf + len)));
+				var datablob = new Blob([JEPGbuf]);
+				var blob = URL.createObjectURL(datablob);
+				image.src = blob;
+				URL.revokeObjectURL(preblob);
+				
+				Players.working = true;
+
+				//Sync control
+				if (syncPlayCheck() == 1) {
+					//Return 1 meams delay is over delayMax
+					//    Video and Audio Should reset together
+					//    JPEG can not be control, it's always latest
+					//    Reset audio
+
+					//Sync elemt by controlling it's Current Time
+					if (isNaN(Players.audio.elem.duration) === false) {
+						//Sync current time to latest time of buffer
+						Players.audio.elem.currentTime = Players.audio.elem.duration;
+					}
+
+					//ALPlayer Destroy
+					//    ALPlayer will re-new when get new audio frame
+					pvtALPlayer.destroy();
+				}
+
+				return;
+			}
+			
+			var dataType = "";
+			var data = null;
+			var target = null;
+			if (type & FRAGMENT_PACK.VIDEO) {
+				dataType = "Video";
+				data = Players.video;
+				target = Players.video.elem;
+			} else if (type & FRAGMENT_PACK.AUDIO) {
+				dataType = "Audio";
+				data = Players.audio;
+				target = Players.audio.elem;
+			}
+			if (!dataType) return;
+
+			//PCM Player Special
+			//                                      audio not null          audio not AAC
+			if (type & FRAGMENT_PACK.AUDIO && Players.audio.codec > 0 && Players.audio.codec != 10) {
+				if (buf && len) {
+					//Sync control
+					if (syncPlayCheck() == 1) {
+						//Return 1 meams delay is over delayMax
+						//    Video and Audio Should reset together
+
+						//Sync elemt by controlling it's Current Time
+						if (isNaN(Players.video.elem.duration) === false) {
+							//Sync current time to latest time of buffer
+							Players.video.elem.currentTime = Players.video.elem.duration;
+						}
+						if (isNaN(Players.audio.elem.duration) === false) {
+							//Sync current time to latest time of buffer
+							Players.audio.elem.currentTime = Players.audio.elem.duration;
+						}
+
+						//ALPlayer Destroy
+						//    ALPlayer will re-new when get new audio frame
+						pvtALPlayer.destroy();
+					}
+
+					let heapu8Buffer = FragmentModule.HEAPU8.subarray(buf, (buf + len));
+					pvtALPlayer.pushData(heapu8Buffer);
+				}
+				return;
+			}
+			
+			if (data == null || data.mediaSource == null) {
+				console.log((type & 0x0f) + " mediaSource is null");
+				return;
+			}
+			
+			if (buf && len) {
+				//Transfer buffer pointer buf and length len to heapBuffer
+				let heapu8Buffer = FragmentModule.HEAPU8.subarray(buf, (buf + len));
+				
+				if (data.framebuffer == null) {
+					//New Array buffer
+					data.framebuffer = new Uint8Array(len);
+					data.framebuffer.set(heapu8Buffer, 0);
+				} else {
+					//Append with old array buffer
+					var tmpBuffer = new Uint8Array(data.framebuffer.byteLength + heapu8Buffer.byteLength);
+					tmpBuffer.set(data.framebuffer, 0);
+					tmpBuffer.set(heapu8Buffer, data.framebuffer.byteLength);
+					
+					data.framebuffer = tmpBuffer;
+				}
+			}
+
+			//Remove buffer
+			//  Remove target (video/audio) source buffer that not use
+			//
+			//remove buffer point set
+			if (type & FRAGMENT_PACK.VIDEO && b2h
+					&& b2h.isIframe && data.removeBufferNextPoint == 0
+					&& data.sourceBuffer
+					&& data.sourceBuffer.buffered.length > 0) {
+				let index = data.sourceBuffer.buffered.length - 1;
+				if (data.removeBufferPoint == 0) {
+					data.removeBufferPoint = data.sourceBuffer.buffered.end(index);
+				} else if (data.sourceBuffer.buffered.end(index) - data.removeBufferPoint > 4) {
+					//Set Next Remove point at 4 seconds from end point
+					data.removeBufferNextPoint = data.sourceBuffer.buffered.end(index);
+				}
+			} else if (type & FRAGMENT_PACK.AUDIO && data.removeBufferNextPoint == 0
+							&& data.sourceBuffer
+							&& data.sourceBuffer.buffered.length > 0) {
+				let index = data.sourceBuffer.buffered.length - 1;
+				if (data.removeBufferPoint == 0) {
+					data.removeBufferPoint = data.sourceBuffer.buffered.end(index);
+				} else if (data.sourceBuffer.buffered.end(index) - data.removeBufferPoint > 4) {
+					//Set Next Remove point at 4 seconds from end point
+					data.removeBufferNextPoint = data.sourceBuffer.buffered.end(index);
+				}
+			}
+			
+			//Append to Source buffer
+			if (data.updateflag == false    //Should not append when last buffer still appending or it's removing source buffer
+					&& data.framebuffer
+					&& data.mediaSource.sourceBuffers.length
+					&& data.sourceBuffer
+					&& data.sourceBuffer.updating == false) {
+				if (target.error) {
+					target.onerror();
+				} else {
+					data.sourceBuffer.appendBuffer(data.framebuffer);
+					data.framebuffer = null;
+					data.updateflag = true;
+				}
+			}
+		},
+		playerInitialCallBack: function (type, buf, len) {
+			if (buf == null || len == 0) {
+				console.log("error initial callback");
+			}
+			var codec = new Uint8Array(len);
+			codec.set(FragmentModule.HEAPU8.subarray(buf, buf + len), 0);
+			
+			let obj = null;
+			let elem = null;
+			var codecname = null;
+			if (type & FRAGMENT_PACK.VIDEO) {
+				//obj is video element of HTML5
+				obj = Players.video;
+				elem = Players.video.elem;
+				if (len == 1 && codec[0] == FRAGMENT_HEADER_TYPE.MJPEG) {
+					codecname = "MJPEG";
+				} else if (len == 1 && codec[0] == FRAGMENT_HEADER_TYPE.H265) {
+					codecname = 'video/mp4; codecs="hev1"';
+				} else if (len == 4 && codec[0] == FRAGMENT_HEADER_TYPE.H264) {
+					codecname = 'video/mp4; codecs="avc1.';
+					// HEX 0 complement
+					if (codec[1] < 16) {
+						codecname += "0";
+					}
+					codecname += codec[1].toString(16).toUpperCase();
+					// HEX 0 complement
+					if (codec[2] < 16) {
+						codecname += "0";
+					}
+					codecname += codec[2].toString(16).toUpperCase();
+					// HEX 0 complement
+					if (codec[3] < 16) {
+						codecname += "0";
+					}
+					codecname += codec[3].toString(16).toUpperCase();
+					codecname += '"';
+				} else {
+					console.error("cdec = " + codec[0] + ", len " + len);
+				}
+			} else if (type & FRAGMENT_PACK.AUDIO) {
+				//obj is audio element of HTML5
+				obj = Players.audio;
+				elem = Players.audio.elem;
+				codecname = 'audio/mp4; codecs="mp4a.40.2"';
+			}
+
+			if (obj && codecname) {
+				//Release
+				Players.releaseTag(obj);
+				//initial with new codename
+				Players.initialCodec(obj, elem, codecname);
+			}
+		},
+	}
+		
+	return stream;
+}
+
+function initialStreaming() {
+	if (FragmentModule == null
+			|| ALPlayerMdl == null
+			|| FragmentInitialed == false
+			|| ALPlayerInitialed == false)
+		return;
+		
+	if (Streams != null)  //Already initialed
+		return;
+		
+	Streams = CreateStream();
+	const DeviceID = 1; //only devide id == 1 , there is no other streams
+	//Create a fragment object as Streaming object
+	Streams.Object = FragmentModule.createFragmentObject(DeviceID);
+	pvtALPlayer.module = ALPlayerMdl;
+	
+	ALPlayerMdl.openAudioDevice();
+}
+
+function CreateFragModule(outputID, binary) {
+	var Module = {
+		preRun: [],
+		postRun: [],
+		print: (function () {
+			var element = document.getElementById(outputID);
+			if (element) element.value = ''; // clear browser cache
+			return function (text) {
+				if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+				// These replacements are necessary if you render to raw HTML
+				//text = text.replace(/&/g, "&amp;");
+				//text = text.replace(/</g, "&lt;");
+				//text = text.replace(/>/g, "&gt;");
+				//text = text.replace('\n', '<br>', 'g');
+				console.log(text);
+				if (element) {
+					element.value += text + "\n";
+					element.scrollTop = element.scrollHeight; // focus on bottom
+				}
+			};
+		})(),
+		printErr: function (text) {
+			if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+			if (0) { // XXX disabled for safety typeof dump == 'function') {
+				dump(text + '\n'); // fast, straight to the real console
+			} else {
+				console.error(text);
+			}
+		},
+		setStatus: function (text) {
+			/*
+			if (!this.setStatus.last) this.setStatus.last = { time: Date.now(), text: '' };
+			if (text === this.setStatus.text) return;
+			var m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
+			var now = Date.now();
+			if (m && now - Date.now() < 30) return; // if this is a progress update, skip it if too soon
+			if (m) {
+				text = m[1];
+				progressElement.value = parseInt(m[2]) * 100;
+				progressElement.max = parseInt(m[4]) * 100;
+				progressElement.hidden = false;
+				spinnerElement.hidden = false;
+			} else {
+				progressElement.value = null;
+				progressElement.max = null;
+				progressElement.hidden = true;
+				if (!text) spinnerElement.hidden = true;
+			}
+			statusElement.innerHTML = text;
+			*/
+		},
+		onRuntimeInitialized: function () {
+			this.print("Fragment Initial finished");
+			FragmentInitialed = true;
+			initialStreaming();
+		},
+	};
+	Module.setStatus('Downloading...');
+
+	//Initial Webassembly Instantiate
+	Module.instantiateWasm = function (imports, successCallback) {
+		const deviceID = 1;
+		var wasmInstantiate = WebAssembly.instantiate(new Uint8Array(binary), imports).then(function (output) {
+			console.log("Fragment:" + deviceID + ' wasm instantiation succeeded');
+			successCallback(output.instance);
+		}).catch(function (e) {
+			console.error("Fragment:" + deviceID + ' wasm instantiation failed! ' + e);
+		});
+		return {};
+	};
+	Module.frameCallBack = function (id, buf, _len, type, b2h, config) {
+		//There is no other streams
+		if (id != 1) return;
+		
+		//Called corresponding streaming callback function
+		Streams.frameCallBack(buf, _len, type, b2h, config);
+	}
+	Module.playerInitialCallBack = function (id, type, buf, len) {
+		//There is no other streams
+		if (id != 1) return;
+
+		//Called corresponding streaming callback function
+		Streams.playerInitialCallBack(type, buf, len);
+	}
+
+	return Module;
+}
+
+function CreateALPLayerModule(binary) {
+	var Module = {
+		preRun: [],
+		postRun: [],
+		onRuntimeInitialized: function () {
+			console.log("ALPLayer Initial finished");
+			ALPlayerInitialed = true;
+			initialStreaming();
+		},
+	};
+	
+	//Initial Webassembly Instantiate
+	Module.instantiateWasm = function (imports, successCallback) {
+		const deviceID = 1;
+		var wasmInstantiate = WebAssembly.instantiate(new Uint8Array(binary), imports).then(function (output) {
+			console.log("ALPlayer:" + deviceID + ' wasm instantiation succeeded');
+			successCallback(output.instance);
+		}).catch(function (e) {
+			console.error("ALPlayer:" + deviceID + ' wasm instantiation failed! ' + e);
+		});
+		return {};
+	};
+	
+	return Module;
+}
+
+//Check audio and video delay
+function syncPlayCheck() {
+	//Audio Delay
+	let delayA = 0;
+	switch (Players.audio.codec) {
+		case 10:
+			//Codec 10 is AAC
+			//    audio AAC is playing with audio element
+			//    element delay calculate by duration - currentTime
+			delayA = (Players.audio.elem.duration - Players.audio.elem.currentTime);
+			if (isNaN(delayA)) {
+				delayA = 0;
+			}
+			break;
+		case 2:
+		case 3:
+		case 6:
+		case 7:
+		case 8:
+		case 9:
+		case 16:
+			//Other codec is playing with ALPlayer
+			//    ALPlayer delay calculate by It's function getDuration
+			delayA = pvtALPlayer.getDuration();
+			break;
+		default:
+			break;
+	}
+	//Video Delay
+	let delayV = 0;
+	//    element delay calculate by duration - currentTime
+	delayV = (Players.video.elem.duration - Players.video.elem.currentTime);
+	if (isNaN(delayV)) {
+		//If video is JPEG
+		//    Assume that JPEG delay is 0
+		delayV = 0;
+	}
+
+	if (delayV > Players.video.delayMax
+			|| delayA > Players.audio.delayMax) {
+		return 1;
+	}
+
+	return 0;
+};
+
+//Load Webassembly Module
+async function InitialModule(cmd) {
+	if (cmd == "frag") {
+		//Fragment
+		await fetch("SampleLive/codebase/FragmentModule.wasm", { cache: 'no-cache' }).then(function (response) {
+			if (!response['ok']) {
+				throw "Fetch Fragment wasm Failed";
+			} else {
+				return response.arrayBuffer();
+			}
+		}).then(function (buffer) {
+			FragmentModule = CreateFragModule('output', buffer);
+			
+			//Initial Fragment Module
+			Fragment(FragmentModule);
+		}).catch(function (err) {
+			alert(err);
+		});
+	}
+
+	if (cmd == "alplayer") {
+		//ALPlayer
+		await fetch("SampleLive/codebase/ALPlayerModule.wasm", { cache: 'no-cache' }).then(function (response) {
+			if (!response["ok"]) {
+				throw "Fetch ALPlayer wasm Failed";
+			}
+			else {
+				return response.arrayBuffer();
+			}
+		}).then(function (buffer) {
+			ALPlayerMdl = CreateALPLayerModule(buffer);
+
+			//Initial AL PLayer Module
+			ALPlayerModule(ALPlayerMdl);
+		}).catch(function (err) {
+			console.error(err);
+		});
+	}
+}
+
+//--------WebSoket Part-------------------------------------------------
+//Connection
+const WSStatus = {
+	Disconnected: 0,
+	Connecting: 1,
+	Connected: 2,
+	AutoReconnecting: 3,
+	NetworkLoss: 4,
+	Disconnecting: 5
+};
+var WS_CurStatus = WSStatus.Disconnected;
+var pvtWebSocket = null;
+var wsURL = "";
+var wsTLS = false;
+var pvtLiveAuthXML = "";
+function WSConnect(url, tls) {
+	console.log ("WSConnect");
+	WSDisconnect();
+	
+	wsURL = url;
+	wsTLS = tls;
+	WS_CurStatus = WSStatus.Connecting;
+	pvtWebSocket = new WebSocket((wsTLS ? "wss://" : "ws://") + wsURL);
+	pvtWebSocket.binaryType = "arraybuffer";
+	pvtWebSocket.onopen = function (evt) { WS_OnOpen(evt); };
+	pvtWebSocket.onclose = function (evt) { WS_OnClose(evt); };
+	pvtWebSocket.onerror = function (evt) { WS_OnError(evt); };
+	pvtWebSocket.onmessage = function (evt) { WS_OnMessage(evt); };
+}
+function WSDisconnect() {
+	console.log("WSDisconnect");
+	if (pvtWebSocket instanceof WebSocket) {
+		//pvtWebSocket.onopen = null;
+		//pvtWebSocket.onclose = null;
+		//pvtWebSocket.onerror = null;
+		//pvtWebSocket.onmessage = null;
+		pvtWebSocket.close();
+	}
+}
+function WSSend(msg) {
+	//console.log("WSSend " + msg);
+	if (pvtWebSocket instanceof WebSocket) {
+		pvtWebSocket.send(msg);
+	}
+}
+function WS_OnOpen(evt) {
+	console.log("WS_OnOpen");
+	let last = WS_CurStatus;
+	WS_CurStatus = WSStatus.Connected;
+	switch (last) {
+		case WSStatus.Connecting:
+		case WSStatus.AutoReconnecting:
+		case WSStatus.NetworkLoss:
+			onConnect();
+			break;
+		case WSStatus.Disconnected:
+		case WSStatus.Disconnecting:
+		case WSStatus.Connected:
+		default:
+			//console.log("Uncatch situation : network status = " + last + " event : OnConnect\n" + evt.data);
+			break;
+	}
+}
+function WS_OnClose(evt) {
+	console.log("WS_OnClose");
+	switch (WS_CurStatus) {
+		case WSStatus.Connected:
+		case WSStatus.Connecting:
+			onNetworkLoss();
+			WS_CurStatus = WSStatus.NetworkLoss;
+			//Keep going
+		case WSStatus.NetworkLoss:
+		case WSStatus.AutoReconnecting:
+			WSDisconnect();
+			//Auto Reconnecting per 5 seconds
+			setTimeout(function () {WSConnect(wsURL, wsTLS);}, 5000);
+			break;
+		case WSStatus.Disconnected:
+		case WSStatus.Disconnecting:
+			onDisconnect();
+			break;
+		default:
+			//console.log("Uncatch situation : network status = " + WS_CurStatus + " event : OnWSError\n" + evt.data);
+			break;
+	}
+}
+function WS_OnError(evt) { 
+	console.log("WS_OnError");
+	switch (WS_CurStatus) {
+		case WSStatus.Connected:
+		case WSStatus.Connecting:
+			//Connection Failed
+			WS_CurStatus = this.WSStatus.AutoReconnecting;
+			//Keep going
+		case WSStatus.AutoReconnecting:
+		case WSStatus.NetworkLoss:
+			WSDisconnect();
+			//Auto Reconnecting per 5 seconds
+			setTimeout(function () {WSConnect(wsURL, wsTLS);}, 5000);
+			break;
+		case WSStatus.Disconnected:
+		case WSStatus.Disconnecting:
+			onDisconnect();
+			break;
+		default:
+			//console.log("Uncatch situation : network status = " + this.WS_CurStatus + " event : OnDisconnect\n" + evt.data);
+			break;
+	}
+}
+function WS_OnMessage(evt) {
+	if (evt.data instanceof ArrayBuffer) {
+		//Get Time Stamp
+		var time = Math.floor(evt.timeStamp);
+		var timearr = Int8Array.of(
+			(time) & 255, (time >> 8) & 255, (time >> 16) & 255, (time >> 24) & 255,
+			0, 0, 0, 0
+		);
+		
+		var msg = new Int8Array(evt.data);
+		var buffer = new Int8Array(timearr.length + msg.length);
+		//Added TimeStamp at begin
+		buffer.set(timearr);
+		//Appen with frame data
+		buffer.set(msg, timearr.length);
+		//Send to Fragment process
+		Streams.Object.fragProcess(buffer, buffer.length);
+	} else {
+		console.log("Msg = " + evt.data);
+	}
+}
+
+const URL_WEBSOCKET = "/media/websocket";
+const XML_LIVE_AUTH = "<WebSocket><Header><Command>/Media/Streaming</Command><Account>{ACCOUNT}</Account><Password encrytype=\"basic\">{PASSWORD}</Password></Header><Body><ID>{CAMERA_ID}</ID><STREAM>{STREAM_ID}</STREAM></Body></WebSocket>";
+function connect(media) {
+	console.log ("connect " + media);
+	// use https or not
+	let isHttps = window.location.href.includes('https');
+	
+	//Get configure
+	const serverIP = window.location.hostname;
+	const serverPort = window.location.port == "" ? (isHttps ? '443' : '80') : window.location.port;
+	
+	//initial live authentication xml
+	const account = top.gAccount;
+	const password = top.gPwd;
+	const cameraID = media;
+	const streamID = 1;
+	pvtLiveAuthXML = XML_LIVE_AUTH.replace("{ACCOUNT}", account)
+								.replace("{PASSWORD}", Base64.encode(password))
+								.replace("{CAMERA_ID}", cameraID)
+								.replace("{STREAM_ID}", streamID || "1");
+	
+	// create connection
+	WSConnect((serverIP + ":" + serverPort + URL_WEBSOCKET), isHttps);
+}
+function onConnect() {
+	FragmentModule.print("Connected");
+	
+	//initial Fragment
+	const debugHardwareDecodeForce = 0;
+	var initialcode = (debugHardwareDecodeForce << 1) + 1;
+	Streams.Object.initialFragment(initialcode);
+	
+	//Set Fragent Configure
+	setFragmentConfigure();
+	
+	WSSend(pvtLiveAuthXML);
+}
+function onNetworkLoss() {
+	if (pvtCheckLiveTimer) {
+		window.clearTimeout(pvtCheckLiveTimer);
+		pvtCheckLiveTimer = 0;
+	}
+}
+function disconnect() {
+	WS_CurStatus = WSStatus.Disconnecting;
+	WSDisconnect();
+}
+function onDisconnect() {
+	FragmentModule.print("Disconnected");
+	
+	if (pvtCheckLiveTimer) {
+		window.clearTimeout(pvtCheckLiveTimer);
+		pvtCheckLiveTimer = 0;
+	}
+	
+	pvtALPlayer.destroy();
+	Players.releaseTag(Players.video);
+	Players.releaseTag(Players.audio);
+}
+
+//Audio Out (Talk to Camera)
+var pvtWebSocketAudioOut = null;
+
+const XML_AUDIOOUT_AUTH = "<WebSocket><Header><Command>/Media/AudioTransfer</Command><Account>{ACCOUNT}</Account><Password encrytype=\"basic\">{PASSWORD}</Password></Header><Body><ID>{CAMERA_ID}</ID></Body></WebSocket>";
+function connectAudioOut(url, tls) {
+	const account = top.gAccount;
+	const password = top.gPwd;
+	const cameraID = 1;
+	//const streamID = document.getElementById('streamID').value;
+	
+	disconnectAudioOut();
+	
+	pvtWebSocketAudioOut = new WebSocket((tls ? "wss://" : "ws://") + url);
+	pvtWebSocketAudioOut.binaryType = "arraybuffer";
+	pvtWebSocketAudioOut.onopen = function (evt) {
+		//connect succeed
+		var XML = XML_AUDIOOUT_AUTH.replace("{ACCOUNT}", account)
+						.replace("{PASSWORD}", Base64.encode(password))
+						.replace("{CAMERA_ID}", cameraID);
+		sendAudioOut(XML);
+	};
+	pvtWebSocketAudioOut.onclose = function (evt) {
+		console.log("Cls = " + evt);
+	};
+	pvtWebSocketAudioOut.onerror = function (evt) {
+		console.log("Err = " + evt);
+		disconnectAudioOut();
+	};
+	pvtWebSocketAudioOut.onmessage = function (evt) {
+		if (evt.data instanceof ArrayBuffer) {
+			console.log("Msg = " + evt.data);
+		} else {
+			console.log("Msg = " + evt.data);
+			
+			if (evt.data && evt.data.indexOf("<Result>1</Result>") != -1) {
+				startAudioOut();
+			}
+		}
+	};
+}
+function disconnectAudioOut() {
+	if (pvtWebSocketAudioOut instanceof WebSocket) {
+		//pvtWebSocketAudioOut.onopen = null;
+		//pvtWebSocketAudioOut.onclose = null;
+		//pvtWebSocketAudioOut.onerror = null;
+		//pvtWebSocketAudioOut.onmessage = null;
+		pvtWebSocketAudioOut.close();
+	}
+}
+function sendAudioOut(msg) {
+	if (pvtWebSocketAudioOut instanceof WebSocket) {
+		/*
+		if (msg instanceof ArrayBuffer) {
+			console.log('Snd = ' + msg.byteLength);
+		} else {
+			console.log('Snd = ' + msg);
+		}*/
+		pvtWebSocketAudioOut.send(msg);
+	}
+}
+//--------WebSoket Part-------------------------------------------------
+//--------Control over WebSoket Part-------------------------------------------------
+var CtrlWS_CurStatus = WSStatus.Disconnected;
+var CtrlPvtWebSocket = null;
+var CtrlwsURL = "";
+var CtrlwsTLS = false;
+var CtrlPvtLiveAuthXML = "";
+function CtrlDisconnect () {
+	console.log("CtrlDisconnect");
+	CtrlWS_CurStatus = WSStatus.Disconnecting;
+	CtrlWSDisconnect();
+};
+
+function CtrlConnect () {
+	console.log ("CtrlConnect");
+	// use https or not
+	let isHttps = window.location.href.includes('https');
+
+	//Get configure
+	const serverIP = window.location.hostname;
+	const serverPort = window.location.port == "" ? (isHttps ? '443' : '80') : window.location.port;
+
+	//initial live authentication xml
+	const account = gAccount;
+	const password = gPwd;
+	const cameraID = 1;
+	const streamID = 1;
+	CtrlPvtLiveAuthXML = XML_LIVE_AUTH.replace("{ACCOUNT}", account)
+		.replace("{PASSWORD}", Base64.encode(password))
+		.replace("{CAMERA_ID}", cameraID)
+		.replace("{STREAM_ID}", streamID || "1")
+		.replace("/Media/Streaming", "/Media/Control");
+
+	// create connection
+	CtrlWSConnect((serverIP + ":" + serverPort + URL_WEBSOCKET), isHttps);
+};
+function CtrlWSConnect (url, tls) {
+	console.log ("CtrlWSConnect");
+	CtrlWSDisconnect();
+	
+	CtrlwsURL = url;
+	CtrlwsTLS = tls;
+	CtrlWS_CurStatus = WSStatus.Connecting;
+	CtrlPvtWebSocket = new WebSocket((CtrlwsTLS ? "wss://" : "ws://") + CtrlwsURL);
+	CtrlPvtWebSocket.binaryType = "arraybuffer";
+	CtrlPvtWebSocket.onopen = function (evt) { CtrlWS_OnOpen(evt); };
+	CtrlPvtWebSocket.onclose = function (evt) { CtrlWS_OnClose(evt); };
+	CtrlPvtWebSocket.onerror = function (evt) { CtrlWS_OnError(evt); };
+	CtrlPvtWebSocket.onmessage = function (evt) { CtrlWS_OnMessage(evt); };
+}
+
+function CtrlWSDisconnect () {
+	console.log("CtrlWSDisconnect");
+	if (CtrlPvtWebSocket instanceof WebSocket) {
+		CtrlPvtWebSocket.close();
+	}
+}
+
+function CtrlWSSend(msg) {
+	//console.log("CtrlWSSend " + msg);
+	if (CtrlPvtWebSocket instanceof WebSocket) {
+		CtrlPvtWebSocket.send(msg);
+	}
+}
+function CtrlWS_OnOpen(evt) {
+	console.log("CtrlWS_OnOpen");
+	let last = CtrlWS_CurStatus;
+	CtrlWS_CurStatus = WSStatus.Connected;
+	switch (last) {
+		case WSStatus.Connecting:
+		case WSStatus.AutoReconnecting:
+		case WSStatus.NetworkLoss:
+			CtrlOnConnect();
+			break;
+		case WSStatus.Disconnected:
+		case WSStatus.Disconnecting:
+		case WSStatus.Connected:
+		default:
+			//console.log("Uncatch situation : network status = " + last + " event : CtrlOnConnect\n" + evt.data);
+			break;
+	}
+}
+function CtrlWS_OnClose(evt) {
+	console.log("CtrlWS_OnClose" , evt.data );
+	console.log(CtrlWS_CurStatus);
+	switch (CtrlWS_CurStatus) {
+		case WSStatus.Connected:
+		case WSStatus.Connecting:
+			CtrlWS_CurStatus = WSStatus.NetworkLoss;
+			//Keep going
+		case WSStatus.NetworkLoss:
+		case WSStatus.AutoReconnecting:
+			CtrlWSDisconnect();
+			//Auto Reconnecting per 5 seconds
+			setTimeout(function () {CtrlWSConnect(CtrlwsURL, CtrlwsTLS);}, 5000);
+			break;
+		case WSStatus.Disconnected:
+		case WSStatus.Disconnecting:
+			CtrlOnDisconnect();
+			break;
+		default:
+			console.log("Uncatch situation : network status = " + CtrlWS_CurStatus + " event : CtrlOnWSError\n" + evt.data);
+			break;
+	}
+}
+function CtrlWS_OnError(evt) { 
+	console.log("CtrlWS_OnError");
+	switch (CtrlWS_CurStatus) {
+		case WSStatus.Connected:
+		case WSStatus.Connecting:
+			console.log ("Connection Failed");
+			//CtrlWS_CurStatus = WSStatus.AutoReconnecting;
+			break;
+			//Keep going
+		case WSStatus.AutoReconnecting:
+		case WSStatus.NetworkLoss:
+			CtrlWSDisconnect();
+			//Auto Reconnecting per 5 seconds
+			setTimeout(function () {CtrlWSConnect(CtrlwsURL, CtrlwsTLS);}, 5000);
+			break;
+		case WSStatus.Disconnected:
+		case WSStatus.Disconnecting:
+			CtrlOnDisconnect();
+			break;
+		default:
+			//console.log("Uncatch situation : network status = " + this.CtrlWS_CurStatus + " event : CtrlOnDisconnect\n" + evt.data);
+			break;
+	}
+}
+const fromHexString = hexString =>
+  new Uint8Array(hexString.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+
+const toHexString = bytes =>
+  bytes.reduce((str, byte) => str + byte.toString(16).padStart(2, '0') + " ", '');
+
+function CtrlWS_OnMessage(evt) {
+	console.log ("CtrlWS_OnMessage");
+	if (evt.data instanceof ArrayBuffer) {
+		//Get Time Stamp
+		var time = Math.floor(evt.timeStamp);
+		var timearr = Int8Array.of(
+			(time) & 255, (time >> 8) & 255, (time >> 16) & 255, (time >> 24) & 255,
+			0, 0, 0, 0
+		);
+		
+		var msg = new Int8Array(evt.data);
+		//console.log ("ArrayBuffer " + msg);
+		//console.log ("ArrayBuffer " + toHexString(msg));
+		/* CtrlHead */
+		let CtrlHead = {};
+		const acti = new Uint8Array (evt.data, 0, 4);
+		const type = new Uint16Array (evt.data, 4, 1);
+		const from = new Uint8Array (evt.data, 6, 1);
+		const id = new Uint8Array (evt.data, 7, 1);
+		const len = new Uint32Array (evt.data, 8, 1);
+		//console.log (acti[0], type[0], from[0], id[0], len[0]);
+
+		if (type[0] == 0x39) { //Motion
+			const mdraw = new Uint16Array (evt.data, 12, 1);
+			
+			// first time
+			//if (!obj.md)
+			//	obj.md = [];
+
+			for (i = 0; i < 9; i++) {
+				let shift = 0;
+				if (obj.oMedia.md[i].state == 0)
+					continue;
+
+				// Control shifting bit
+				if (i < 6)
+					shift = i + 1;
+				else
+					shift = i + 2;
+
+				let md = obj.oMedia.md[i];
+				if ((1 << shift) & mdraw) {
+					if (md.trigger === undefined || md.trigger != 1) {
+						md.trigger = 1;
+						md.poly.setAttribute("stroke", "red");
+						md.poly.setAttribute("stroke-width", 3);
+						console.log ("md[" + i + "] triggered");
+					}
+				} else {
+					if (md.trigger === undefined || md.trigger != 0) {
+						md.trigger = 0;
+						md.poly.setAttribute("stroke", "yellow");
+						md.poly.setAttribute("stroke-width", 1);
+						console.log ("md[" + i + "] non triggered");
+					}
+				}
+				obj.oMedia.md[i] = md;
+			}
+			//obj.oMedia.__RedrawPolygon();
+		}
+
+		/*var buffer = new Int8Array(timearr.length + msg.length);
+		//Added TimeStamp at begin
+		buffer.set(timearr);
+		//Appen with frame data
+		buffer.set(msg, timearr.length);
+		//Send to Fragment process
+		Streams.Object.fragProcess(buffer, buffer.length);*/
+	} else {
+		console.log("Msg = " + evt.data);
+	}
+	let uint8 = new Uint8Array([0x41,0x43,0x54,0x69,0x39,0x00,0x00,0x00,0x00,0x00,0x00,0x00]);
+	top.CtrlWSSend(uint8.buffer);
+}
+function CtrlOnConnect() {
+	console.log ("CtrlOnConnect");
+	CtrlWSSend(CtrlPvtLiveAuthXML);
+}
+function CtrlDisconnect() {
+	CtrlWS_CurStatus = WSStatus.Disconnecting;
+	CtrlWSDisconnect();
+}
+function CtrlOnDisconnect() {
+	CtrlPvtWebSocket.close();
+}
+
+//--------Control over WebSoket Part-------------------------------------------------
+
+/* Base64 */
+var Base64 = {
+	_keyStr: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=", encode: function (input) {
+		input = input.toString(); var output = ""; var chr1, chr2, chr3, enc1, enc2, enc3, enc4; var i = 0; input = Base64._utf8_encode(input); while (i < input.length) {
+			chr1 = input.charCodeAt(i++); chr2 = input.charCodeAt(i++); chr3 = input.charCodeAt(i++); enc1 = chr1 >> 2; enc2 = ((chr1 & 3) << 4) | (chr2 >> 4); enc3 = ((chr2 & 15) << 2) | (chr3 >> 6); enc4 = chr3 & 63; if (isNaN(chr2)) { enc3 = enc4 = 64; } else if (isNaN(chr3)) { enc4 = 64; }
+			output = output + this._keyStr.charAt(enc1) + this._keyStr.charAt(enc2) + this._keyStr.charAt(enc3) + this._keyStr.charAt(enc4);
+		} return output;
+	}, decode: function (input) {
+		var output = ""; var chr1, chr2, chr3; var enc1, enc2, enc3, enc4; var i = 0; input = input.replace(/[^A-Za-z0-9\+\/\=]/g, ""); while (i < input.length) {
+			enc1 = (i < input.length) ? this._keyStr.indexOf(input.charAt(i)) : undefined; i++; enc2 = (i < input.length) ? this._keyStr.indexOf(input.charAt(i)) : undefined; i++; enc3 = (i < input.length) ? this._keyStr.indexOf(input.charAt(i)) : undefined;
+			i++; enc4 = (i < input.length) ? this._keyStr.indexOf(input.charAt(i)) : undefined; i++; chr1 = (enc1 << 2) | (enc2 >> 4); chr2 = ((enc2 & 15) << 4) | (enc3 >> 2); chr3 = ((enc3 & 3) << 6) | enc4; if (enc2 != undefined && enc2 != 64) { output = output + String.fromCharCode(chr1); } if (enc3 != undefined && enc3 != 64) { output = output + String.fromCharCode(chr2); } if (enc4 != undefined && enc4 != 64) { output = output + String.fromCharCode(chr3); }
+		} output = Base64._utf8_decode(output); return output;
+	}, _utf8_encode: function (string) {
+		string = string.replace(/\r\n/g, "\n"); var utftext = ""; for (var n = 0; n < string.length; n++) {
+			var c = string.charCodeAt(n); if (c < 128) { utftext += String.fromCharCode(c); }
+			else if ((c > 127) && (c < 2048)) { utftext += String.fromCharCode((c >> 6) | 192); utftext += String.fromCharCode((c & 63) | 128); } else { utftext += String.fromCharCode((c >> 12) | 224); utftext += String.fromCharCode(((c >> 6) & 63) | 128); utftext += String.fromCharCode((c & 63) | 128); }
+		} return utftext;
+	}, _utf8_decode: function (utftext) {
+		var string = ""; var i = 0; var c = c1 = c2 = 0; while (i < utftext.length) {
+			c = utftext.charCodeAt(i); if (c < 128) { string += String.fromCharCode(c); i++; } else if ((c > 191) && (c < 224)) {
+				c2 = utftext.charCodeAt(i + 1);
+				string += String.fromCharCode(((c & 31) << 6) | (c2 & 63)); i += 2;
+			} else { c2 = utftext.charCodeAt(i + 1); c3 = utftext.charCodeAt(i + 2); string += String.fromCharCode(((c & 15) << 12) | ((c2 & 63) << 6) | (c3 & 63)); i += 3; }
+		} return string;
+	}
+};
+
+//Fragment Configure
+var pvtConfigure = {
+	muted: false,
+	decodeIOnly: false,
+	directOuptut: false,
+	paused: false,
+	debugNoAudio: false,
+	debugNoVideo: false
+};
+function setFragmentConfigure() {
+	if (Streams == null)
+		return;
+	
+	//Disable Muted (defualt of muted is true)
+	var confbuf = new Int8Array(Object.values(pvtConfigure));
+	Streams.Object.setConfigure(confbuf, confbuf.length);
+}
+
+//Audio Out (Talk to Camera)
+var pvtAudioContext = null;
+var pvtMediaRecorder = null;
+var pvtMediaStream = null;
+//DownSampling
+//    Using downsampling for FireFox and Edge
+//    FireFox do not support change samplerate
+//    Edge change samplerate no work
+//    Safari dont support navigator.getUserMedia
+var pvtDownSamplingRatio = 1;
+var pvtDownSamplingBufferLength = 0;
+var pvtAudioOutVolume = 0.80
+//inner function start audio out process
+function startAudioOut() {
+	//Reference https://gist.github.com/meziantou/edb7217fddfbb70e899e
+	//
+
+	// Initialize recorder
+	navigator.getUserMedia = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia;
+	// It's Seems different from navigator.mediaDevices.getUserMedia
+
+	//Inner function Initial Audio Out
+	function initialAudioOut() {
+		// https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/createScriptProcessor
+		// bufferSize: the onaudioprocess event is called when the buffer is full
+		//      It's has to be power of 2
+		var bufferSize = 1024;
+		let multi = pvtDownSamplingRatio;
+		// increase buffersize let output length more 1024
+		//    Sound will be more smooth
+		while (Math.floor(multi) > 1) {
+			bufferSize *= 2;
+			multi /= 2;
+		}
+		// using floor to get small size or it will delay after long AudioOut
+		pvtDownSamplingBufferLength = Math.floor(bufferSize / pvtDownSamplingRatio);
+		var numberOfInputChannels = 1;
+		var numberOfOutputChannels = 1;
+		if (pvtAudioContext.createScriptProcessor) {
+			pvtMediaRecorder = pvtAudioContext.createScriptProcessor(bufferSize, numberOfInputChannels, numberOfOutputChannels);
+		} else {
+			pvtMediaRecorder = pvtAudioContext.createJavaScriptNode(bufferSize, numberOfInputChannels, numberOfOutputChannels);
+		}
+		
+		pvtMediaRecorder.onaudioprocess = function (e) {
+			let volume = pvtAudioOutVolume;
+			var source = e.inputBuffer.getChannelData(0);
+			//source is Float32Array
+			var buff = new Int16Array(pvtDownSamplingBufferLength);
+			
+			//Downsampling reference : https://stackoverflow.com/questions/28227380/downsampling-a-pcm-audio-buffer-in-javascript
+			//  this sample downsampling function too slow
+			//Down sample pvtDownSamplingBufferLength
+			for (let i = 0; i < pvtDownSamplingBufferLength; i++) {
+				//catch value from each pvtDownSamplingRatio data
+				let index = Math.round(i * pvtDownSamplingRatio);
+				
+				////Catch data directly
+				buff[i] = source[index] * (0x7FFF * volume);
+				////Catch average data
+				//let final = 0;
+				//let count = 0;
+				//for (var j = index - 1; j <= index + 1; j++) {
+					//    final += source[j];
+					//    count++;
+				//}
+				//final = final / count;
+				//lastindex = index;
+				//buff[i] = final * (0x7FFF * volume);
+			}
+			
+			sendAudioOut(buff.buffer);
+		}
+		
+		// we connect the recorder
+		pvtMediaStream.connect(pvtMediaRecorder);
+		pvtMediaRecorder.connect(pvtAudioContext.destination);
+	};
+	
+	navigator.getUserMedia(
+		{ audio: true },
+		function (e) {
+			// creates the audio context
+			if (pvtAudioContext === null) {
+				window.AudioContext = window.AudioContext || window.webkitAudioContext;
+				
+				pvtAudioContext = new AudioContext({
+					sampleRate: 8000
+				});
+				
+				//FireFox will got error if change sampleRate
+				//Edge will not change
+				//
+				try {
+					// creates an audio node from the microphone incoming stream
+					pvtMediaStream = pvtAudioContext.createMediaStreamSource(e);
+					
+					pvtDownSamplingRatio = pvtAudioContext.sampleRate / 8000;
+					initialAudioOut();
+				} catch (e) {
+					pvtAudioContext = null;
+					pvtMediaStream = null;
+					
+					navigator.getUserMedia(
+						{ audio: true },
+						function (e) {
+							// creates the audio context
+							if (pvtAudioContext === null) {
+								window.AudioContext = window.AudioContext || window.webkitAudioContext;
+								
+								//Use defualt sampleRate
+								pvtAudioContext = new AudioContext;
+								
+								try {
+									// creates an audio node from the microphone incoming stream
+									pvtMediaStream = pvtAudioContext.createMediaStreamSource(e);
+									
+									pvtDownSamplingRatio = pvtAudioContext.sampleRate / 8000;
+									initialAudioOut();
+								} catch (e) {
+									pvtAudioContext = null;
+									pvtMediaStream = null;
+								}
+							}
+						},
+						function (e) {
+							console.error(e);
+						}
+					);
+				}
+			} else {
+				try {
+					// creates an audio node from the microphone incoming stream
+					pvtMediaStream = pvtAudioContext.createMediaStreamSource(e);
+					
+					pvtDownSamplingRatio = pvtAudioContext.sampleRate / 8000;
+					initialAudioOut();
+				} catch (e) {
+					pvtAudioContext = null;
+					pvtMediaStream = null;
+				}
+			}
+		},
+		function (e) {
+			console.error(e);
+		}
+	);
+}
+
+//inner function stop audio out process and disconnect
+function stopAudioOut() {
+	console.log ("stopAudioOut");
+	if (pvtMediaRecorder && pvtMediaStream) {
+		//Stop
+		pvtMediaRecorder.disconnect(pvtAudioContext.destination);
+		pvtMediaStream.disconnect(pvtMediaRecorder);
+
+		pvtMediaRecorder = null;
+		pvtMediaStream = null;
+	}
+
+	//Disconnect Audio Out websocket
+	disconnectAudioOut();
+}
+
+function talkToCamera() {
+	// use https or not
+	var isHttps = window.location.href.includes('https');
+		
+	//Get configure
+	const serverIP = window.location.hostname;
+	const serverPort = window.location.port == "" ? (isHttps ? '443' : '80') : window.location.port;
+
+	if (pvtMediaRecorder) {
+		//Stop
+		stopAudioOut();
+		
+		//document.getElementById("talk2camera").value = "TalkToCamera";
+	} else {
+		//Start
+		let url = serverIP + ':' + serverPort + URL_WEBSOCKET;
+		
+		connectAudioOut(url, isHttps);
+		//document.getElementById("talk2camera").value = "StopTalk";
+	}
+}
+
+function NonIESnapshot() {
+	var video = Players.video.elem;
+	var canvas = obj.snapshot;
+	var context = canvas.getContext('2d');
+	var w, h, ratio;
+	w = video.videoWidth;
+	h = video.videoHeight;
+	canvas.width = w;
+	canvas.height = h;
+
+	context.fillRect(0, 0, w, h);
+	context.drawImage(video, 0, 0, w, h);
+	var dataURL = canvas.toDataURL('image / png');
+	obj.ahref.href = dataURL;
+	obj.ahref.download = obj.Date.format(timecode*1000, "%Y%m%d_%H-%i-%s.png");
+	obj.ahref.click();
+}
+
+
+function CreateDivElemnt(div, width){
+	/* Get RESOLUTION */
+	let szEncoder = "/cgi-bin/encoder?USER="+ top.gAccount +"&PWD="+ top.gPwd + "&VIDEO_RESOLUTION";
+	let szReturn = doRequest(szEncoder).split('\n') ;
+	let values = doSplitValue(szReturn[0]);
+	var tmp=values[1].substr(1,20).split("x");
+	let ResW = tmp[0];
+	let ResH = tmp[1];
+	obj.width = width; // TODO cookie
+	obj.height = obj.width * ResH / ResW;
+	obj.theight = 16;
+
+	obj.titlebar = document.createElement("canvas");
+	obj.titlebar.id     = "titlebar";
+	obj.titlebar.width  = obj.width;
+	obj.titlebar.height = obj.theight;
+	obj.titlebar.style.position = "relative";
+	obj.titlectx = obj.titlebar.getContext("2d");
+	obj.titlectx.fillStyle = 'blue';
+	obj.titlectx.fillRect (0, 0, obj.width, obj.height);
+	obj.titlectx.strokeStyle = 'rgba(255, 0, 0, 1)';
+	obj.titlectx.rect (0, 0, obj.width, obj.height);
+	obj.titlectx.stroke();
+
+	let br = document.createElement("br");
+	let audio = document.createElement("audio");
+	audio.id = "audio";
+	audio.autoplay = true;
+	//audio.controls = true;
+	audio.muted = false;
+	
+	let ahref = document.createElement("a");
+	ahref.id = "download";
+	ahref.download = "my-file-name.png";
+	ahref.style.display = "none";
+
+	let video = document.createElement("video");
+	video.id = "video";
+	video.width = obj.width;
+	video.height = obj.height;
+	video.style.position = "absolute";
+	video.preload = "none";
+	//auto play
+	//	if false Edge will not able to change currentTime
+	video.autoplay = true;
+	//video.controls = true;
+	video.muted = true;
+	
+	let image = document.createElement("img");
+	image.id = "image";
+	image.width = obj.width;
+	image.height = obj.height;
+	image.style.position = "absolute";
+	image.style.display = "none";
+	
+	obj.cvs = document.createElement("canvas");
+	obj.cvs.id     = "sspocanvas";
+	obj.cvs.width  = obj.width;
+	obj.cvs.height = obj.height;
+	obj.cvs.style.position = "absolute";
+
+	obj.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	obj.svg.id     = "ssposvg";
+	obj.svg.style.width  = obj.width;
+	obj.svg.style.height = obj.height;
+	obj.svg.style.position = "relative";
+	obj.svgNS = obj.svg.namespaceURI;
+
+	obj.snapshot = document.createElement("canvas");
+	obj.snapshot.id     = "snapshotCanvas";
+	obj.snapshot.style.display = "none";
+
+	div.appendChild(obj.titlebar);
+	div.appendChild(br);
+	div.appendChild(obj.snapshot);
+	div.appendChild(audio);
+	div.appendChild(video);
+	div.appendChild(image);
+	div.appendChild(obj.cvs);
+	div.appendChild(obj.svg);
+	div.appendChild(ahref);
+	obj.video = video;
+	obj.image = image;
+	obj.audio = audio;
+	obj.ahref = ahref;
+}
+
+function Startliveview(target, divID){
+	if (target == null) return;
+	
+	var div = target.document.getElementById(divID);
+	CreateDivElemnt(div, 640);
+	Players = CreatePlayer(target.document, 'video', 'audio', 'bufed');
+	
+	target.addEventListener('beforeunload', () => {
+		stopAudioOut();
+		disconnect();
+		CtrlDisconnect();
+	});
+
+
+	/* Get MAX PT Speed */
+	var szEncoder = "/cgi-bin/encoder?USER="+ top.gAccount +"&PWD="+ top.gPwd ;
+	szEncoder += "&MOVE_MAX_SPEED_GET";
+	var szReturn = doRequest(szEncoder) ;
+	szReturn=szReturn.split('\n') ;
+	var values = doSplitValue(szReturn[0]);
+	var tmp=values[1].split(",");
+	obj.maxp = tmp[0];
+	obj.maxt = tmp[1];
+
+	obj.ctx = obj.cvs.getContext("2d");
+
+	/* Load system cursor */
+	loadCursors();
+	curxx = document.createElement('canvas');
+	//curxx.width = curxx.height = 128;
+	curxx.width = curxx.height = 32;
+	curctx = curxx.getContext('2d');
+	setupPtzMove(0);
+
+	obj.menu = document.getElementById('main_frame').contentWindow.document.getElementById('menu');
+	obj.menu.style.display = 'none';
+	obj.moving = 0;
+
+	connect(1);
+}
+
+function StartMotionView(frame, div, oMedia){
+	if (frame == null) return;
+	
+	CreateDivElemnt(div, 469);
+	Players = CreatePlayer(frame.document, 'video', 'audio', 'bufed');
+	
+	frame.addEventListener('beforeunload', () => {
+		console.log ("beforeunload");
+		stopAudioOut();
+		disconnect();
+		CtrlDisconnect();
+	});
+
+	connect(1);
+	obj.oMedia = oMedia;
+}
+
+window.addEventListener('beforeunload', () => {
+	if (ALPlayerMdl) {
+		ALPlayerMdl.closeAudioDevice();
+	}
+});
+
+</script>
+<script async id="FragmentJS" type="text/javascript" src="SampleLive/codebase/FragmentModule.js"></script>
+<script async id="ALPlayerJS" type="text/javascript" src="SampleLive/codebase/ALPlayerModule.js"></script>
+<script>
+	const fragJS = document.getElementById('FragmentJS');
+	fragJS.addEventListener('load', () => {
+		InitialModule("frag");
+	});
+	const alJS = document.getElementById('ALPlayerJS');
+	alJS.addEventListener('load', () => {
+		InitialModule("alplayer");
+	});
+</script>

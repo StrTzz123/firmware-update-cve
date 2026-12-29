@@ -1,0 +1,92 @@
+### Original firmware start path
+lrwxrwxrwx 1 tangzhizhuo users 21 Jul 28  2020 etc/rcS.d/S99lumens.sh -> ../init.d/lumensap.sh
+lrwxrwxrwx 1 tangzhizhuo users 19 Mar  6  2013 sbin/init -> /sbin/init.sysvinit
+lrwxrwxrwx 1 tangzhizhuo users 17 Mar  6  2013 usr/sbin/httpd -> ../../bin/busybox
+
+etc/rc5.d/:
+total 0
+lrwxrwxrwx 1 tangzhizhuo users 17 Mar  6  2013 S10telnetd -> ../init.d/telnetd
+lrwxrwxrwx 1 tangzhizhuo users 16 Mar  6  2013 S20syslog -> ../init.d/syslog
+lrwxrwxrwx 1 tangzhizhuo users 19 Mar  6  2013 S80rmnologin -> ../init.d/rmnologin
+--- etc/inittab ---
+5:id:5:initdefault:
+9:si::sysinit:/etc/init.d/rcS
+12:~~:S:wait:/sbin/sulogin
+22:l0:0:wait:/etc/init.d/rc 0
+23:l1:1:wait:/etc/init.d/rc 1
+24:l2:2:wait:/etc/init.d/rc 2
+25:l3:3:wait:/etc/init.d/rc 3
+26:l4:4:wait:/etc/init.d/rc 4
+27:l5:5:wait:/etc/init.d/rc 5
+28:l6:6:wait:/etc/init.d/rc 6
+--- etc/fstab ---
+4:/dev/root	/		auto	defaults,errors=remount-ro	0 0
+5:none		/proc		proc	noauto			        0 0
+6:none		/sys		sysfs	noauto			        0 0
+7:none		/dev/pts	devpts	noauto,gid=5,mode=620		0 0
+8:none		/dev/shm	tmpfs	size=50M			0 0
+9:none		/var/run	tmpfs	defaults			0 0
+10:none		/var/volatile	tmpfs	defaults			0 0
+12:none		/var/lumens_log	tmpfs	size=50M			0 0
+13:none		/tmp	    	tmpfs	sync     			0 0 
+--- etc/init.d/lumensap.sh ---
+47:mkdir -p /tmp/nand
+48:mkdir -p /tmp/etc/
+49:mkdir -p /tmp/config
+50:chmod -R 777 /tmp/etc
+51:mkdir -p /tmp/usr/share/zoneinfo/
+52:mkdir -p /tmp/fwBin/
+53:mkdir -p /tmp/lumensBinaries/
+55:cp /etc/ssl_key.pem /tmp/config
+56:cp /etc/ssl_cert.pem /tmp/config
+58:cp -adpR /opt/ipnc/bin/ipnc_rdk_mcfw.out /tmp
+59:cp -adpR /opt/lumens/swwdt /tmp/lumensBinaries
+60:cp -adpR /opt/lumens/lumensCore /tmp/lumensBinaries
+61:cp -adpR /opt/lumens/lumensCms /tmp/lumensBinaries
+63:touch /var/lumens_log/lumens.log
+64:nice -n 19 tail -n 1 -f /var/lumens_log/lumens.log &
+66:touch /var/lumens_log/system_server.log
+67:nice -n 19 tail -n 1 -f /var/lumens_log/system_server.log &
+69:touch /var/lumens_log/wis-streamer.log
+70:nice -n 19 tail -n 1 -f /var/lumens_log/wis-streamer.log &
+72:touch /var/lumens_log/ipnc_rdk_mcfw.log
+73:nice -n 19 tail -n 1 -f /var/lumens_log/ipnc_rdk_mcfw.log &
+77:/opt/ipnc/smart_mount UBIFS /dev/mtd6 /mnt/nand >> "/var/lumens_log/ipnc_rdk_mcfw.log" 2>&1
+79:rm -f /tmp/nand/boa-temp.bin
+80:touch /mnt/nand/resolv.conf
+86:/usr/bin/nohup /tmp/lumensBinaries/swwdt >> "/var/lumens_log/lumens.log" 2>&1 &
+88:cd /opt/ipnc
+89:/opt/ipnc/init.sh
+90:sleep 2
+91:/usr/bin/nohup /opt/ipnc/system_server >> "/var/lumens_log/system_server.log" 2>&1 &
+--- opt/ipnc/init.sh ---
+12:rmmod ./kermod/syslink.ko 2> /dev/null
+13:rmmod ./kermod/osa_kermod.ko 2> /dev/null
+14:rmmod ./kermod/TI81xx_hdmi.ko 2> /dev/null
+15:rmmod ./kermod/cmemk.ko	2> /dev/null
+17:killall ./bin/fw_load.out 2> /dev/null
+18:killall ./bin/remote_debug_client.out 2> /dev/null
+20:sync
+23:./bin/remote_debug_client.out 0xbff00000 >> "/var/lumens_log/ipnc_rdk_mcfw.log" 2>&1 &
+27:insmod ./kermod/syslink.ko TRACE=0 TRACEFAILURE=0 2> /dev/null
+32:./linux_prcm_ipcam r >> "/var/lumens_log/ipnc_rdk_mcfw.log" 2>&1
+53:./bin/sys_pri.out --L3-bw-reg-set HDVICP0 0 0 900 2500 >> "/var/lumens_log/ipnc_rdk_mcfw.log" 2>&1 &
+54:./bin/sys_pri.out --dmm-pri-set ISS 0 >> "/var/lumens_log/ipnc_rdk_mcfw.log" 2>&1 &
+55:./bin/sys_pri.out --dmm-pri-set HDVICP0 1 >> "/var/lumens_log/ipnc_rdk_mcfw.log" 2>&1 &
+--- opt/ipnc/autorun_ipnc.sh ---
+17:/opt/ipnc/boot_proc 1 >> "/var/lumens_log/system_server.log" 2>&1 &
+--- etc/boa.conf ---
+13:Port 80
+19:User root
+20:Group root
+29:DocumentRoot /var/www
+31:DirectoryIndex index.htm
+36:KeepAliveMax 1000
+40:KeepAliveTimeout 60
+47:MimeTypes /etc/mime.types
+53:DefaultType text/plain
+57:CGIPath /bin:/usr/bin:/usr/local/bin
+68:ScriptAlias /cgi-bin/ /var/www/cgi-bin/
+70:ServerName IPNC
+### Boa launch example (comment in the image)
+20:#/opt/ipnc/boa -c /etc >> "/var/lumens_log/system_server.log" 2>&1 &

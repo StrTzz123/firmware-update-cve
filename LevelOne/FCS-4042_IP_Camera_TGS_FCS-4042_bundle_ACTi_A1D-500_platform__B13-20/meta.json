@@ -1,0 +1,41 @@
+{
+  "id": "B13-20",
+  "vendor": "LevelOne",
+  "product": "FCS-4042 IP Camera (TGS_FCS-4042 bundle, ACTi A1D-500 platform; firmware A1D-500-V6.17.02-AC, also CFA-V6.16.05-A-L1)",
+  "title": "Unsigned firmware update: unauthenticated flash of attacker packages and root code execution via update?FIRMWARE_SAVE and the plaintext-HTTP auto-upgrade chain",
+  "cwe": "CWE-494 (Download of Code Without Integrity or Authenticity Check); secondary CWE-319, CWE-1392",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_13/levelone/TGS_FCS-4042.zip",
+  "sha256": "d4fe02a86365dc601ee96f2c67c77a513587ba1aaf6837d4e907d3fdb09c656a",
+  "file_url": "https://download.level1.info/Project/Firmware/TGS_FCS-4042.zip",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "rootfs /etc/init.d/firmware:37-113 - save branch: gzip test + platform string are the only checks; image flashed (90), boot partition switched (106), package script run as root (109-113)",
+    "image/2.png": "rootfs /etc/init.d/fw_auto_upgrade:12-18 - image fetched over plain HTTP, then 'firmware save 1' (version check skipped)",
+    "image/3_emulation.png": "QEMU full-system run: unmodified /etc/init.d/firmware rejects non-gzip (111) and a foreign platform string (112) but accepts an unsigned attacker package on both the 'save 0' and 'save 1' invocations; nandwrite stub receives the attacker image; package script runs as uid=0",
+    "image/4_emulation.png": "QEMU full-system run: plaintext-HTTP auto-upgrade chain - vendor wget fetches a poisoned index and image from the stand-in server, the index is dot-sourced (uid=0), 'firmware save 1' flashes the image and runs the package script as root",
+    "image/5_emulation.png": "QEMU full-system run: unauthenticated POST /cgi-bin/cmd/update?FIRMWARE_SAVE (multipart part URL_FIRMWARE_IMAGE) - aistreamer runs '/etc/init.d/firmware save 0 /var/www/images/tmp/u289383 0', image written (stub), partition switched, package script uid=0, HTTP 200 'OK'"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (32-bit ARM EABI5, glibc 2.11) - qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -m 512M, Debian vmlinuz-6.1.0-50-armmp, vendor 6.17.02 rootfs (ext2 ramdisk from bootpImage.ub) as initramfs with the vendor /sbin/init -> rcS -> service -> streaming boot chain and the vendor aistreamer; QEMU user net restrict=on + guestfwd to a host stand-in HTTP server",
+    "command": "cd poc/emu && bash prep_guest.sh <report_dir> <rootfs> . && python3 run_vm_poc.py <report_dir> <out_dir>   (exact QEMU command line: poc/emu/logs/qemu.cmd; PoC steps: poc/emu/guest/lab/poc/phase1.sh, phase2.sh; HTTP upload: poc/http_upload.py)",
+    "observed": "(1) vendor /etc/init.d/firmware save 0 with a non-gzip file -> fw_status=111; with an attacker tar.gz whose version.conf has the platform prefix A1D-500-V6 -> accepted: stub nandwrite received the attacker's bootpImage.ub (sha256 identical), 'fw_setenv change_partition 1', attacker fw_upg_patch.sh executed with uid=0, parent '/bin/sh /etc/init.d/firmware save 0 /tmp/pkg.tgz 0'; foreign platform prefix XXX-000-V6 -> fw_status=112 on 'save 0' but accepted on 'save 1'. (2) auto_check_new_fw: vendor busybox wget fetched the poisoned index over HTTP (stand-in server log: 'GET /poc_index.txt HTTP/1.1 | User-Agent: Wget | Host: 10.0.2.100'), the index was dot-sourced and its shell lines ran with uid=0; fw_auto_upgrade ENCODER fetched the image ('GET /poc_fw.upg ... Host: 10.0.2.101:8080') and ran '/etc/init.d/firmware save 1 /tmp/new_fw.bin 0' -> attacker image written (stub), script uid=0. (3) unauthenticated 'POST /cgi-bin/cmd/update?FIRMWARE_SAVE' with multipart part URL_FIRMWARE_IMAGE: aistreamer logged 'HttpFormParser: file:poc_upload.tgz(452)', 'HandleFwSaveCmd', 'RebootStage ... tuggle rebooting by CgiHandleFwSaveCmd' and 'my_system /etc/init.d/firmware save 0 /var/www/images/tmp/u289383 0'; /tmp/download.tgz = uploaded package (452 bytes), nandwrite stub got the 81-byte attacker image, 'fw_setenv change_partition 1', package script 'is executing: uid=0 euid=0' with parent '/bin/sh /etc/init.d/firmware save 0 /var/www/images/tmp/u289383 0', marker /var/run/PWNED_HTTP_UPLOAD present, no /var/run/Fail; HTTP response '200 OK' with body 'OK'.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Core claim dynamically confirmed. Limits: no NAND in QEMU (nandwrite/flash_eraseall/fw_setenv/fw_printenv replaced by recording stubs; the actual flash write and boot of the attacker image were not exercised), vendor 2.6.29.1 board kernel replaced by Debian 6.1 armmp, no ISP/camera hardware so aistreamer only serves HTTP in its ERROR_LOOP safe mode (where the update CGI accepted a request with no credentials and the login CGI answered LOGIN='1' to a wrong password - the normal-operation login/default-password path is supported statically by etc/default/default.conf:4 only)."
+  },
+  "notes": "Re-verified from the firmware with a fresh extraction (zip -> .upg gzip tar -> uImage bootpImage.ub -> ext2 ramdisk via debugfs rdump). All line numbers in README were re-checked against the extracted files. Corrections vs. the original analysis report (analysis_batch_13/runs/B13-20): (1) fw_upg_patch/ is not empty in the official packages - both .upg files ship fw_upg_patch/fw_upg_patch.sh (1812 B) and fw_upg_patch/bootpsize (402 B); (2) 'if [ $2 -eq 0 ]' is at etc/init.d/firmware:52, not line 44; (3) auto_update_uboot.sh is /etc/auto_update_uboot.sh, not /etc/init.d/auto_update_uboot.sh; (4) aistreamer imports SSL_* functions in addition to SHA1 (TLS use), still no RSA_/EVP_Verify*/PEM_read* imports; addresses in the original report are virtual addresses (file offset + 0x8000). New findings: auto_check_new_fw:38 dot-sources the index downloaded over HTTP (root shell from the index alone); CgiSaveFW2Flash (VA 0x29304) selects 'save 1' vs 'save 0' by a 32-byte zero test and the device issued 'save 0 <file> 0' in emulation. Half-finished state of the previous (interrupted) run was redone: its PoC packages used './'-prefixed tar member names (rejected by 'tar -zxf download.tgz version.conf') and its HTTP probes used a wrong form field and a non-multipart body, so its logs were discarded. Pre-existing emulation_evidence/ (boot to safe mode) checked and consistent."
+}

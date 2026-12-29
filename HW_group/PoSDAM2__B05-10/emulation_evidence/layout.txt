@@ -1,0 +1,143 @@
+2026-12-29T00:43:05+08:00
+/home/tangzhizhuo/lab_runs/B05-10
+Linux x86_64
+
+$ sha256sum sample.fw emu_boot_probe.py 
+cde2852e6513b7cdf39fdab65dc3795741241c8f4e2e36246098a3e98bd0406c  sample.fw
+bdd2bfdd1b8ba63cc9ab66d3ac547650015564c93eb0790c300a9cfbdfe969fa  emu_boot_probe.py
+[exit 0]
+
+$ stat --printf=%n\ %s\ bytes\\n sample.fw 
+sample.fw 1033594 bytes
+[exit 0]
+
+$ file -k sample.fw 
+sample.fw: data
+[exit 0]
+
+$ readelf -h sample.fw 
+readelf: Error: Not an ELF file - it has the wrong magic bytes at the start
+[exit 1]
+
+$ binwalk -e -C /home/tangzhizhuo/lab_runs/B05-10/_work/extracted sample.fw 
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+[exit 0]
+
+$ 7z l sample.fw 
+
+7-Zip [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21
+p7zip Version 16.02 (locale=C.UTF-8,Utf16=on,HugeFiles=on,64 bits,64 CPUs x64)
+
+Scanning the drive for archives:
+1 file, 1033594 bytes (1010 KiB)
+
+Listing archive: sample.fw
+
+
+ERROR: sample.fw : Can not open the file as archive
+
+
+
+Errors: 1
+[exit 2]
+
+$ unsquashfs -s sample.fw 
+FATAL ERROR: Can't find a valid SQUASHFS superblock on sample.fw
+[exit 1]
+
+$ blkid -p sample.fw 
+[exit 2]
+
+$ qemu-img info -U sample.fw 
+image: sample.fw
+file format: raw
+virtual size: 0.986 MiB (1033728 bytes)
+disk size: 0.986 MiB
+Child node '/file':
+    filename: sample.fw
+    protocol type: file
+    file length: 0.986 MiB (1033728 bytes)
+    disk size: 0.986 MiB
+[exit 0]
+
+$ binwalk -g 2 sample.fw 
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+[exit 0]
+
+$ binwalk -g 4 sample.fw 
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+
+[exit 0]
+
+$ binwalk -EN sample.fw 
+
+DECIMAL       HEXADECIMAL     ENTROPY
+--------------------------------------------------------------------------------
+0             0x0             Rising entropy edge (0.974922)
+16384         0x4000          Rising entropy edge (0.980943)
+237568        0x3A000         Rising entropy edge (0.975873)
+916480        0xDFC00         Rising entropy edge (0.958982)
+
+[exit 0]
+
+$ /home/tangzhizhuo/.conda/envs/iotverify/bin/python /home/tangzhizhuo/lab_runs/B05-10/out/check_streams.py sample.fw 
+Size: 1033594
+ELF                  0
+uImage               0
+FIT/FDT              0
+ARM zImage           0
+AArch64 Image        0
+SquashFS             0
+SquashFS-BE          0
+SquashFS-LZMA        0
+SquashFS-LZMA-BE     0
+CramFS               0
+CramFS-BE            0
+CPIO/newc            0
+CPIO/crc             0
+CPIO/odc             0
+UBI                  0
+UBIFS                0
+ROMFS                0
+gzip                 0
+xz                   0
+Zstd                 0
+LZ4                  0
+bzip2                0
+ZIP                  0
+7z                   0
+tar                  0
+TRX                  0
+U-Boot               0
+Linux                0
+BusyBox              0
+init                 0
+httpd                0
+HTML                 0
+Checking for DEFLATE, zlib and common raw LZMA1 streams (at least 4096 bytes of output)
+Candidate count: {'DEFLATE': 0, 'zlib': 0, 'LZMA1': 0}
+[exit 0]
+--- binwalk extraction output (type size relative-path link-target) ---
+Regular files extracted: 0
+--- Reference Linux kernel (external, not from sample.fw) ---
+
+$ file /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp 
+/home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp: Linux kernel ARM boot executable zImage (kernel >=v4.15) (little-endian)
+[exit 0]
+
+$ sha256sum /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp 
+1ae18b60e4720ef744afac6fb51d18a1cd377521072dab55772c2fc09ed290d4  /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp
+[exit 0]
+
+$ qemu-system-arm --version 
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+[exit 0]

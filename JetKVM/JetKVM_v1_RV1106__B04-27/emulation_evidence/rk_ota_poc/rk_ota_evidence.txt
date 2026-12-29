@@ -1,0 +1,40 @@
+## usr/bin/rk_ota (39580 B, ARMv7-A EABI5 hard-float, uClibc, stripped) sha256=dfd8ee2957c73ae7e22c2288479039b26a0d83ccf84332acd64ea81370a977f4
+== readelf --dyn-syms -W: undefined (imported) function symbols
+ abort access __aeabi_uidiv __aeabi_unwind_cpp_pr1 chmod close __deregister_frame_info __errno_location 
+fclose fopen fprintf fread free fseek fseeko64 fsync fwrite getenv getopt_long ioctl 
+_ITM_deregisterTMCloneTable _ITM_registerTMCloneTable lseek lseek64 malloc memcmp memcpy memset mkdir mount 
+open printf putchar puts read realloc reboot __register_frame_info remove sigaction sigdelset sigfillset 
+siglongjmp sigprocmask __sigsetjmp sleep snprintf sprintf sscanf stat strcmp strdup strerror strstr strtoul 
+sync system __uClibc_main write 
+== imports matching crypto/signature names (EVP|RSA|sha[0-9]|md5|ssl|crypto|verify|sign|pubkey):
+0
+== NEEDED
+Shared library: [libgcc_s.so.1]
+Shared library: [libc.so.0]
+== strings -a -t x (file offset): update-flow strings
+   782c [E/]RECOVERY MD5Check is error of %s
+   7b08 [I/]RECOVERY block_write src=%s dest=%s.
+   7d44 [I/]RECOVERY check %s ok.
+   7d60 [E/]RECOVERY check %s failed.
+   7d80 [I/]RECOVERY Write %s into %s successfully.
+   7de0 /dev/block/by-name/%s_%c
+   7e48 %s/%s.img
+   7e98 [E/]RECOVERY '--tar_path=' must be set.
+   7ec4 /mnt/sdcard/rk_update
+   7ee0 tar -xf %s -C %s
+   7ef4 [E/]RECOVERY Unpack %s failed.
+   7f14 [I/]RECOVERY tar path = %s
+   7f30 [I/]RECOVERY save path = %s
+   7f50 [E/]RECOVERY Write flash error, exit upgrading.
+   7f84 [E/]RECOVERY Set slot activity failed.
+   80ec [I/]RECOVERY calculate crc32: %x.
+   8110 [I/]RECOVERY local crc32: %x.
+== llvm-objdump: call targets (bl) per function of the update path
+-- 0x15718 0x1597c --misc=update_handler- ():
+/usr/bin/llvm-objdump: error: --start-address=: expected a non-negative integer, but got '0x15718 0x1597c --misc=update_handler'
+-- 0x150cc 0x15718 upgrade_loop- ():
+/usr/bin/llvm-objdump: error: --start-address=: expected a non-negative integer, but got '0x150cc 0x15718 upgrade_loop'
+-- 0x14e70 0x150cc per-partition_updater- ():
+/usr/bin/llvm-objdump: error: --start-address=: expected a non-negative integer, but got '0x14e70 0x150cc per-partition_updater'
+-- 0x14700 0x147f8 checkdata- ():
+/usr/bin/llvm-objdump: error: --start-address=: expected a non-negative integer, but got '0x14700 0x147f8 checkdata'

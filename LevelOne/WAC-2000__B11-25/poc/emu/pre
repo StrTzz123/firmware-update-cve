@@ -1,0 +1,13 @@
+#!/bin/sh
+# Kernel init (rdinit).  Brings up the two PCnet NICs of the Malta machine, then execs
+# the vendor /init (BusyBox 1.22.1 -> /etc_ro/inittab -> /etc_ro/rcS) unchanged.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo 'B11-POC: PCnet preparation, then vendor init'
+insmod /b11/mii.ko
+insmod /b11/pcnet32.ko
+/bin/ip link set eth0 name br0
+/bin/ip link set eth1 name eth2
+echo 'B11-POC: two PCnet adapters, br0 is a NIC (not a kernel bridge), eth2 second NIC'
+/b11/board-setup
+/b11/pocwatch &
+exec /init

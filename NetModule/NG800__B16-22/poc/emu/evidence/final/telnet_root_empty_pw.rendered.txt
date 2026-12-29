@@ -1,0 +1,99 @@
+[21:38:37] connect 127.0.0.1:35049  (host loopback -> QEMU hostfwd -> guest 192.168.0.1:23)
+[21:38:37] 
+         
+         
+         netbird login: 
+[21:38:37]   >> sent b'root\r\n'  (username: 'root')
+[21:38:39] root
+         ________________________________________________________________________________
+         
+         
+                                      NBXXX (c) 2004-2026, NetModule AG
+         
+         ________________________________________________________________________________
+         
+         
+         BusyBox v1.35.0 () built-in shell (ash)
+         
+         /root $ 
+[21:38:39]   >> sent b'\r\n'  (no password prompt was shown -- ENTER at the shell prompt)
+[21:38:42] 
+         /root $ 
+[21:38:42]   >> sent b'e() { "$@"; echo "__END_$((6*7))_$?__"; }\r\n'  (shell helper: print a unique end marker)
+[21:38:43] e() { "$@"; echo "__END_$((6*7))_$?__"; }
+         /root $ 
+[21:38:43]   >> sent b'e id\r\n'  (command run in the logged-in session)
+[21:38:43] e id
+         uid=0(admin) gid=0(root) groups=0(root)
+         __END_42_0__
+         /root $ 
+[21:38:44]   >> sent b'e sh -c \'echo "login name=$LOGNAME uid=$(id -u) home=$HOME"; grep -n "^root:" /etc/passwd\'\r\n'  (command run in the logged-in session)
+[21:38:44] e sh -c 'echo "login name=$LOGNAME uid=$(id -u) home=$HOME"; grep -n "^r
+         
+         oot:" /etc/passwd'
+         login name=root uid=0 home=/root
+         2:root:x:0:0:root:/root:/bin/ash
+         __END_42_0__
+         /root $ 
+[21:38:45]   >> sent b'e cat /etc/release-info\r\n'  (command run in the logged-in session)
+[21:38:45] e cat /etc/release-info
+         version: 5.0.0.104
+         profile: NETBIRD
+         __END_42_0__
+         /root $ 
+[21:38:46]   >> sent b'e head -n 2 /etc/shadow\r\n'  (command run in the logged-in session)
+[21:38:46] e head -n 2 /etc/shadow
+         admin::15069:0:99999:7:::
+         root::15069:0:99999:7:::
+         __END_42_0__
+         /root $ 
+[21:38:47]   >> sent b'e sh -c \'ls -la /etc/factory-state; echo "factory-state ls rc=$?"\'\r\n'  (command run in the logged-in session)
+[21:38:47] e sh -c 'ls -la /etc/factory-state; echo "factory-state ls rc=$?"'
+         -rw-r--r--    1 admin    root             0 Mar  9  2018 /etc/factory-state
+         factory-state ls rc=0
+         __END_42_0__
+         /root $ 
+[21:38:48]   >> sent b'e sh -c \'ps | grep -E "dropbear|telnetd" | grep -v grep\'\r\n'  (command run in the logged-in session)
+[21:38:48] e sh -c 'ps | grep -E "dropbear|telnetd" | grep -v grep'
+          1053 admin     1300 S    telnetd -F -S -l /bin/login -p 23
+          1283 admin     1080 S    dropbear -p 22 -T 10 -B
+         __END_42_0__
+         /root $ 
+[21:38:49]   >> sent b'e sh -c \'netstat -lnt | grep -E ":(22|23) "\'\r\n'  (command run in the logged-in session)
+[21:38:49] e sh -c 'netstat -lnt | grep -E ":(22|23) "'
+         tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN      
+         tcp        0      0 :::22                   :::*                    LISTEN      
+         tcp        0      0 :::23                   :::*                    LISTEN      
+         __END_42_0__
+         /root $ 
+[21:38:49]   >> sent b'e cat /etc/default/dropbear\r\n'  (command run in the logged-in session)
+[21:38:50] e cat /etc/default/dropbear
+         DROPBEAR_STATUS=1
+         DROPBEAR_PORT=22
+         DROPBEAR_PWLOGIN=1
+         DROPBEAR_BLANK_PW_LOGIN=1
+         DROPBEAR_ROOTLOGIN=1
+         DROPBEAR_LOGIN_ATTEMPTS=10
+         DROPBEAR_BANNER_FILE=
+         __END_42_0__
+         /root $ 
+[21:38:50]   >> sent b'e cat /etc/default/telnetd\r\n'  (command run in the logged-in session)
+[21:38:51] e cat /etc/default/telnetd
+         TELNETD_STATUS=1
+         TELNETD_PORT=23
+         __END_42_0__
+         /root $ 
+[21:38:51]   >> sent b'e grep -n -- -B /etc/init.d/dropbear\r\n'  (command run in the logged-in session)
+[21:38:52] e grep -n -- -B /etc/init.d/dropbear
+         68:        args="$args -B"
+         __END_42_0__
+         /root $ 
+[21:38:52]   >> sent b'e grep -n tftpupdate /etc/profile\r\n'  (command run in the logged-in session)
+[21:38:52] e grep -n tftpupdate /etc/profile
+         12:alias tftpupdate='/usr/local/sbin/www-scripts/maintenance/updateSoftware -v -f -r tftp://192.168.1.254/latest'
+         __END_42_0__
+         /root $ 
+[21:38:53] RESULT user='root' password='' password_prompt_shown=False shell_reached=True negotiation=DO ECHO; DO 31; WILL ECHO; WILL SGA
+[21:38:53]   >> sent b'exit\r\n'  (log out)
+[21:38:53] exit
+[21:38:53] connection closed by server

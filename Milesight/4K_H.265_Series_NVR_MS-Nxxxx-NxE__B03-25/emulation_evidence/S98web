@@ -1,0 +1,12 @@
+#!/bin/sh
+(
+  sleep 32
+  . /etc/profile
+  echo "[lab] checking for an automatic HTTP listener before starting vendor Boa"
+  netstat -lntup
+  if ! netstat -lnt | grep -qE ':80[[:space:]]'; then
+    echo "[lab] separate start: /opt/app/bin/boa -c /etc/boa -d"
+    /opt/app/bin/boa -c /etc/boa -d
+    echo "[lab] boa exited with status $?"
+  fi
+) </dev/null >/dev/console 2>&1 &

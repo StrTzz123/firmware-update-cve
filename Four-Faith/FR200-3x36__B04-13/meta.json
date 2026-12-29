@@ -1,0 +1,66 @@
+{
+  "id": "B04-13",
+  "vendor": "Four-Faith",
+  "product": "FR200-3x36",
+  "title": "Firmware update via POST /upgrade.cgi installs any image whose 64-byte uImage header has the right magic/arch/type (no CRC, no signature); in the factory-default configuration httpd requires no credentials at all, and the hard-coded web account ffadmin:ffadminff still works after an administrator password change",
+  "cwe": "CWE-345 (Insufficient Verification of Data Authenticity); CWE-347 (Improper Verification of Cryptographic Signature); CWE-798 (Use of Hard-coded Credentials); CWE-287 (Improper Authentication)",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "FR200-3x36-STD-VPN-20201225.zip",
+    "version": "Four-Faith FR200 v1.0 std, build Dec 25 2020 10:17:05 (SVN revision 4909M)",
+    "sha256": "4be8733737f95139c67d34df58455b0fad0495548abb8825b73fca9960b5b67a",
+    "inner_sha256": {
+      "FR200-3x36-STD-VPN-20201225.flash": "82c4fcb39093716115922daeec41e83b043ee5143286f4866234fe8ca761068f"
+    },
+    "platform": "MediaTek MT7620 (MIPS32 LE), Linux 2.6.36, DD-WRT-derived uClibc userland, BusyBox 1.19.2; uImage kernel @0x0 + SquashFS 4.0 (xz) @0x200000",
+    "url": "https://www.fourfaith.com/uploadfile/2021/0602/20210602093605137.zip"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel (MT7620 MIPS32 LE userland, uClibc, BusyBox 1.19.2) on qemu-system-mipsel 10.2.1 -M malta -cpu 24Kf with the Debian vmlinux-4.19.0-21-4kc-malta kernel; unmodified vendor rootfs as initramfs, vendor /sbin/init as PID 1, vendor httpd/telnetd",
+    "command": "bash poc/emu/build_lab.sh && python3 poc/emu/run_poc.py   #  qemu-system-mipsel -M malta -cpu 24Kf -accel tcg -m 256 -nodefaults -no-reboot -display none -monitor none -chardev socket,id=con,path=<report_dir>/_work/run/console.sock,server=on,wait=off,logfile=<report_dir>/_work/run/console.log -serial chardev:con -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd <report_dir>/_work/guest.cpio -append 'console=ttyS0,115200 rdinit=/lab/early panic=-1 loglevel=7' -netdev user,id=lan,restrict=on,ipv6=off,net=192.168.4.0/24,host=192.168.4.2,hostfwd=tcp:127.0.0.1:<p>-192.168.4.1:80,hostfwd=tcp:127.0.0.1:<q>-192.168.4.1:23 -device pcnet,netdev=lan,mac=52:54:00:04:13:01",
+    "observed": "telnet 192.168.4.1:23 login admin/admin -> BusyBox ash, id = uid=0(admin); netstat tcp/80,23,53 udp/53,67; NVRAM http_username=http_passwd=bJz7PcC1rCRJQ telnetd_enable=1 http_wanport=8088 remote_management=1; /etc/passwd admin:bJz7PcC1rCRJQ:0:0:Root User. Factory-default state: GET /Upgrade.asp without credentials -> 200; POST /upgrade.cgi (body not an image) with no credentials, admin:wrong-password, admin:admin, ffadmin:ffadminff -> HTTP 200 vendor 'Upgrade failed.' page each (handler executed). Forged uImage (49288 bytes, hcrc=dcrc=0, md5 980058cdb6082d7fb4510e501b1cbf24) POSTed with no credentials -> HTTP 200 vendor 'Upgrade successful.' page (2852 bytes); vendor httpd exec'd 'write /tmp/uploadB0y6g2 49152' and streamed the upload (web.log: 'code pattern correct!', '27,5,19,56', 'uploading [4096] ... [45221]'); a stand-in at /sbin/write received 49317 bytes = the POSTed image (first 49288 bytes md5 980058cd...) + 29-byte multipart trailer; /tmp/action back to ACT_IDLE. After 'nvram set http_passwd Lab-Pw-2026' (stored as $1$...): GET /Upgrade.asp -> 401 Unauthorized, WWW-Authenticate: Basic realm=\"Four-Faith\"; POST /upgrade.cgi with no credentials or admin:admin -> connection dropped; admin:Lab-Pw-2026 -> handler executed; ffadmin:ffadminff -> handler executed. With the real vendor write (multi-call rc): no /dev/mtd in the guest, 'write /tmp/uimage_test.bin linux' -> 'kernel_rootfs: No such file or directory' (rc 255); the same POST ends in the 'Upgrade failed.' page after httpd streamed the whole forged image. VM terminated by the driver, no qemu-system process left (evidence/qemu.after.txt).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "poc/emu/evidence/poc_log.txt",
+      "poc/emu/evidence/result.json",
+      "poc/emu/evidence/qemu.txt",
+      "poc/emu/evidence/telnet_login.txt",
+      "poc/emu/evidence/console.log",
+      "poc/emu/evidence/probes/",
+      "emulation_evidence/README_run.md",
+      "poc/static/"
+    ],
+    "reason": "The unmodified vendor httpd, telnetd/login and init ran inside the full-system guest and showed the reported behaviour end to end up to the flasher call. Lab-orchestrated parts: NVRAM stand-in (harness busd + LD_PRELOAD shim seeded from the genuine /etc/defaults.bin), emulated NIC renamed to br0, resetbutton and the cron watchdog check_ps stubbed by bind mount (check_ps SIGKILLs the emulated httpd every two minutes), httpd started from /www after init (the init-spawned instance dies on the emulated board), telnet session used as the guest command channel, and a logging stand-in at /sbin/write for the capture step. Not verified: the physical MTD write and reboot (no flash device for MT7620 in QEMU, the real vendor write fails with 'kernel_rootfs: No such file or directory'), WAN-side reachability of tcp/8088, the cloud/wdown/USB update paths, real hardware."
+  },
+  "notes": "Original analysis verdict was NO_VERIFY / keep=false; the queue restored the item (tier C_restore, first_hit: factory default admin/admin, telnet enabled, upgrade.cgi) for a report. httpd sys_upgrade (0x411154) checks only ih_magic (0x411558-0x411564), ih_arch==5 (0x411568-0x411570) and ih_type==2 (0x411560-0x41157c); ih_hcrc, ih_dcrc and the payload are never verified. httpd imports 177 symbols, none of them a cryptographic verification primitive (SSL_* only for HTTPS, ipsec_* helpers). Factory defaults (/etc/defaults.bin): http_username = http_passwd = bJz7PcC1rCRJQ (DES-crypt of 'admin'), telnetd_enable=1, remote_management=1, http_wanport=8088. While these are unchanged the httpd request handler (0x406864-0x406a34, 0x406c20-0x406c68) skips the authentication hook for every URL that is not an .asp/.htm page, so POST /upgrade.cgi needs no credentials and wrong passwords are not rejected. Hard-coded web account ffadmin/ffadminff in the httpd Basic-auth check (0x4048cc, compare at 0x404a94-0x404ac0, strings at file offsets 0x14fd4/0x14fdc); not stored in NVRAM, cannot be changed by the administrator, still accepted after the admin password was changed (emulation step E4). Other unverified update paths (static only): remote_manager and wdown (no libssl/libcrypto linked; magic + additive checksum), /etc/auto_upgrade:113-131 (version taken from the file name, then 'mtd -r write $firmware /dev/mtd5'), rc mtd/write (TRX header/size checks only, '-f force write without trx checks'). Anti-downgrade branch covers Broadcom boardrev 0x1307 / boot_hw_model E300..NV64 only. Bootloader not in the image. Nothing was run on real hardware; the forged image exists only inside the QEMU lab (poc/make_forged_image.py). [CVSS context: 8.8 AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H — verified reachable surface is LAN 192.168.4.1:80 (AV:A); factory-default NVRAM dispatches POST /upgrade.cgi without Authorization (PR:N), and after an administrator password change the hard-coded ffadmin:ffadminff account still grants PR:N; defaults.bin also sets remote_management=1 / http_wanport=8088, though WAN reachability was not verified.]",
+  "corrections_vs_original_report": [
+    "httpd has no section headers, so readelf --dyn-syms prints nothing; symbols come from PT_DYNAMIC (sys_upgrade 0x411154, do_upgrade_post 0x411b10, do_upgrade_cgi 0x411e88, same values as the report).",
+    "The flasher call in the upgrade path is _eval({\"write\", fifo, \"<n>\"}) with n = upload length rounded up to 4 KiB minus 0x1000 (emulation: 'write /tmp/uploadB0y6g2 49152'), not (\"write\", fifo, \"linux\"); the {\"write\", <path>, \"linux\"} argv at 0x411288-0x41129c is the file-based variant.",
+    "New: hard-coded ffadmin:ffadminff web account; new: no authentication at all for upgrade.cgi while the factory default credentials are unchanged (the report assumed admin/admin is required); new: remote_management=1 is a factory default next to http_wanport=8088.",
+    "Confirmed as reported: /etc/auto_upgrade lines 113-131 (mtd -r write at line 131), NEEDED lists of remote_manager/wdown, Broadcom-only downgrade check 0x4116c8-0x4117ec, default hash bJz7PcC1rCRJQ = crypt('admin','bJ')."
+  ],
+  "poc": [
+    "poc/poc_http.sh",
+    "poc/make_forged_image.py",
+    "poc/emu/build_lab.sh",
+    "poc/emu/run_poc.py",
+    "poc/emu/lab_early.sh",
+    "poc/emu/lab_observe.sh",
+    "poc/emu/pack.py",
+    "poc/static/"
+  ],
+  "report_date": "2026-12-29"
+}

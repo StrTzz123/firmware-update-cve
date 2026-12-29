@@ -1,0 +1,8 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo '[lab] Preloading virtio drivers for QEMU virt'
+for m in virtio_mmio failover net_failover virtio_net; do
+  /sbin/insmod /qemu-modules/$m.ko || echo "[lab] failed to load $m"
+done
+echo '[lab] exec /init from system.img'
+exec /init

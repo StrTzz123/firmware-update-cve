@@ -1,0 +1,19 @@
+#!/bin/sh
+# Lab wrapper for /usr/sbin/ubiformat (QEMU has no MTD device). Logs the image the vendor
+# update chain wants to format the rootfs partition with, then runs the untouched vendor binary.
+if [ -n "$LD_TRACE_LOADED_OBJECTS" ]; then exit 0; fi
+echo "LAB-FLASH ubiformat invoked, argv: $*" > /dev/console
+prev=""
+for a in "$@"; do
+	if [ "$prev" = "-f" ] && [ -f "$a" ]; then
+		echo "LAB-FLASH ubiformat -f $a: $(/bin/busybox wc -c < "$a") bytes, md5=$(/bin/busybox md5sum < "$a" | /bin/busybox cut -d' ' -f1)" > /dev/console
+	fi
+	prev="$a"
+done
+if [ -x /usr/sbin/ubiformat.real ]; then
+	/usr/sbin/ubiformat.real "$@" > /tmp/lab_ubiformat.out 2>&1
+	echo "LAB-FLASH vendor ubiformat exit=$?: $(tr '\n' '|' < /tmp/lab_ubiformat.out | cut -c1-200)" > /dev/console
+else
+	echo "LAB-FLASH vendor /usr/sbin/ubiformat not present in the ramfs stage" > /dev/console
+fi
+exit 1

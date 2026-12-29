@@ -1,0 +1,1206 @@
+645e08b908d95df8771fcfef127065ba45c6d2e7d17e6fa0d1fb47071f574b2b  sample.fw
+/home/tangzhizhuo/.conda/envs/iotverify/lib/python3.11/site-packages/binwalk/modules/extractor.py:969: SyntaxWarning: "is" with a literal. Did you mean "=="?
+  if child_pid is 0:
+/home/tangzhizhuo/.conda/envs/iotverify/lib/python3.11/site-packages/binwalk/modules/extractor.py:984: SyntaxWarning: "is" with a literal. Did you mean "=="?
+  if child_pid is 0:
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+10264         0x2818          LZMA compressed data, properties: 0x5D, dictionary size: 8388608 bytes, uncompressed size: 4383000 bytes
+1440866       0x15FC62        Squashfs filesystem, little endian, version 4.0, compression:gzip, size: 8891732 bytes, 906 inodes, blocksize: 131072 bytes, created: 2072-07-26 20:54:24
+
+Found a valid SQUASHFS 4:0 superblock on sample.fw.
+Creation or last append time Wed Jul 27 04:54:24 2072
+Filesystem size 8891732 bytes (8683.33 Kbytes / 8.48 Mbytes)
+Compression gzip
+Block size 131072
+Filesystem is exportable via NFS
+Inodes are compressed
+Data is compressed
+Uids/Gids (Id table) are compressed
+Fragments are compressed
+Tailends are not packed into fragments
+Xattrs are compressed
+Duplicates are removed
+Number of fragments 32
+Number of inodes 906
+Number of ids 1
+Number of xattr ids 0
+
+=== Executables and links in the extracted rootfs ===
+lrwxrwxrwx 1 tangzhizhuo users   8 Jul  1  2016 bin/init.sh -> cscripts
+lrwxrwxrwx 1 tangzhizhuo users   7 Jul  1  2016 bin/sh -> busybox
+-rwxr-xr-x 1 tangzhizhuo users 491 Jul  1  2016 bin/webs
+lrwxrwxrwx 1 tangzhizhuo users  14 Jul  1  2016 sbin/init -> ../bin/busybox
+#!/bin/sh
+
+if [ $# -gt 0 ]; then 
+	if [ $# -gt 1 ]; then 
+		rm -fr /tmp/passwd
+	fi
+	flag=1
+else
+	flag=0
+fi
+
+if [ -e /tmp/passwd ];then 
+	echo "/tmp/passwd is exist! not need to generate it"
+else
+	eval `flash get SUPER_NAME`
+	eval `flash get SUPER_PASSWORD`
+	eval `flash get USER_NAME`
+	eval `flash get USER_PASSWORD`
+	echo "${USER_NAME}:${USER_PASSWORD}" > /tmp/passwd
+	echo "${SUPER_NAME}:${SUPER_PASSWORD}" >> /tmp/passwd
+fi
+
+if [ $flag = 0 ]; then
+	/bin/boa -p /web -f /etc/boa.conf &
+fi
+
+=== bin/busybox ===
+bin/busybox: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x403a70
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/boa ===
+bin/boa: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x402550
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/access_manager ===
+bin/access_manager: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x401180
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/cscripts ===
+bin/cscripts: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x403670
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         7
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/flash ===
+bin/flash: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x4012a0
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/cgitest.cgi ===
+bin/cgitest.cgi: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x403810
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== web/cgi-bin/cgitest.cgi ===
+web/cgi-bin/cgitest.cgi: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x403810
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/update_main ===
+bin/update_main: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x4009e0
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== bin/checkupfile ===
+bin/checkupfile: ELF 32-bit MSB executable, MIPS, MIPS-I version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              EXEC (Executable file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0x400970
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         8
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+      [Requesting program interpreter: /lib/ld-uClibc.so.0]
+
+=== lib/ld-uClibc.so.0 ===
+lib/ld-uClibc.so.0: ELF 32-bit MSB shared object, MIPS, MIPS-I version 1 (SYSV), dynamically linked, no section header
+ELF Header:
+  Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF32
+  Data:                              2's complement, big endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           MIPS R3000
+  Version:                           0x1
+  Entry point address:               0xa40
+  Start of program headers:          52 (bytes into file)
+  Start of section headers:          0 (bytes into file)
+  Flags:                             0x1007, noreorder, pic, cpic, o32, mips1
+  Size of this header:               52 (bytes)
+  Size of program headers:           32 (bytes)
+  Number of program headers:         7
+  Size of section headers:           0 (bytes)
+  Number of section headers:         0
+  Section header string table index: 0
+
+=== SquashFS inventory, including device nodes and links ===
+drwxr-xr-x 0/0                     190 2016-07-01 15:24 squashfs-root
+drwxr-xr-x 0/0                    4287 2016-07-01 15:24 squashfs-root/bin
+-rwxr-xr-x 0/0                    6940 2016-07-01 15:24 squashfs-root/bin/UDPserver
+-rwxr-xr-x 0/0                   92484 2016-07-01 15:24 squashfs-root/bin/access_manager
+-rwxr-xr-x 0/0                    8476 2016-07-01 15:24 squashfs-root/bin/acltd
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/adduser -> busybox
+-rwxr-xr-x 0/0                    2599 2016-07-01 15:24 squashfs-root/bin/alg_init.sh
+-rwxr-xr-x 0/0                   10208 2016-07-01 15:24 squashfs-root/bin/appendfactory
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/arp.sh -> cscripts
+-rwxr-xr-x 0/0                  133356 2016-07-01 15:24 squashfs-root/bin/auth
+-rwxr-xr-x 0/0                    4332 2016-07-01 15:24 squashfs-root/bin/auto_mac_clone
+-rwxr-xr-x 0/0                     270 2016-07-01 15:24 squashfs-root/bin/auto_update.sh
+-rwxr-xr-x 0/0                    3409 2016-07-01 15:24 squashfs-root/bin/bcm_param_set.sh
+-rwxr-xr-x 0/0                     200 2016-07-01 15:24 squashfs-root/bin/bcm_wps_get_status.sh
+-rwxr-xr-x 0/0                   80532 2016-07-01 15:24 squashfs-root/bin/boa
+-rwxr-xr-x 0/0                   19076 2016-07-01 15:24 squashfs-root/bin/brctl
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/bridge.sh -> cscripts
+-rwxr-xr-x 0/0                  215192 2016-07-01 15:24 squashfs-root/bin/busybox
+-rwxr-xr-x 0/0                     123 2016-07-01 15:24 squashfs-root/bin/cBonding.sh
+-rwxr-xr-x 0/0                     137 2016-07-01 15:24 squashfs-root/bin/cChannel.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/call.sh -> cscripts
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/cat -> busybox
+-rwxr-xr-x 0/0                  131552 2016-07-01 15:24 squashfs-root/bin/cdrom_wizard
+-rwxr-xr-x 0/0                  802952 2016-07-01 15:24 squashfs-root/bin/cgitest.cgi
+-rwxr-xr-x 0/0                     246 2016-07-01 15:24 squashfs-root/bin/chat-wcdma-connect.sh
+-rwxr-xr-x 0/0                     179 2016-07-01 15:24 squashfs-root/bin/chat-wcdma-disconnect.sh
+-rwxr-xr-x 0/0                     141 2016-07-01 15:24 squashfs-root/bin/check_wpspin.sh
+-rwxr-xr-x 0/0                     578 2016-07-01 15:24 squashfs-root/bin/checkmount.sh
+-rwxr-xr-x 0/0                   10796 2016-07-01 15:24 squashfs-root/bin/checkupfile
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/chmod -> busybox
+-rwxr-xr-x 0/0                     740 2016-07-01 15:24 squashfs-root/bin/client_pppoe.sh
+-rwxr-xr-x 0/0                   91192 2016-07-01 15:24 squashfs-root/bin/cmac
+-rwxr-xr-x 0/0                   13990 2016-07-01 15:24 squashfs-root/bin/connect.russia.uk.sh
+-rwxr-xr-x 0/0                   13580 2016-07-01 15:24 squashfs-root/bin/connect.sh
+-rwxr-xr-x 0/0                      31 2016-07-01 15:24 squashfs-root/bin/controlflow.sh
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/cp -> busybox
+-rwxr-xr-x 0/0                  281856 2016-07-01 15:24 squashfs-root/bin/cscripts
+-rwxr-xr-x 0/0                   26828 2016-07-01 15:24 squashfs-root/bin/custom_feature
+-rwxr-xr-x 0/0                  600720 2016-07-01 15:24 squashfs-root/bin/cwmpClient
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/date -> busybox
+-rwxr-xr-x 0/0                    1604 2016-07-01 15:24 squashfs-root/bin/date_time_test.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/ddns.sh -> cscripts
+-rwxr-xr-x 0/0                   83636 2016-07-01 15:24 squashfs-root/bin/detect
+-rwxr-xr-x 0/0                   17684 2016-07-01 15:24 squashfs-root/bin/detect_wan
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/df -> busybox
+-rwxr-xr-x 0/0                     796 2016-07-01 15:24 squashfs-root/bin/dhcp_def_gw_refresh.sh
+-rwxr-xr-x 0/0                    3654 2016-07-01 15:24 squashfs-root/bin/dhcp_loop.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/dhcpc.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/dhcpc_later.sh -> cscripts
+-rwxr-xr-x 0/0                     826 2016-07-01 15:24 squashfs-root/bin/dhcpc_vpn_refresh.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/dhcpd.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/disconnect.sh -> cscripts
+-rwxr-xr-x 0/0                     380 2016-07-01 15:24 squashfs-root/bin/dlna.sh
+-rwxr-xr-x 0/0                  115896 2016-07-01 15:24 squashfs-root/bin/dnrd
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/dns.sh -> cscripts
+-rwxr-xr-x 0/0                    1249 2016-07-01 15:24 squashfs-root/bin/dos.sh
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/echo -> busybox
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/egrep -> busybox
+-rwxr-xr-x 0/0                    2194 2016-07-01 15:24 squashfs-root/bin/email.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/factory_args.sh -> cscripts
+-rwxr-xr-x 0/0                     212 2016-07-01 15:24 squashfs-root/bin/factory_test.sh
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/false -> busybox
+-rwxr-xr-x 0/0                    1630 2016-07-01 15:24 squashfs-root/bin/filter_ip_apps.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/firewall.sh -> cscripts
+-rwxr-xr-x 0/0                   12956 2016-07-01 15:24 squashfs-root/bin/firewall_pptp.sh
+-rwxr-xr-x 0/0                     368 2016-07-01 15:24 squashfs-root/bin/fixedip.sh
+-rwxr-xr-x 0/0                  193748 2016-07-01 15:24 squashfs-root/bin/flash
+-rwxr-xr-x 0/0                   10576 2016-07-01 15:24 squashfs-root/bin/ftp_upgrade
+-rwxr-xr-x 0/0                     899 2016-07-01 15:24 squashfs-root/bin/gen_and_translate.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/generate_conf.sh -> cscripts
+-rwxr-xr-x 0/0                    1460 2016-07-01 15:24 squashfs-root/bin/generate_inet_conf.sh
+-rwxr-xr-x 0/0                    1462 2016-07-01 15:24 squashfs-root/bin/generate_passwd.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/get_image.sh -> cscripts
+-rwxr-xr-x 0/0                    2046 2016-07-01 15:24 squashfs-root/bin/get_mac_from_pc.sh
+-rwxr-xr-x 0/0                    1619 2016-07-01 15:24 squashfs-root/bin/get_wan_ifname.sh
+-rwxr-xr-x 0/0                     153 2016-07-01 15:24 squashfs-root/bin/getmib
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/grep -> busybox
+-rwxr-xr-x 0/0                   15556 2016-07-01 15:24 squashfs-root/bin/guangdian
+-rwxr-xr-x 0/0                     321 2016-07-01 15:24 squashfs-root/bin/guangdian.sh
+-rwxr-xr-x 0/0                     437 2016-07-01 15:24 squashfs-root/bin/henan_dhcp.sh
+-rwxr-xr-x 0/0                     459 2016-07-01 15:24 squashfs-root/bin/hgu_start.sh
+-rwxr-xr-x 0/0                     214 2016-07-01 15:24 squashfs-root/bin/host_route.sh
+-rwxr-xr-x 0/0                   13544 2016-07-01 15:24 squashfs-root/bin/iapp
+-rwxr-xr-x 0/0                     104 2016-07-01 15:24 squashfs-root/bin/ib
+-rwxr-xr-x 0/0                     105 2016-07-01 15:24 squashfs-root/bin/idd
+-rwxr-xr-x 0/0                   10100 2016-07-01 15:24 squashfs-root/bin/igd_hotplug
+-rwxr-xr-x 0/0                   25091 2016-07-01 15:24 squashfs-root/bin/igmpproxy
+-rwxr-xr-x 0/0                    1578 2016-07-01 15:24 squashfs-root/bin/igmpproxy.sh
+-rwxr-xr-x 0/0                     167 2016-07-01 15:24 squashfs-root/bin/igmpproxy_bcm.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/init.sh -> cscripts
+-rwxr-xr-x 0/0                     282 2016-07-01 15:24 squashfs-root/bin/init_test.sh
+-rwxr-xr-x 0/0                   80004 2016-07-01 15:24 squashfs-root/bin/ip
+-rwxr-xr-x 0/0                  147424 2016-07-01 15:24 squashfs-root/bin/ip6tables
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/ip_qos.sh -> cscripts
+-rwxr-xr-x 0/0                   11446 2016-07-01 15:24 squashfs-root/bin/ipsec_config.sh
+-rwxr-xr-x 0/0                  142588 2016-07-01 15:24 squashfs-root/bin/iptables
+-rwxr-xr-x 0/0                     111 2016-07-01 15:24 squashfs-root/bin/irf
+-rwxr-xr-x 0/0                     104 2016-07-01 15:24 squashfs-root/bin/iw
+-rwxr-xr-x 0/0                   33516 2016-07-01 15:24 squashfs-root/bin/iwcontrol
+-rwxr-xr-x 0/0                   23672 2016-07-01 15:24 squashfs-root/bin/iwpriv
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/kill -> busybox
+-rwxr-xr-x 0/0                     301 2016-07-01 15:24 squashfs-root/bin/killsh.sh
+-rwxr-xr-x 0/0                     359 2016-07-01 15:24 squashfs-root/bin/l2tp.sh
+-rwxrwxrwx 0/0                     525 2016-07-01 15:24 squashfs-root/bin/l2tp_def_gw_refresh.sh
+-rwxr-xr-x 0/0                  109608 2016-07-01 15:24 squashfs-root/bin/l2tpd
+-rwxr-xr-x 0/0                   54732 2016-07-01 15:24 squashfs-root/bin/lld2d
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/ln -> busybox
+-rwxr-xr-x 0/0                    8736 2016-07-01 15:24 squashfs-root/bin/logc
+-rwxr-xr-x 0/0                   13428 2016-07-01 15:24 squashfs-root/bin/logd
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/login -> busybox
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/ls -> busybox
+-rwxr-xr-x 0/0                    7085 2016-07-01 15:24 squashfs-root/bin/master_connect.sh
+-rwxr-xr-x 0/0                   93004 2016-07-01 15:24 squashfs-root/bin/miniigd
+-rwxr-xr-x 0/0                    1984 2016-07-01 15:24 squashfs-root/bin/miniigd_8671.sh
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/mkdir -> busybox
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/mknod -> busybox
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/mount -> busybox
+-rwxr-xr-x 0/0                  159064 2016-07-01 15:24 squashfs-root/bin/mount.exfat-fuse
+-rwxr-xr-x 0/0                     457 2016-07-01 15:24 squashfs-root/bin/mp.sh
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/msh -> busybox
+-rwxr-xr-x 0/0                    1067 2016-07-01 15:24 squashfs-root/bin/multi_dmz.sh
+-rwxr-xr-x 0/0                  126388 2016-07-01 15:24 squashfs-root/bin/multi_ppp
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/network_test.sh -> cscripts
+-rwxr-xr-x 0/0                  637036 2016-07-01 15:24 squashfs-root/bin/nmbd
+-rwxr-xr-x 0/0                   54328 2016-07-01 15:24 squashfs-root/bin/noip2
+-rwxr-xr-x 0/0                   48104 2016-07-01 15:24 squashfs-root/bin/ntfs-3g
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/ntp.sh -> cscripts
+-rwxr-xr-x 0/0                    5262 2016-07-01 15:24 squashfs-root/bin/ntp_mtk.sh
+-rwxr-xr-x 0/0                   21840 2016-07-01 15:24 squashfs-root/bin/ntpclient
+-rwxr-xr-x 0/0                  156828 2016-07-01 15:24 squashfs-root/bin/ntpd
+-rwxr-xr-x 0/0                     115 2016-07-01 15:24 squashfs-root/bin/ob
+-rwxr-xr-x 0/0                     116 2016-07-01 15:24 squashfs-root/bin/od
+-rwxr-xr-x 0/0                      30 2016-07-01 15:24 squashfs-root/bin/openflow.sh
+-rwxr-xr-x 0/0                   25376 2016-07-01 15:24 squashfs-root/bin/oray_dns
+-rwxr-xr-x 0/0                     122 2016-07-01 15:24 squashfs-root/bin/orf
+-rwxr-xr-x 0/0                     115 2016-07-01 15:24 squashfs-root/bin/ow
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/ping -> busybox
+-rwxr-xr-x 0/0                    1184 2016-07-01 15:24 squashfs-root/bin/port_forward.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/port_mirror_set.sh -> cscripts
+-rwxr-xr-x 0/0                     561 2016-07-01 15:24 squashfs-root/bin/port_trigger.sh
+-rwxr-xr-x 0/0                     331 2016-07-01 15:24 squashfs-root/bin/ppp4g.sh
+-rwxr-xr-x 0/0                     178 2016-07-01 15:24 squashfs-root/bin/ppp_3g.sh
+-rwxr-xr-x 0/0                  359264 2016-07-01 15:24 squashfs-root/bin/pppd
+-rwxr-xr-x 0/0                     170 2016-07-01 15:24 squashfs-root/bin/pppoe.sh
+-rwxr-xr-x 0/0                     554 2016-07-01 15:24 squashfs-root/bin/pppoe_def_gw_refresh.sh
+-rwxr-xr-x 0/0                     572 2016-07-01 15:24 squashfs-root/bin/pppoed.sh
+-rwxr-xr-x 0/0                   50244 2016-07-01 15:24 squashfs-root/bin/pptp
+-rwxr-xr-x 0/0                     176 2016-07-01 15:24 squashfs-root/bin/pptp.sh
+-rwxr-xr-x 0/0                     515 2016-07-01 15:24 squashfs-root/bin/pptp_def_gw_refresh.sh
+-rwxr-xr-x 0/0                   29688 2016-07-01 15:24 squashfs-root/bin/pptpctrl
+-rwxr-xr-x 0/0                   23040 2016-07-01 15:24 squashfs-root/bin/pptpd
+-rwxr-xr-x 0/0                     622 2016-07-01 15:24 squashfs-root/bin/pptpd.sh
+-rwxr-xr-x 0/0                     331 2016-07-01 15:24 squashfs-root/bin/pptpd_firewall.sh
+-rwxr-xr-x 0/0                   80892 2016-07-01 15:24 squashfs-root/bin/pptpd_pppoe_deamon
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/process_killall.sh -> cscripts
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/ps -> busybox
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/qos.sh -> cscripts
+-rwxr-xr-x 0/0                     554 2016-07-01 15:24 squashfs-root/bin/ralink_ap_apr.sh
+-rwxr-xr-x 0/0                     141 2016-07-01 15:24 squashfs-root/bin/ralink_led.sh
+-rwxr-xr-x 0/0                    3088 2016-07-01 15:24 squashfs-root/bin/refresh_firewall
+-rwxr-xr-x 0/0                    7060 2016-07-01 15:24 squashfs-root/bin/reload
+-rwxr-xr-x 0/0                     174 2016-07-01 15:24 squashfs-root/bin/reload.sh
+-rwxr-xr-x 0/0                    3684 2016-07-01 15:24 squashfs-root/bin/restart_oray
+-rwxr-xr-x 0/0                    6340 2016-07-01 15:24 squashfs-root/bin/restart_webs
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/rm -> busybox
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/route.sh -> cscripts
+-rwxr-xr-x 0/0                    3401 2016-07-01 15:24 squashfs-root/bin/routed.sh
+-rwxr-xr-x 0/0                      34 2016-07-01 15:24 squashfs-root/bin/router_check.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/rr_mode_switch.sh -> cscripts
+-rwxr-xr-x 0/0                      48 2016-07-01 15:24 squashfs-root/bin/rssi
+-rwxr-xr-x 0/0                    2086 2016-07-01 15:24 squashfs-root/bin/russia_storage.sh
+-rwxr-xr-x 0/0                     169 2016-07-01 15:24 squashfs-root/bin/rxx.sh
+drwxr-xr-x 0/0                      48 2016-07-01 15:24 squashfs-root/bin/samba
+-rwxr-xr-x 0/0                   10252 2016-07-01 15:24 squashfs-root/bin/samba/smb.conf
+-rwxr-xr-x 0/0                     104 2016-07-01 15:24 squashfs-root/bin/samba/smbpasswd
+-rwxr-xr-x 0/0                    4736 2016-07-01 15:24 squashfs-root/bin/save_param
+-rwxr-xr-x 0/0                    9652 2016-07-01 15:24 squashfs-root/bin/sdmzc
+-rwxr-xr-x 0/0                   31316 2016-07-01 15:24 squashfs-root/bin/sdmzd
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/set_def_conf.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/set_default_route.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/set_policy_routing.sh -> cscripts
+-rwxr-xr-x 0/0                     652 2016-07-01 15:24 squashfs-root/bin/set_redirect.sh
+-rwxr-xr-x 0/0                      19 2016-07-01 15:24 squashfs-root/bin/setborad.sh
+-rwxr-xr-x 0/0                     166 2016-07-01 15:24 squashfs-root/bin/setmib
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/setnetsniffer.sh -> cscripts
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/sh -> busybox
+-rwxr-xr-x 0/0                   10947 2016-07-01 15:24 squashfs-root/bin/slave_connect.sh
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/sleep -> busybox
+-rwxr-xr-x 0/0                    2934 2016-07-01 15:24 squashfs-root/bin/smb.sh
+-rwxr-xr-x 0/0                 1736480 2016-07-01 15:24 squashfs-root/bin/smbd
+-rwxr-xr-x 0/0                   12924 2016-07-01 15:24 squashfs-root/bin/smbpasswd
+-rwxr-xr-x 0/0                    3694 2016-07-01 15:24 squashfs-root/bin/snmpd.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/start_cwmp.sh -> cscripts
+-rwxr-xr-x 0/0                     467 2016-07-01 15:24 squashfs-root/bin/start_daemon.sh
+-rwxr-xr-x 0/0                    4141 2016-07-01 15:24 squashfs-root/bin/storage.sh
+-rwxr-xr-x 0/0                  203252 2016-07-01 15:24 squashfs-root/bin/stupid-ftpd
+-rwxr-xr-x 0/0                     217 2016-07-01 15:24 squashfs-root/bin/stupid-ftpd-acl.sh
+-rwxr-xr-x 0/0                     849 2016-07-01 15:24 squashfs-root/bin/stupid-ftpd-common.sh
+-rwxr-xr-x 0/0                     911 2016-07-01 15:24 squashfs-root/bin/stupid-ftpd-user.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/superdmz_init.sh -> cscripts
+-rwxr-xr-x 0/0                     400 2016-07-01 15:24 squashfs-root/bin/syslogd.sh
+-rwxr-xr-x 0/0                  196184 2016-07-01 15:24 squashfs-root/bin/tc
+-rwxr-xr-x 0/0                     168 2016-07-01 15:24 squashfs-root/bin/telnetd.sh
+-rwxr-xr-x 0/0                   10560 2016-07-01 15:24 squashfs-root/bin/tftp_upgrade
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/true -> busybox
+-rwxr-xr-x 0/0                    4788 2016-07-01 15:24 squashfs-root/bin/txcheckd
+lrwxrwxrwx 0/0                       6 2016-07-01 15:24 squashfs-root/bin/udhcpc -> udhcpd
+-rwxr-xr-x 0/0                   90516 2016-07-01 15:24 squashfs-root/bin/udhcpd
+-rwxr-xr-x 0/0                   92476 2016-07-01 15:24 squashfs-root/bin/udp_ap_handle
+-rwxr-xr-x 0/0                   86432 2016-07-01 15:24 squashfs-root/bin/udp_mount
+lrwxrwxrwx 0/0                       7 2016-07-01 15:09 squashfs-root/bin/umount -> busybox
+-rwxr-xr-x 0/0                   18956 2016-07-01 15:24 squashfs-root/bin/update_main
+-rwxr-xr-x 0/0                   67432 2016-07-01 15:24 squashfs-root/bin/updatedd
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/upnp.sh -> cscripts
+-rwxr-xr-x 0/0                   20824 2016-07-01 15:24 squashfs-root/bin/url_upgrade
+-rwxr-xr-x 0/0                    5872 2016-07-01 15:24 squashfs-root/bin/usb_led
+-rwxr-xr-x 0/0                     258 2016-07-01 15:24 squashfs-root/bin/usb_led.sh
+-rwxr-xr-x 0/0                  229428 2016-07-01 15:24 squashfs-root/bin/usb_modeswitch
+-rwxr-xr-x 0/0                 8838288 2016-07-01 15:24 squashfs-root/bin/ushare
+-rwxr-xr-x 0/0                    1999 2016-07-01 15:24 squashfs-root/bin/ushare.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/vpn.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wan_lan_link_set.sh -> cscripts
+-rwxr-xr-x 0/0                     491 2016-07-01 15:24 squashfs-root/bin/webs
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wl_init.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wlan.sh -> cscripts
+-rwxr-xr-x 0/0                    2115 2016-07-01 15:24 squashfs-root/bin/wlan_8196_test.sh
+-rwxr-xr-x 0/0                      51 2016-07-01 15:24 squashfs-root/bin/wlan_check.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wlanapp.sh -> cscripts
+-rwxr-xr-x 0/0                   10587 2016-07-01 15:24 squashfs-root/bin/wlanapp_kld_repeater.sh
+-rwxr-xr-x 0/0                    5084 2016-07-01 15:24 squashfs-root/bin/wps_detect
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wps_init.sh -> cscripts
+-rwxr-xr-x 0/0                      74 2016-07-01 15:24 squashfs-root/bin/wps_sec_init.sh
+-rwxr-xr-x 0/0                      45 2016-07-01 15:24 squashfs-root/bin/wps_www_pbc.sh
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wpspin.sh -> cscripts
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/bin/wpsstart.sh -> cscripts
+-rwxr-xr-x 0/0                     138 2016-07-01 15:24 squashfs-root/bin/wpstest.sh
+-rwxr-xr-x 0/0                  253272 2016-07-01 15:24 squashfs-root/bin/wscd
+-rwxr-xr-x 0/0                     272 2016-07-01 15:24 squashfs-root/bin/xhcatv.sh
+-rwxr-xr-x 0/0                    1173 2016-07-01 15:24 squashfs-root/bin/xl2tpd_firewall.sh
+-rwxr-xr-x 0/0                    2659 2016-07-01 15:24 squashfs-root/bin/xl2tpd_run.sh
+-rwxr-xr-x 0/0                    1227 2016-07-01 15:24 squashfs-root/bin/yandex.sh
+drwxrwxrwx 0/0                     601 2016-07-01 15:24 squashfs-root/dev
+crw-rw-rw- 0/0                   4, 64 2016-07-01 15:24 squashfs-root/dev/console
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/dev/log -> /tmp/log
+brw-rw-rw- 0/0                  31,  0 2016-07-01 15:24 squashfs-root/dev/mtd
+brw-rw-rw- 0/0                  31,  1 2016-07-01 15:24 squashfs-root/dev/mtdblock1
+brw-rw-rw- 0/0                  31,  5 2016-07-01 15:24 squashfs-root/dev/mtdblock5
+crw-rw-rw- 0/0                  90,  0 2016-07-01 15:24 squashfs-root/dev/mtdc1
+crw-rw-rw- 0/0                  90,  2 2016-07-01 15:24 squashfs-root/dev/mtdc2
+crw-rw-rw- 0/0                  90,  6 2016-07-01 15:24 squashfs-root/dev/mtdc3
+crw-rw-rw- 0/0                  90,  8 2016-07-01 15:24 squashfs-root/dev/mtdc4
+crw-rw-rw- 0/0                  90, 12 2016-07-01 15:24 squashfs-root/dev/mtdc6
+crw-rw-rw- 0/0                  90, 14 2016-07-01 15:24 squashfs-root/dev/mtdc7
+crw-rw-rw- 0/0                  90, 16 2016-07-01 15:24 squashfs-root/dev/mtdc8
+crw-rw-rw- 0/0                   1,  3 2016-07-01 15:24 squashfs-root/dev/null
+crw-rw-rw- 0/0                 108,  0 2016-07-01 15:24 squashfs-root/dev/ppp
+crw-rw-rw- 0/0                   2,  0 2016-07-01 15:24 squashfs-root/dev/ptyp0
+crw-rw-rw- 0/0                   2,  1 2016-07-01 15:24 squashfs-root/dev/ptyp1
+crw-rw-rw- 0/0                   2,  2 2016-07-01 15:24 squashfs-root/dev/ptyp2
+crw-rw-rw- 0/0                   2,  3 2016-07-01 15:24 squashfs-root/dev/ptyp3
+crw-rw-rw- 0/0                   2,  4 2016-07-01 15:24 squashfs-root/dev/ptyp4
+crw-rw-rw- 0/0                   2,  5 2016-07-01 15:24 squashfs-root/dev/ptyp5
+crw-rw-rw- 0/0                   1,  8 2016-07-01 15:24 squashfs-root/dev/random
+crw-rw-rw- 0/0                 166,  0 2016-07-01 15:24 squashfs-root/dev/ttyACM0
+crw-rw-rw- 0/0                 166,  1 2016-07-01 15:24 squashfs-root/dev/ttyACM1
+crw-rw-rw- 0/0                 166,  2 2016-07-01 15:24 squashfs-root/dev/ttyACM2
+crw-rw-rw- 0/0                 166,  3 2016-07-01 15:24 squashfs-root/dev/ttyACM3
+crw-rw-rw- 0/0                 166,  4 2016-07-01 15:24 squashfs-root/dev/ttyACM4
+crw-rw-rw- 0/0                   4, 64 2016-07-01 15:24 squashfs-root/dev/ttyS0
+crw-rw-rw- 0/0                   4, 65 2016-07-01 15:24 squashfs-root/dev/ttyS1
+crw-rw-rw- 0/0                 188,  0 2016-07-01 15:24 squashfs-root/dev/ttyUSB0
+crw-rw-rw- 0/0                 188,  1 2016-07-01 15:24 squashfs-root/dev/ttyUSB1
+crw-rw-rw- 0/0                 188,  2 2016-07-01 15:24 squashfs-root/dev/ttyUSB2
+crw-rw-rw- 0/0                 188,  3 2016-07-01 15:24 squashfs-root/dev/ttyUSB3
+crw-rw-rw- 0/0                 188,  4 2016-07-01 15:24 squashfs-root/dev/ttyUSB4
+crw-rw-rw- 0/0                 188,  5 2016-07-01 15:24 squashfs-root/dev/ttyUSB5
+crw-rw-rw- 0/0                   3,  0 2016-07-01 15:24 squashfs-root/dev/ttyp0
+crw-rw-rw- 0/0                   3,  1 2016-07-01 15:24 squashfs-root/dev/ttyp1
+crw-rw-rw- 0/0                   3,  2 2016-07-01 15:24 squashfs-root/dev/ttyp2
+crw-rw-rw- 0/0                   3,  3 2016-07-01 15:24 squashfs-root/dev/ttyp3
+crw-rw-rw- 0/0                   3,  4 2016-07-01 15:24 squashfs-root/dev/ttyp4
+crw-rw-rw- 0/0                   3,  5 2016-07-01 15:24 squashfs-root/dev/ttyp5
+crw-rw-rw- 0/0                   3,  6 2016-07-01 15:24 squashfs-root/dev/ttyp6
+crw-rw-rw- 0/0                   1,  9 2016-07-01 15:24 squashfs-root/dev/urandom
+drwxrwxrwx 0/0                     565 2016-07-01 15:24 squashfs-root/etc
+-rwxr-xr-x 0/0                     245 2016-07-01 15:24 squashfs-root/etc/M012.cfg
+-rwxr-xr-x 0/0                     249 2016-07-01 15:24 squashfs-root/etc/MD11_W225.cfg
+-rw-r--r-- 0/0                     520 2016-07-01 14:58 squashfs-root/etc/Makefile
+lrwxrwxrwx 0/0                       7 2016-07-01 15:24 squashfs-root/etc/TZ -> /var/TZ
+-rwxr-xr-x 0/0                     295 2016-07-01 15:24 squashfs-root/etc/W224.cfg
+-rw-r--r-- 0/0                    1295 2016-07-01 15:24 squashfs-root/etc/boa.conf
+lrwxrwxrwx 0/0                       9 2016-07-01 15:24 squashfs-root/etc/dnrd -> /var/dnrd
+-rw-r--r-- 0/0                      27 2016-07-01 14:58 squashfs-root/etc/group
+-rw-r--r-- 0/0                      17 2016-07-01 14:58 squashfs-root/etc/host.conf
+lrwxrwxrwx 0/0                      10 2016-07-01 15:24 squashfs-root/etc/hosts -> /var/hosts
+-rw-r--r-- 0/0                    9662 2016-07-01 15:24 squashfs-root/etc/icon.ico
+-rwxr-xr-x 0/0                     185 2016-07-01 14:58 squashfs-root/etc/inetd.conf
+-rwxr-xr-x 0/0                     188 2016-07-01 14:58 squashfs-root/etc/inetd.ipv6.conf
+-rw-r--r-- 0/0                      40 2016-07-01 15:24 squashfs-root/etc/info.r
+-rw-r--r-- 0/0                   46852 2016-07-01 15:24 squashfs-root/etc/libplugin.a
+lrwxrwxrwx 0/0                      13 2016-07-01 15:24 squashfs-root/etc/linuxigd -> /var/linuxigd
+-rw-r--r-- 0/0                   20543 2016-07-01 15:24 squashfs-root/etc/mime.types
+drwxr-xr-x 0/0                      55 2016-07-01 15:24 squashfs-root/etc/model
+-rwxr-xr-x 0/0                    3055 2016-07-01 15:24 squashfs-root/etc/model/picsdesc.skl
+-rwxr-xr-x 0/0                    3076 2016-07-01 15:24 squashfs-root/etc/model/picsdesc.xml
+-rw-r--r-- 0/0                     316 2016-07-01 14:58 squashfs-root/etc/nsswitch.conf
+-rwxr-xr-x 0/0                    2024 2016-07-01 15:24 squashfs-root/etc/ntp.conf
+lrwxrwxrwx 0/0                      11 2016-07-01 15:24 squashfs-root/etc/passwd -> /var/passwd
+-rw-r--r-- 0/0                      64 2016-07-01 14:58 squashfs-root/etc/passwd.inetd
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/etc/ppp -> /var/ppp
+-rwxr-xr-x 0/0                    4121 2016-07-01 14:58 squashfs-root/etc/profile
+-rw-r--r-- 0/0                    5552 2016-07-01 14:58 squashfs-root/etc/protocols
+lrwxrwxrwx 0/0                      16 2016-07-01 15:24 squashfs-root/etc/resolv.conf -> /var/resolv.conf
+lrwxrwxrwx 0/0                      10 2016-07-01 15:24 squashfs-root/etc/samba -> /var/samba
+-rw-r--r-- 0/0                   18195 2016-07-01 14:58 squashfs-root/etc/services
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/etc/simplecfg -> /var/wps
+-rwxr-xr-x 0/0                    6199 2016-07-01 15:24 squashfs-root/etc/simplecfgservice.xml
+lrwxrwxrwx 0/0                      13 2016-07-01 15:24 squashfs-root/etc/tmp -> /var/picsdesc
+lrwxrwxrwx 0/0                      11 2016-07-01 15:24 squashfs-root/etc/udhcpc -> /var/udhcpc
+lrwxrwxrwx 0/0                      11 2016-07-01 15:24 squashfs-root/etc/udhcpd -> /var/udhcpd
+-rwxr-xr-x 0/0                    1843 2016-07-01 15:24 squashfs-root/etc/wscd.conf
+drwxr-xr-x 0/0                     494 2016-07-01 15:24 squashfs-root/lib
+-rwxr-xr-x 0/0                   20704 2016-07-01 15:24 squashfs-root/lib/ld-uClibc.so.0
+lrwxrwxrwx 0/0                      21 2016-07-01 15:24 squashfs-root/lib/libc.so.0 -> libuClibc-0.9.30.3.so
+-rwxr-xr-x 0/0                   20548 2016-07-01 15:24 squashfs-root/lib/libcrypt.so.0
+-rwxr-xr-x 0/0                    8304 2016-07-01 15:24 squashfs-root/lib/libdl.so.0
+-rw-r--r-- 0/0                   76060 2016-07-01 15:24 squashfs-root/lib/libgcc_s.so.1
+lrwxrwxrwx 0/0                      13 2016-07-01 15:24 squashfs-root/lib/libgcc_s_4181.so.1 -> libgcc_s.so.1
+-rwxr-xr-x 0/0                    6404 2016-07-01 15:24 squashfs-root/lib/libm.so.0
+lrwxrwxrwx 0/0                      17 2016-07-01 15:24 squashfs-root/lib/libnl.so -> libnl.so.1.0-pre8
+lrwxrwxrwx 0/0                      17 2016-07-01 15:24 squashfs-root/lib/libnl.so.1 -> libnl.so.1.0-pre8
+-rwxr-xr-x 0/0                  249432 2016-07-01 15:24 squashfs-root/lib/libnl.so.1.0-pre8
+lrwxrwxrwx 0/0                      20 2016-07-01 15:24 squashfs-root/lib/libntfs-3g.so -> libntfs-3g.so.80.0.0
+lrwxrwxrwx 0/0                      20 2016-07-01 15:24 squashfs-root/lib/libntfs-3g.so.80 -> libntfs-3g.so.80.0.0
+-rwxr-xr-x 0/0                  403264 2016-07-01 15:24 squashfs-root/lib/libntfs-3g.so.80.0.0
+-rwxr-xr-x 0/0                   56764 2016-07-01 15:24 squashfs-root/lib/libpthread.so.0
+-rwxr-xr-x 0/0                    2565 2016-07-01 15:24 squashfs-root/lib/libresolv.so.0
+-rwxr-xr-x 0/0                   35468 2016-07-01 15:24 squashfs-root/lib/librsa.so
+-rwxr-xr-x 0/0                  245040 2016-07-01 15:24 squashfs-root/lib/libuClibc-0.9.30.3.so
+lrwxrwxrwx 0/0                      11 2016-07-01 15:24 squashfs-root/lib/libusb.so -> libusb.so.0
+lrwxrwxrwx 0/0                      16 2016-07-01 15:24 squashfs-root/lib/libusb.so.0 -> libusb.so.0.1.12
+-rwxr-xr-x 0/0                   38188 2016-07-01 15:24 squashfs-root/lib/libusb.so.0.1.12
+-rw-r--r-- 0/0                  131072 2016-07-01 15:24 squashfs-root/lib/lowcase.dat
+-rw-r--r-- 0/0                  131072 2016-07-01 15:24 squashfs-root/lib/upcase.dat
+-rw-r--r-- 0/0                   65536 2016-07-01 15:24 squashfs-root/lib/valid.dat
+drwxr-xr-x 0/0                      30 2016-07-01 15:24 squashfs-root/libexec
+drwxr-xr-x 0/0                       3 2016-07-01 15:24 squashfs-root/libexec/xtables
+lrwxrwxrwx 0/0                      10 2016-07-01 15:24 squashfs-root/media -> /var/media
+drwxrwxrwx 0/0                       3 2016-07-01 15:24 squashfs-root/proc
+drwxr-xr-x 0/0                     113 2016-07-01 15:09 squashfs-root/sbin
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/ifconfig -> ../bin/busybox
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/init -> ../bin/busybox
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/klogd -> ../bin/busybox
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/reboot -> ../bin/busybox
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/route -> ../bin/busybox
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/syslogd -> ../bin/busybox
+lrwxrwxrwx 0/0                      14 2016-07-01 15:09 squashfs-root/sbin/vconfig -> ../bin/busybox
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/sys -> /var/sys
+lrwxrwxrwx 0/0                       8 2016-07-01 15:24 squashfs-root/tmp -> /var/tmp
+drwxr-xr-x 0/0                      97 2016-07-01 15:24 squashfs-root/usr
+drwxr-xr-x 0/0                     313 2016-07-01 15:24 squashfs-root/usr/bin
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/[ -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/arping -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/bunzip2 -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/bzcat -> ../../bin/busybox
+-rwxr-xr-x 0/0                   73240 2016-07-01 15:24 squashfs-root/usr/bin/chat
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/cut -> ../../bin/busybox
+-rwxr-xr-x 0/0                   45904 2016-07-01 15:24 squashfs-root/usr/bin/demon_find
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/expr -> ../../bin/busybox
+-rwxr-xr-x 0/0                   62384 2016-07-01 15:24 squashfs-root/usr/bin/find_dev
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/ftpget -> ../../bin/busybox
+-rwxr-xr-x 0/0                   43312 2016-07-01 15:24 squashfs-root/usr/bin/get_eth_name
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/head -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/killall -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/logger -> ../../bin/busybox
+-rwxr-xr-x 0/0                   79304 2016-07-01 15:24 squashfs-root/usr/bin/lsusb
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/passwd -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/tail -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/test -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/tftp -> ../../bin/busybox
+-rwxr-xr-x 0/0                   21148 2016-07-01 15:24 squashfs-root/usr/bin/traceroute
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/wc -> ../../bin/busybox
+lrwxrwxrwx 0/0                      17 2016-07-01 15:09 squashfs-root/usr/bin/wget -> ../../bin/busybox
+drwxr-xr-x 0/0                     119 2016-07-01 15:24 squashfs-root/usr/dongle_list
+-rwxr-xr-x 0/0                     284 2016-07-01 15:24 squashfs-root/usr/dongle_list/0408:ea43
+-rwxr-xr-x 0/0                     186 2016-07-01 15:24 squashfs-root/usr/dongle_list/12d1:1505
+-rwxr-xr-x 0/0                     185 2016-07-01 15:24 squashfs-root/usr/dongle_list/12d1:155b
+-rwxr-xr-x 0/0                     245 2016-07-01 15:24 squashfs-root/usr/dongle_list/1bbb:f000
+drwxr-xr-x 0/0                    6851 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d
+-rw-r--r-- 0/0                     145 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/03f0:002a
+-rw-r--r-- 0/0                     131 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0408:1000
+-rw-r--r-- 0/0                      85 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0408:ea17
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0408:ea25
+-rw-r--r-- 0/0                     106 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0408:ea43
+-rw-r--r-- 0/0                      89 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0408:f000
+-rw-r--r-- 0/0                      73 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0408:f001
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:060c
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:0610
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:0618
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:061d
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:0622
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:0627
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:062c
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:0632
+-rw-r--r-- 0/0                      75 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0421:0637
+-rw-r--r-- 0/0                      47 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0471:1210:uMa=Philips
+-rw-r--r-- 0/0                      93 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0471:1210:uMa=Wisue
+-rw-r--r-- 0/0                     118 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0471:1237
+-rw-r--r-- 0/0                      42 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0482:024d
+-rw-r--r-- 0/0                     145 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04bb:bccd
+-rw-r--r-- 0/0                      92 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04cc:2251
+-rw-r--r-- 0/0                      39 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04cc:225c
+-rw-r--r-- 0/0                      39 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04cc:226e
+-rw-r--r-- 0/0                      49 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04cc:226f
+-rw-r--r-- 0/0                     142 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04e8:680c
+-rw-r--r-- 0/0                     159 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04e8:689a
+-rw-r--r-- 0/0                     136 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04e8:f000:sMo=U209
+-rw-r--r-- 0/0                     156 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/04fc:2140
+-rw-r--r-- 0/0                     116 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/057c:62ff
+-rw-r--r-- 0/0                     104 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/057c:84ff
+-rw-r--r-- 0/0                     105 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:0010
+-rw-r--r-- 0/0                     165 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:sVe=GT
+-rw-r--r-- 0/0                     174 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:sVe=Option
+-rw-r--r-- 0/0                      89 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=AnyDATA
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=CELOT
+-rw-r--r-- 0/0                      81 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=Co.,Ltd
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=DGT
+-rw-r--r-- 0/0                     160 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=Option
+-rw-r--r-- 0/0                     141 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=SAMSUNG
+-rw-r--r-- 0/0                      78 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=SSE
+-rw-r--r-- 0/0                      81 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=StrongRising
+-rw-r--r-- 0/0                      86 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:1000:uMa=Vertex
+-rw-r--r-- 0/0                     192 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:2000
+-rw-r--r-- 0/0                     105 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:2001
+-rw-r--r-- 0/0                      76 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:6503
+-rw-r--r-- 0/0                      90 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:9024
+-rw-r--r-- 0/0                      97 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c6:f000
+-rw-r--r-- 0/0                     158 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/05c7:1000
+-rw-r--r-- 0/0                     162 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0685:2000
+-rw-r--r-- 0/0                     215 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/072f:100d
+-rw-r--r-- 0/0                      98 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/07d1:a800
+-rw-r--r-- 0/0                      96 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/07d1:a804
+-rw-r--r-- 0/0                     146 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0922:1001
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0930:0d46
+-rw-r--r-- 0/0                      96 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0ace:2011
+-rw-r--r-- 0/0                      96 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0ace:20ff
+-rw-r--r-- 0/0                      90 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:4007
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6711
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6731
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6751
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6771
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6791
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6811
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6911
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6951
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:6971
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7011
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7031
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7051
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7071
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7111
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7211
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7251
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7271
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7301
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7311
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7361
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7381
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7401
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7501
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7601
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7701
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7706
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7801
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7901
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7a01
+-rw-r--r-- 0/0                     133 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:7a05
+-rw-r--r-- 0/0                     171 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8006
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8200
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8201
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8300
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8302
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8304
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8400
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8600
+-rw-r--r-- 0/0                     142 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8700
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8800
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:8900
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:9000
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:9200
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:c031
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:c100
+-rw-r--r-- 0/0                     197 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d001
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d013
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d031
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d033
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d035
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d055
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d057
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d058
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d155
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d157
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d255
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d257
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0af0:d357
+-rw-r--r-- 0/0                     105 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0b3c:c700
+-rw-r--r-- 0/0                     173 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0b3c:f000
+-rw-r--r-- 0/0                     144 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0b3c:f00c
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0b3c:f017
+-rw-r--r-- 0/0                      35 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0bdb:190d
+-rw-r--r-- 0/0                      45 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0bdb:1910
+-rw-r--r-- 0/0                     113 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0cf3:20ff
+-rw-r--r-- 0/0                      78 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0d46:45a1
+-rw-r--r-- 0/0                      78 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0d46:45a5
+-rw-r--r-- 0/0                      86 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0df7:0800
+-rw-r--r-- 0/0                     165 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0e8d:0002:uPr=MT
+-rw-r--r-- 0/0                     101 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0e8d:7109
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0fca:8020
+-rw-r--r-- 0/0                      38 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0fce:d0cf
+-rw-r--r-- 0/0                      38 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0fce:d0df
+-rw-r--r-- 0/0                      66 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0fce:d0e1
+-rw-r--r-- 0/0                      67 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0fce:d103
+-rw-r--r-- 0/0                      40 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/0fd1:1000
+-rw-r--r-- 0/0                     127 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:1000
+-rw-r--r-- 0/0                     182 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:607f
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:613a
+-rw-r--r-- 0/0                     101 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:613f
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:614e
+-rw-r--r-- 0/0                      73 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:6156
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:6190
+-rw-r--r-- 0/0                      67 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:61aa
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:61dd
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:61e7
+-rw-r--r-- 0/0                      81 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:61eb
+-rw-r--r-- 0/0                     137 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1004:6327
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1033:0035
+-rw-r--r-- 0/0                     162 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/106c:3b03
+-rw-r--r-- 0/0                     160 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/106c:3b05
+-rw-r--r-- 0/0                     163 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/106c:3b06
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/106c:3b11
+-rw-r--r-- 0/0                     174 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/106c:3b14
+-rw-r--r-- 0/0                      76 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1076:7f40
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/109b:f009
+-rw-r--r-- 0/0                      75 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/10a9:6080
+-rw-r--r-- 0/0                     417 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1199:0fff
+-rw-r--r-- 0/0                     194 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1266:1000
+-rw-r--r-- 0/0                     130 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:#android
+-rw-r--r-- 0/0                      97 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:#linux
+-rw-r--r-- 0/0                      44 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1001
+-rw-r--r-- 0/0                      62 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1003
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1009
+-rw-r--r-- 0/0                      47 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1010
+-rw-r--r-- 0/0                     113 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:101e
+-rw-r--r-- 0/0                     191 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1030
+-rw-r--r-- 0/0                     213 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1031
+-rw-r--r-- 0/0                      45 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1413
+-rw-r--r-- 0/0                      44 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1414
+-rw-r--r-- 0/0                     176 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1446
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1449
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14ad
+-rw-r--r-- 0/0                      93 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14b5
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14b7
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14ba
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14c1
+-rw-r--r-- 0/0                      81 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14c3
+-rw-r--r-- 0/0                      81 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14c4
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14c5
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14d1
+-rw-r--r-- 0/0                      99 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:14fe
+-rw-r--r-- 0/0                     112 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1505
+-rw-r--r-- 0/0                     106 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:151a
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1520
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1521
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1523
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1526
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1553
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1557
+-rw-r--r-- 0/0                      71 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:155b
+-rw-r--r-- 0/0                      96 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:156a
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:157c
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:157d
+-rw-r--r-- 0/0                      90 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1583
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:15ca
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:15e7
+-rw-r--r-- 0/0                     118 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1805
+-rw-r--r-- 0/0                      91 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1c0b
+-rw-r--r-- 0/0                     104 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1c1b
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1c24
+-rw-r--r-- 0/0                      31 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1d50
+-rw-r--r-- 0/0                      84 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1da1
+-rw-r--r-- 0/0                     116 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f01
+-rw-r--r-- 0/0                     101 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f03
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f11
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f15
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f16
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f17
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f18
+-rw-r--r-- 0/0                      88 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f19
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f1b
+-rw-r--r-- 0/0                      92 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f1c
+-rw-r--r-- 0/0                      92 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f1d
+-rw-r--r-- 0/0                      92 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:1f1e
+-rw-r--r-- 0/0                      55 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/12d1:380b
+-rw-r--r-- 0/0                     102 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1307:1169
+-rw-r--r-- 0/0                      98 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5010
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5020
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5023
+-rw-r--r-- 0/0                      72 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5030
+-rw-r--r-- 0/0                      76 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5031
+-rw-r--r-- 0/0                     115 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5041
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5055
+-rw-r--r-- 0/0                     106 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:5059
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1410:7001
+-rw-r--r-- 0/0                      76 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/148e:a000
+-rw-r--r-- 0/0                     115 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/148f:2578
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/15eb:7153
+-rw-r--r-- 0/0                     127 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1614:0800
+-rw-r--r-- 0/0                     127 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1614:0802
+-rw-r--r-- 0/0                     117 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/16d8:6281
+-rw-r--r-- 0/0                     140 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/16d8:6803
+-rw-r--r-- 0/0                     117 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/16d8:6804
+-rw-r--r-- 0/0                     117 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/16d8:700a
+-rw-r--r-- 0/0                     127 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/16d8:700b
+-rw-r--r-- 0/0                     205 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/16d8:f000
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1726:f00e
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/198a:0003
+-rw-r--r-- 0/0                     156 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/198f:bccd
+-rw-r--r-- 0/0                      45 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0003
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0026
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0040
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0053
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0083:uPr=WCDMA
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0101
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0103
+-rw-r--r-- 0/0                      99 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0110
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0115
+-rw-r--r-- 0/0                     119 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0120
+-rw-r--r-- 0/0                      88 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0146
+-rw-r--r-- 0/0                     159 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0149
+-rw-r--r-- 0/0                      85 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0150
+-rw-r--r-- 0/0                     104 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0154
+-rw-r--r-- 0/0                     140 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0166
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0169
+-rw-r--r-- 0/0                     155 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0266
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0304
+-rw-r--r-- 0/0                      85 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0318
+-rw-r--r-- 0/0                      70 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0325
+-rw-r--r-- 0/0                     142 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:0413
+-rw-r--r-- 0/0                     109 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1001
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1007
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1009
+-rw-r--r-- 0/0                     100 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1013
+-rw-r--r-- 0/0                      83 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1017
+-rw-r--r-- 0/0                      93 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1030
+-rw-r--r-- 0/0                      91 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1038
+-rw-r--r-- 0/0                     100 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1171
+-rw-r--r-- 0/0                     100 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1175
+-rw-r--r-- 0/0                     100 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1179
+-rw-r--r-- 0/0                      91 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1201
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1207
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1210
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1216
+-rw-r--r-- 0/0                      88 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1219
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1224
+-rw-r--r-- 0/0                      85 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1225
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1227
+-rw-r--r-- 0/0                      78 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1232
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1233
+-rw-r--r-- 0/0                      80 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1237
+-rw-r--r-- 0/0                      70 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1238
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1420
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1511
+-rw-r--r-- 0/0                     143 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1514
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1517
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1520
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1523
+-rw-r--r-- 0/0                      69 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1528
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1536
+-rw-r--r-- 0/0                      70 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1542
+-rw-r--r-- 0/0                     174 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:1588
+-rw-r--r-- 0/0                     281 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:2000
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:2004
+-rw-r--r-- 0/0                     157 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:bccd
+-rw-r--r-- 0/0                      95 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:ffde
+-rw-r--r-- 0/0                     163 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:ffe6
+-rw-r--r-- 0/0                     166 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:fff5
+-rw-r--r-- 0/0                     143 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/19d2:fff6
+-rw-r--r-- 0/0                     169 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1a8d:1000
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1a8d:2000
+-rw-r--r-- 0/0                      98 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ab7:5700
+-rw-r--r-- 0/0                     184 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1b7d:0700
+-rw-r--r-- 0/0                      70 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:000f
+-rw-r--r-- 0/0                     116 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:00ca
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:011f
+-rw-r--r-- 0/0                      32 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:022c
+-rw-r--r-- 0/0                     201 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:f000
+-rw-r--r-- 0/0                     161 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:f017
+-rw-r--r-- 0/0                     140 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1bbb:f052
+-rw-r--r-- 0/0                     155 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:1001
+-rw-r--r-- 0/0                     138 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:6000
+-rw-r--r-- 0/0                     114 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:6061:uPr=Storage
+-rw-r--r-- 0/0                     137 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9101
+-rw-r--r-- 0/0                     166 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9200
+-rw-r--r-- 0/0                     137 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9401
+-rw-r--r-- 0/0                     116 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9800
+-rw-r--r-- 0/0                     185 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:98ff
+-rw-r--r-- 0/0                     114 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9d00
+-rw-r--r-- 0/0                     112 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9e00
+-rw-r--r-- 0/0                      86 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:9e08
+-rw-r--r-- 0/0                     210 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:f000
+-rw-r--r-- 0/0                     195 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1c9e:f000:uMa=USB_Modem
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1d09:1000
+-rw-r--r-- 0/0                      68 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1d09:1021
+-rw-r--r-- 0/0                      82 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1d09:1025
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1da5:f000
+-rw-r--r-- 0/0                      29 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1dbc:0669
+-rw-r--r-- 0/0                     155 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1dd6:1000
+-rw-r--r-- 0/0                     154 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1de1:1101
+-rw-r--r-- 0/0                     220 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1e0e:f000
+-rw-r--r-- 0/0                     139 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1e89:f000
+-rw-r--r-- 0/0                      34 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1edf:6003
+-rw-r--r-- 0/0                     150 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0003
+-rw-r--r-- 0/0                     151 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0009
+-rw-r--r-- 0/0                     175 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0013
+-rw-r--r-- 0/0                     151 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0018
+-rw-r--r-- 0/0                     162 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0040
+-rw-r--r-- 0/0                     150 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0045
+-rw-r--r-- 0/0                     135 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:004a
+-rw-r--r-- 0/0                     158 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:004f
+-rw-r--r-- 0/0                     150 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0054
+-rw-r--r-- 0/0                     150 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0060
+-rw-r--r-- 0/0                     151 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0063
+-rw-r--r-- 0/0                     134 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1ee8:0068
+-rw-r--r-- 0/0                     136 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1f28:0021
+-rw-r--r-- 0/0                      51 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1fac:0032
+-rw-r--r-- 0/0                     146 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1fac:0130
+-rw-r--r-- 0/0                     146 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1fac:0150
+-rw-r--r-- 0/0                      40 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/1fac:0151
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:00a6
+-rw-r--r-- 0/0                     153 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:98ff
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a403
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a405
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a706
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a707
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a708
+-rw-r--r-- 0/0                      74 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a805
+-rw-r--r-- 0/0                     163 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2001:a80b
+-rw-r--r-- 0/0                     238 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/201e:1023
+-rw-r--r-- 0/0                      50 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/201e:2009
+-rw-r--r-- 0/0                     167 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2020:0002
+-rw-r--r-- 0/0                      88 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2020:f00e
+-rw-r--r-- 0/0                      89 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2020:f00f
+-rw-r--r-- 0/0                     115 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2077:1000
+-rw-r--r-- 0/0                     194 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2077:f000
+-rw-r--r-- 0/0                      70 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/20a6:f00e
+-rw-r--r-- 0/0                      51 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/20b9:1682
+-rw-r--r-- 0/0                     165 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/21f5:1000
+-rw-r--r-- 0/0                      79 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/21f5:3010
+-rw-r--r-- 0/0                     137 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2262:0001
+-rw-r--r-- 0/0                      53 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/22de:6801
+-rw-r--r-- 0/0                      77 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/22de:6803
+-rw-r--r-- 0/0                      48 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/22f4:0021
+-rw-r--r-- 0/0                      53 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:0001
+-rw-r--r-- 0/0                      53 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:0003
+-rw-r--r-- 0/0                      36 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:0007
+-rw-r--r-- 0/0                      26 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:000b
+-rw-r--r-- 0/0                      38 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:000d
+-rw-r--r-- 0/0                      38 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:0101
+-rw-r--r-- 0/0                      32 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/230d:0103
+-rw-r--r-- 0/0                      73 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2357:0200
+-rw-r--r-- 0/0                      73 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/2357:f000
+-rw-r--r-- 0/0                     134 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/23a2:1010
+-rw-r--r-- 0/0                     109 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/257a:a000
+-rw-r--r-- 0/0                     109 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/257a:b000
+-rw-r--r-- 0/0                     109 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/257a:c000
+-rw-r--r-- 0/0                     109 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/257a:d000
+-rw-r--r-- 0/0                     168 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/8888:6500
+-rw-r--r-- 0/0                      93 2016-07-01 15:24 squashfs-root/usr/dongle_list/usb_modeswitch.d/ed09:1021
+-rwxr-xr-x 0/0                     136 2016-07-01 15:24 squashfs-root/usr/eva-disconnect-chat
+drwxr-xr-x 0/0                      29 2016-07-01 15:24 squashfs-root/usr/share
+drwxr-xr-x 0/0                     787 2016-07-01 15:24 squashfs-root/usr/share/udhcpc
+lrwxrwxrwx 0/0                      27 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/apcli0.deconfig -> /var/udhcpc/apcli0.deconfig
+-rwxr-xr-x 0/0                      44 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/apcli0.sh
+-rwxr-xr-x 0/0                    1017 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/br0.1.bound
+-rwxr-xr-x 0/0                     922 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/br0.72b.bound
+-rwxr-xr-x 0/0                    1005 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/br0.bound
+lrwxrwxrwx 0/0                      24 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/br0.deconfig -> /var/udhcpc/br0.deconfig
+-rwxr-xr-x 0/0                      41 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/br0.sh
+-rwxr-xr-x 0/0                     785 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth0.bound
+lrwxrwxrwx 0/0                      25 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth0.deconfig -> /var/udhcpc/eth0.deconfig
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth0.sh
+-rwxr-xr-x 0/0                    8534 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth1.8.bound
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth1.8.sh
+-rwxr-xr-x 0/0                    8783 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth1.bound
+lrwxrwxrwx 0/0                      25 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth1.deconfig -> /var/udhcpc/eth1.deconfig
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth1.sh
+-rwxr-xr-x 0/0                      44 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth2.2.sh
+-rwxr-xr-x 0/0                    8422 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth2.bound
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth2.sh
+-rwxr-xr-x 0/0                    8749 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth5.bound
+lrwxrwxrwx 0/0                      25 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth5.deconfig -> /var/udhcpc/eth5.deconfig
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/eth5.sh
+-rwxr-xr-x 0/0                    8358 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/pon0.bound
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/pon0.sh
+-rwxr-xr-x 0/0                    8757 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/usb0.bound
+lrwxrwxrwx 0/0                      25 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/usb0.deconfig -> /var/udhcpc/usb0.deconfig
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/usb0.sh
+-rwxr-xr-x 0/0                    9165 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/vlan.bound
+-rwxr-xr-x 0/0                     143 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/vlan.sh
+-rwxr-xr-x 0/0                    8422 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/vlan2.bound
+-rwxr-xr-x 0/0                      43 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/vlan2.sh
+-rwxr-xr-x 0/0                    8422 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wan0.bound
+-rwxr-xr-x 0/0                      42 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wan0.sh
+-rwxr-xr-x 0/0                    8961 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan0-vxd.bound
+lrwxrwxrwx 0/0                      30 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan0-vxd.deconfig -> /var/udhcpc/wlan0-vxd.deconfig
+-rwxr-xr-x 0/0                      45 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan0-vxd.sh
+-rwxr-xr-x 0/0                    8594 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan0.bound
+lrwxrwxrwx 0/0                      26 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan0.deconfig -> /var/udhcpc/wlan0.deconfig
+-rwxr-xr-x 0/0                      43 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan0.sh
+-rwxr-xr-x 0/0                    8433 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan1-vxd.bound
+-rwxr-xr-x 0/0                      47 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan1-vxd.sh
+-rwxr-xr-x 0/0                    3119 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan1.bound
+-rwxr-xr-x 0/0                      43 2016-07-01 15:24 squashfs-root/usr/share/udhcpc/wlan1.sh
+drwxrwxrwx 0/0                       3 2016-07-01 15:24 squashfs-root/var
+drwxr-xr-x 0/0                     273 2016-07-01 15:24 squashfs-root/web
+lrwxrwxrwx 0/0                      19 2016-07-01 15:24 squashfs-root/web/Config.tgz -> /tmp/version_backup
+-rw-r--r-- 0/0                     625 2016-07-01 15:24 squashfs-root/web/backup.htm
+-rw-r--r-- 0/0                     627 2016-07-01 15:24 squashfs-root/web/ca_download.htm
+drwxr-xr-x 0/0                      34 2016-07-01 15:24 squashfs-root/web/cgi-bin
+-rwxr-xr-x 0/0                  802952 2016-07-01 15:24 squashfs-root/web/cgi-bin/cgitest.cgi
+drwxr-xr-x 0/0                     406 2016-07-01 15:24 squashfs-root/web/config
+-rw-r--r-- 0/0                   10177 2016-07-01 15:24 squashfs-root/web/config/config.js
+-rw-r--r-- 0/0                   14475 2016-07-01 15:24 squashfs-root/web/config/language_cn.js
+-rw-r--r-- 0/0                   16261 2016-07-01 15:24 squashfs-root/web/config/language_cz.js
+-rw-r--r-- 0/0                   16653 2016-07-01 15:24 squashfs-root/web/config/language_de.js
+-rw-r--r-- 0/0                   16618 2016-07-01 15:24 squashfs-root/web/config/language_du.js
+-rw-r--r-- 0/0                   16140 2016-07-01 15:24 squashfs-root/web/config/language_es.js
+-rw-r--r-- 0/0                   16111 2016-07-01 15:24 squashfs-root/web/config/language_fr.js
+-rw-r--r-- 0/0                   15479 2016-07-01 15:24 squashfs-root/web/config/language_id.js
+-rw-r--r-- 0/0                   15858 2016-07-01 15:24 squashfs-root/web/config/language_it.js
+-rw-r--r-- 0/0                   16222 2016-07-01 15:24 squashfs-root/web/config/language_ma.js
+-rw-r--r-- 0/0                   16471 2016-07-01 15:24 squashfs-root/web/config/language_po.js
+-rw-r--r-- 0/0                   16373 2016-07-01 15:24 squashfs-root/web/config/language_pt.js
+-rw-r--r-- 0/0                   15526 2016-07-01 15:24 squashfs-root/web/config/language_ro.js
+-rw-r--r-- 0/0                   20875 2016-07-01 15:24 squashfs-root/web/config/language_ru.js
+-rw-r--r-- 0/0                   16449 2016-07-01 15:24 squashfs-root/web/config/language_tc.js
+-rw-r--r-- 0/0                   16186 2016-07-01 15:24 squashfs-root/web/config/language_tu.js
+-rw-r--r-- 0/0                   20582 2016-07-01 15:24 squashfs-root/web/config/language_ua.js
+-rw-r--r-- 0/0                   17529 2016-07-01 15:24 squashfs-root/web/config/language_us.js
+-rw-r--r-- 0/0                     631 2016-07-01 15:24 squashfs-root/web/cpe_download.htm
+drwxr-xr-x 0/0                      70 2016-07-01 15:24 squashfs-root/web/css
+-rw-r--r-- 0/0                    2264 2016-07-01 15:24 squashfs-root/web/css/netcore.css
+-rw-r--r-- 0/0                    1353 2016-07-01 15:24 squashfs-root/web/css/style.css
+-rw-r--r-- 0/0                    1530 2016-07-01 15:24 squashfs-root/web/css/welcome.css
+drwxr-xr-x 0/0                       3 2016-07-01 15:24 squashfs-root/web/help
+drwxr-xr-x 0/0                     790 2016-07-01 15:24 squashfs-root/web/images
+-rw-r--r-- 0/0                     206 2016-07-01 15:24 squashfs-root/web/images/Makefile
+-rw-r--r-- 0/0                     243 2016-07-01 15:24 squashfs-root/web/images/back.gif
+-rw-r--r-- 0/0                    3436 2016-07-01 15:24 squashfs-root/web/images/bg_intro_bottom.png
+-rw-r--r-- 0/0                    3476 2016-07-01 15:24 squashfs-root/web/images/bg_intro_top.png
+-rw-r--r-- 0/0                     552 2016-07-01 15:24 squashfs-root/web/images/bg_leftmenu.gif
+-rw-r--r-- 0/0                    1985 2016-07-01 15:24 squashfs-root/web/images/blue.jpg
+-rw-r--r-- 0/0                    2656 2016-07-01 15:24 squashfs-root/web/images/btn_mobile_setup.jpg
+-rw-r--r-- 0/0                    3972 2016-07-01 15:24 squashfs-root/web/images/btn_quick_setup.jpg
+-rw-r--r-- 0/0                     171 2016-07-01 15:24 squashfs-root/web/images/del.gif
+-rw-r--r-- 0/0                     193 2016-07-01 15:24 squashfs-root/web/images/edit.gif
+-rw-r--r-- 0/0                    1059 2016-07-01 15:24 squashfs-root/web/images/favicon.ico
+-rw-r--r-- 0/0                     703 2016-07-01 15:24 squashfs-root/web/images/first.png
+-rw-r--r-- 0/0                     402 2016-07-01 15:24 squashfs-root/web/images/help_b1.gif
+-rw-r--r-- 0/0                     386 2016-07-01 15:24 squashfs-root/web/images/help_b1.jpg
+-rw-r--r-- 0/0                   10310 2016-07-01 15:24 squashfs-root/web/images/high.gif
+-rw-r--r-- 0/0                    6728 2016-07-01 15:24 squashfs-root/web/images/icon_intro_internet.gif
+-rw-r--r-- 0/0                    3659 2016-07-01 15:24 squashfs-root/web/images/icon_intro_wireless.jpg
+-rw-r--r-- 0/0                     111 2016-07-01 15:24 squashfs-root/web/images/icon_jia.gif
+-rw-r--r-- 0/0                     267 2016-07-01 15:24 squashfs-root/web/images/icon_jia1.gif
+-rw-r--r-- 0/0                      93 2016-07-01 15:24 squashfs-root/web/images/icon_jian.gif
+-rw-r--r-- 0/0                     269 2016-07-01 15:24 squashfs-root/web/images/icon_jian1.gif
+-rw-r--r-- 0/0                      92 2016-07-01 15:24 squashfs-root/web/images/icon_no.gif
+-rw-r--r-- 0/0                     312 2016-07-01 15:24 squashfs-root/web/images/icon_no1.gif
+-rw-r--r-- 0/0                      95 2016-07-01 15:24 squashfs-root/web/images/icon_now.gif
+-rw-r--r-- 0/0                     259 2016-07-01 15:24 squashfs-root/web/images/icon_now1.gif
+-rw-r--r-- 0/0                     710 2016-07-01 15:24 squashfs-root/web/images/lastt.png
+-rw-r--r-- 0/0                     319 2016-07-01 15:24 squashfs-root/web/images/left_021.jpg
+-rw-r--r-- 0/0                     194 2016-07-01 15:24 squashfs-root/web/images/link.gif
+-rw-r--r-- 0/0                    7166 2016-07-01 15:24 squashfs-root/web/images/logo_netis.png
+-rw-r--r-- 0/0                    4991 2016-07-01 15:24 squashfs-root/web/images/mt-link.gif
+-rw-r--r-- 0/0                     891 2016-07-01 15:24 squashfs-root/web/images/nextt.png
+-rw-r--r-- 0/0                   10284 2016-07-01 15:24 squashfs-root/web/images/normal.gif
+-rw-r--r-- 0/0                     892 2016-07-01 15:24 squashfs-root/web/images/pre.png
+-rw-r--r-- 0/0                     979 2016-07-01 15:24 squashfs-root/web/images/show_pwd.png
+-rw-r--r-- 0/0                      84 2016-07-01 15:24 squashfs-root/web/images/top_right_bg.gif
+-rw-r--r-- 0/0                      84 2016-07-01 15:24 squashfs-root/web/images/top_right_bg.jpg
+-rw-r--r-- 0/0                    2014 2016-07-01 15:24 squashfs-root/web/images/yandex.png
+-rw-r--r-- 0/0                    3285 2016-07-01 15:24 squashfs-root/web/images/yandex_en.png
+-rw-r--r-- 0/0                    1182 2016-07-01 15:24 squashfs-root/web/index.htm
+drwxr-xr-x 0/0                     112 2016-07-01 15:24 squashfs-root/web/script
+-rw-r--r-- 0/0                   37131 2016-07-01 15:24 squashfs-root/web/script/action.js
+-rw-r--r-- 0/0                    7220 2016-07-01 15:24 squashfs-root/web/script/debug.js
+-rw-r--r-- 0/0                     605 2016-07-01 15:24 squashfs-root/web/script/init.js
+-rw-r--r-- 0/0                   14026 2016-07-01 15:24 squashfs-root/web/script/logic.js
+-rw-r--r-- 0/0                    1364 2016-07-01 15:24 squashfs-root/web/script/menu.js
+-rw-r--r-- 0/0                   34448 2016-07-01 15:24 squashfs-root/web/script/netcore.js
+lrwxrwxrwx 0/0                      19 2016-07-01 15:24 squashfs-root/web/system_log.txt -> /tmp/system_log.txt
+-rw-r--r-- 0/0                     614 2016-07-01 15:24 squashfs-root/web/update.htm
+-rw-r--r-- 0/0                      31 2016-07-01 15:24 squashfs-root/web/version.txt
+-rw-r--r-- 0/0                    6593 2016-07-01 15:24 squashfs-root/web/welcome.htm

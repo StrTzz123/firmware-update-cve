@@ -1,0 +1,20 @@
+## host-side check after 'flash' run (2026-12-29T04:35:53+08:00)
+--- stand-in partition system_b (labB) vs the tampered package member system.img
+cmp: IDENTICAL -> the first 49713152 bytes of system_b are exactly the tampered system.img
+sha256(system_b[0:49713152])        64d9fcb205be549e649c3c355be0264d951efd08f9a2770357e0d7aa08a05bec
+sha256(tampered system.img)   64d9fcb205be549e649c3c355be0264d951efd08f9a2770357e0d7aa08a05bec
+sha256(vendor system.img)     bba3071f9fa12bb66b942ca170fe5167f5871eda26e927cda8951097af2e5b3e
+--- stand-in partition system_a (labA), not selected by rk_ota
+sha256(system_a[0:49713152])        6de987ac5f0321a29fc27330fd8f84742a45ce70e3535d642340571f5da9a745
+--- inode injected by the PoC, inside the flashed partition
+Inode: 1119   Type: regular    Mode:  0755   Flags: 0x80000
+Fragment:  Address: 0    Number: 0    Size: 0
+--- same path in the vendor image
+/etc/init.d/S19poc: File not found by ext2_lookup 
+--- A/B metadata in misc (offset 2048) after rk_ota --misc=update
+00000800: 4142 3000 0100 0000 0e07 0100 0f07 0000  AB0.............
+00000810: 0000 0000 0000 0000 0000 0000 9edc c020  ............... 
+--- package sha256
+a8c7ce814362ff419292c33db1014ddc86f1d7eede945281ba3d56ce9220c9fa  update_ota_poc.tar
+d2d03008d0b2de4b5220998c35c3c818fb9ea0c141de0633bd2b372075ab51e3  pocpkg/uboot.img
+c3603bb45d420b5add619f115bddd3a83e929f134bf9c6c9a0b53ce759d4cf27  pocpkg/boot.img

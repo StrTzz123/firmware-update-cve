@@ -1,0 +1,72 @@
+### Files used by firmware boot and browser startup (rootfs relative)
+b24394bba90eedb21c7bbcf67d7e172f31d6d37bff452a7226b39247bfd8708c  sbin/init
+771ccf1dc8eaf3640513fe2e91bbed811536bfacca17351bfee995e7b2c51226  sbin/procd
+c2786a91f29a26f2cb7588c16d10ba28716597e298874d60af15cf0399fc544d  etc/init.d/configinit
+385f7d360c47aa9184896c7c87e0700ae0ad07c79cd52f1d54e9d576d21c3d7a  usr/sbin/macmanage
+12bcc4a81e805ebffac5db8869d0555f87aab9ece2b733f77b0b728b439f6394  usr/sbin/systemconf
+e70245d4097716dbb332b144f21503dd8385d9235b9337ea21008b07a808ca54  usr/sbin/configserver
+c216f1782acb3eb7273a6366dfb38a89bbf150a816c200e794ee97bd89cc5ef7  usr/sbin/lighttpd
+71429b90d29049badd87ca775dd7e2ae839300330c74757d646082524a245dbc  etc/lighttpd/lighttpd.conf
+4f6c9d07ca2c84f67fe923ba1cebda85c715282c32b69b618406388d96c750b3  www/index.html
+51311fb9e6cc9ac5e9acc3b42332ef288f6fa6385d4b4d4e07b55f8ea492d648  www/public/js/common.js
+50a71666bca3a145e9cff2f5fc73b436ed8479913b878404b43048866ba65f6b  www/desktop/views/fit/login.html
+7baa5f74499085d8083a8c209a24cc0499be955422d0153aa28dcf0995adcdef  www/desktop/views/login/login.html
+ac6ddc0333a7b09ef8ce418f02b8b711a57dab030df26d9eb3cceb4191916123  www/cgi-bin/parentcgi
+### Boot order and normal configuration path
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown111
+ttyS0::askfirst:/bin/login
+lrwxrwxrwx 1 tangzhizhuo users 20 Aug 24  2023 etc/rc.d/S98configinit -> ../init.d/configinit
+40:	macmanage get > /var/macaddr.conf
+41:	. /var/macaddr.conf
+54:		checkmac_agent 192.168.0.255
+59:	/usr/sbin/macmanage genfile
+65:	service_start /usr/sbin/configserver
+66:	service_start /usr/sbin/systemconf init
+### Board storage path referenced by macmanage
+/dev/mtdblock5
+### LAN and Web settings
+4:lan_name="br-lan"
+5:eth_phy_name="eth0.1,eth0.2"
+6:ipaddr="192.168.188.253"
+7:subnet="255.255.255.0"
+32:server.document-root        = "/www"
+35:server.errorlog             = "/var/log/lighttpd_error.log"
+125:server.port                = 80
+135:server.pid-file            = "/var/run/lighttpd.pid"
+### Browser entry page and read-only startup query
+28:                            url: 'sys_dev',
+31:                                funname:'info',
+32:                                action:'info'
+43:                                        location.href ='/desktop/views/fit/login.html';
+47:                                            location.href ='/desktop/views/login/login.html';
+51:                                            location.href ='/desktop/views/login/login.html';
+    config.headers['Content-Type'] = 'application/x-www-form-urlencoded; charset=UTF-8';
+    if(config.method=="post"){
+        var baseURL = window.location.origin+"/cgi-bin/";
+        config.url =  baseURL+config.url;
+        var pars = "";
+        var oldData = config.data;
+        var funName;
+        for(var key in oldData){
+            if(key=='funname'){
+                funName = oldData['funname'];
+                oldData[key] = request_map[oldData['funname']]['funcode'];
+            }
+            if(key=='action'){
+                oldData[key] = request_map[funName]['action'][oldData['action']];
+            }
+            pars += key+"="+encodeURIComponent(oldData[key])+"&";
+        }
+        config.data = pars.substring(0,pars.length-1);
+    }
+    return config;
+}, function (error) {
+    // Do something with request error
+	info : {
+		funcode:'9',
+		action:{
+			sysinfo:'1',
+            info:'2'
+        }
+	},

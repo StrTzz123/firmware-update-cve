@@ -1,0 +1,28 @@
+--- _work/6.16.05/rootfs/etc/inittab	2020-09-18 14:36:38.000000000 +0800
++++ _work/guest-older/etc/inittab	2026-12-28 19:02:39.870407727 +0800
+@@ -19,9 +19,8 @@
+ ::sysinit:/bin/mount -t sysfs sysfs /sys
+ ::sysinit:/bin/mount -t tmpfs tmpfs /tmp
+ #::sysinit:/bin/mount -t tmpfs tmpfs /dev
+-::sysinit:/bin/mount -t ramfs mdev /dev
+-::sysinit:/bin/echo /sbin/mdev > /proc/sys/kernel/hotplug
+-::sysinit:/sbin/mdev -s
++::sysinit:/bin/mount -t devtmpfs devtmpfs /dev
++::sysinit:/lab/setup
+ #::sysinit:/bin/mkdir /dev/pts
+ #::sysinit:/bin/mount -t devpts devpts /dev/pts
+ 
+@@ -37,11 +36,11 @@
+ 
+ # Put a getty on the serial port
+ #ttyS0::respawn:/sbin/getty -L ttyS0 115200 vt100
+-ttyAM0::respawn:-/bin/sh
++ttyAMA0::respawn:-/bin/sh
+ 
+ 
+ # now run any rc scripts
+-ttyAM0::sysinit:/etc/init.d/rcS
++ttyAMA0::sysinit:/etc/init.d/rcS
+ #null::sysinit:/bin/mount -a
+ #null::sysinit:/sbin/mdev -s
+ 

@@ -1,0 +1,15 @@
+[2026-12-28T21:35:47+08:00] initramfs packed: 54348285 bytes
+[2026-12-28T21:35:47+08:00] qemu: /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 768 -accel tcg -nodefaults -display none -monitor none -chardev socket,id=con0,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/serial.sock,server=on,wait=off -serial chardev:con0 -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/boot.cpio.gz -pidfile /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/virt.pid -append 'console=ttyAMA0,115200 rdinit=/init panic=2 loglevel=7' -netdev user,id=lan,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:41185-192.168.0.1:80,hostfwd=tcp:127.0.0.1:35049-192.168.0.1:23,hostfwd=tcp:127.0.0.1:47695-192.168.0.1:22 -device virtio-net-device,netdev=lan,mac=52:54:00:16:22:01 -device virtio-rng-device -chardev file,id=report,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu_out/observation.log -device virtio-serial-device,id=vserial -device virtserialport,chardev=report,name=lab.report,nr=1
+[2026-12-28T21:35:47+08:00] qemu pid 2569488; waiting for the vendor login prompt (limit 900 s)
+[2026-12-28T21:38:36+08:00] guest ready (login prompt + dropbear restart), boot cycle 1, at console offset 32526
+[2026-12-28T21:38:37+08:00] GET /admin/login.php -> {"status": "HTTP/1.1 200 OK", "bytes": 16327, "exit": 0, "factory_setup_form": true}
+[2026-12-28T21:38:54+08:00] A telnet root empty password: {"probe": "A telnet root, empty password", "shell_reached": true}
+[2026-12-28T21:38:54+08:00] B ssh root: {"probe": "B ssh root (PubkeyAuthentication=no, password auth only)", "uid0": true, "auth_line": "Authenticated to 127.0.0.1 ([127.0.0.1]:47695) using \"none\"."}
+[2026-12-28T21:38:54+08:00] P standalone poc: {"probe": "P poc/telnet_blank_login.py", "exit": 2, "uid0": false}
+[2026-12-28T21:39:05+08:00] E telnet admin empty password: {"login_prompt": true, "password_prompt": false, "login_incorrect": false, "cli_banner": true, "negotiation": "DO ECHO; DO 31; WILL ECHO; WILL SGA"}
+[2026-12-28T21:39:22+08:00] C serial console root empty password: {"probe": "C serial console root, empty password", "uid0": false, "end_marker": false}
+[2026-12-28T21:39:22+08:00] guest rebooted (vendor boot sequence, ~200 s after boot); waiting for the next cycle
+[2026-12-28T21:39:50+08:00] guest ready (login prompt + dropbear restart), boot cycle 2, at console offset 32631
+[2026-12-28T21:39:50+08:00] D1 modifyAdminAccount: {"probe": "D1 run vendor modifyAdminAccount with no admin password set", "shell_reached": false}
+[2026-12-28T21:39:50+08:00] D2 telnet root admin01: {"probe": "D2 telnet root, password admin01 (after modifyAdminAccount)", "shell_reached": false}
+[2026-12-28T21:39:50+08:00] qemu exited rc=0; qemu processes left for this report_dir: []

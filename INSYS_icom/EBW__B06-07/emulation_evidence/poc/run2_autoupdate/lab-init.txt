@@ -1,0 +1,33 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+echo "[LAB] $(cat /proc/uptime) mtd map:"; cat /proc/mtd
+magic="$(dd if=/dev/mtdblock13 bs=4 count=1 2>/dev/null | /bin/busybox od -An -tx1 | /bin/busybox tr -d ' \n')"
+if [ "$magic" = "27051956" ]; then
+  echo "[LAB] system partition already holds an image (magic $magic) - keeping flash contents"
+else
+  echo "[LAB] first boot: preparing volatile flash (vendor images) and default configuration"
+  cp /dev/dev.tar.gz /lab/dev.tar.gz
+  mount -t devtmpfs devtmpfs /dev
+  cp /lab/dev.tar.gz /dev/dev.tar.gz
+  dd if=/lab/system.uimage of=/dev/mtdblock13 bs=4096
+  dd if=/lab/data.sqfs of=/dev/mtdblock14 bs=4096
+  dd if=/lab/env.bin of=/dev/mtdblock1 bs=4096 seek=32
+  dd if=/lab/env.bin of=/dev/mtdblock11 bs=4096
+  sync
+  if mount -t jffs2 /dev/mtdblock15 /etc_flash; then
+    cp -a /etc/. /etc_flash/
+    echo "insys:4aVoS990iF9vg" > /etc_flash/htpasswd_changed
+    sync
+    ls -l /etc_flash/htpasswd_changed
+    umount /etc_flash
+  fi
+fi
+umount /sys
+umount /proc
+stty raw -echo < /dev/ttyAMA1 2> /dev/null
+( cat /dev/ttyAMA1 | /bin/sh > /dev/ttyAMA1 2>&1 ) &
+echo "[LAB] starting original /init"
+exec /init

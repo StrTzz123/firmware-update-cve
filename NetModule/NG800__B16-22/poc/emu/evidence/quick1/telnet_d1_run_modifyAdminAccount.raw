@@ -1,0 +1,43 @@
+ÿýÿýÿûÿû
+
+netbird login: root
+________________________________________________________________________________
+
+
+                             NBXXX (c) 2004-2026, NetModule AG
+
+________________________________________________________________________________
+
+
+BusyBox v1.35.0 () built-in shell (ash)
+
+/root $ 
+/root $ e() { "$@"; echo "__END_$((6*7))_$?__"; }
+/root $ e head -n 2 /etc/shadow
+admin::15069:0:99999:7:::
+root::15069:0:99999:7:::
+__END_42_0__
+/root $ e sh -c 'configd_query_one admin.hash; echo "(admin.hash query rc=$?)"'
+sh: configd_query_one: not found
+(admin.hash query rc=127)
+__END_42_0__
+/root $ e sh -c 'configd_query_one admin.password; echo "(admin.password query r
+c=$?)"'
+sh: configd_query_one: not found
+(admin.password query rc=127)
+__END_42_0__
+/root $ e sh /usr/local/sbin/www-scripts/userAccounts/modifyAdminAccount
+__END_42_0__
+~ $ e head -n 2 /etc/shadow
+root:$5$xt8brIHB3P82wu7O$MkYDkDzJFRHs6RH13c5d6q2hmg12vY.JFxSB21LzNC/:14096:0:99999:7:::
+daemon:*:15069:0:99999:7:::
+__END_42_0__
+~ $ e ls -la /etc/factory-state
+ls: /etc/factory-state: No such file or directory
+__END_42_1__
+~ $ e sh -c 'S=$(head -n 1 /etc/shadow | cut -d"$" -f 3); echo "salt=$S"; cryptp
+w -m sha256 -S "$S" admin01'
+salt=xt8brIHB3P82wu7O
+$5$xt8brIHB3P82wu7O$MkYDkDzJFRHs6RH13c5d6q2hmg12vY.JFxSB21LzNC/
+__END_42_0__
+~ $ exit

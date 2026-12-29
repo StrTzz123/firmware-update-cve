@@ -1,0 +1,31 @@
+== [A] agent as started by the vendor init (etc/rc.d/S65sysconfig -> /bin/systemconf --init)
+ 1270 root      9716 S    /var/snmpd -p /var/run/snmpd.pid -c /var/run/snmpd.c
+ 1272 root       792 S    checkapp snmpd 5 0 0 -p /var/run/snmpd.pid -c /var/r
+29854 root      1540 S    sh -c pidof snmpd | wc | awk '{print$2}'
+29858 root      1536 R    pidof snmpd
+[rc=0] 
+sysobjectid .1.3.6.1.4.1.33980.100.1.1.1.1.10
+agentAddress udp:161
+sysservices 72
+rwcommunity a1sev5y7c39k
+rocommunity a1sev5y7c39k
+trapcommunity public
+trap2sink 192.168.188.1
+[rc=0] 
+udp        0      0 0.0.0.0:7001            0.0.0.0:*                           1270/snmpd
+udp        0      0 0.0.0.0:161             0.0.0.0:*                           1270/snmpd
+udp        0      0 0.0.0.0:52427           0.0.0.0:*                           1270/snmpd
+[rc=0] 
+lrwxrwxrwx    1 root     root            19 Jan  8  2020 [1;36m/etc/rc.d/S65sysconfig[0m -> [1;32m../init.d/sysconfig[0m
+start()
+{
+		/etc/init.d/network stop
+		/bin/systemconf --init >/dev/null &
+		/usr/sbin/hostapdog.sh > /dev/null
+		#echo "systemconf has started!"
+}
+
+[rc=0] 
+ls: /proc/mtd: No such file or directory
+ls: /etc/fw_env.config: No such file or directory
+[rc=0] 

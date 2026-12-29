@@ -1,0 +1,272 @@
+=== Host tools and guest platform ===
+manakaao
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+Supported machines are:
+malta                MIPS Malta Core LV (default)
+none                 empty machine
+/home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta: ELF 32-bit MSB executable, MIPS, MIPS32 rel2 version 1 (SYSV), statically linked, BuildID[sha1]=ea2cd70d43096e8823ea4a042126ff3e44b83285, not stripped
+/home/tangzhizhuo/datasets/kernels/mipseb/modules/mii.ko:              ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=1f2214017380c6982e8d1c3148e8e3e85b61c5b5, not stripped
+/home/tangzhizhuo/datasets/kernels/mipseb/modules/pcnet32.ko:          ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=d4eb4d61da9baf41dd74ff875bacae473b8e9411, not stripped
+3803357ef7821dbf691c901105fb9b2b00382abf67fce8a4be2a0d592267dc61  /home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta
+2b5649379e078c5405c431c370a2737e787325d8927d343e4303c864b8df4f00  /home/tangzhizhuo/datasets/kernels/mipseb/modules/mii.ko
+c07e3bdff4f5216a2f00a7c05e6468978d5f4a645f1e14153b508871ed86c383  /home/tangzhizhuo/datasets/kernels/mipseb/modules/pcnet32.ko
+bdd2bfdd1b8ba63cc9ab66d3ac547650015564c93eb0790c300a9cfbdfe969fa  emu_boot_probe.py
+=== Original firmware ===
+ 18534464 sample.fw
+ 18534400 _work/image.tar
+ 18516164 _work/image/series_vmlinux.bix
+ 21461500 _work/vmlinux.bin
+ 73913344 _work/root.cpio
+150959872 total
+82ab699eacfbdd978695fff658e3007ff56b8689528514092abb8bc0b58eb9c4  _work/image/series_vmlinux.bix
+4022792a5fec345ac4caf7bac67fbe5a35dfe31736695330c516ad144c0b9595  _work/vmlinux.bin
+d852a816a07dd68c4e6d38d6b05459ccc77db0bb543eedffc187acc18a683463  _work/root.cpio
+1.00.01.02
+Realtek/SDK Version 3.2.0 --  Thu Dec 3 16:04:29 PHT 2020
+::sysinit:/etc/rc
+ttyS0::respawn:/bin/sh
+_work/rootfs/lib/modules/3.18.24/kernel/drivers/net/switch/rtcore/rtcore.ko: ELF 32-bit MSB relocatable, MIPS, MIPS32 rel2 version 1 (SYSV), BuildID[sha1]=dd7a5da03d7e6fa66951e2c0bf2b763a5617b2d6, not stripped
+  [    48]  depends=
+  [    5a]  vermagic=3.18.24 mod_unload modversions MIPS32_R2 32BIT 
+=== Original etc/rc with line numbers ===
+     1	#!/bin/sh
+     2	
+     3	#
+     4	# create essential directory
+     5	#
+     6	mkdir /var/empty
+     7	mkdir /dev/pts
+     8	
+     9	#
+    10	# mount process
+    11	#
+    12	mount -t devpts devpts /dev/pts
+    13	mount -t proc proc /proc
+    14	mount -t sysfs sysfs /sys
+    15	mknod /dev/ubi_ctrl c 10 59
+    16	ubiattach /dev/ubi_ctrl  -O 2048 -m 4
+    17	
+    18	echo "5 4 1 7" > /proc/sys/kernel/printk
+    19	
+    20	#
+    21	# insert kernel module if exist
+    22	# default path is /lib/modules/3.18.24/kernel
+    23	#
+    24	if [ -d "/lib/modules/3.18.24/kernel" ]; then
+    25	cd /lib/modules/3.18.24/kernel
+    26	fi
+    27	
+    28	cat /proc/meminfo > /tmp/mem_log_rtsdk_start
+    29	
+    30	RESULT=1
+    31	if [ -f "drivers/net/switch/rtcore/rtcore.ko" ]; then
+    32		insmod drivers/net/switch/rtcore/rtcore.ko
+    33		RESULT=$?
+    34	else
+    35	    if [ -f "/lib/modules/rtcore.ko" ]; then
+    36	    	insmod /lib/modules/rtcore.ko
+    37	    	RESULT=$?
+    38	    fi
+    39	fi
+    40	
+    41	if [ $RESULT -eq 0 ] && [ -f "drivers/net/switch/rtk/rtk.ko" ]; then
+    42		insmod drivers/net/switch/rtk/rtk.ko
+    43		RESULT=$?
+    44	else
+    45	    if [ $RESULT -eq 0 ] && [ -f "/lib/modules/rtk.ko" ]; then
+    46	    	insmod /lib/modules/rtk.ko
+    47	    	RESULT=$?
+    48	    fi
+    49	fi
+    50	
+    51	if [ $RESULT -eq 0 ] && [ -f "drivers/net/switch/rtnic/rtnic.ko" ]; then
+    52	    insmod drivers/net/switch/rtnic/rtnic.ko
+    53		RESULT=$?
+    54	else
+    55	    if [ $RESULT -eq 0 ] && [ -f "/lib/modules/rtnic.ko" ]; then
+    56	        insmod /lib/modules/rtnic.ko
+    57	    	RESULT=$?
+    58	    fi
+    59	fi
+    60	
+    61	if [ $RESULT -eq 0 ] && [ -f "/lib/model/model.ko" ]; then
+    62		insmod /lib/model/model.ko
+    63		RESULT=$?
+    64	fi
+    65	
+    66	if [ $RESULT -eq 0 ] && [ -f "net/switch/rtdrv/rtdrv.ko" ]; then
+    67		insmod net/switch/rtdrv/rtdrv.ko
+    68		RESULT=$?
+    69	else
+    70	    if [ $RESULT -eq 0 ] && [ -f "/lib/modules/rtdrv.ko" ]; then
+    71	        insmod /lib/modules/rtdrv.ko
+    72	    	RESULT=$?
+    73	    fi
+    74	fi
+    75	
+    76	if [ $RESULT -eq 0 ] && [ -f "/lib/modules/rise.ko" ]; then
+    77		insmod /lib/modules/rise.ko
+    78		RESULT=$?
+    79	fi
+    80	
+    81	if [ -f "/lib/modules/rlapp.ko" ]; then
+    82		insmod /lib/modules/rlapp.ko
+    83		RESULT=$?
+    84	fi
+    85	
+    86	if [ $RESULT -eq 0 ] && [ -f "drivers/net/tun.ko" ]; then
+    87		insmod drivers/net/tun.ko
+    88		RESULT=$?
+    89		echo "Insmod TAP/TUN module success."
+    90	fi
+    91	
+    92	cd /
+    93	
+    94	
+    95	cat /proc/meminfo > /tmp/mem_log_rtsdk_finish
+    96	
+    97	#
+    98	# network interface configuration
+    99	#
+   100	ifconfig lo 127.0.0.1
+   101	#route add -net 127.0.0.0 netmask 255.255.255.0 lo
+   102	
+   103	#ifconfig eth0 192.168.1.1
+   104	
+   105	mkdir /mnt/data/
+   106	mkdir /mnt/data/iss_config/
+   107	mkdir /mnt/data/recovery_config/
+   108	
+   109	rescueflag=`fw_printenv rescue_flag | grep rescue_flag= | awk 'BEGIN {FS="="}; {print $2}'`
+   110	if [ "${rescueflag}" == "rescue" ]; then
+   111	mount -t jffs2 /dev/mtdblock3 /mnt/data/recovery_config/
+   112	else
+   113	mount -t jffs2 /dev/mtdblock7 /mnt/data/recovery_config/
+   114	fi
+   115	
+   116	mount -t ubifs ubi0:rootfs /mnt/data/iss_config/ 2> /tmp/Mount_Check.txt
+   117	if [ -s /tmp/Mount_Check.txt ]
+   118	   then
+   119	   rescueflag=`fw_printenv rescue_flag | grep rescue_flag= | awk 'BEGIN {FS="="}; {print $2}'`
+   120	   if [ "${rescueflag}" == "rescue" ]; then
+   121	      ubidetach /dev/ubi_ctrl -m 7
+   122	      flash_eraseall /dev/mtd7
+   123	      nandwrite -p /dev/mtd7 /bin/ubi.img
+   124	      ubiattach /dev/ubi_ctrl -m 7
+   125	      mount -t ubifs ubi0:rootfs /mnt/data/iss_config/
+   126	   else
+   127	      ubidetach /dev/ubi_ctrl -m 4
+   128	      flash_eraseall /dev/mtd4
+   129	      nandwrite -p /dev/mtd4 /bin/ubi.img
+   130	      ubiattach /dev/ubi_ctrl -m 4
+   131	      mount -t ubifs ubi0:rootfs /mnt/data/iss_config/
+   132	   fi
+   133	
+   134	   if [ -f /mnt/data/recovery_config/Backup_Recovery_Config.tar.gz ]; then
+   135	      tar -C /mnt/data/iss_config -zxvf /mnt/data/recovery_config/Backup_Recovery_Config.tar.gz > /dev/null 2>&1
+   136	      sync; sync;
+   137	   fi 
+   138	
+   139	   fw_printsys ubi_recovery > /dev/null 2>&1
+   140	   if [ "$?" -eq "0" ]
+   141	   then
+   142	      ubi_re=`fw_printsys ubi_recovery | grep ubi_recovery= | awk 'BEGIN {FS="="}; {print $2}'`
+   143	      ubi_re=`expr $ubi_re + 1`
+   144	      fw_setsys ubi_recovery ${ubi_re}
+   145	   else
+   146	      fw_setsys ubi_recovery 1
+   147	   fi
+   148	fi
+   149	
+   150	magicnum=`fw_printenv magic_number | grep magic_number= | awk 'BEGIN {FS="="}; {print $2}'`
+   151	
+   152	if [ ! -e /mnt/data/iss_config/current_config/ ]; 
+   153	   then
+   154	   mkdir /mnt/data/iss_config/current_config/;
+   155	   if [ -f /bin/iss_${magicnum}.conf ]; then
+   156	       cp /bin/iss_${magicnum}.conf /mnt/data/iss_config/current_config/iss.conf
+   157	       else
+   158	       cp /bin/iss.conf /mnt/data/iss_config/current_config/iss.conf
+   159	   fi;   
+   160	   cp /bin/sslservcert /mnt/data/iss_config/current_config/
+   161	   echo "default_config=1" >> /mnt/data/iss_config/current_config/default_config
+   162	   sync
+   163	else
+   164	   if [ -f /mnt/data/iss_config/current_config/default_config ];
+   165	       then
+   166	       rm /mnt/data/iss_config/current_config/default_config
+   167	   fi;
+   168	   echo "default_config=0" >> /mnt/data/iss_config/current_config/default_config
+   169	fi;
+   170	
+   171	if [ -e /mnt/data/iss_config/current_config/SNPSR.conf ];
+   172	   then
+   173	        mv -f /mnt/data/iss_config/current_config/SNPSR.conf /mnt/data/iss_config/current_config/SNCSR.conf
+   174			echo "default_config=1" > /mnt/data/iss_config/current_config/default_config
+   175	fi;
+   176	
+   177	if [ ! -e /mnt/data/iss_config/current_config/SNCSR.conf ];
+   178	   then
+   179	       if [ -f /bin/iss_${magicnum}.csr ]; then
+   180	        cp /bin/iss_${magicnum}.csr /mnt/data/iss_config/current_config/SNCSR.conf
+   181	           echo "default_config=1" > /mnt/data/iss_config/current_config/default_config
+   182	       fi;
+   183	fi;
+   184	
+   185	if [ ! -f /mnt/data/iss_config/current_config/banner.txt ]; 
+   186	    then
+   187	    cp /bin/banner.txt /mnt/data/iss_config/current_config/
+   188	    sync
+   189	fi;
+   190	
+   191	if [ ! -f /mnt/data/iss_config/current_config/passwd ]; 
+   192	    then
+   193	    cp /etc/passwd /mnt/data/iss_config/current_config/
+   194	    cp /etc/group /mnt/data/iss_config/current_config/
+   195	    sync
+   196	fi;
+   197	
+   198	mkdir /tmp/app/
+   199	ln -s /mnt/data/iss_config/current_config  /tmp/app/
+   200	
+   201	if [ -f /sbin/ubusd ]; 
+   202	    then
+   203	    ubusd &
+   204	fi;
+   205	#if [ -f /sbin/uhttpd ]; 
+   206	#    then
+   207	#    mkdir /www
+   208	#    uhttpd -p 80 -h /www -u /api -a b -X d &
+   209	#fi;
+   210	if [ -f /sbin/uhttpd ]; 
+   211	    then
+   212	    mkdir /www
+   213	    uhttpd -p 8000 -h /www -u /api -a b -X d &
+   214	#    uhttpd -s 443 -C /etc/ssl/certs/device.crt -K /etc/ssl/certs/device.key -h /www -u /api -a b -X d &
+   215	fi;
+   216	
+   217	if [ -f /usr/sbin/telnetd ]; 
+   218	    then
+   219	    telnetd -p 8088 &
+   220	fi;
+   221	
+   222	if [ -f /mnt/data/iss_config/current_config/passwd_jwt ];
+   223	    then
+   224	    cp /mnt/data/iss_config/current_config/passwd_jwt  /etc/passwd
+   225	    sync
+   226	fi;
+   227	
+   228	#
+   229	# start application
+   230	#
+   231	#if [ $RESULT -eq 0 ] && [ -f "/bin/diag" ]; then
+   232	#	diag
+   233	#fi
+   234	cd /tmp/app/
+   235	mtd_debug read /dev/mtd5 0 100  image1.img 2> /dev/null
+   236	CreateImage -r ./image1.img > image1.txt
+   237	mtd_debug read /dev/mtd6 0 100  image2.img 2> /dev/null
+   238	CreateImage -r ./image2.img > image2.txt
+   239	CreateImage -a checkmagic_number
+   240		Mercury.snos 

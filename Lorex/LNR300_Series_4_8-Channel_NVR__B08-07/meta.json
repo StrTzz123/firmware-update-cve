@@ -1,0 +1,83 @@
+{
+  "id": "B08-07",
+  "vendor": "Lorex",
+  "product": "LNR300 Series 4/8-Channel NVR (LNR340/LNR380, firmware V2.2.7 build 131218, digicap.dav 2.2.7.9; Linux 2.6.37 TI DaVinci, ARMv7 EABI5, uClibc)",
+  "title": "Lorex LNR300 Series NVR firmware V2.2.7: the update package digicap.dav is validated only by a XOR-obfuscated header (16-byte hard-coded key), a magic 'SWKH', two plain byte-sum checksums, compatibility bytes and memcmp(devDes, \"Lorex\", 5) - no signature or MAC; a forged image with recomputed byte sums passes the vendor checkFirmware() and sys_upg_write_flash_one_file() and is written to the firmware directory (executed as root by start.sh at the next boot)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); related: CWE-354 (Improper Validation of Integrity Check Value), CWE-798 (Use of Hard-coded Credentials: FTP user 'hikvision' / password 'HV2013vis@n'), CWE-319 (Cleartext Transmission: FTP download)",
+  "cvss31": "7.5 CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss31_score": 7.5,
+  "cvss31_note": "Scored for the credential-free path: on-path substitution of the plaintext FTP download that the device performs with hard-coded credentials (AC:H), started by the operator from the upgrade menu (UI:R). Variants: UI:N -> 8.1 if an automatic check exists (none found); authenticated upload through Web/PSIA or NetSDK with the upgrade right: AV:N/AC:L/PR:L/UI:N -> 8.8 (7.2 with PR:H). The entry-point permission model was not re-derived in this pass. Impact assumes the written files are activated by /home/hik/start.sh at the next boot (read from the image, not exercised).",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_08/lorex/LNR300_SERIES_FIRMWARE_4CH_8CH_V2.2.7.zip",
+  "sha256": "07218fcaf3adf6d20d67f2a09f050732793a5da28f1c79e935d8c51978e2ed4c",
+  "inner_image": {
+    "name": "digicap.dav",
+    "size": 13710700,
+    "sha256": "7245377c52cce8148f5af95c9402fe506327dcacfb7eb7102dc1e784c2df9a66",
+    "header": "XOR-obfuscated 1076-byte header: magic SWKH (0x484B5753), header_check_sum 0xBDA2 = byte sum [0x0C,0x434), header_length 1076, 23 entries of 0x2C bytes (name[36], size at +0x24, byte-sum checkSum at +0x28), language 1, device_class 0x10, oemCode 0xFFFFFFFF, devDes 'Lorex'; no signature field"
+  },
+  "updater": "home/app/hicore (from hicore.tar.gz), 9458180 bytes, sha256 59a72a9565a61c00b42354ebba87b4ec9042c76a92a7a08fe5764c0990722871; system/upgrade/upgrade.c: readFirmHeader 0xF87A8, checkFirmware 0xF83B0, convertFirmHeader 0xF4AC0 (key at 0x6D49F4), sys_upg_write_flash_one_file 0xF6350, sys_upg_write_flash_files 0xF69C0, sys_upg_net 0xF8CDC, sys_upg_ftp_check_version_ex 0xF96D8",
+  "file_url": "https://www.lorextechnology.com/downloads/security-nvr/LNR300-Series/LNR300_SERIES_FIRMWARE_4CH_8CH_V2.2.7.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "home/app/hicore checkFirmware @0xF83B0: convertFirmHeader (XOR with the .rodata key), byte-sum loop 0xF8410-0xF8420, magic compare 0xF8430, header_length / checksum compare 0xF84D4-0xF84E0, language / oemCode checks, final memcmp(header+0x31, \"Lorex\", 5) 0xF8754",
+    "image/2.png": "home/app/hicore sys_upg_write_flash_one_file @0xF6350: remove(path), fopen64(path, \"wb\") 0xF63D0 before any check, per-file byte-sum loop 0xF6414-0xF6420, compare with entry->checkSum 0xF6430, branch to the fwrite loop 0xF6434",
+    "image/3.png": "hicore .rodata: 16-byte XOR key at 0x6D49F4, the key load and index computation in convertFirmHeader @0xF4AC0, FTP strings 'HV2013vis@n' (0x6D5C6C), 'RETR %s' (0x6D5C78), 'hikvision' (0x6C8118), '72.167.183.48' (0x6D5E80) with the code addresses that reference them",
+    "image/4_emulation.png": "Level 2 (qemu-arm -L / with the vendor uClibc inside a bwrap jail): entry-patched vendor hicore - forged.dav: checkFirmware returned 0, sys_upg_write_flash_one_file returned 0, exit 0; tampered_stale_sum.dav: header 0, '[CRIT][system/upgrade/upgrade.c #1371]: iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!', returned 3; badmagic / baddevdes: returned 3; host-side check of the written files",
+    "image/5_emulation.png": "Full system (qemu-system-arm -M virt, Debian armmp kernel, vendor initramfs): the same stub runs natively in the guest on the vendor rootfs - forged.dav accepted and 'chmod 4777 /bin/busybox' present in the written /home/hik/start.sh; tampered_stale_sum.dav rejected with the iChkSum error"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv7 EABI5, uClibc 0.9.x, /lib/ld-uClibc.so.0). Full system: qemu-system-arm -M virt,highmem=off -cpu cortex-a15 with Debian vmlinuz-6.1.0-50-armmp and the vendor initramfs; user mode: qemu-arm -L / in a bwrap jail",
+    "command": "export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH; cd poc; python3 -I build.py LNR300_SERIES_FIRMWARE_4CH_8CH_V2.2.7.zip <work>; python3 -I matrix.py . <work>/l2; python3 -I fs_run.py build <work>/rootfs/fs <work>/l2 <work>/fs; python3 -I fs_run.py run <work>/fs   [matrix.py -> run_l2.py: bwrap --unshare-all --die-with-parent --ro-bind /usr/bin/qemu-arm /usr/bin/qemu-arm --ro-bind <l2>/jail/lib /lib --ro-bind <l2>/images /images --ro-bind <l2>/hicore_stub /hicore_stub --bind <l2>/rw/home_hik /home/hik --tmpfs /tmp --dev /dev -- /usr/bin/qemu-arm -L / /hicore_stub /images/<img>.dav [9]; fs_run.py: qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024M -accel tcg -nodefaults -serial stdio -kernel vmlinuz-6.1.0-50-armmp -initrd virt.cpio -append 'console=ttyAMA0,115200 rdinit=/lab/init rootfstype=ramfs panic=-1']",
+    "observed": "Level 2 (poc/emu/l2_log.txt, l2_matrix_summary.txt): orig.dav -> checkFirmware returned 0 (magic SWKH, header_check_sum 0xbda2, 23 files, devDes Lorex), sys_upg_write_flash_one_file(start.sh) returned 0, written file == vendor start.sh; forged.dav (start.sh line replaced by 'chmod 4777 /bin/busybox', entry sum 0x13eeb and header sum 0xbe6e recomputed) -> checkFirmware returned 0, sys_upg_write_flash_one_file returned 0, exit 0, written /home/hik/start.sh == modified payload; tampered_stale_sum.dav -> checkFirmware 0, '[CRIT][system/upgrade/upgrade.c #1371]: iChkSum=0x13eeb,pFileHead[9].checkSum=0x13f1e error!!!', returned 3, 0-byte file; badmagic.dav (SWKX) -> returned 3; baddevdes.dav (LoreX) -> returned 3. Full system (poc/emu/fs_console.log): vendor BusyBox init, inittab, rcS and /home/hik/start.sh run on QEMU virt; in the guest the same stub, executed natively, gives identical results for the three images ('[lab] written /home/hik/start.sh == start.sh payload of forged.dav', 'chmod 4777 /bin/busybox'). Both runs were repeated from a clean scratch directory with the packaged poc/ scripts with identical output; no QEMU process left.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed dynamically, with the unmodified vendor functions: the only integrity values of an image are byte sums and a XOR obfuscation with a hard-coded key, so a modified image is rejected with the shipped sums (iChkSum error, return 3) and accepted and written after restamping (return 0). NOT confirmed end to end: the vendor daemon hicore does not start in emulation (its watchdog / hikio initialisation fails with errno 6 and it dies with SIGSEGV, exit 139; the vendor 2.6.37 TI8148 kernel has no QEMU machine), so the HTTP / PSIA / NetSDK / FTP delivery of the image, the /dev/hikio erase path, the reboot and the activation of the forged image were not exercised - that part rests on static analysis. Lab deviations: the driver is a scratch copy of hicore whose main() is replaced by a stub (1131 bytes, ELF entry 0xdb58, loader and libraries untouched; poc/emu/patch_diff.txt); the device capability table at 0xFC90BC is filled by the stub with language 1 / device_class 0x10 (the values of the vendor header) because hicore's start-up code does not run; /home/hik in the jail and in the VM is a scratch directory, on the device the JFFS2 partition that start.sh unpacks at boot.",
+    "evidence": "poc/emu/l2_log.txt, poc/emu/l2_matrix_summary.txt, poc/emu/fs_console.log, poc/emu/fs_run.log, poc/emu/patch_diff.txt, poc/emu/hicore_stub.stub.S; scripts poc/{build.py,dav.py,rootfs.py,forge.py,make_harness.py,run_l2.py,matrix.py,fs_run.py}; earlier independent boot record emulation_evidence/ (README_run.md, console.log: 'failed to open watchdog', errno 6, 'hicore exit=139'; boot.json: NoWebDaemon; netstat.txt: FTP 21 / Telnet 23 only)",
+    "complements": "emulation_evidence/README_run.md (Codex, 2026-12-29 02:44-02:52 +08:00): full-system boot of the vendor userland; hicore stops at the watchdog, 9 x GET / reset, no upgrade request sent. My fs_run.py reproduces that boot and adds the in-guest execution of the vendor check functions."
+  },
+  "poc": [
+    "poc/README.md",
+    "poc/build.py",
+    "poc/dav.py",
+    "poc/emu/fs_console.log",
+    "poc/emu/fs_run.log",
+    "poc/emu/hicore_main_original.bin",
+    "poc/emu/hicore_stub.stub.S",
+    "poc/emu/l2_log.txt",
+    "poc/emu/l2_matrix_summary.txt",
+    "poc/emu/patch_diff.txt",
+    "poc/forge.py",
+    "poc/fs_run.py",
+    "poc/hdis.py",
+    "poc/make_harness.py",
+    "poc/make_shots.py",
+    "poc/matrix.py",
+    "poc/plt.py",
+    "poc/rootfs.py",
+    "poc/run_l2.py",
+    "poc/static/checkFirmware_disasm.txt",
+    "poc/static/convertFirmHeader_disasm.txt",
+    "poc/static/ftp_strings_xref.txt",
+    "poc/static/hicore_segments.txt",
+    "poc/static/write_one_file_disasm.txt",
+    "poc/static/xor_key.txt",
+    "poc/shot_specs/1.json",
+    "poc/shot_specs/2.json",
+    "poc/shot_specs/3.json",
+    "poc/shot_specs/4_emulation.json",
+    "poc/shot_specs/5_emulation.json"
+  ],
+  "notes": "Re-verified on the server against the ZIP (sha256 07218fca...2ed4c): XOR header decode (key bacdbcfed6caddd3bab9a3abbfcbb5be at hicore 0x6D49F4, index (i%16+i/16)%16), header byte sum 0xBDA2 over [0x0C,0x434), 23/23 entry byte sums, capstone listings of checkFirmware / convertFirmHeader / sys_upg_write_flash_one_file / sys_upg_write_flash_files, literal references of the FTP strings, and the QEMU runs. The NO_VERIFY verdict of state/batch_08_reports/B08-07 (report.md, verdict.json) holds; no analysis_recheck report exists for B08-07 and the queue entry has no cve_note. Corrections / additions to the first analysis: (1) the 'Lorex' comparison at 0xF8754 is memcmp (PLT 0xD29C), not strncmp; (2) checkFirmware has exactly one caller, readFirmHeader @0xF87A8 (call at 0xF8A74), which first decodes the 0x40-byte prefix and bounds the file count to 1..32; (3) the per-file check exists in two functions - sys_upg_write_flash_one_file @0xF6350 (loop 0xF6414-0xF6420, compare 0xF6430; executed here) and sys_upg_write_flash_files @0xF69C0 (0xF6B6C-0xF6B7C, 0xF6B88; cited by the first analysis) - and the destination file is created with fopen64(path, \"wb\") before the check (vendor log line upgrade.c #1360 / #1371); (4) the header field layout is magic @0x00, header_check_sum @0x04, header_length @0x08, file count @0x0C. Not re-derived (taken from the first analysis): the Web/PSIA/NetSDK handler addresses and their permission checks, the 'no rollback protection' statement, the 'CyaSSL RSA code unreferenced' statement, and the default-credential finding. ssh Tsinghua is not usable from this host (it is the server itself); everything was done locally and written only inside report_dir. emu_boot_probe.py (Level 1 helper) returns NoWebDaemon for this rootfs because hicore needs the TI board."
+}

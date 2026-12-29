@@ -1,0 +1,362 @@
+HTTP/1.1 200 OK
+Connection: close
+Content-Length: 14284
+Content-Type: text/html
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/html">
+<head>
+    <meta charset="UTF-8">
+    <!-- import CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/element-ui/2.15.2/theme-chalk/index.min.css">
+</head>
+<body>
+
+<div id="app" class="app">
+    <div class="grid-content bg-light-red">
+        <el-row>
+            <p style="font-style: italic; font-family: 'Courier New'; font-weight:bold; font-size: larger" align="center">
+                SC CONTROL
+            </p>
+        </el-row>
+        <el-row>
+            <label>设置日志级别</label>
+            <el-select v-model="log_level" placeholder="请选择">
+                <el-option
+                        v-for="item in options"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value">
+                </el-option>
+            </el-select>
+            <el-button @click="set_log_level()">设置</el-button>
+        </el-row>
+        <el-row>sid:<el-input v-model="sid" placeholder="请输入内容" style="width:300px"></el-input></el-row>
+        <el-row>userId:<el-input v-model="userId" placeholder="请输入内容" style="width:300px"></el-input></el-row>
+    </div>
+    <div class="grid-container green">
+        <div class="grid-content bg-light-blue" v-for="status in cloud_status">
+            <div class="grid-content bg-light-green">
+                <el-row>
+                    <el-switch
+                            v-model="cloud_info[status.id].open_reg"
+                            active-color="#13ce66"
+                            active-text="打开注册"
+                            inactive-text="关闭注册"
+                            inactive-color="#ff4949"
+                            @change="on_reg_change(status.id)">
+                    </el-switch>
+                </el-row>
+                <el-row>邀请码:<el-input v-model="cloud_info[status.id].invite_code" placeholder="请输入邀请码" style="width:300px"></el-input></el-row>
+                <el-row>服务器地址:<el-input v-model="cloud_info[status.id].cloud_address" placeholder="请输入服务器地址" style="width:300px"></el-input></el-row>
+                <el-row>
+                    是否使用https<el-switch
+                            v-model="cloud_info[status.id].enable_ssl"
+                            active-color="#13ce66"
+                            inactive-color="#ff4949">
+                    </el-switch>
+                </el-row>
+                <el-row>http端口:<el-input v-model="cloud_info[status.id].http_port" placeholder="请输入内容" style="width:300px"></el-input></el-row>
+                <el-row>https端口:<el-input v-model="cloud_info[status.id].https_port" placeholder="请输入内容" style="width:300px"></el-input></el-row>
+            </div>
+            <div class="grid-content bg-purple-gray">
+                <el-row><el-tag type="item" class="badge-player">是否打开注册：{{status['is-cloud-set']}}</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">云服务状态：{{status['cloud-status-str']}}({{status['cloud-status']}})</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">注册状态：{{status['cloud-reg-status-str']}}({{status['cloud-reg-status']}})</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">是否开启ssl：{{status['cloud-enable-https']}}</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">云服务地址：{{status['cloud-ip-addr']}}</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">注册码：{{status['cloud-code']}}</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">http端口：{{status['cloud-http-port']}}</el-tag></el-row>
+                <el-row><el-tag type="item" class="badge-player">https端口：{{status['cloud-https-port']}}</el-tag></el-row>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+<!-- import Vue before Element -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.6.14/vue.min.js"></script>
+<!-- import JavaScript -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/element-ui/2.15.2/index.js"></script>
+<!--<script src="js/axios.min.js"></script>-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/0.21.1/axios.min.js"></script>
+<script>
+    function get_cloud_state_str(state) {
+        if (state == 0) {
+            return "none";
+        } else if (state == 35) {
+            return "online";
+        } else if (state == 36) {
+            return "offline";
+        }
+        return "unknown";
+    }
+    function get_reg_state_str(state) {
+        if (state == 27) {
+            return "init";
+        } else if (state == 2) {
+            return "registering";
+        } else if (state == 201) {
+            return "registered";
+        } else if (state == 202) {
+            return "connecting";
+        } else if (state == 104) {
+            return "deleted";
+        } else if (state == 103) {
+            return "waiting";
+        } else if (state == 102) {
+            return "refused";
+        } else if (state == 101) {
+            return "accepted";
+        } else if (state == -1) {
+            return "err_passwd";
+        } else if (state == -14) {
+            return "not found";
+        } else if (state == -7) {
+            return "err_key";
+        }
+        return "unknown";
+    }
+    new Vue({
+        el: '#app',
+        data: function() {
+            return {
+                cloud_status:  [],
+                reg_server_num: 0,
+
+                cloud_info:[
+                    {
+                        http_port:80,
+                        https_port:443,
+                        enable_ssl:false,
+                        cloud_address:null,
+                        invite_code:null,
+                        open_reg:false,
+                        cloud_index:0
+                    },
+                    {
+                        http_port:80,
+                        https_port:443,
+                        enable_ssl:false,
+                        cloud_address:null,
+                        invite_code:null,
+                        open_reg:false,
+                        cloud_index:1
+                    },
+                    {
+                        http_port:80,
+                        https_port:443,
+                        enable_ssl:false,
+                        cloud_address:null,
+                        invite_code:null,
+                        open_reg:false,
+                        cloud_index:2
+                    }
+                ],
+                sid:null,
+                userId:"Admin",
+
+                options: [{
+                    value: '1',
+                    label: 'ERROR'
+                }, {
+                    value: '2',
+                    label: 'WARN'
+                }, {
+                    value: '3',
+                    label: 'INFO'
+                }, {
+                    value: '4',
+                    label: 'DEBUG'
+                }, {
+                    value: '5',
+                    label: 'TRACE'
+                }],
+                log_level: 3
+            };
+        },
+        mounted () {
+            this.timer = setInterval(this.get_cloud_status, 1000);
+            // this.get_cloud_status();
+        },
+        beforeDestroy() {
+            clearInterval(this.timer);
+        },
+        methods: {
+            set_log_level() {
+                console.log("set log level to ", this.log_level);
+                axios.get("/cloud-api?method=config&loglevel=" + this.log_level).then(
+                ).catch(
+                    error => {
+                        this.$notify.error({
+                            title: '警告',
+                            message: '设置日志级别超时'
+                        });
+                    }
+                )
+            },
+            reg_cloud(index) {
+                var enable = 0;
+                document.cookie = "sid="+this.sid;
+                document.cookie = "userId="+this.userId;
+                if (this.cloud_info[index].enable_ssl) enable = 1;
+                axios.get("/cloud-api?method=cloud-reg-ex&id=" + index + "&cloud-enable-https="+enable+"&cloud-ip-addr="+
+                    this.cloud_info[index].cloud_address + "&cloud-http-port="+this.cloud_info[index].http_port+"&cloud-https-port="+
+                    this.cloud_info[index].https_port+"&cloud-code="+this.cloud_info[index].invite_code).then(
+                    response => (
+                        console.log("reg, info:" + this.cloud_info[index])
+                    )
+                ).catch(
+                    error => {
+                        this.$notify.error({
+                            title: '警告',
+                            message: '注册接口调用超时'
+                        });
+                        console.log("注册接口调用超时");
+                    }
+                )
+            },
+            unreg_cloud(index) {
+                document.cookie = "sid="+this.sid;
+                document.cookie = "userId="+this.userId;
+                axios.get("/cloud-api?method=cloud-unreg-ex&id=" + index).then(
+                    response => (
+                        console.log("unreg, index:" + index)
+                    )
+                ).catch(
+                    error => {
+                        this.$notify.error({
+                            title: '警告',
+                            message: '取消注册接口调用超时'
+                        });
+                        console.log("取消注册接口调用超时");
+                    }
+                )
+            },
+            on_reg_change(index) {
+                if (this.cloud_info[index].open_reg) {
+                    this.reg_cloud(index);
+                } else {
+                    this.unreg_cloud(index);
+                }
+            },
+            get_cloud_status() {
+                axios.get("/cloud-api?method=cloud-status-ex").then(
+                    response => {
+                        if (response["data"]["result"] == 0) {
+                            this.reg_server_num = response["data"]["number"];
+                            this.cloud_status = response["data"]["status"];
+                            if (this.sid == null) {
+                                this.sid = this.getCookie("sid-" + response["data"]["device_id"]);
+                            }
+                            // console.log(this.cloud_status);
+                            for (let i = 0; i < this.cloud_status.length; i ++) {
+                                var cloud_status = this.cloud_status[i];
+                                if (this.cloud_info[i].cloud_address == null) {
+                                    this.cloud_info[i].cloud_address = cloud_status["cloud-ip-addr"];
+                                }
+                                if (this.cloud_info[i].invite_code == null) {
+                                    this.cloud_info[i].invite_code = cloud_status["cloud-code"];
+                                }
+                                this.cloud_status[i]["cloud-status-str"] = get_cloud_state_str(this.cloud_status[i]["cloud-status"]);
+                                this.cloud_status[i]["cloud-reg-status-str"] = get_reg_state_str(this.cloud_status[i]["cloud-reg-status"]);
+                            }
+                        } else {
+                            for (let i = 0; i < this.cloud_status.length; i ++) {
+                                this.cloud_status[i] = {state: "error:" + response["data"]["result"]};
+                            }
+                        }
+                    }
+                ).catch(
+                    error => {
+                        this.$notify.error({
+                            title: '警告',
+                            message: '获取状态超时'
+                        });
+                        console.log("获取状态超时");
+                    }
+                )
+            },
+            arraySpanMethod({ row, column, rowIndex, columnIndex }) {
+                if (rowIndex % 2 === 0) {
+                    if (columnIndex === 0) {
+                        return [1, 2];
+                    } else if (columnIndex === 1) {
+                        return [0, 0];
+                    }
+                }
+            },
+            getCookie(name) {
+                const value = `; ${document.cookie}`;
+                const parts = value.split(`; ${name}=`);
+                if (parts.length === 2) return parts.pop().split(';').shift();
+                return null;
+            },
+            objectSpanMethod({ row, column, rowIndex, columnIndex }) {
+                if (columnIndex === 0) {
+                    if (rowIndex % 2 === 0) {
+                        return {
+                            rowspan: 2,
+                            colspan: 1
+                        };
+                    } else {
+                        return {
+                            rowspan: 0,
+                            colspan: 0
+                        };
+                    }
+                }
+            }
+        }
+    })
+</script>
+<style>
+    .dialog-label {
+        margin-top:10px;
+        font-size: 14px;
+    }
+    .bg-purple-dark {
+        background: #99a9bf;
+    }
+    .bg-purple-gray {
+        background: #eeeeee;
+    }
+    .bg-light-green {
+        background: #d0ffd0;
+    }
+    .bg-light-red {
+        background: #ffd0d0;
+    }
+    .bg-light-blue {
+        background: #e0e0ff;
+    }
+    .bg-purple {
+        background: #d3dce6;
+    }
+    .bg-purple-light {
+        background: #e5e9f2;
+    }
+    .grid-container {
+        display: grid;
+        grid-template-columns: auto auto auto;
+        background-color: #d0ffd0;
+        padding: 10px;
+    }
+    .grid-content {
+        border-radius: 4px;
+        min-height: 36px;
+        padding: 10px;
+        /*width:480px;*/
+    }
+    .grid-cloud {
+        border-radius: 4px;
+        min-height: 36px;
+        width:480px;
+    }
+    .badge-player {
+        margin: 10px 10px 10px 10px;
+    }
+    .app {
+        width:1650px;
+    }
+</style>
+</html>

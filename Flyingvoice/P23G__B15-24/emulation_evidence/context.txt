@@ -1,0 +1,114 @@
+=== firmware/web detection candidates ===
+1027:                for name in ("lighttpd", "nginx", "uhttpd", "httpd", "mini_httpd", "boa", "goahead"):
+1058:        ("bin/goahead", "goahead"),
+=== kernel/module versions ===
+4b22e441f34c7c6ec39817121c3385a7ab553043332e1a176d45bb4173667dbd  /home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/lib/modules/nvram_fv.ko
+vermagic=5.4.179 mod_unload MIPS32_R2 32BIT 
+e586c2c8ee072c496fe727f2ca40172c418fd8b06de693aab2091b3180fc35b3  /home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/lib/modules/devmanage_test.ko
+vermagic=5.4.179 mod_unload MIPS32_R2 32BIT 
+374cb6d80e59e13cd716e7af4f023de3af344b2b4fbaacdedf5ff141c72ed0d0  /home/tangzhizhuo/datasets/kernels/malta_419_modules/mii.ko
+vermagic=4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT 
+8616ef71de30226d8b3626e8aa95ebbc7564645f947f35386e21fdcd23139dd3  /home/tangzhizhuo/datasets/kernels/malta_419_modules/pcnet32.ko
+vermagic=4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT 
+=== actual startup scripts ===
+---- /init
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+export INITRAMFS=1
+
+# switch to tmpfs to allow run daemons in jail on initramfs boot
+DIRS=$(echo *)
+NEW_ROOT=/new_root
+
+mkdir -p $NEW_ROOT
+mount -t tmpfs tmpfs $NEW_ROOT
+
+cp -pr $DIRS $NEW_ROOT
+
+exec switch_root $NEW_ROOT /sbin/init
+---- /etc/inittab
+::sysinit:/etc_ro/rcS
+---- /etc_ro/rcS
+#!/bin/sh
+
+/bin/mount -t proc proc /proc
+/bin/mount -t tmpfs mdev /dev
+/bin/mkdir -p /dev/pts
+/bin/mkdir -p /dev/shm
+/bin/mount -a
+
+/bin/mkdir -p /var/run
+
+/sbin/ifconfig lo up 
+
+makedevlinks.sh
+
+mknod /dev/fv_nvram c 211 0
+mknod /dev/fv_devmanage c 212 0
+insmod /lib/modules/nvram_fv.ko
+insmod /lib/modules/devmanage_test.ko
+
+mount_UserData_partition.sh
+device_init.sh
+set_mdev.sh
+
+enable_core_file=`nvram_get DBID_ENABLE_CORE_FILE`
+if [ "$enable_core_file" == "1" ] ; then
+	ulimit -c unlimited
+fi
+# Start all init scripts in /etc/init.d
+# executing them in numerical order.
+#
+
+for i in /etc_ro/rc.d/S??* ;do
+
+     # Ignore dangling symlinks (if any).
+     [ ! -f "$i" ] && continue
+
+     case "$i" in
+	*.sh)
+	    # Source shell script for speed.
+	    (
+		trap - INT QUIT TSTP
+		set start
+		. $i
+	    )
+	    ;;
+	*)
+	    # No sh extension, so fork subprocess.
+	    $i start
+		if [ "$?" == "9" ]; then
+			exit
+		fi
+	    ;;
+    esac
+done
+
+
+---- /etc_ro/rc.d/S35fv_goahead
+
+#!/bin/sh
+
+#Copyright (C) 2014 OpenWrt.org
+
+START=35
+
+goahead.sh
+
+
+
+=== factory LAN defaults ===
+WebInit=1
+lan_ipaddr=192.168.1.1
+lan_netmask=255.255.255.0
+lan_webport=80
+=== launch order and guest network wait ===
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/etc_ro/rc.d/S05fv_init:126:ubusd &
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/etc_ro/rc.d/S15fv_net:6:wait_net_link(){
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/etc_ro/rc.d/S15fv_net:8:	local max_wait_count=30
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/etc_ro/rc.d/S15fv_net:16:		max_wait_count=$wait_selected_link_timeout
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/etc_ro/rc.d/S15fv_net:23:			max_wait_count=$wait_net_link_timeout
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/etc_ro/rc.d/S15fv_net:217:wait_net_link
+/home/tangzhizhuo/lab_runs/B15-24/_work/rootfs/usr/sbin/goahead.sh:91:goahead &
+=== ubus socket ===
+/var/run/ubus/ubus.sock

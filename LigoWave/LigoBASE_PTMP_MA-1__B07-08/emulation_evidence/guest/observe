@@ -1,0 +1,30 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+snap() {
+  echo "== LAB SNAP $1 =="
+  cat /proc/uptime
+  cat /proc/1/cmdline | tr '\000' ' '; echo
+  ps
+  ifconfig -a
+  route -n
+  ls -l /etc/http/ /tmp/www/ /etc/wxee.json /tmp/config.json
+  echo "== LAB NET $1 =="
+  netstat -lntup || netstat -lntu
+  echo "== LAB ENDNET $1 =="
+}
+if [ "$1" = baseline ]; then
+  sleep 12
+else
+  n=0
+  while [ $n -lt 45 ]; do
+    sleep 1
+    n=$((n+1))
+    if pidof launchd >/dev/null; then echo "== LAB launchd detected after $n s =="; break; fi
+  done
+  sleep 2
+fi
+snap vendor
+if [ "$1" != baseline ] && [ -f /lab/web ]; then /bin/sh /lab/web "$1"; fi
+sleep 5
+snap final
+echo "== LAB READY =="

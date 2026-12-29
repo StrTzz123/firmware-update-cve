@@ -1,0 +1,19 @@
+payload.bin      : 65536 bytes  sha256=fcfd6a76b366a81190e3416cac16478f604ca2eee7a539f7824ed2c01d9b918c
+payload head     : b'B10-20 PoC: this is NOT a NETGEAR bootloader image (no header, no checksum)\ndevice:NOT-A-RAX120\n'
+payload sum&0xff : 0x07 (vendor images use 0xFF), 'device:RAX120' present: False
+request.body     : 65708 bytes (multipart/form-data; boundary=----B10-20PoCBoundary)
+bwrap exit status: 0
+---- commands the firmware ran through the stand-ins (xh_exec.log)
+xh: sh -c "[ ! -f /tmp/lang_file ] && nanddump /dev/mtd12
+xh: sh: "nanddump" finished with exit status 127
+xh: sh -c "rm /tmp/is_login_*> /dev/console"
+xh: applet 'rm' not provided in jail (exit 127)
+xh: sh: "rm" finished with exit status 127
+xh: fake datalib: SET  'auth_third_error' = '0'
+---- HTTP response (http_response.txt, 786 bytes)
+HTTP/1.0 401 Unauthorized
+Server: uhttpd/1.0.0
+Date: Tue, 29 Dec 2026 04:08:30 GMT
+X-Frame-Options: SAMEORIGIN
+Set-Cookie: auth_token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJleHAiOiI3MDAwODcxIiwiaXNzIjoid3d3Lm5ldGdlYXIuY29tIiwic3ViIjoiKG51bGwpIn0=.bf8e960c56ff0000000000000000000000000000000000000000000000000000; Path=/;
+WWW

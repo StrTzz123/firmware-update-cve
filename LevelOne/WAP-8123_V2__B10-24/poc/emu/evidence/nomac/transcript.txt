@@ -1,0 +1,39 @@
+
+==== 1_no_login_shell.log
+12:07:06.950 ** 2026-12-29T12:07:06+08:00 stage=nomac host 127.0.0.1:33319 -> guest 192.168.188.253:23 (telnetd)
+12:07:06.955 == tcp 127.0.0.1:33319
+12:07:07.116 <- BusyBox v1.28.3 () built-in shell (ash)
+12:07:07.116 <- / #
+12:07:09.956 ** first 3 s without sending anything: b'\r\n\r\nBusyBox v1.28.3 () built-in shell (ash)\r\n\r\n/ # '
+12:07:09.956 -> id
+12:07:09.971 <- uid=0(root) gid=0(root)
+12:07:10.066 -> cat /proc/uptime
+12:07:10.069 <- / #
+12:07:10.069 <- 39.57 19.18
+12:07:10.106 ** rc=0 : cat /proc/uptime
+12:07:10.106 -> head -1 /etc/shadow
+12:07:10.107 <- / #
+12:07:10.107 <- root:$1$/bM6TSbX$QgsaqcGeG4.mw8bkCNYF30:20816:0:99999:7:::
+12:07:10.107 <- / #
+12:07:10.137 ** rc=0 : head -1 /etc/shadow
+12:07:10.137 -> ps w | grep -E 'telnetd|configinit|checkmac'
+12:07:10.138 <-   660 root      1672 S    /bin/sh /etc/rc.common /etc/rc.d/S98configinit boot
+12:07:10.138 <-   802 root      1620 S    checkmac_agent 192.168.0.255
+12:07:10.138 <-   803 root      1608 S    telnetd -l /bin/sh
+12:07:10.138 <-   822 root      1604 S    grep -E telnetd|configinit|checkmac
+12:07:10.138 <- / #
+12:07:10.196 ** rc=0 : ps w | grep -E 'telnetd|configinit|checkmac'
+12:07:10.196 -> grep -n "telnetd" /etc/init.d/configinit
+12:07:10.198 <- 52:             killall telnetd
+12:07:10.198 <- 53:             telnetd -l /bin/sh &
+12:07:10.198 <- / #
+12:07:10.275 ** rc=0 : grep -n "telnetd" /etc/init.d/configinit
+12:07:10.275 -> cat /var/macaddr.conf; ls -l /dev/mtdblock5
+12:07:10.302 <- Error: open file /dev/mtdblock5 failed!
+12:07:10.302 <- MAC1=FF:FF:FF:FF:FF:FF
+12:07:10.302 <- Error: open file /dev/mtdblock5 failed!
+12:07:10.302 <- MAC2=FF:FF:FF:FF:FF:FF
+12:07:10.302 <- ls: /dev/mtdblock5: No such file or directory
+12:07:10.302 <- / #
+12:07:10.315 ** rc=1 : cat /var/macaddr.conf; ls -l /dev/mtdblock5
+12:07:10.315 ** RESULT: root shell, no login asked

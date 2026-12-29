@@ -1,0 +1,31 @@
+{
+  "id": "B06-06",
+  "vendor": "INSYS icom",
+  "product": "MoRoS2/MLR2/RSM (INSYS OS 2.12.22 + Monitoring App 2.6.3; Micrel KS8695, ARMv4T OABI userland, glibc)",
+  "title": "INSYS icom MoRoS 2.12.22 - Hard-coded Blowfish key (mu25c89wfvequ19n, XOR-obfuscated in lib/libmoros.so at 0xd5b54) is the only authenticity check of a configuration update: a forged config.bin makes the stock cgi_c_write_image run 'rm -Rf /etc_flash/*' and replace the persistent configuration (root password, web password, daemon settings); reachable with the factory-default web login insys/moros",
+  "cwe": "CWE-798 (Use of Hard-coded Credentials, primary), CWE-347 (Improper Verification of Cryptographic Signature), CWE-321 (Use of Hard-coded Cryptographic Key)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "Update_MoRoS2_MLR2_RSM_Update_2.12.22_Monitoring_2.6.3.zip",
+  "sha256": "7d721b432540c80ade798d8dab44343391f96d73aaf6d521c8053a1a8b503e08",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv4T OABI userland, glibc 2.x); Linux 6.1.149 with OABI_COMPAT on qemu-system-arm -M virt (cortex-a15, TCG, 256M), vendor initramfs + squashfs data partition, RAM MTD (mtdram); plus qemu-arm user mode and Unicorn for Level 2",
+    "command": "python3 -I poc/emu/build_lab.py --zip <Update_*.zip> --kernel <zImage-lab> --busybox <armel busybox> --data <cramfs> --lab <lab>; cp config.bin <lab>/flash/lab/config.bin; python3 -I poc/emu/run_poc_vm.py --lab <lab> --out <run> --config config.bin   (Level 1, full QEMU command line in poc/emu/evidence/run5/qemu.cmd);  python3 -I poc/forge_config.py --rootfs <rootfs> --out config.bin --unicorn --openssl <cramfs>/openssl --qemu \"qemu-arm -L <rootfs> -E LD_LIBRARY_PATH=<cramfs>\"   (Level 2);  qemu-arm -L <rootfs> -E LD_LIBRARY_PATH=<cramfs> <cramfs>/openssl bf -in monitoring.bin -out monitoring.dec -d -k baicew4Esohph8Ve",
+    "observed": "Stock firmware in QEMU: GET /cgi_s_index without credentials -> 401 Unauthorized, with the factory default insys:moros -> 200 OK. In the guest the firmware's own /cramfs/openssl bf -d -k mu25c89wfvequ19n decrypts the forged config.bin (rc=0, tar lists etc_flash/). POST type=c to /cgi_c_write_image -> 200 OK; afterwards /etc_flash holds the attacker's shadow (root:$1$3T4u1cnv$...), htpasswd_changed = attacker:kZJVnhpuTLlls and a marker file. After the boot-time apply step of startup_moros (cp -a /etc_flash/* /etc/; htpasswd_changed -> /var/web/.htpasswd) thttpd answers 401 for insys:moros and 200 OK for attacker:attacker. Level 2: vendor sub_68e98 executed under Unicorn returns 'mu25c89wfvequ19n' (0xd5b54) and 'baicew4Esohph8Ve' (0xd5e8c); the vendor openssl under qemu-arm encrypts/decrypts the forged file and decrypts the vendor's Monitoring_2.6.3 package with the ExtApp key into a 191-entry gzip tar.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5.png"
+    ],
+    "reason": "Partially confirmed: the write half ran unmodified end to end through the stock web server and CGI (forged config accepted, /etc_flash incl. shadow and web password replaced, new login accepted, old one rejected) and the decrypt with the hard-coded key was run in the guest. Not reproduced: (1) the upload CGI cgi_c_update itself - its multipart/type-detection helper (0x84710-0x85184) answered INVALID_IMAGE to every synthetic upload tried (curl layout and six hand-built browser-style bodies) although the bytes were stored intact, so the PoC staged /tmp/update/image with the three commands of the CGI's 'c' branch (0xb9068, 0xb9088, 0xb9094) before continuing through cgi_c_write_image; (2) persistence across a real reboot - the RAM-backed flash emulation did not retain the partition across the guest reset, so startup_moros lines 62 and 65-66 were executed in the running guest instead. Base boot recipe (OABI-capable Linux 6.1.149, RAM MTD layout) from the earlier emulation pass in emulation_evidence/."
+  },
+  "notes": "Re-verified against the real ZIP (sha256 7d721b43...) with stdlib unpacking (zip/gzip/xz/newc cpio) and a capstone listing of lib/libmoros.so (sha256 d44ec101...): sub_68e98 (XOR chain, seed 0x78), key blobs 0xd5b54/0xd5e8c, cgi_c_update 'c' branch 0xb902c-0xb9094, cgi_c_write_image 0xb9588 and 0xb98f8-0xb9aa0, startup_moros lines 55-73 - addresses as in the original report. Corrections to the original analysis: (1) the original lists both recovered keys under the config.bin path; 0xd5b54 = mu25c89wfvequ19n is the config key (type c, 0xb9044) while 0xd5e8c = baicew4Esohph8Ve is the ExtApp key (type e, 0xb90a4) - the vendor's encrypted Monitoring_2.6.3 package decrypts with it, which also closes the report's open item 'Monitoring image key not located'; (2) the default web password was left unverified in the original - it is 'moros' (DES hash 0NEbnaRFi3BNw in /etc/htpasswd_moros, matched by an offline crypt comparison with nine obvious candidate words, accepted by the stock firmware in QEMU); the RSM variant's /etc/htpasswd_insys_icom hash was not recovered; (3) not in the original: the restore copies the archive's .htpasswd to /etc_flash/htpasswd_changed (0xb9a8c-0xb9aa0), which startup_moros:65-66 installs as the web password; (4) image.md5 is computed twice - the upload helper hashes the raw upload (0x850c0/0x85140) and the c/e branches overwrite it with the MD5 of the decrypted file (0xb9094/0xb912c). No dictionary or brute-force attack was run: nine obvious candidate words (vendor/product names, admin, password, 1234) were compared offline against the DES hash and 'moros' matched. Only the forgery was run in emulation, never against real hardware. No CVE number assigned."
+}

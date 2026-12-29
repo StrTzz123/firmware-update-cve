@@ -1,0 +1,80 @@
+=== early ps ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1392 S    /sbin/procd
+   85 root      1380 S    /bin/sh /lab/watch
+  148 root       864 S    /sbin/ubusd
+  601 root      1472 S    /bin/sh /etc/rc.common /etc/rc.d/S10boot boot
+  625 root      1376 S    sleep 1
+  632 root      1376 R    ps w
+  634 root      1444 S    /bin/sh /sbin/hotplug-call tty
+=== middle ps ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1460 S    /sbin/procd
+   85 root      1380 S    /bin/sh /lab/watch
+  148 root       872 S    /sbin/ubusd
+  971 root      1328 S    /sbin/rpcd
+  977 root      3820 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+acfg_tool: Issuing blocking call to wait for events
+  981 root      4244 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+ 1014 root      1536 S    /sbin/netifd
+ 1015 root      1548 S    /bin/sh /etc/rc.common /etc/init.d/network running
+ 1022 root      3448 S    /bin/sh /sbin/wifi reload_legacy
+ 1082 root      1508 R    /bin/sh /etc/rc.common /etc/rc.d/S75mcsd boot
+ 1104 root      1444 S    /bin/sh /sbin/hotplug-call iface
+ 1123 root      1468 S    /bin/sh /sbin/hotplug-call iface
+ 1148 root       760 S    /usr/sbin/ntpclient -c 1 -p 123 -i 2 -h 0.openwrt.pool.ntp.org
+ 1205 root      1376 R    ps w
+=== native ps ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1460 S    /sbin/procd
+   85 root      1380 S    /bin/sh /lab/watch
+  148 root       872 S    /sbin/ubusd
+  971 root      1328 S    /sbin/rpcd
+  977 root      3820 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  981 root      4244 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+ 1014 root      1536 S    /sbin/netifd
+ 1082 root      1508 S    /bin/sh /etc/rc.common /etc/rc.d/S75mcsd boot
+ 1104 root      1444 S    /bin/sh /sbin/hotplug-call iface
+ 1208 root      2508 S    /usr/sbin/acfg_tool -e -s
+ 1389 root       780 S    /sbin/rngd -r /dev/hwrng -W 2048 -s 256
+ 1390 root      1444 S    /bin/sh /sbin/hotplug-call iface
+ 1393 root      1468 S    /bin/sh /usr/lib/ddns/dynamic_dns_updater.sh -n loopback -- start
+ 1404 root      1468 S    /bin/sh /usr/lib/ddns/dynamic_dns_updater.sh -n loopback -- start
+ 1405 root      1376 S    /usr/bin/nslookup localhost
+ 1406 root      1376 S    grep -F (null)
+ 1427 root      1376 S    sleep 1
+ 1429 root      1376 R    ps w
+=== test ps ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1460 S    /sbin/procd
+   85 root      1380 S    /bin/sh /lab/watch
+  148 root       872 S    /sbin/ubusd
+  971 root      1328 S    /sbin/rpcd
+  977 root      3820 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  981 root      4244 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+ 1014 root      1536 S    /sbin/netifd
+ 1082 root      1508 S    /bin/sh /etc/rc.common /etc/rc.d/S75mcsd boot
+ 1104 root      1444 S    /bin/sh /sbin/hotplug-call iface
+ 1208 root      2508 S    /usr/sbin/acfg_tool -e -s
+ 1389 root       780 S    /sbin/rngd -r /dev/hwrng -W 2048 -s 256
+ 1390 root      1444 S    /bin/sh /sbin/hotplug-call iface
+ 1393 root      1468 S    /bin/sh /usr/lib/ddns/dynamic_dns_updater.sh -n loopback -- start
+ 1404 root      1468 S    /bin/sh /usr/lib/ddns/dynamic_dns_updater.sh -n loopback -- start
+ 1405 root      1376 S    /usr/bin/nslookup localhost
+ 1406 root      1376 S    grep -F (null)
+ 1457 root      1376 R    ps w
+ 1461 root      1376 S    sleep 1
+=== final ps ===
+  PID USER       VSZ STAT COMMAND
+    1 root      1460 S    /sbin/procd
+   85 root      1380 S    /bin/sh /lab/watch
+  148 root       872 S    /sbin/ubusd
+  971 root      1328 S    /sbin/rpcd
+  977 root      3820 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  981 root      4244 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+ 1014 root      1536 S    /sbin/netifd
+ 1082 root      1508 S    /bin/sh /etc/rc.common /etc/rc.d/S75mcsd boot
+ 1208 root      2508 S    /usr/sbin/acfg_tool -e -s
+ 1389 root       780 S    /sbin/rngd -r /dev/hwrng -W 2048 -s 256
+ 1578 root      1376 S    sleep 1
+ 1580 root      1376 R    ps w

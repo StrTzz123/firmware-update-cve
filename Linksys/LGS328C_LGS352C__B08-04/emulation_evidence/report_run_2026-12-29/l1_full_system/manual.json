@@ -1,0 +1,56 @@
+{
+ "start": "2026-12-28T23:08:42+00:00",
+ "command": [
+  "/usr/bin/qemu-system-mips",
+  "-M",
+  "malta",
+  "-cpu",
+  "24Kf",
+  "-m",
+  "512M",
+  "-smp",
+  "1",
+  "-accel",
+  "tcg",
+  "-nodefaults",
+  "-display",
+  "none",
+  "-monitor",
+  "none",
+  "-no-reboot",
+  "-serial",
+  "file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Linksys/LGS328C_LGS352C__B08-04/_work/poc/l1/console.log",
+  "-kernel",
+  "/home/tangzhizhuo/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta",
+  "-initrd",
+  "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Linksys/LGS328C_LGS352C__B08-04/_work/poc/vm/boot.cpio.gz",
+  "-append",
+  "console=ttyS0,115200 rootfstype=ramfs rdinit=/lab/init panic=-1 loglevel=7",
+  "-netdev",
+  "user,id=lan,restrict=on,net=192.168.0.0/24,host=192.168.0.2,dhcpstart=192.168.0.15,hostfwd=tcp:127.0.0.1:40817-192.168.0.15:8000,hostfwd=tcp:127.0.0.1:45523-192.168.0.15:8088",
+  "-device",
+  "pcnet,netdev=lan,mac=52:54:00:08:04:01",
+  "-pidfile",
+  "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Linksys/LGS328C_LGS352C__B08-04/_work/poc/vm/vm.pid"
+ ],
+ "host_port_http": 40817,
+ "host_port_telnet": 45523,
+ "checks": [
+  {
+   "tag": "GET / (uhttpd :8000 via hostfwd)",
+   "rc": 0,
+   "bytes": 403,
+   "status": "HTTP/1.1 200 OK"
+  },
+  {
+   "tag": "telnet :8088 via hostfwd, user root, empty password"
+  }
+ ],
+ "pid": 212366,
+ "gate_done": true,
+ "gate_elapsed_s": 32.0,
+ "end": "2026-12-28T23:09:39+00:00",
+ "qemu_rc": 0,
+ "elapsed_s": 57.3,
+ "own_qemu_left": []
+}

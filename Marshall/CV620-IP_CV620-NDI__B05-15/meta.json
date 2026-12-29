@@ -1,0 +1,30 @@
+{
+  "id": "B05-15",
+  "vendor": "Marshall",
+  "product": "CV620-IP/CV620-NDI (Master firmware VHB124; Lumens design, TI DM8127 IPNC platform, ARMv7, Angstrom/eglibc 2.12)",
+  "title": "Marshall CV620-IP / CV620-NDI — Firmware update verification relies solely on five header-embedded MD5 digests (no signature; forged header passes verification gate)",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature, primary), CWE-353 (Missing Integrity Check), CWE-327 (Use of a Broken Cryptographic Algorithm), CWE-345 (Insufficient Verification of Data Authenticity)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv7 Cortex-A15, 32-bit little-endian, EABI5); Debian armmp kernel 6.1.0-50-armmp on qemu-system-arm -M virt (TCG), vendor rootfs as initramfs; plus qemu-arm user mode for the upload CGI",
+    "command": "poc/build_lab.sh _work/emu/lab; ./poc/emu_cgi.sh <rootfs> _work/emu/lab/qemu-arm <forged image> <workdir>   (Level 2); POC_STOP_CONSUMERS=1 ./poc/emu_vm.sh <rootfs> _work/emu/lab <vm dir> accept=CV620-IP_CV620-NDI_Master_VHB124_poc.bin reject=CV620-IP_CV620-NDI_Master_VHB124_poc-nomd5.bin   (Level 1; guest part poc/guest_poc.sh)",
+    "observed": "In QEMU, a modified image with recomputed header MD5 digests passed /opt/lumens/upgrade verification without checksum errors and entered doUpgrade (logging 'FW Filesystem upgrade done'), whereas a negative-control image with stale MD5 failed immediately ('FW kernel Checksum error'). Actual NAND flash layout/boot was not confirmed: synthetic /dev/mtd1, /dev/mtd3, and /dev/mtd5 files held 131,072-byte blocks differing from raw image sections, and /dev/mtd8 content was not byte-compared.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Partially confirmed: the forged image passes the vendor check and the vendor flash routine runs, but the flash was not completed in the lab (PoC stopped the updater during the rootfs write; /dev/mtd1 and /dev/mtd3 received only one 131,072-byte erase block each - cause not analysed). Not emulated: boa itself (needs the TI CMEM driver; the HTTP layer, its authentication and the vb.htm trigger were replaced by the CGI's TMP_FILE_NAME contract and by replaying the lumensCms message), the hardware state-machine service (doUpgrade blocks on its reply; swwdt/lumensCore/system_server were suspended and poc/svcstandin.c queued the replies), the NAND driver (/dev/mtdN are stand-in files, MTD ioctls answered by poc/mtdshim.c via LD_PRELOAD), and the vendor kernel/U-Boot."
+  },
+  "notes": "Re-verified on the real firmware (zip sha256 638149b6...): the five MD5 values of the shipped image were recomputed and match; disassembly of verify 0xb3ec, MD5 wrapper 0xc774, main 0xc338 and the multipart handling 0xb8c8 re-read; forge.py re-run gives byte-identical images (sha256 adadb785... forged, e7dcecfe... control). Corrections to the original analysis: (1) the upload CGI does not create /tmp/cgicXXXXXX - boa spools the whole POST body to boa-temp.XXXXXX and passes TMP_FILE_NAME; the CGI only checks the file name (VHB124, .bin) and renames the spooled file into /tmp/fwBin, so the staged file is the complete multipart body and the updater locates the image header inside it; (2) trigger message layout: cmd at mtext+0x0c, path selector at mtext+0x10; (3) doUpgrade first sends a request to the vendor state-machine service (queue 0x441113) and blocks until answered; (4) in the emulation the rootfs section was written to /dev/mtd8 behind the boot-slot flag, not to /dev/mtd4/mtd5. Not verified: whether boa enforces HTTP Basic credentials for the upload path and the trigger command (boa.conf has no Auth directive; the CGI needs none) - CVSS therefore scored with PR:H. The earlier Codex emulation evidence (emulation_evidence/) only reached vendor runlevel 5 with the vendor Boa failing on /dev/cmem."
+}

@@ -1,0 +1,36 @@
+--- Init and LAN requirements (selected lines only) ---
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+export INITRAMFS=1
+exec /sbin/init
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown111
+ttyMSM0::askfirst:/bin/login
+141:	config_get ifnames $br_device device
+209:	config_get ifnames "$config" device
+222:		cat /sys/class/net/${iface}/operstate > /dev/null 2>&1 || continue
+312:	while [ -z $all_ifaces ]; do
+313:		sleep 1
+361:	mcs_get_bridge_iface br_device
+39:	macmanage get > /var/macaddr.conf
+53:		checkmac_agent 192.168.0.255
+58:	/usr/sbin/macmanage genfile
+62:		cat /usr/sbin/6018_bootevn.bin > /dev/mtdblock12
+64:	service_start /usr/sbin/configserver
+65:	service_start /usr/sbin/systemconf init	
+/dev/mtdblock15
+--- Document root and frontend paths (static evidence only) ---
+32:server.document-root        = "/var/www"
+125:server.port                = 80
+229:							   "cgi-bin/sys_dev" => "/var/www/cgi-bin/sys_dev",
+28:                            url: 'sys_dev',
+29:                            method: 'post',
+35:                        requestApi(postData).then(function (response) {
+43:                                        location.href ='/desktop/views/fit/login.html';
+47:                                            location.href ='/desktop/views/login/login.html';
+51:                                            location.href ='/desktop/views/login/login.html';
+117:        var baseURL = window.location.origin+"/cgi-bin/";
+lrwxrwxrwx 1 tangzhizhuo users 9 Nov 16  2022 www/cgi-bin/sys_dev -> parentcgi
+4f6c9d07ca2c84f67fe923ba1cebda85c715282c32b69b618406388d96c750b3  www/index.html
+45d15effeb28f3f77c859d762144a718833601e3db41695b8f88cfb3cffff238  etc/lighttpd/lighttpd.conf
+2888c8c7854930b97177f642069ea377fdd5da17ae3e37fcf5588886f15be4a7  usr/sbin/lighttpd

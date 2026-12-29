@@ -1,0 +1,12 @@
+$ qemu-arm -L <rootfs> /opt/lumens/upgrade      # plain qemu-user run (attempt of the interrupted earlier run, own IPC namespace: no vendor daemons)
+[lib_memcore.c:617]shmget(2) No such file or directory
+ [lib_memcore.c:617]shmget(2) No such file or directory
+ 
+*** Error ***	[lib_memcore.c:618],  get (0x130220) stateMachine memory handle failed! (Call by lib_msgQcore.c:452 )
+*** Error ***	[lib_memcore.c:618],  get (0x130220) stateMachine memory handle failed! (Call by lib_msgQcore.c:452 )
+*** Error ***	[lib_memcore.c:637], [SHM] get Share memory address failed! (Call by lib_msgQcore.c:452)
+*** Error ***	[lib_msgQcore.c:453], Can't map system sharememory. 
+*** Error ***	[lib_memcore.c:637], [SHM] get Share memory address failed! (Call by lib_msgQcore.c:452)
+    ... (the same 14 lines repeat) ...
+
+=> the updater needs the SysV shared memory / message queues created by the vendor daemons; it cannot be exercised in plain qemu-user mode.

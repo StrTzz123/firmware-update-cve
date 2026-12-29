@@ -1,0 +1,64 @@
+; usr/bin/voip -- every call site of the session check function 0x4928c in .text:
+   33644: e1a08000     	mov	r8, r0
+   33648: e1a00005     	mov	r0, r5
+   3364c: eb00570e     	bl	0x4928c <r_usleep+0x280ec> @ imm = #0x15c38
+   3387c: e59f1138     	ldr	r1, [pc, #0x138]        @ 0x339bc <r_usleep+0x1281c>
+   33880: e1a00005     	mov	r0, r5
+   33884: eb005680     	bl	0x4928c <r_usleep+0x280ec> @ imm = #0x15a00
+   36908: e59f108c     	ldr	r1, [pc, #0x8c]         @ 0x3699c <r_usleep+0x157fc>
+   3690c: e1a00005     	mov	r0, r5
+   36910: eb004a5d     	bl	0x4928c <r_usleep+0x280ec> @ imm = #0x12974
+   3696c: e59f1028     	ldr	r1, [pc, #0x28]         @ 0x3699c <r_usleep+0x157fc>
+   36970: e1a00005     	mov	r0, r5
+   36974: eb004a44     	bl	0x4928c <r_usleep+0x280ec> @ imm = #0x12910
+;
+; 0x4928c(conn, host, path) compares the request against the session file; strings:
+;   0x67fa28 = "/hlfs/user/webID.txt"
+;   0x67fa40 = "localhost"
+;
+; /upgrade_upload handler 0x32394..0x32440 (raw disassembly):
+   32394: e59f31c4     	ldr	r3, [pc, #0x1c4]        @ 0x32560 <r_usleep+0x113c0>
+   32398: e92d43f0     	push	{r4, r5, r6, r7, r8, r9, lr}
+   3239c: e1a06000     	mov	r6, r0
+   323a0: e893000f     	ldm	r3, {r0, r1, r2, r3}
+   323a4: e24ddf47     	sub	sp, sp, #284
+   323a8: e59f71b4     	ldr	r7, [pc, #0x1b4]        @ 0x32564 <r_usleep+0x113c4>
+   323ac: e28d5008     	add	r5, sp, #8
+   323b0: e885000f     	stm	r5, {r0, r1, r2, r3}
+   323b4: e3a03001     	mov	r3, #1
+   323b8: e5873464     	str	r3, [r7, #0x464]
+   323bc: eb0d4155     	bl	0x382918 <CheckUpdateRC+0x6668> @ imm = #0x350554
+   323c0: e3500001     	cmp	r0, #1
+   323c4: 0a000007     	beq	0x323e8 <r_usleep+0x11248> @ imm = #0x1c
+   323c8: e59f2198     	ldr	r2, [pc, #0x198]        @ 0x32568 <r_usleep+0x113c8>
+   323cc: e1a00006     	mov	r0, r6
+   323d0: e3a01009     	mov	r1, #9
+   323d4: eb000320     	bl	0x3305c <r_usleep+0x11ebc> @ imm = #0xc80
+   323d8: e1a04000     	mov	r4, r0
+   323dc: e1a00004     	mov	r0, r4
+   323e0: e28ddf47     	add	sp, sp, #284
+   323e4: e8bd83f0     	pop	{r4, r5, r6, r7, r8, r9, pc}
+   323e8: e1a04000     	mov	r4, r0
+   323ec: eb0ecbc7     	bl	0x3e5310 <CheckUpdateRC+0x69060> @ imm = #0x3b2f1c
+   323f0: e3500000     	cmp	r0, #0
+   323f4: 0a000049     	beq	0x32520 <r_usleep+0x11380> @ imm = #0x124
+   323f8: e1a01005     	mov	r1, r5
+   323fc: e1a00006     	mov	r0, r6
+   32400: e58d6014     	str	r6, [sp, #0x14]
+   32404: eb00756a     	bl	0x4f9b4 <r_usleep+0x2e814> @ imm = #0x1d5a8
+   32408: eb0580f1     	bl	0x1927d4 <MD5Final+0xb996c> @ imm = #0x1603c4
+   3240c: e3500000     	cmp	r0, #0
+   32410: aa00004a     	bge	0x32540 <r_usleep+0x113a0> @ imm = #0x128
+   32414: e3700003     	cmn	r0, #3
+   32418: 0a00004d     	beq	0x32554 <r_usleep+0x113b4> @ imm = #0x134
+   3241c: e3700002     	cmn	r0, #2
+   32420: 03a0000a     	moveq	r0, #10
+   32424: 13a00006     	movne	r0, #6
+   32428: eb04e95c     	bl	0x16c9a0 <MD5Final+0x93b38> @ imm = #0x13a570
+   3242c: e28d901c     	add	r9, sp, #28
+   32430: e3a0207c     	mov	r2, #124
+   32434: e3a01000     	mov	r1, #0
+   32438: e1a00009     	mov	r0, r9
+   3243c: ebffaeef     	bl	0x1e000 <memset@plt>    @ imm = #-0x14444
+; bl targets of the whole handler 0x32394..0x32560: 0x382918 0x3305c 0x3e5310 0x4f9b4 0x1927d4 0x16c9a0 0x1e000 0x1a30e8 0x3329c 0x4f27c 0x1e000 0x1927c4 0x48d3c4 0x48d3d8 0x1e000 0x1dd30 0x19c9b8 0x3329c 0x4f27c 0x3329c 0x16c9a0
+; (0x4928c is NOT among them)

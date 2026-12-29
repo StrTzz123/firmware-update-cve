@@ -1,0 +1,12 @@
+stty -echo; export PS1=''
+echo __BEGIN_identity_txt__; uname -a; cat /proc/cmdline; cat /proc/1/comm; cat /version /etc/jetkvm-sku; cat /proc/uptime; echo __END_identity_txt__
+echo __BEGIN_mounts_txt__; cat /proc/mounts; cat /proc/partitions; ls -l /dev/block/by-name; ls -la /userdata; ls -l /userdata/jetkvm/bin/jetkvm_app /userdata/jetkvm/jetkvm_app.update /usr/bin/rk_ota; echo __END_mounts_txt__
+echo __BEGIN_modules_txt__; cat /proc/modules; echo __END_modules_txt__
+echo __BEGIN_ps_txt__; ps; echo __END_ps_txt__
+echo __BEGIN_network_txt__; ifconfig -a; route -n; cat /run/udhcpc.eth0.info; echo __END_network_txt__
+echo __BEGIN_netstat_txt__; netstat -lntu; echo __END_netstat_txt__
+echo __BEGIN_sockets_txt__; for f in tcp tcp6 udp udp6; do echo /proc/net/$f; cat /proc/net/$f; done; echo __END_sockets_txt__
+echo __BEGIN_netstat-after_txt__; netstat -lntu; echo __END_netstat-after_txt__
+echo __BEGIN_ps-after_txt__; ps; cat /proc/uptime; echo __END_ps-after_txt__
+echo __BEGIN_dmesg_log__; dmesg; echo __END_dmesg_log__
+sync; poweroff -f

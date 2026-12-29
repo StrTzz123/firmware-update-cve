@@ -1,0 +1,413 @@
+
+--- /init ---
+#!/bin/sh
+# devtmpfs does not get automounted for initramfs
+/bin/mount -t devtmpfs devtmpfs /dev
+exec 0</dev/console
+exec 1>/dev/console
+exec 2>/dev/console
+exec /sbin/init "$@"
+
+--- /etc/inittab ---
+# /etc/inittab
+#
+# Copyright (C) 2001 Erik Andersen <andersen@codepoet.org>
+#
+# Note: BusyBox init doesn't support runlevels.  The runlevels field is
+# completely ignored by BusyBox init. If you want runlevels, use
+# sysvinit.
+#
+# Format for each entry: <id>:<runlevels>:<action>:<process>
+#
+# id        == tty to run on, or empty for /dev/console
+# runlevels == ignored
+# action    == one of sysinit, respawn, askfirst, wait, and once
+# process   == program to run
+
+# Startup the system
+::sysinit:/bin/mount -t proc proc /proc
+::sysinit:/bin/mount -o remount,rw /
+::sysinit:/bin/mkdir -p /dev/pts
+::sysinit:/bin/mkdir -p /dev/shm
+::sysinit:/bin/mount -a 2>/dev/null
+::sysinit:/bin/hostname -F /etc/hostname
+# now run any rc scripts
+::respawn:-/bin/sh
+::sysinit:/etc/init.d/rcS
+
+# Put a getty on the serial port
+#ttyFIQ0::respawn:/sbin/getty -L  ttyFIQ0 0 vt100 # GENERIC_SERIAL
+
+# Stuff to do for the 3-finger salute
+#::ctrlaltdel:/sbin/reboot
+
+# Stuff to do before rebooting
+::shutdown:/etc/init.d/rcK
+::shutdown:/sbin/swapoff -a
+::shutdown:/bin/umount -a -r
+
+--- /etc/init.d/rcS ---
+#!/bin/sh
+
+
+# Start all init scripts in /etc/init.d
+# executing them in numerical order.
+#
+for i in /etc/init.d/S??* ;do
+
+     # Ignore dangling symlinks (if any).
+     [ ! -f "$i" ] && continue
+
+     case "$i" in
+	*.sh)
+	    # Source shell script for speed.
+	    (
+		trap - INT QUIT TSTP
+		set start
+		. $i
+	    )
+	    ;;
+	*)
+	    # No sh extension, so fork subprocess.
+	    $i start
+	    ;;
+    esac
+done
+
+
+--- /etc/init.d/S20linkmount ---
+#!/bin/sh
+bootmedium=emmc
+linkdev(){
+if [ ! -d "/dev/block/by-name" ];then
+mkdir -p /dev/block/by-name
+cd /dev/block/by-name
+ln -sf /dev/mmcblk0p1 env
+ln -sf /dev/mmcblk0p2 idblock
+ln -sf /dev/mmcblk0p3 uboot_a
+ln -sf /dev/mmcblk0p4 uboot_b
+ln -sf /dev/mmcblk0p5 misc
+ln -sf /dev/mmcblk0p6 boot_a
+ln -sf /dev/mmcblk0p7 boot_b
+ln -sf /dev/mmcblk0p8 system_a
+ln -sf /dev/mmcblk0p9 system_b
+ln -sf /dev/mmcblk0p10 userdata
+fi }
+mount_part(){
+if [ -z "$1" -o -z "$2" -o -z "$3" ];then
+	echo "Invalid paramter, exit !!!"
+	exit 1
+fi
+root_dev=$(mountpoint -n /)
+root_dev=${root_dev%% *}
+partname=$1
+part_dev=/dev/block/by-name/$1
+mountpt=$2
+part_fstype=$3
+part_realdev=$(realpath $part_dev)
+if [ ! -d $mountpt ]; then
+	if [ "$mountpt" = "IGNORE" -a \( "emmc" = "$bootmedium" -o "sdmmc" = "$bootmedium" \) ];then
+		if [ "$root_dev" = "$part_realdev" ];then
+			resize2fs $part_dev
+		fi
+		return 0;
+	else
+		echo "${0} info: mount point path [$mountpt] not found, skip..."
+		return 1;
+	fi
+fi
+if test -h $part_dev; then
+case $bootmedium in
+	emmc|sdmmc)
+		if [ "$root_dev" = "$part_realdev" ];then
+			resize2fs $part_dev
+		else
+			e2fsck -y $part_dev
+			mount -t $part_fstype $part_dev $mountpt
+			if [ $? -eq 0 ]; then
+				resize2fs $part_dev
+				tune2fs $part_dev -L $partname
+			else
+				echo "mount $partname error, try to format..."
+				mke2fs -F -L $partname $part_dev  && 					tune2fs -c 0 -i 0 $part_dev && 					mount -t $part_fstype $part_dev $mountpt
+			fi
+		fi
+		;;
+	spi_nand|slc_nand)
+		if [ $partname = "rootfs" ];then
+			echo "rootfs mount on $root_dev"
+		elif [ "$part_fstype" = "ubifs" ]; then
+			part_no=$(echo $part_realdev | grep -oE "[0-9]*$")
+			ubi_dev=/dev/ubi${part_no}
+			ubi_vol=${ubi_dev}_0
+			mount | grep $ubi_vol
+			if [ $? -eq 0 ];then
+				echo "***********$partname has been mounted***********"
+			else
+				if [ ! -e $ubi_vol ];then
+					echo "***********$ubi_vol not exist***********"
+					if [ ! -e $ubi_dev ];then
+						echo "***********$ubi_dev not exist***********"
+						ubiattach /dev/ubi_ctrl -m $part_no -d $part_no
+						if [ $? -ne 0 ];then
+							echo "ubiattach $part_realdev error, try to format..."
+							ubiformat -y $part_realdev
+							ubiattach /dev/ubi_ctrl -m $part_no -d $part_no
+						fi
+					fi
+					ubi_info_dir=/sys/class/ubi/ubi${part_no}
+					avail_eraseblocks=$(cat $ubi_info_dir/avail_eraseblocks)
+					eraseblock_size=$(cat $ubi_info_dir/eraseblock_size)
+					echo "try to make volume: $ubi_vol ..."
+					ubimkvol $ubi_dev -N $partname -s $((avail_eraseblocks*eraseblock_size))
+				fi
+				mount -t $part_fstype $ubi_vol $mountpt
+			fi
+		elif [ "$part_fstype" = "squashfs" ]; then
+			part_no=$(echo $part_realdev | grep -oE "[0-9]*$")
+			ubi_dev=/dev/ubi${part_no}
+			ubi_vol=${ubi_dev}_0
+			ubi_block=/dev/ubiblock${part_no}_0
+			mount | grep $ubi_block
+			if [ $? -eq 0 ];then
+				echo "***********$partname has been mounted***********"
+			else
+				if [ ! -e $ubi_block ];then
+					echo "***********$ubi_block not exist***********"
+					ubiattach /dev/ubi_ctrl -m $part_no -d $part_no
+					if [ $? -ne 0 ];then
+						echo "ubiattach $part_realdev error, return !!!"
+						echo "Please check the device: $part_realdev"
+						return 1
+					fi
+					ubiblock -c $ubi_vol
+				fi
+				mount -t $part_fstype $ubi_block $mountpt
+			fi
+		elif [ "$part_fstype" = "erofs" ]; then
+			part_no=$(echo $part_realdev | grep -oE "[0-9]*$")
+			ubi_dev=/dev/ubi${part_no}
+			ubi_vol=${ubi_dev}_0
+			ubi_block=/dev/ubiblock${part_no}_0
+			mount | grep $ubi_block
+			if [ $? -eq 0 ];then
+				echo "***********$partname has been mounted***********"
+			else
+				if [ ! -e $ubi_block ];then
+					echo "***********$ubi_block not exist***********"
+					ubiattach /dev/ubi_ctrl -m $part_no -d $part_no
+					if [ $? -ne 0 ];then
+						echo "ubiattach $part_realdev error, return !!!"
+						echo "Please check the device: $part_realdev"
+						return 1
+					fi
+					ubiblock -c $ubi_vol
+				fi
+				mount -t $part_fstype $ubi_block $mountpt
+			fi
+		else
+			echo "Error: wrong filesystem type: $part_fstype, return !!!"
+			return 1
+		fi
+		;;
+	spi_nor)
+		if [ "$root_dev" = "$part_realdev" ];then
+			echo "***********$part_dev has been mounted, skipping***********"
+		else
+			echo "mount -t $part_fstype $part_dev $mountpt"
+			mount -t $part_fstype $part_dev $mountpt
+			if [ $? -eq 0 ]; then
+				echo "***********succeed in mounting***********"
+			elif [ "$part_fstype" = "jffs2" ]; then
+				echo "mount $partname error, try to format..."
+				echo "flash_erase -j ${part_realdev/block/} 0 0 && mount -t $part_fstype $part_dev $mountpt"
+				flash_erase -j ${part_realdev/block/} 0 0 && mount -t $part_fstype $part_dev $mountpt
+			else
+				echo "mount $partname error, skipping! Please check the filesystem."
+			fi
+		fi
+		;;
+	*)
+		echo "Invalid Parameter: Check bootmedium !!!"
+		exit 1
+		;;
+esac
+fi
+}
+case $1 in start) linkdev;
+mount_part system_a IGNORE ext4 ;
+mount_part system_b IGNORE ext4 ;
+mount_part userdata /userdata ext4 ;
+;; linkdev) linkdev ;
+;; stop) printf stop $0 finished\n ;; *) echo Usage: $0 {start|stop} exit 1 ;; esac
+
+--- /etc/init.d/S21appinit ---
+#!/bin/sh
+[ -f /etc/profile.d/RkEnv.sh ] && source /etc/profile.d/RkEnv.sh
+case $1 in
+	start)
+		sh /oem/usr/bin/RkLunch.sh
+		;;
+	stop)
+		sh /oem/usr/bin/RkLunch-stop.sh
+		;;
+	*)
+		exit 1
+		;;
+esac
+
+--- /oem/usr/bin/RkLunch.sh ---
+#!/bin/sh
+
+source /oem/usr/share/jetkvm-lib.sh
+
+rcS()
+{
+	for i in /oem/usr/etc/init.d/S??* ;do
+
+		# Ignore dangling symlinks (if any).
+		[ ! -f "$i" ] && continue
+
+		case "$i" in
+			*.sh)
+				# Source shell script for speed.
+				(
+					trap - INT QUIT TSTP
+					set start
+					. $i
+				)
+				;;
+			*)
+				# No sh extension, so fork subprocess.
+				$i start
+				;;
+		esac
+	done
+
+  # Also allow for init scripts in userdata
+	for i in /userdata/init.d/S??* ;do
+
+		# Ignore dangling symlinks (if any).
+		[ ! -f "$i" ] && continue
+
+		case "$i" in
+			*.sh)
+				# Source shell script for speed.
+				(
+					trap - INT QUIT TSTP
+					set start
+					. $i
+				)
+				;;
+			*)
+				# No sh extension, so fork subprocess.
+				$i start
+				;;
+		esac
+	done
+}
+
+check_linker()
+{
+        [ ! -L "$2" ] && ln -sf $1 $2
+}
+
+network_init()
+{
+	ifup lo
+	ifconfig eth0 down
+	set_up_mac_address | tee /dev/kmsg
+
+	# ethaddr1=`ifconfig -a | grep "eth.*HWaddr" | awk '{print $5}'`
+
+	# if [ -f /data/ethaddr.txt ]; then
+	# 	ethaddr2=`cat /data/ethaddr.txt`
+	# 	if [ $ethaddr1 == $ethaddr2 ]; then
+	# 		echo "eth HWaddr cfg ok"
+	# 	else
+	# 		ifconfig eth0 down
+	# 		ifconfig eth0 hw ether $ethaddr2
+	# 	fi
+	# else
+	# 	echo $ethaddr1 > /data/ethaddr.txt
+	# fi
+  # Check valid hostname and set on dhcp req
+  ifconfig eth0 up && (
+      hostname=$(hostname 2>/dev/null)
+      if echo "$hostname" | grep -Eq '^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?$'; then
+          udhcpc -i eth0 -x hostname:"$hostname"
+      else
+          udhcpc -i eth0
+      fi
+  )
+}
+
+post_chk()
+{
+	#TODO: ensure /userdata mount done
+	cnt=0
+	while [ $cnt -lt 30 ];
+	do
+		cnt=$(( cnt + 1 ))
+		if mount | grep -w userdata; then
+			break
+		fi
+		sleep .1
+	done
+
+	# if ko exist, install ko first
+	default_ko_dir=/ko
+	if [ -f "/oem/usr/ko/insmod_ko.sh" ];then
+		default_ko_dir=/oem/usr/ko
+	fi
+	if [ -f "$default_ko_dir/insmod_ko.sh" ];then
+		cd $default_ko_dir && sh insmod_ko.sh && cd -
+	fi
+
+	# make busybox depmod happy
+	modules_path="/lib/modules/$(uname -r)"
+	if [ ! -d "/lib/modules" ]; then
+		mkdir -p "/lib/modules"
+	fi
+	# create symlink if modules path does not exist
+	if [ ! -e "$modules_path" ]; then
+		ln -s "$default_ko_dir" "$modules_path"
+	fi
+
+	network_init &
+	if [ -f "/userdata/jetkvm/jetkvm_app.update" ]; then
+		mv -f /userdata/jetkvm/jetkvm_app.update /userdata/jetkvm/bin/jetkvm_app
+	fi
+
+
+	dropbear.sh &
+	chmod +x /userdata/jetkvm/bin/jetkvm_app
+	/userdata/jetkvm/bin/jetkvm_app > /userdata/jetkvm/last.log 2>&1 &
+
+}
+
+rcS
+
+ulimit -c unlimited
+echo "/data/core-%p-%e" > /proc/sys/kernel/core_pattern
+# echo 0 > /sys/devices/platform/rkcif-mipi-lvds/is_use_dummybuf
+
+echo 1 > /proc/sys/vm/overcommit_memory
+
+post_chk &
+
+--- /oem/usr/bin/dropbear.sh ---
+#!/bin/sh
+
+if [ -f "/userdata/jetkvm/devmode.enable" ]; then
+	mkdir -p /userdata/dropbear/etc
+	mkdir -p /userdata/dropbear/.ssh
+	ln -s /userdata/dropbear/etc /etc/dropbear
+	ln -s /userdata/dropbear/.ssh /root/.ssh
+	#TODO: setup syslog instead of -E(log to stderr)
+	dropbear -R -E
+else
+	# Kill Dropbear if it's already running
+	killall dropbear
+fi
+

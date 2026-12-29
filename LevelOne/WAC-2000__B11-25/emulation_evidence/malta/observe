@@ -1,0 +1,64 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+show() {
+    echo "+++ $1 TIME +++"
+    cat /proc/uptime
+    echo "+++ $1 PS +++"
+    ps
+    echo "+++ $1 IFCONFIG +++"
+    ifconfig -a
+    /bin/ip route
+    echo "+++ $1 NETSTAT +++"
+    netstat -lntup
+    echo "+++ $1 MOUNTS +++"
+    cat /proc/mounts
+    echo "+++ $1 END +++"
+}
+if [ -f /b11/early ]; then
+    lan=br0
+    sleep 11
+    for _ in 1 2 3 4 5 6; do
+        pidof lighttpd >/dev/null && break
+        sleep 1
+    done
+else
+    lan=eth2
+    sleep 24
+fi
+if [ -f /b11/factory.bin ]; then
+    echo "B11: MACs supplied to guest"
+    grep '^MAC[12]=' /var/macaddr.conf
+    ls -l /dev/mtdblock2
+fi
+show NATIVE
+if [ -f /b11/no-button ]; then
+    echo 'B11: observation only, no manual IP or web launch'
+    sleep 8
+    show READY
+    sleep 27
+    show MID
+    sleep 42
+    show FINAL
+    exit 0
+fi
+if ! /bin/ip -4 addr show | grep -q '192.168.188.1/'; then
+    echo B11: no factory LAN address yet, applying 192.168.188.1 to $lan
+    ifconfig "$lan" 192.168.188.1 netmask 255.255.255.0 up
+fi
+if ! pidof lighttpd; then
+    echo 'B11: supplemental lighttpd launch with vendor module directory'
+    mkdir -p /var/run /var/log /var/tmp
+    /bin/lighttpd -D -m /etc_ro/lighttpd/lib -f /etc_ro/lighttpd/lighttpd.conf &
+fi
+if [ -f /b11/early ]; then
+    sleep 1
+    show READY
+    logread 2>/dev/null | grep -i -e reboot -e watchdog -e shutdown -e lighttpd -e reset | tail -20
+    sleep 2
+    show FINAL
+else
+    sleep 5
+    show READY
+    sleep 15
+    show FINAL
+fi

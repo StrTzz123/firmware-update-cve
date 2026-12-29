@@ -1,0 +1,111 @@
+  fa1c: 070056e3 cmp      r6, #7
+  fa20: 04a098e5 ldr      sl, [r8, #4]
+  fa24: 3701009a bls      #0xff08
+  fa28: 0400a0e1 mov      r0, r4
+  fa2c: 0420a0e3 mov      r2, #4
+  fa30: d8159fe5 ldr      r1, [pc, #0x5d8]; [0x10010] = 0x0003768d -> "WCMD"
+  fa34: 08b046e2 sub      fp, r6, #8
+  fa38: f5eeffeb bl       #0xb614   <memcmp>
+  fa3c: 000050e3 cmp      r0, #0
+  fa40: 2800001a bne      #0xfae8
+  fa44: 047094e5 ldr      r7, [r4, #4]
+  fa48: 0b0057e1 cmp      r7, fp
+  fa4c: 2500001a bne      #0xfae8
+  fa50: 000057e3 cmp      r7, #0
+  fa54: ec059f05 ldreq    r0, [pc, #0x5ec]; [0x10048] = 0x00037770 -> "no command !?..."
+  fa58: 5b00001a bne      #0xfbcc
+  fa5c: 79efffeb bl       #0xb848   <puts>
+  fa60: 390100ea b        #0xff4c
+  fa64: 0600a0e1 mov      r0, r6
+  fa68: 0720a0e1 mov      r2, r7
+  fa6c: d8159fe5 ldr      r1, [pc, #0x5d8]; [0x1004c] = 0x00037603 -> "exit-status"
+  fa70: 85edffeb bl       #0xb08c   <strncmp>
+  fa74: 000050e3 cmp      r0, #0
+  fa78: 1600001a bne      #0xfad8
+  fa7c: cc359fe5 ldr      r3, [pc, #0x5cc]; [0x10050] = 0x0004ac68
+  fa80: 020a8de2 add      r0, sp, #0x2000
+  fa84: 200080e2 add      r0, r0, #0x20
+  fa88: 1010a0e3 mov      r1, #0x10
+  fa8c: c0259fe5 ldr      r2, [pc, #0x5c0]; [0x10054] = 0x0003c3e5 -> "%d"
+  fa90: 083093e5 ldr      r3, [r3, #8]
+  fa94: c1edffeb bl       #0xb1a0   <snprintf>
+  fa98: 0060a0e1 mov      r6, r0
+  fa9c: 021a8de2 add      r1, sp, #0x2000
+  faa0: 0500a0e1 mov      r0, r5
+  faa4: 201081e2 add      r1, r1, #0x20
+  faa8: 0620a0e1 mov      r2, r6
+  faac: 0030a0e3 mov      r3, #0
+  fab0: 24edffeb bl       #0xaf48   <send>
+  fab4: 007050e2 subs     r7, r0, #0
+  fab8: 890000ba blt      #0xfce4
+  fabc: 060057e1 cmp      r7, r6
+  fac0: 2101000a beq      #0xff4c
+  fac4: 8c059fe5 ldr      r0, [pc, #0x58c]; [0x10058] = 0x000377f2 -> "short write: %zd/%zd
+"
+  fac8: 0710a0e1 mov      r1, r7
+  facc: 0620a0e1 mov      r2, r6
+  fad0: 50efffeb bl       #0xb818   <printf>
+  fad4: 1c0100ea b        #0xff4c
+  fad8: 7c059fe5 ldr      r0, [pc, #0x57c]; [0x1005c] = 0x00037808 -> "'%s' command not implemented.
+"
+  fadc: 081084e2 add      r1, r4, #8
+  fae0: 4cefffeb bl       #0xb818   <printf>
+  fae4: 180100ea b        #0xff4c
+  fae8: 4b0056e3 cmp      r6, #0x4b
+  faec: 0501009a bls      #0xff08
+  faf0: 0400a0e1 mov      r0, r4
+  faf4: 0420a0e3 mov      r2, #4
+  faf8: 14159fe5 ldr      r1, [pc, #0x514]; [0x10014] = 0x00037692 -> "WPUT"
+  fafc: 4c6046e2 sub      r6, r6, #0x4c
+  fb00: c3eeffeb bl       #0xb614   <memcmp>
+  fb04: 000050e3 cmp      r0, #0
+  fb08: 8100000a beq      #0xfd14
+  fb0c: 04159fe5 ldr      r1, [pc, #0x504]; [0x10018] = 0x00037697 -> "WGET"
+  fb10: 0400a0e1 mov      r0, r4
+  fb14: 0420a0e3 mov      r2, #4
+  fb18: bdeeffeb bl       #0xb614   <memcmp>
+  fb1c: 001050e2 subs     r1, r0, #0
+  fb20: c500000a beq      #0xfe3c
+  fb24: 0400a0e1 mov      r0, r4
+  fb28: 72edffeb bl       #0xb0f8   <strlen>
+  fb2c: 000050e3 cmp      r0, #0
+  fb30: 1c00000a beq      #0xfba8
+  fb34: 013040e2 sub      r3, r0, #1
+  fb38: 020040e2 sub      r0, r0, #2
+  fb3c: 0320d4e7 ldrb     r2, [r4, r3]
+  fb40: 01198de2 add      r1, sp, #0x4000
+  fb44: 201081e2 add      r1, r1, #0x20
+  fb48: 0a0052e3 cmp      r2, #0xa
+  fb4c: 0d005213 cmpne    r2, #0xd
+  fb50: 0020a003 moveq    r2, #0
+  fb54: 0320c407 strbeq   r2, [r4, r3]
+  fb58: 0030d4e7 ldrb     r3, [r4, r0]
+  fb5c: 0a0053e3 cmp      r3, #0xa
+  fb60: 0d005313 cmpne    r3, #0xd
+  fb64: 0030a003 moveq    r3, #0
+  fb68: 0030c407 strbeq   r3, [r4, r0]
+  fb6c: ec349fe5 ldr      r3, [pc, #0x4ec]; [0x10060] = 0xffffc000
+  fb70: 0330d1e7 ldrb     r3, [r1, r3]
+  fb74: 000053e3 cmp      r3, #0
+  fb78: befeff0a beq      #0xf678
+  fb7c: 0400a0e1 mov      r0, r4
+  fb80: dc149fe5 ldr      r1, [pc, #0x4dc]; [0x10064] = 0x0003698a -> "r"
+  fb84: 29efffeb bl       #0xb830   <popen>
+  fb88: 006050e2 subs     r6, r0, #0
+  fb8c: e000001a bne      #0xff14
+  fb90: aaecffeb bl       #0xae40   <__errno_location>
+  fb94: 000090e5 ldr      r0, [r0]
+  fb98: 18efffeb bl       #0xb800   <strerror>
+  fb9c: 0010a0e1 mov      r1, r0
+  fba0: c0049fe5 ldr      r0, [pc, #0x4c0]; [0x10068] = 0x000375e8 -> "popen(): %s
+"
+  fba4: 1befffeb bl       #0xb818   <printf>
+  fba8: 0210a0e3 mov      r1, #2
+  fbac: 0500a0e1 mov      r0, r5
+  fbb0: 66efffeb bl       #0xb950   <shutdown>
+  fbb4: 0500a0e1 mov      r0, r5
+  fbb8: 05eeffeb bl       #0xb3d4   <close>
+  fbbc: 0000a0e3 mov      r0, #0
+  fbc0: bdeeffeb bl       #0xb6bc   <exit>
+  fbc4: 0000a0e3 mov      r0, #0
+

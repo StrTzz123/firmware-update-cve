@@ -1,0 +1,30 @@
+$ sha256sum A1D-504-S1.06.18-AC.upg
+5eaa21b3a057852f58dc2eafe35b6b63d53b6e01bfa109dfd298eacf28d27f1e
+$ gzip -dc A1D-504-S1.06.18-AC.upg | tar tvf -
+-rw-rw-r--  3232776 uImage_hi3516a 
+-rw-rw-r-- 69074944 rootfs_hi3516a_2k_128k_64M.img 
+-rw-rw-r--       39 version.conf 
+drwxrwxr-x        0 fw_upg_patch/ 
+-rwxrwxr-x     1991 fw_upg_patch/fw_upg_patch.sh 
+-rw-rw-r--   238480 u-boot-hi3516a.bin 
+-rw-rw-r--       28 uboot_version.conf 
+$ sed -n "1195p" rootfs/etc/default/default.conf
+FW_INDEX_URL='http://download.acti.com/nocache/id=5927'
+$ strings -a -t x rootfs/usr/sbin/aistreamer | grep -E "init.d/(firmware|bootloader|auto_check_new_fw|fw_auto_upgrade) |URL_FIRMWARE_IMAGE|CHECK_NEW_FIRMWARE|FIRMWARE_NETWORK$"
+  25c7fc  (vaddr 0x2647fc)  URL_FIRMWARE_IMAGE
+  25c8b5  (vaddr 0x2648b5)  /etc/init.d/firmware save %d %s %d
+  25f3bf  (vaddr 0x2673bf)  /etc/init.d/auto_check_new_fw %s %d
+  25f484  (vaddr 0x267484)  /etc/init.d/fw_auto_upgrade ENCODER
+  25f538  (vaddr 0x267538)  CHECK_NEW_FIRMWARE
+  25f54b  (vaddr 0x26754b)  FIRMWARE_NETWORK
+  25f896  (vaddr 0x267896)  /etc/init.d/bootloader save %s
+$ cat rootfs/etc/init.d/fw_auto_upgrade | sed -n "7p;16,18p"
+. $NEW_FW_LIST
+				wget "$HREF$FWLINK" -O $DL_FW_FILE
+				if [ $? -eq 0 ]; then
+					/etc/init.d/firmware save 1 $DL_FW_FILE 0
+$ sed -n "5,8p" rootfs/etc/init.d/bootloader
+	if [ -f $2 ]; then
+		flash_eraseall /dev/mtd0
+		echo "Write bootloader image"
+		nandwrite -p /dev/mtd0 $2	

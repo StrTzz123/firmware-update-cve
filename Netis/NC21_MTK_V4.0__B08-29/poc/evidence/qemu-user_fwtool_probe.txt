@@ -1,0 +1,31 @@
+metadata block (168 bytes) hex:
+  0000: deadc0de00000000000000007b20202022737570706f727465645f6465766963
+  0020: 6573223a5b226e633231225d2c202276657273696f6e223a207b202264697374
+  0040: 223a20224c454445222c202276657273696f6e223a202231372e30312d534e41
+  0060: 5053484f54222c20227265766973696f6e223a202272302d6666366337616322
+  0080: 2c2022626f617264223a202272616d69707322207d207d0a46577830802cb2f8
+  00a0: 01000000000000a4
+json: offset 12..151 in block (139 bytes), trailing after json: b'\nFWx0\x80,\xb2\xf8\x01\x00\x00\x00\x00\x00\x00\xa4'
+  crc32(json)                            be=80b9bdb4 le=b4bdb980
+  crc32(json+\n)                         be=fe5bc8bb le=bbc85bfe
+  crc32(16B hdr..json end)               be=17f2bd44 le=44bdf217
+  crc32(block[0:je] without magic?)      be=0fc64948 le=4849c60f
+  crc32(json..before len) block[js:166]  be=2aee03ca le=ca03ee2a
+  crc32(hdr+json+FW..)=block[:166]       be=20366c46 le=466c3620
+  adler32(json)                          be=94fa297d le=7d29fa94
+  crc32(whole image before block)        be=ac5b6535 le=35655bac
+  crc32(kernel+squashfs)                 be=0557e22e le=2ee25705
+  crc32(json padded to 164?)             be=a1410d39 le=390d41a1
+md5(json)[:8] : 87bfb4715db8a55e
+md5(hdr+json)[:8]: 92d0067a2971e92f
+
+fwtool -i on official       rc=0 out=''
+fwtool -i on tampered_meta  rc=1 out='CRC error'
+fwtool -i on wrong_device   rc=1 out='CRC error'
+fwtool -i on crafted_full   rc=1 out='CRC error'
+fwtool -i on no_metadata    rc=1 out='Data not found'
+
+vendor 'fwtool -I meta.json restamped.bin' rc=0 out=''
+restamped size=10748068 (vendor image size=10748072); appended block identical to vendor block: False
+appended block hex head: 00000000000000007b20202022737570706f727465645f64 ... tail: 7d207d0a465778307dfdd37101000000000000a4
+restamped[:0xA40000] == vendor[:0xA40000]: True

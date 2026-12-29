@@ -1,0 +1,14 @@
+#!/bin/sh
+# Record the caller then perform the same BusyBox reboot with the same arguments.
+{
+    echo 'B11: reboot caller chain'
+    id=$$
+    for i in 1 2 3 4 5; do
+        [ -e /proc/$id/status ] || break
+        grep -E '^(Name|Pid|PPid):' /proc/$id/status
+        id=$(awk '$1=="PPid:"{print $2}' /proc/$id/status)
+        [ "$id" != 0 ] || break
+    done
+    echo 'B11: reboot caller end'
+} >/dev/console 2>&1
+exec /bin/busybox reboot "$@"

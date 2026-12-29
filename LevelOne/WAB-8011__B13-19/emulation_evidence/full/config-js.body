@@ -1,0 +1,597 @@
+var documentTitle = "dev_title"; //设置浏览器选项卡中的标题
+//first_status 代表一级菜单是否需要 0表示不要；1表示需要
+//child_status 代表二级菜单是否需要 0表示不要；1表示需要
+//third_status 代表三级菜单是否需要 0表示不要；1表示需要
+var devive_title = "";
+var Slide_distance = 0; //wifi覆盖的距离，按米计算；如果不需要显示，则为0，
+var show_dbmode = 0; //是否显示扩频设置页面 0 =》 不显示 1=》显示;
+var menuListArray = [
+	{
+		name: "menu_home",
+		first_status: "1",
+		child_menu: [],
+		third_menu:[]
+	},
+	{
+		name: "menu_mobile_home",
+		first_status: "1",
+		child_menu: [
+			{
+				name:"menu_wizard",
+				child_status:"1",
+				is_language:"mobile_id_setup",
+				moblie_url:"Mobile_setup_wizard"
+			},
+			{
+				name:"menu_system_status",
+				child_status:"1",
+				is_language:"system_status",
+				moblie_url:"Mobile_dev_states"
+			},
+			{
+				name:"menu_wifi",
+				child_status:"1",
+				is_language:"mobile_wifi",
+				moblie_url:"Mobile_wifi_manage"
+			}
+		]
+	},
+	{
+		name: "menu_wizard",
+		first_status: "1",
+		is_language:"mobile_id_setup",
+		moblie_url:"Mobile_setup_wizard",
+		child_menu: [],
+		third_menu:[]
+	},
+	{
+		name: "menu_system",
+		first_status: "1",
+		is_language:"system_status",
+		moblie_url:"Mobile_dev_states",
+		child_menu: [],
+		third_menu:[]
+	},
+	{
+		name: "menu_wifi",
+		first_status: "1",
+		is_language:"mobile_wifi",
+		moblie_url:"Mobile_wifi_manage",
+		child_menu: [
+			{
+				name:"wifi_repater",
+				child_status:"1",
+				is_language:"relay_settings",
+				moblie_url:"Mobile_dev_wifi_repeater"
+			},
+			{
+				name:"wifi_wds",
+				child_status:"1",
+				is_language:"set_wireless_wds",
+				moblie_url:"Mobile_dev_wifi_wds"
+			},
+			{
+				name:"wifi_acl",
+				child_status:"1",
+				is_language:"set_wireless_mac",
+				moblie_url:"Mobile_dev_wifi_acl"
+			},
+			{
+				name:"wifi_timming",
+				child_status:"1",
+				is_language:"WiFi_timing_switch",
+				moblie_url:"Mobile_dev_wifi_timed"
+			},
+			{
+				name:"wifi_adv",
+				child_status:"1",
+				is_language:"set_wireless_adv",
+				moblie_url:"Mobile_dev_wifi_adv"
+			},
+			{
+				name:"wifi_set_1",
+				is_language:"wifi2_0",
+				child_status:"1",
+				wifi_type:"2_0", // "_"前第一位表示2.4或5.8  后一位表示WLAN0 WLAN1......
+				vap:{
+					  	"vap0_status":"1",
+						"vap1_status":"1",
+						"vap2_status":"1",
+						"vap3_status":"1"
+					  }
+			},
+			{
+				name:"wifi_set_2",
+				is_language:"wifi5_0",
+				child_status:"1",
+				wifi_type:"5_1",
+				vap:{
+					  	"vap0_status":"1",
+						"vap1_status":"1",
+						"vap2_status":"1",
+						"vap3_status":"1"
+					  }
+			},
+			{
+				name:"wifi_set_3",
+				is_language:"wifi5_2",
+				child_status:"0",
+				wifi_type:"5_2",
+				vap:{
+					  	"vap0_status":"1",
+						"vap1_status":"1",
+						"vap2_status":"1",
+						"vap3_status":"1"
+					  }
+			},
+			{
+				name:"wifi_set_4",
+				is_language:"wifi2_1",
+				child_status:"0",
+				wifi_type:"",
+				vap:{
+					  	"vap0_status":"1",
+						"vap1_status":"1",
+						"vap2_status":"1",
+						"vap3_status":"1"
+					  }
+			}
+		]
+	},
+	{
+		name: "menu_network",
+		first_status: "1",
+		is_language:"network_function",
+		moblie_url:"Mobile_net_manage",
+		child_menu: [
+			{
+				name:"lan",
+				child_status:"1",
+				is_language:"intl_lan_title",
+				moblie_url:"Mobile_net_lan"
+			},
+			{
+				name:"lan_dhcp",
+				child_status:"1",
+				is_language:"intl_static_dhcp",
+				moblie_url:"Moblie_net_lan_staticdhcp"
+			},
+			{
+				name:"vlan",
+				child_status:"1",
+				is_language:"intl_vlan_title",
+				moblie_url:"Mobile_net_vlan"
+			},
+			{
+				name:"wan",
+				child_status:"1",
+				is_language:"main_wan",
+				moblie_url:"Mobile_net_wan"
+			},
+			{
+				name:"wan_adv",
+				child_status:"1",
+				is_language:"int_wan_adv_set",
+				moblie_url:"Mobile_net_wan_adv"
+			},
+			{
+				name:"wifidog",
+				child_status:"0",
+				is_language:"wifidog_title",
+				moblie_url:"Mobile_net_wifidog"
+			},
+			{
+				name:"clound_server",
+				child_status:"0",
+				is_language:"getucloud_title",
+				moblie_url:"Mobile_net_clound"
+			},
+			{
+				name:"url_mapping",
+				child_status:"1",
+				is_language:"url_map_title",
+				moblie_url:"Mobile_net_urlmap"
+			}
+		],
+		third_menu:[]
+	},
+	{
+		name: "menu_firewall",
+		first_status: "1",
+		is_language:"menu_id_security",
+		moblie_url:"Mobile_net_firewall",
+		child_menu: [
+			{
+				name:"fire_url",
+				child_status:"1",
+				is_language:"url_filtering",
+				moblie_url:"Mobile_net_firewall_url"
+			},
+			{
+				name:"fire_ip",
+				child_status:"1",
+				is_language:"ip_filtering",
+				moblie_url:"Mobile_net_firewall_ip"
+			},
+			{
+				name:"fire_mac",
+				child_status:"1",
+				is_language:"mac_filtering",
+				moblie_url:"Mobile_net_firewall_mac"
+			},
+			{
+				name:"fire_port",
+				child_status:"1",
+				is_language:"port_mapping",
+				moblie_url:"Mobile_net_firewall_portfwl"
+			},
+			{
+				name:"fire_dmz",
+				child_status:"1",
+				is_language:"dmz_management",
+				moblie_url:"Mobile_net_firewall_dmz"
+			}
+		],
+		third_menu:[]
+	},
+	{
+		name: "menu_manager",
+		first_status: "1",
+		is_language:"menu_id_dev_manage",
+		moblie_url:"Mobile_dev_manage",
+		child_menu: [
+			{
+				name:"dev_upgrude",
+				child_status:"1",
+			},
+			{
+				name:"dev_log",
+				child_status:"1",
+			},
+			{
+				name:"dev_config",
+				child_status:"1",
+				is_language:"main_router_config",
+				moblie_url:"Mobile_dev_manage_config"
+			},
+			
+			
+			
+			{
+				name:"dev_reboot",
+				child_status:"1",
+				is_language:"router_reboots",
+				moblie_url:"Mobile_dev_manage_reboot"
+			},
+			{
+				name:"dev_password",
+				child_status:"1",
+				is_language:"change_password",
+				moblie_url:"Mobile_dev_manage_pwd"
+			},
+			{
+				name:"dev_time",
+				child_status:"1",
+				is_language:"time_management",
+				moblie_url:"Mobile_dev_manage_time"
+				
+			},
+			{
+				name:"dev_qos",
+				child_status:"1",
+				is_language:"flow_control",
+				moblie_url:"Mobile_dev_manage_qos"
+			},
+			{
+				name:"dev_ipgroup",
+				child_status:"1",
+				is_language:"ip_group",
+				moblie_url:"Mobile_dev_manage_ipgroup"
+			},
+			{
+				name:"dev_timegroup",
+				child_status:"1",
+				is_language:"net_behavior_timegroup_name_title",
+				moblie_url:"Mobile_dev_manage_timegroup"
+			},
+			{
+				name:"dev_ddns",
+				child_status:"1",
+				is_language:"ddns_settings",
+				moblie_url:"Mobile_dev_manage_ddns"
+			},
+			{
+				name:"dev_usb",
+				child_status:"0",
+				is_language:"ddns_settings",
+				moblie_url:""
+			}
+		],
+		third_menu:[]
+	},
+	{
+		name: "menu_user_manager",
+		first_status: "0",
+		is_language:"menu_Parent",
+		moblie_url:"Mobile_usermanage_list",
+		child_menu: [
+			{
+				name:"family_manager",
+				child_status:"1",
+			},
+			{
+				name:"visitor_manager",
+				child_status:"1"
+			}
+		],
+		third_menu:[]
+	},
+	{
+		name: "menu_cpe",
+		first_status: "1",
+		is_language:"mobile_id_cpe_manage",
+		moblie_url:"Mobile_cpe_manage",
+		child_menu: []
+	}
+]
+
+var config_obj = {
+    wireless2_Bandwidth:[
+        {value:"ht20",	txt:"20M"},
+        {value:"ht40",	txt:"40M"},
+        {value:"ht20_40",	txt:"20M/40M"}
+    ],
+    wireless5_Bandwidth:[
+        {value:"ht20",			txt:"20M"},
+        {value:"ht40",			txt:"40M"},
+        {value:"ht80",			txt:"80M"},
+		{value:"ht20_40",		txt:"20M/40M"},
+		{value:"ht20_40_80",	txt:"20M/40M/80M"}
+    ],
+	wireless2_mode:[
+		{value:"11b", txt:"11B/G"},
+        {value:"11n", txt:"11N/G"}
+    ],
+	wireless5_mode:[
+		{value:"11a",	txt:"11A"},
+        {value:"11an",	txt:"11AN"},
+        {value:"11ac",	txt:"11AC"}
+	],
+	wireless_igmp:[
+		{value:"",				txt:_("WiFi_off")},
+        {value:"6000",			txt:"6M"},
+        {value:"9000",			txt:"9M"},
+		{value:"12000",			txt:"12M"},
+		{value:"18000",			txt:"18M"},
+		{value:"24000",			txt:"24M"},
+		{value:"36000",			txt:"36M"},
+		{value:"48000",			txt:"48M"},
+		{value:"54000",			txt:"54M"}
+	],
+    wireless_enc: [
+        {value:0, optenc:"1", optcipher:"9", txt:_("wireless_enc_open")},
+        // {value:2, optenc:"5", optcipher:"1", txt:"WPAPSK_TKIP"},
+        // {value:3, optenc:"5", optcipher:"3", txt:"WPAPSK_AES"},
+        // {value:4, optenc:"5", optcipher:"7", txt:"WPAPSK_TKIPAES"},
+        // {value:5, optenc:"6", optcipher:"1", txt:"WPA2PSK_TKIP"},
+        {value:6, optenc:"6", optcipher:"3", txt:"WPA2PSK_AES"},
+        // {value:7, optenc:"6", optcipher:"7", txt:"WPA2PSK_TKIPAES"},
+        // {value:8, optenc:"9", optcipher:"1", txt:"WPA/WPA2PSK_TKIP"},
+        // {value:9, optenc:"9", optcipher:"3", txt:"WPA/WPA2PSK_AES"},
+        {value:10, optenc:"9", optcipher:"7", txt:_("br_window_Encryption")}
+    ],
+    wireless_repeater_enc: [
+        {value:0, optenc:"1", optcipher:"9", 	txt:_("wireless_enc_open")},
+        {value:1, optenc:"1", optcipher:"",  	txt:"WEP"},
+        {value:2, optenc:"5", optcipher:"1", 	txt:"WPAPSK_TKIP"},
+        {value:3, optenc:"5", optcipher:"3", 	txt:"WPAPSK_AES"},
+        {value:4, optenc:"5", optcipher:"7", 	txt:"WPAPSK_TKIPAES"},
+        {value:5, optenc:"6", optcipher:"1", 	txt:"WPA2PSK_TKIP"},
+        {value:6, optenc:"6", optcipher:"3", 	txt:"WPA2PSK_AES"},
+        {value:7, optenc:"6", optcipher:"7", 	txt:"WPA2PSK_TKIPAES"},
+        {value:8, optenc:"9", optcipher:"1", 	txt:"WPA/WPA2PSK_TKIP"},
+        {value:9, optenc:"9", optcipher:"3", 	txt:"WPA/WPA2PSK_AES"},
+        {value:10, optenc:"9", optcipher:"7", 	txt:"WPA/WPA2PSK_TKIPAES"}
+    ],
+    wireless_wds_enc: [
+        {value:0, optenc:"1", optcipher:"9", txt:_("wireless_enc_open")},
+        {value:1, optenc:"1", optcipher:"",  	txt:"WEP"}
+    ],
+    country_code:[
+        {value:"CN",		txt:_("country_cn")},
+        {value:"US",		txt:_("country_us")},
+        {value:"BR",		txt:_("country_br")},
+        {value:"AE",		txt:_("country_ae")},
+        {value:"IT",		txt:_("country_it")},
+        {value:"IN",		txt:_("country_in")}
+	],
+    txpower:[
+        {value:"0", txt:_("max_power_mode")},
+        {value:"1", txt:_("efficient_power_mode")},
+        {value:"2", txt:_("enhanced_power_mode")},
+        {value:"3", txt:_("standard_power_mode")},
+        {value:"4", txt:_("min_power_mode")}
+	],
+    dhcp_time:[
+        {value:"3600",		txt:1+_("intl_term_hour")},
+        {value:"7200",		txt:2+_("intl_term_hour")},
+        {value:"10800",		txt:3+_("intl_term_hour")},
+        {value:"14400",		txt:4+_("intl_term_hour")},
+        {value:"18000",		txt:5+_("intl_term_hour")},
+        {value:"21600",		txt:6+_("intl_term_hour")},
+        {value:"25200",		txt:7+_("intl_term_hour")},
+        {value:"28800",		txt:8+_("intl_term_hour")},
+        {value:"34200",		txt:9+_("intl_term_hour")},
+        {value:"36000",		txt:10+_("intl_term_hour")},
+        {value:"39600",		txt:11+_("intl_term_hour")},
+        {value:"43200",		txt:12+_("intl_term_hour")},
+        {value:"46800",		txt:13+_("intl_term_hour")},
+        {value:"50400",		txt:14+_("intl_term_hour")},
+        {value:"54000",		txt:15+_("intl_term_hour")},
+        {value:"57600",		txt:16+_("intl_term_hour")},
+        {value:"61200",		txt:17+_("intl_term_hour")},
+        {value:"64800",		txt:18+_("intl_term_hour")},
+        {value:"68400",		txt:19+_("intl_term_hour")},
+        {value:"72000",		txt:20+_("intl_term_hour")},
+        {value:"75600",		txt:21+_("intl_term_hour")},
+        {value:"79200",		txt:22+_("intl_term_hour")},
+        {value:"82800",		txt:23+_("intl_term_hour")},
+        {value:"86400",		txt:24+_("intl_term_hour")}
+    ],
+	lan_mode_type:[
+		{value:"0",	        txt:_("static_linking")},
+		{value:"1",	   		txt:_("dhcp_ac_linking")},
+		{value:"2",	   		txt:_("ghcp_linking")},
+		{value:"3",	   		txt:_("dhcp_gw_linking")}
+	],
+	wan_mode_type:[
+		{value:"0",	        txt:_("static_linking")},
+        {value:"2",	        txt:_("PPPoE_linking")},
+        {value:"1",	   		txt:_("dhcp_linking")}
+	],
+    wan_bw_type:[
+        {value:"0,0",		        txt:_("user_defined")},
+        {value:"512,4000",	        txt:"4M ADSL"},
+        {value:"512,8000",	        txt:"8M ADSL"},
+        {value:"512,12000",	   		txt:"12M ADSL"},
+        {value:"512,20000",	    	txt:"20M ADSL"},
+        {value:"4000,4000",	   		txt:"4M "+_("wan_bw_show_fiber")},
+        {value:"8000,8000",	   		txt:"8M "+_("wan_bw_show_fiber")},
+        {value:"12000,12000",	    txt:"12M "+_("wan_bw_show_fiber")},
+        {value:"20000,20000",	    txt:"20M "+_("wan_bw_show_fiber")},
+        {value:"30000,30000",	    txt:"30M "+_("wan_bw_show_fiber")},
+        {value:"40000,40000",		txt:"40M "+_("wan_bw_show_fiber")},
+        {value:"50000,50000",		txt:"50M "+_("wan_bw_show_fiber")},
+        {value:"100000,100000",		txt:"100M "+_("wan_bw_show_fiber")},
+        {value:"200000,200000",		txt:"200M "+_("wan_bw_show_fiber")},
+        {value:"300000,300000",		txt:"300M "+_("wan_bw_show_fiber")},
+        {value:"400000,400000",		txt:"400M "+_("wan_bw_show_fiber")},
+        {value:"500000,500000",		txt:"500M "+_("wan_bw_show_fiber")},
+        {value:"600000,600000",		txt:"600M "+_("wan_bw_show_fiber")},
+        {value:"800000,800000",		txt:"800M "+_("wan_bw_show_fiber")},
+        {value:"900000,900000",		txt:"900M "+_("wan_bw_show_fiber")},
+        {value:"1000000,1000000",	txt:"1000M "+_("wan_bw_show_fiber")}
+    ],
+    timezone_sel:[
+		{value:"SST11", 							txt:_("man ntp Midway Island")},
+		{value:"HST10", 							txt:_("man ntp Hawaii")},
+		{value:"GAMT9", 							txt:_("man ntp Alaska")},			
+		{value:"PST8PDT,M3.2.0,M11.1.0", 			txt:_("man ntp Pacific Time")},
+		{value:"MST7MDT,M3.2.0,M11.1.0", 			txt:_("man ntp Mountain Time")},
+		{value:"CST6CDT,M3.2.0,M11.1.0", 			txt:_("man ntp Central Time")},			
+		//{value:"CST6CDT,M4.1.0,M10.5.0", 			txt:_("man ntp Mexico City")},
+		{value:"COT5", 								txt:_("man ntp Bogota")},			
+		//{value:"EST5EDT,M3.2.0,M11.1.0", 			txt:_("man ntp Eastern Time")},
+		//{value:"WET0WEST,M3.5.0/1,M10.5.0", 		txt:_("man ntp Atlantic Time")},
+		{value:"BOT4", 								txt:_("man ntp Caracas")},
+		{value:"ART3", 								txt:_("man ntp Buenos Aires")},
+		{value:"BRT2BRST,M10.3.0/0,M2.3.0/0", 		txt:_("man ntp Mid-Atlantic")},
+		{value:"CVT1", 								txt:_("man ntp Azores")},
+		{value:"WET0", 								txt:_("man ntp Casablanca")},
+		//{value:"GMT0BST,M3.5.0/1,M10.5.0", 			txt:_("man ntp Greenwich Mean Time")},
+		{value:"CET-1", 		                    txt:_("man ntp Amsterdam")},
+		//{value:"EET-2EEST,M3.5.0/3,M10.5.0/4", 		txt:_("man ntp Athens")},
+		{value:"CAT-2", 							txt:_("man ntp Harare")},
+		{value:"AST-3", 							txt:_("man ntp Baghdad")},
+		//{value:"MSK-4", 							txt:_("man ntp Moscow")},
+		{value:"GST-4", 							txt:_("man ntp Abu Dhabi")},
+		//{value:"AZT-4AZST,M3.5.0/4,M10.5.0/5", 		txt:_("man ntp Baku")},
+		{value:"AFT-4:30", 							txt:_("man ntp Kabul")},
+		{value:"PKT-5", 							txt:_("man ntp Islamabad")},
+		{value:"IST-5:30", 							txt:_("man ntp Bombay")},
+		{value:"ALMT-6", 							txt:_("man ntp Astana")},
+		{value:"ICT-7", 							txt:_("man ntp Bangkok")},
+		{value:"CST-8", 							txt:_("man ntp Beijing")},
+		{value:"WST-8", 							txt:_("man ntp Perth")},
+		{value:"SGT-8", 							txt:_("man ntp Singapore")},
+		{value:"JST-9", 							txt:_("man ntp Osaka")},
+		{value:"KST-9", 							txt:_("man ntp Seoul")},
+		//{value:"YAKT-10", 							txt:_("man ntp Yakutsk")},
+		{value:"CST-9:30CST,M10.1.0,M4.1.0/3", 		txt:_("man ntp Adelaide")},
+		{value:"CST-9:30", 							txt:_("man ntp Darwin")},
+		{value:"EST-10", 							txt:_("man ntp Brisbane")},
+		{value:"EST-10EST,M10.1.0,M4.1.0/3", 		txt:_("man ntp Canberra")},
+		//{value:"ChST-10", 							txt:_("man ntp Guam")},
+		//{value:"VLAT-11", 							txt:_("man ntp Vladivostok")},
+		{value:"MAGT-11", 							txt:_("man ntp Magadan")},
+		{value:"NZST-12NZDT,M9.5.0,M4.1.0/3", 		txt:_("man ntp Auckland")},
+		//{value:"TOT-13", 							txt:_("man ntp Fiji")},
+		{value:"LINT-13", 							txt:_("man ntp Kiritimati")}
+    ],
+    net_time_server:[
+        {value:"time.windows.com",		txt:"time.windows.com"},
+        {value:"210.98.16.100", 		txt:"210.98.16.100 - Time.kriss.re.kr"},
+        {value:"211.115.194.21", 		txt:"211.115.194.21 - Ntp1.epidc.co.kr"},
+        {value:"64.250.177.145", 		txt:"64.250.177.145 - Time.nist.gov"},
+        {value:"192.5.41.41", 			txt:"192.5.41.41 - North America"},
+        {value:"192.5.41.209", 			txt:"192.5.41.209 - North America"},
+        {value:"208.184.49.9", 			txt:"208.184.49.9 - North America"},
+        {value:"131.188.3.220", 		txt:"131.188.3.220 - Europe"},
+        {value:"130.149.17.8", 			txt:"130.149.17.8 - Europe"},
+        {value:"203.60.1.2", 			txt:"203.60.1.2 - Australia"},
+        {value:"203.117.180.36", 		txt:"203.117.180.36 - Asia Pacific"}
+    ],
+    restart_day:[
+        {value:"day1", 	txt:"1"+_("day")},
+        {value:"day2", 	txt:"2"+_("day")},
+        {value:"day3", 	txt:"3"+_("day")},
+        {value:"day4", 	txt:"4"+_("day")},
+        {value:"day5", 	txt:"5"+_("day")},
+        {value:"day6", 	txt:"6"+_("day")},
+        {value:"day7", 	txt:"7"+_("day")},
+        {value:"day8", 	txt:"8"+_("day")},
+        {value:"day9", 	txt:"9"+_("day")},
+        {value:"day10", txt:"10"+_("day")}
+    ],
+    week_sel:[
+        {value:"everyday", 	txt:_("week_0")},
+        {value:"Mon", 	    txt:_("time_week1")},
+        {value:"Tue",   	txt:_("time_week2")},
+        {value:"Wed", 	    txt:_("time_week3")},
+        {value:"Thu", 	    txt:_("time_week4")},
+        {value:"Fri", 	    txt:_("time_week5")},
+        {value:"Sat", 	    txt:_("time_week6")},
+        {value:"Sun", 	    txt:_("time_week7")}
+    ],
+    time_sel:[
+        {value:"0", 		txt:"0:00"},
+        {value:"1", 		txt:"1:00"},
+        {value:"2", 		txt:"2:00"},
+        {value:"3", 		txt:"3:00"},
+        {value:"4", 		txt:"4:00"},
+        {value:"5", 		txt:"5:00"},
+        {value:"6", 		txt:"6:00"},
+        {value:"7", 		txt:"7:00"},
+        {value:"8", 		txt:"8:00"},
+        {value:"9", 		txt:"9:00"},
+        {value:"10",   		txt:"10:00"},
+        {value:"11",   		txt:"11:00"},
+        {value:"12",   		txt:"12:00"},
+        {value:"13", 		txt:"13:00"},
+        {value:"14", 		txt:"14:00"},
+        {value:"15", 		txt:"15:00"},
+        {value:"16", 		txt:"16:00"},
+        {value:"17", 		txt:"17:00"},
+        {value:"18", 		txt:"18:00"},
+        {value:"19", 		txt:"19:00"},
+        {value:"20", 		txt:"20:00"},
+        {value:"21", 		txt:"21:00"},
+        {value:"22",   		txt:"22:00"},
+        {value:"23",   		txt:"23:00"}
+    ],
+    protocol_type:[
+        {value:"0",			txt:_("user_defined")},
+        {value:"http",		txt:"HTTP"},
+        {value:"https",		txt:"HTTPS"},
+        {value:"ftp",		txt:"FTP"},
+        {value:"pop3",		txt:"POP3"},
+        {value:"smtp",		txt:"SMTP"},
+        {value:"dns",		txt:"DNS"},
+        {value:"telnet",	txt:"TELNET"},
+        {value:"ipsec",		txt:"IPSEC"},
+        {value:"Remote Desktop",	txt:"Remote Desktop"}
+    ]
+}
+
+
+

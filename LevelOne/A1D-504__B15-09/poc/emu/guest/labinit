@@ -1,0 +1,15 @@
+#!/bin/sh
+# Lab file (not vendor code), run as rdinit on the QEMU virt board: bring up the virtual NIC, then hand
+# over to the vendor BusyBox init (etc/inittab -> rcS -> service -> aistreamer), which is left unchanged.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo "[lab] QEMU virt bring-up, vendor /sbin/init follows"
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+for m in virtio_mmio failover net_failover virtio_net; do
+  insmod /lab/$m.ko
+done
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
+mkdir -p /mtd_backup /etc/config /var/run
+exec /sbin/init

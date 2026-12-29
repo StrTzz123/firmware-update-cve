@@ -1,0 +1,969 @@
+[LAB] monitor compat
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+pcnet32 49152 0 - Live 0xc006d000
+mii 20480 1 pcnet32, Live 0xc0053000
+=== snapshot 12.46 0.08 ===
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:3 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:266 (266.0 B)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID USER       VSZ STAT COMMAND
+    1 0         1228 S    /sbin/init
+    2 0            0 SW   [kthreadd]
+    3 0            0 IW<  [rcu_gp]
+    4 0            0 IW<  [rcu_par_gp]
+    5 0            0 IW   [kworker/0:0-eve]
+    6 0            0 IW<  [kworker/0:0H-ev]
+    7 0            0 IW   [kworker/u2:0-ev]
+    8 0            0 IW<  [mm_percpu_wq]
+    9 0            0 SW   [ksoftirqd/0]
+   10 0            0 IW   [rcu_sched]
+   11 0            0 IW   [rcu_bh]
+   12 0            0 SW   [migration/0]
+   13 0            0 IW   [kworker/0:1-eve]
+   14 0            0 SW   [cpuhp/0]
+   15 0            0 SW   [kdevtmpfs]
+   16 0            0 IW<  [netns]
+   17 0            0 SW   [kauditd]
+   18 0            0 SW   [khungtaskd]
+   19 0            0 SW   [oom_reaper]
+   20 0            0 IW<  [writeback]
+   21 0            0 SW   [kcompactd0]
+   22 0            0 SWN  [ksmd]
+   23 0            0 IW<  [crypto]
+   24 0            0 IW<  [kintegrityd]
+   25 0            0 IW<  [kblockd]
+   26 0            0 IW<  [ata_sff]
+   27 0            0 IW<  [devfreq_wq]
+   28 0            0 SW   [watchdogd]
+   29 0            0 IW<  [kworker/0:1H-ev]
+   30 0            0 SW   [kswapd0]
+   45 0            0 IW<  [kthrotld]
+   46 0            0 IW<  [ipv6_addrconf]
+   47 0            0 IW   [kworker/u2:1]
+   49 0            0 IW   [kworker/u2:2]
+   57 0            0 IW<  [kstrp]
+   65 0         1228 S    /bin/sh /lab/monitor
+   66 0         1228 S    /bin/sh /etc_ro/rcS
+  231 0         1228 S    /bin/sh /lab/monitor
+  237 0         1240 S    /bin/sh /sbin/device_init.sh
+  284 0         1228 S    sleep 1
+  299 0         1228 R    ps
+  300 0         1240 S    /bin/sh /sbin/device_init.sh
+  302 0         1228 R    awk -v i=4 len =split($0ta ,"  "); printta i ]}
+=== netstat begin ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+[LAB] ubus before
+ls: /etc/passwd: No such file or directory
+ls: /etc/group: No such file or directory
+srw-rw-rw-    1 0        0                0 Dec 28 12:52 [1;35m/var/run/ubus/ubus.sock[m
+Failed to connect to ubus
+[LAB] before rc=255
+[LAB] ubus after
+[LAB] after rc=0
+[LAB] start /usr/sbin/goahead after ubus test
+=== snapshot 22.93 0.08 ===
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:5 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:13 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:404 (404.0 B)  TX bytes:1070 (1.0 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+   66 root      1236 S    /bin/sh /etc_ro/rcS
+  231 root      1228 S    /bin/sh /lab/monitor
+  758 root      1244 S    ubusd
+  767 root      1248 S    /bin/sh /etc_ro/rc.d/S15fv_net start
+  869 root      5524 S    /usr/sbin/goahead
+  964 root      1364 S    ash /sbin/wireless.sh fv_net
+ 1126 root      1364 S    /bin/sh /sbin/phone_set_default.sh get BasicUser
+ 1135 root      1228 R    ps
+ 1140 root      1268 R    /bin/sh /sbin/wpa_supplicant.sh
+=== netstat begin ===
+netstat: showing only processes with your user ID
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+[LAB] early goahead exit=1
+=== snapshot 38.25 12.94 ===
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:6 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:14 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:464 (464.0 B)  TX bytes:1124 (1.0 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+   66 root      1236 S    /bin/sh /etc_ro/rcS
+  758 root      1244 S    ubusd
+  767 root      1248 S    /bin/sh /etc_ro/rc.d/S15fv_net start
+ 1230 root      1840 S    networkd
+ 1403 root      1228 R    ps
+ 1404 root      1228 S    sleep 1
+=== netstat begin ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+=== snapshot 56.41 29.73 ===
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:7 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:15 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:524 (524.0 B)  TX bytes:1178 (1.1 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+   66 root      1236 S    /bin/sh /etc_ro/rcS
+  758 root      1244 S    ubusd
+ 1230 root      1840 S    networkd
+ 1515 root      1228 S    /bin/sh /etc_ro/rc.d/S25fv_voip start
+ 1518 root      1364 S    /bin/sh /usr/sbin/ipphone.sh start
+ 1533 root      1228 R    ps
+=== netstat begin ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+=== snapshot 76.65 31.26 ===
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:9 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:17 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:648 (648.0 B)  TX bytes:1274 (1.2 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:476 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:476 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:26306 (25.6 KiB)  TX bytes:26306 (25.6 KiB)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+   66 root      1236 S    /bin/sh /etc_ro/rcS
+  758 root      1244 S    ubusd
+ 1230 root      1840 S    networkd
+ 1515 root      1228 S    /bin/sh /etc_ro/rc.d/S25fv_voip start
+ 1573 root     31988 S    ipphone
+ 1607 root      1228 S    sleep 5
+ 1612 root      1228 R    ps
+=== netstat begin ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 127.0.0.1:5680          0.0.0.0:*               LISTEN      1573/ipphone
+udp        0      0 0.0.0.0:36347           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:42288           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5689            0.0.0.0:*                           1573/ipphone
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:1630 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 17366 1 ac20f124 100 0 0 10 0                             
+   1: 0100007F:1630 0100007F:86A0 06 00000000:00000000 03:0000110E 00000000     0        0 0 3 c6df458f                                              
+   2: 0100007F:CAA0 0100007F:1630 06 00000000:00000000 03:00001132 00000000     0        0 0 3 df01b5d3                                              
+   3: 0100007F:1630 0100007F:CB06 06 00000000:00000000 03:00001142 00000000     0        0 0 3 1d7cd255                                              
+   4: 0100007F:1630 0100007F:CAFA 06 00000000:00000000 03:0000113F 00000000     0        0 0 3 0f120ebc                                              
+   5: 0100007F:1630 0100007F:CAE6 06 00000000:00000000 03:0000113B 00000000     0        0 0 3 559e83db                                              
+   6: 0100007F:1630 0100007F:CAEE 06 00000000:00000000 03:0000113C 00000000     0        0 0 3 2a195fec                                              
+   7: 0100007F:1630 0100007F:CAC8 06 00000000:00000000 03:00001136 00000000     0        0 0 3 6e3a2649                                              
+   8: 0100007F:1630 0100007F:CAEA 06 00000000:00000000 03:0000113C 00000000     0        0 0 3 18192712                                              
+   9: 0100007F:1630 0100007F:CA76 06 00000000:00000000 03:00001127 00000000     0        0 0 3 6755176f                                              
+  10: 0100007F:1630 0100007F:CA4E 06 00000000:00000000 03:00001121 00000000     0        0 0 3 3c3b8257                                              
+  11: 0100007F:1630 0100007F:8692 06 00000000:00000000 03:0000110B 00000000     0        0 0 3 f8ade415                                              
+  12: 0100007F:1630 0100007F:CADA 06 00000000:00000000 03:00001139 00000000     0        0 0 3 5cefaf19                                              
+  13: 0100007F:1630 0100007F:86B6 06 00000000:00000000 03:00001110 00000000     0        0 0 3 ee890062                                              
+  14: 0100007F:1630 0100007F:CA38 06 00000000:00000000 03:0000111D 00000000     0        0 0 3 6937d253                                              
+  15: 0100007F:1630 0100007F:CB10 06 00000000:00000000 03:00001144 00000000     0        0 0 3 bdde5730                                              
+  16: 0100007F:1630 0100007F:CB08 06 00000000:00000000 03:00001143 00000000     0        0 0 3 5fd7a285                                              
+  17: 0100007F:1630 0100007F:CA70 06 00000000:00000000 03:00001126 00000000     0        0 0 3 a7a37b67                                              
+  18: 0100007F:1630 0100007F:CA62 06 00000000:00000000 03:00001124 00000000     0        0 0 3 b196f323                                              
+  19: 0100007F:1630 0100007F:8706 06 00000000:00000000 03:00001118 00000000     0        0 0 3 96248004                                              
+  20: 0100007F:1630 0100007F:86F6 06 00000000:00000000 03:00001116 00000000     0        0 0 3 42e88224                                              
+  21: 0100007F:1630 0100007F:8698 06 00000000:00000000 03:0000110D 00000000     0        0 0 3 9326bd3c                                              
+  22: 0100007F:1630 0100007F:86E8 06 00000000:00000000 03:00001115 00000000     0        0 0 3 fa18d5b1                                              
+  23: 0100007F:1630 0100007F:86D8 06 00000000:00000000 03:00001113 00000000     0        0 0 3 a9484e1e                                              
+  24: 0100007F:1630 0100007F:86AA 06 00000000:00000000 03:0000110F 00000000     0        0 0 3 6e688c91                                              
+  25: 0100007F:1630 0100007F:CA48 06 00000000:00000000 03:00001120 00000000     0        0 0 3 7811d63f                                              
+  26: 0100007F:1630 0100007F:CA9E 06 00000000:00000000 03:00001126 00000000     0        0 0 3 a7bd7698                                              
+  27: 0100007F:1630 0100007F:CA8E 06 00000000:00000000 03:00001125 00000000     0        0 0 3 8555f353                                              
+  28: 0100007F:1630 0100007F:CB00 06 00000000:00000000 03:0000113C 00000000     0        0 0 3 2c363722                                              
+  29: 0100007F:1630 0100007F:CAD6 06 00000000:00000000 03:00001133 00000000     0        0 0 3 9821da02                                              
+  30: 0100007F:1630 0100007F:871A 06 00000000:00000000 03:00001117 00000000     0        0 0 3 7d95fbb7                                              
+  31: 0100007F:1630 0100007F:CB22 06 00000000:00000000 03:00001142 00000000     0        0 0 3 9162653a                                              
+  32: 0100007F:1630 0100007F:CAB4 06 00000000:00000000 03:00001130 00000000     0        0 0 3 bf965666                                              
+  33: 0100007F:1630 0100007F:86FE 06 00000000:00000000 03:00001114 00000000     0        0 0 3 21e4a4ff                                              
+  34: 0100007F:1630 0100007F:CAB6 06 00000000:00000000 03:00001131 00000000     0        0 0 3 bca7b3c8                                              
+  35: 0100007F:1630 0100007F:CA80 06 00000000:00000000 03:00001124 00000000     0        0 0 3 3104edc3                                              
+  36: 0100007F:1630 0100007F:CB12 06 00000000:00000000 03:00001140 00000000     0        0 0 3 eafcb9bc                                              
+  37: 0100007F:1630 0100007F:CA58 06 00000000:00000000 03:0000111F 00000000     0        0 0 3 e16b6de1                                              
+  38: 0100007F:1630 0100007F:86C8 06 00000000:00000000 03:0000110E 00000000     0        0 0 3 9c12a871                                              
+  39: 0100007F:1630 0100007F:86C6 06 00000000:00000000 03:0000110E 00000000     0        0 0 3 ec721680                                              
+  40: 0100007F:1630 0100007F:86E6 06 00000000:00000000 03:00001110 00000000     0        0 0 3 e59df8f0                                              
+  41: 0100007F:1630 0100007F:CABA 06 00000000:00000000 03:00001132 00000000     0        0 0 3 131c52ee                                              
+  42: 0100007F:1630 0100007F:CAF0 06 00000000:00000000 03:0000113A 00000000     0        0 0 3 5fd07963                                              
+  43: 0100007F:1630 0100007F:870C 06 00000000:00000000 03:00001115 00000000     0        0 0 3 1da1419f                                              
+  44: 0100007F:1630 0100007F:CAAA 06 00000000:00000000 03:0000112F 00000000     0        0 0 3 e100926b                                              
+  45: 0100007F:1630 0100007F:8712 06 00000000:00000000 03:00001116 00000000     0        0 0 3 b2558cb5                                              
+  46: 0100007F:1630 0100007F:CADE 06 00000000:00000000 03:00001136 00000000     0        0 0 3 82a0aafd                                              
+  47: 0100007F:1630 0100007F:CA3A 06 00000000:00000000 03:0000111B 00000000     0        0 0 3 8b1234a5                                              
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  156: 00000000:8DFB 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17364 2 188251f5 0                 
+  209: 00000000:A530 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17382 2 60d42e8a 0                 
+  218: 00000000:1639 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17369 2 d819cd3a 0                 
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+=== snapshot 90.32 31.29 ===
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:10 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:18 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:708 (708.0 B)  TX bytes:1328 (1.2 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:476 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:476 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:26306 (25.6 KiB)  TX bytes:26306 (25.6 KiB)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+   66 root      1236 S    /bin/sh /etc_ro/rcS
+  758 root      1244 S    ubusd
+ 1230 root      1840 S    networkd
+ 1573 root     44448 S    ipphone
+ 1639 root      5524 S    goahead
+ 1926 root       952 S<   watchdog -f /dev/watchdog -v -p ipphone -a voip.sh r
+ 1937 root      1372 S    Upload_File
+ 1954 root      1228 S    crond -f -c /etc/crontabs -l 5
+ 1955 root      1228 S    /bin/sh /etc_ro/rc.d/S99fv_startupProcessEnd start
+ 2111 root      1228 S    /bin/sh /sbin/usb_hotplug.sh
+ 2114 root      1228 R    ps
+=== netstat begin ===
+netstat: showing only processes with your user ID
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 127.0.0.1:5680          0.0.0.0:*               LISTEN      1573/ipphone
+udp        0      0 0.0.0.0:36347           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:42288           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5689            0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5690            0.0.0.0:*                           1937/Upload_File
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:1630 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 17366 1 ac20f124 100 0 0 10 0                             
+   1: 0100007F:1630 0100007F:86A0 06 00000000:00000000 03:00000BA4 00000000     0        0 0 3 c6df458f                                              
+   2: 0100007F:CAA0 0100007F:1630 06 00000000:00000000 03:00000BC8 00000000     0        0 0 3 df01b5d3                                              
+   3: 0100007F:1630 0100007F:CB06 06 00000000:00000000 03:00000BD8 00000000     0        0 0 3 1d7cd255                                              
+   4: 0100007F:1630 0100007F:CAFA 06 00000000:00000000 03:00000BD5 00000000     0        0 0 3 0f120ebc                                              
+   5: 0100007F:1630 0100007F:CAE6 06 00000000:00000000 03:00000BD1 00000000     0        0 0 3 559e83db                                              
+   6: 0100007F:1630 0100007F:CAEE 06 00000000:00000000 03:00000BD3 00000000     0        0 0 3 2a195fec                                              
+   7: 0100007F:1630 0100007F:CAC8 06 00000000:00000000 03:00000BCD 00000000     0        0 0 3 6e3a2649                                              
+   8: 0100007F:1630 0100007F:CAEA 06 00000000:00000000 03:00000BD2 00000000     0        0 0 3 18192712                                              
+   9: 0100007F:1630 0100007F:CA76 06 00000000:00000000 03:00000BBD 00000000     0        0 0 3 6755176f                                              
+  10: 0100007F:1630 0100007F:CA4E 06 00000000:00000000 03:00000BB8 00000000     0        0 0 3 3c3b8257                                              
+  11: 0100007F:1630 0100007F:8692 06 00000000:00000000 03:00000BA2 00000000     0        0 0 3 f8ade415                                              
+  12: 0100007F:1630 0100007F:CADA 06 00000000:00000000 03:00000BCF 00000000     0        0 0 3 5cefaf19                                              
+  13: 0100007F:1630 0100007F:86B6 06 00000000:00000000 03:00000BA7 00000000     0        0 0 3 ee890062                                              
+  14: 0100007F:1630 0100007F:CA38 06 00000000:00000000 03:00000BB3 00000000     0        0 0 3 6937d253                                              
+  15: 0100007F:1630 0100007F:CB10 06 00000000:00000000 03:00000BDA 00000000     0        0 0 3 bdde5730                                              
+  16: 0100007F:1630 0100007F:CB08 06 00000000:00000000 03:00000BDA 00000000     0        0 0 3 5fd7a285                                              
+  17: 0100007F:1630 0100007F:CA70 06 00000000:00000000 03:00000BBC 00000000     0        0 0 3 a7a37b67                                              
+  18: 0100007F:1630 0100007F:CA62 06 00000000:00000000 03:00000BBA 00000000     0        0 0 3 b196f323                                              
+  19: 0100007F:1630 0100007F:8706 06 00000000:00000000 03:00000BAE 00000000     0        0 0 3 96248004                                              
+  20: 0100007F:1630 0100007F:86F6 06 00000000:00000000 03:00000BAC 00000000     0        0 0 3 42e88224                                              
+  21: 0100007F:1630 0100007F:8698 06 00000000:00000000 03:00000BA3 00000000     0        0 0 3 9326bd3c                                              
+  22: 0100007F:1630 0100007F:86E8 06 00000000:00000000 03:00000BAB 00000000     0        0 0 3 fa18d5b1                                              
+  23: 0100007F:1630 0100007F:86D8 06 00000000:00000000 03:00000BAA 00000000     0        0 0 3 a9484e1e                                              
+  24: 0100007F:1630 0100007F:86AA 06 00000000:00000000 03:00000BA5 00000000     0        0 0 3 6e688c91                                              
+  25: 0100007F:1630 0100007F:CA48 06 00000000:00000000 03:00000BB6 00000000     0        0 0 3 7811d63f                                              
+  26: 0100007F:1630 0100007F:CA9E 06 00000000:00000000 03:00000BBB 00000000     0        0 0 3 a7bd7698                                              
+  27: 0100007F:1630 0100007F:CA8E 06 00000000:00000000 03:00000BBA 00000000     0        0 0 3 8555f353                                              
+  28: 0100007F:1630 0100007F:CB00 06 00000000:00000000 03:00000BD2 00000000     0        0 0 3 2c363722                                              
+  29: 0100007F:1630 0100007F:CAD6 06 00000000:00000000 03:00000BC9 00000000     0        0 0 3 9821da02                                              
+  30: 0100007F:1630 0100007F:871A 06 00000000:00000000 03:00000BAC 00000000     0        0 0 3 7d95fbb7                                              
+  31: 0100007F:1630 0100007F:CB22 06 00000000:00000000 03:00000BD8 00000000     0        0 0 3 9162653a                                              
+  32: 0100007F:1630 0100007F:CAB4 06 00000000:00000000 03:00000BC6 00000000     0        0 0 3 bf965666                                              
+  33: 0100007F:1630 0100007F:86FE 06 00000000:00000000 03:00000BA9 00000000     0        0 0 3 21e4a4ff                                              
+  34: 0100007F:1630 0100007F:CAB6 06 00000000:00000000 03:00000BC6 00000000     0        0 0 3 bca7b3c8                                              
+  35: 0100007F:1630 0100007F:CA80 06 00000000:00000000 03:00000BBA 00000000     0        0 0 3 3104edc3                                              
+  36: 0100007F:1630 0100007F:CB12 06 00000000:00000000 03:00000BD6 00000000     0        0 0 3 eafcb9bc                                              
+  37: 0100007F:1630 0100007F:CA58 06 00000000:00000000 03:00000BB4 00000000     0        0 0 3 e16b6de1                                              
+  38: 0100007F:1630 0100007F:86C8 06 00000000:00000000 03:00000BA4 00000000     0        0 0 3 9c12a871                                              
+  39: 0100007F:1630 0100007F:86C6 06 00000000:00000000 03:00000BA3 00000000     0        0 0 3 ec721680                                              
+  40: 0100007F:1630 0100007F:86E6 06 00000000:00000000 03:00000BA6 00000000     0        0 0 3 e59df8f0                                              
+  41: 0100007F:1630 0100007F:CABA 06 00000000:00000000 03:00000BC7 00000000     0        0 0 3 131c52ee                                              
+  42: 0100007F:1630 0100007F:CAF0 06 00000000:00000000 03:00000BCF 00000000     0        0 0 3 5fd07963                                              
+  43: 0100007F:1630 0100007F:870C 06 00000000:00000000 03:00000BAA 00000000     0        0 0 3 1da1419f                                              
+  44: 0100007F:1630 0100007F:CAAA 06 00000000:00000000 03:00000BC4 00000000     0        0 0 3 e100926b                                              
+  45: 0100007F:1630 0100007F:8712 06 00000000:00000000 03:00000BAC 00000000     0        0 0 3 b2558cb5                                              
+  46: 0100007F:1630 0100007F:CADE 06 00000000:00000000 03:00000BCC 00000000     0        0 0 3 82a0aafd                                              
+  47: 0100007F:1630 0100007F:CA3A 06 00000000:00000000 03:00000BB0 00000000     0        0 0 3 8b1234a5                                              
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  156: 00000000:8DFB 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17364 2 188251f5 0                 
+  209: 00000000:A530 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17382 2 60d42e8a 0                 
+  218: 00000000:1639 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17369 2 d819cd3a 0                 
+  219: 00000000:163A 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 18194 2 391afd98 0                 
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+=== snapshot 102.19 31.92 ===
+sysinit returned
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:12 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:20 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:832 (832.0 B)  TX bytes:1424 (1.3 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:476 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:476 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:26306 (25.6 KiB)  TX bytes:26306 (25.6 KiB)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+  758 root      1244 S    ubusd
+ 1230 root      1840 S    networkd
+ 1573 root     56788 S    ipphone
+ 1926 root       952 S<   watchdog -f /dev/watchdog -v -p ipphone -a voip.sh r
+ 1937 root      1372 S    Upload_File
+ 1954 root      1228 S    crond -f -c /etc/crontabs -l 5
+ 2125 root      1484 S    looptask
+ 2156 root      1228 S<   /bin/sh /usr/sbin/goahead.sh
+ 2169 root      1228 R    ps
+=== netstat begin ===
+netstat: showing only processes with your user ID
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 127.0.0.1:5680          0.0.0.0:*               LISTEN      1573/ipphone
+udp        0      0 0.0.0.0:36347           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:42288           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5689            0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5690            0.0.0.0:*                           1937/Upload_File
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:1630 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 17366 1 ac20f124 100 0 0 10 0                             
+   1: 0100007F:1630 0100007F:86A0 06 00000000:00000000 03:00000702 00000000     0        0 0 3 c6df458f                                              
+   2: 0100007F:CAA0 0100007F:1630 06 00000000:00000000 03:00000726 00000000     0        0 0 3 df01b5d3                                              
+   3: 0100007F:1630 0100007F:CB06 06 00000000:00000000 03:00000736 00000000     0        0 0 3 1d7cd255                                              
+   4: 0100007F:1630 0100007F:CAFA 06 00000000:00000000 03:00000733 00000000     0        0 0 3 0f120ebc                                              
+   5: 0100007F:1630 0100007F:CAE6 06 00000000:00000000 03:0000072F 00000000     0        0 0 3 559e83db                                              
+   6: 0100007F:1630 0100007F:CAEE 06 00000000:00000000 03:00000731 00000000     0        0 0 3 2a195fec                                              
+   7: 0100007F:1630 0100007F:CAC8 06 00000000:00000000 03:0000072B 00000000     0        0 0 3 6e3a2649                                              
+   8: 0100007F:1630 0100007F:CAEA 06 00000000:00000000 03:00000730 00000000     0        0 0 3 18192712                                              
+   9: 0100007F:1630 0100007F:CA76 06 00000000:00000000 03:0000071B 00000000     0        0 0 3 6755176f                                              
+  10: 0100007F:1630 0100007F:CA4E 06 00000000:00000000 03:00000716 00000000     0        0 0 3 3c3b8257                                              
+  11: 0100007F:1630 0100007F:8692 06 00000000:00000000 03:00000700 00000000     0        0 0 3 f8ade415                                              
+  12: 0100007F:1630 0100007F:CADA 06 00000000:00000000 03:0000072D 00000000     0        0 0 3 5cefaf19                                              
+  13: 0100007F:1630 0100007F:86B6 06 00000000:00000000 03:00000705 00000000     0        0 0 3 ee890062                                              
+  14: 0100007F:1630 0100007F:CA38 06 00000000:00000000 03:00000711 00000000     0        0 0 3 6937d253                                              
+  15: 0100007F:1630 0100007F:CB10 06 00000000:00000000 03:00000738 00000000     0        0 0 3 bdde5730                                              
+  16: 0100007F:1630 0100007F:CB08 06 00000000:00000000 03:00000738 00000000     0        0 0 3 5fd7a285                                              
+  17: 0100007F:1630 0100007F:CA70 06 00000000:00000000 03:0000071A 00000000     0        0 0 3 a7a37b67                                              
+  18: 0100007F:1630 0100007F:CA62 06 00000000:00000000 03:00000718 00000000     0        0 0 3 b196f323                                              
+  19: 0100007F:1630 0100007F:8706 06 00000000:00000000 03:0000070C 00000000     0        0 0 3 96248004                                              
+  20: 0100007F:1630 0100007F:86F6 06 00000000:00000000 03:0000070A 00000000     0        0 0 3 42e88224                                              
+  21: 0100007F:1630 0100007F:8698 06 00000000:00000000 03:00000701 00000000     0        0 0 3 9326bd3c                                              
+  22: 0100007F:1630 0100007F:86E8 06 00000000:00000000 03:00000709 00000000     0        0 0 3 fa18d5b1                                              
+  23: 0100007F:1630 0100007F:86D8 06 00000000:00000000 03:00000708 00000000     0        0 0 3 a9484e1e                                              
+  24: 0100007F:1630 0100007F:86AA 06 00000000:00000000 03:00000703 00000000     0        0 0 3 6e688c91                                              
+  25: 0100007F:1630 0100007F:CA48 06 00000000:00000000 03:00000714 00000000     0        0 0 3 7811d63f                                              
+  26: 0100007F:1630 0100007F:CA9E 06 00000000:00000000 03:00000718 00000000     0        0 0 3 a7bd7698                                              
+  27: 0100007F:1630 0100007F:CA8E 06 00000000:00000000 03:00000717 00000000     0        0 0 3 8555f353                                              
+  28: 0100007F:1630 0100007F:CB00 06 00000000:00000000 03:0000072E 00000000     0        0 0 3 2c363722                                              
+  29: 0100007F:1630 0100007F:CAD6 06 00000000:00000000 03:00000726 00000000     0        0 0 3 9821da02                                              
+  30: 0100007F:1630 0100007F:871A 06 00000000:00000000 03:00000709 00000000     0        0 0 3 7d95fbb7                                              
+  31: 0100007F:1630 0100007F:CB22 06 00000000:00000000 03:00000734 00000000     0        0 0 3 9162653a                                              
+  32: 0100007F:1630 0100007F:CAB4 06 00000000:00000000 03:00000722 00000000     0        0 0 3 bf965666                                              
+  33: 0100007F:1630 0100007F:86FE 06 00000000:00000000 03:00000706 00000000     0        0 0 3 21e4a4ff                                              
+  34: 0100007F:1630 0100007F:CAB6 06 00000000:00000000 03:00000723 00000000     0        0 0 3 bca7b3c8                                              
+  35: 0100007F:1630 0100007F:CA80 06 00000000:00000000 03:00000716 00000000     0        0 0 3 3104edc3                                              
+  36: 0100007F:1630 0100007F:CB12 06 00000000:00000000 03:00000733 00000000     0        0 0 3 eafcb9bc                                              
+  37: 0100007F:1630 0100007F:CA58 06 00000000:00000000 03:00000711 00000000     0        0 0 3 e16b6de1                                              
+  38: 0100007F:1630 0100007F:86C8 06 00000000:00000000 03:00000701 00000000     0        0 0 3 9c12a871                                              
+  39: 0100007F:1630 0100007F:86C6 06 00000000:00000000 03:00000700 00000000     0        0 0 3 ec721680                                              
+  40: 0100007F:1630 0100007F:86E6 06 00000000:00000000 03:00000702 00000000     0        0 0 3 e59df8f0                                              
+  41: 0100007F:1630 0100007F:CABA 06 00000000:00000000 03:00000724 00000000     0        0 0 3 131c52ee                                              
+  42: 0100007F:1630 0100007F:CAF0 06 00000000:00000000 03:0000072C 00000000     0        0 0 3 5fd07963                                              
+  43: 0100007F:1630 0100007F:870C 06 00000000:00000000 03:00000707 00000000     0        0 0 3 1da1419f                                              
+  44: 0100007F:1630 0100007F:CAAA 06 00000000:00000000 03:00000721 00000000     0        0 0 3 e100926b                                              
+  45: 0100007F:1630 0100007F:8712 06 00000000:00000000 03:00000708 00000000     0        0 0 3 b2558cb5                                              
+  46: 0100007F:1630 0100007F:CADE 06 00000000:00000000 03:00000728 00000000     0        0 0 3 82a0aafd                                              
+  47: 0100007F:1630 0100007F:CA3A 06 00000000:00000000 03:0000070D 00000000     0        0 0 3 8b1234a5                                              
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  156: 00000000:8DFB 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17364 2 188251f5 0                 
+  209: 00000000:A530 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17382 2 60d42e8a 0                 
+  218: 00000000:1639 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17369 2 d819cd3a 0                 
+  219: 00000000:163A 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 18194 2 391afd98 0                 
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+=== snapshot 116.14 32.06 ===
+sysinit returned
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:13 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:21 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:892 (892.0 B)  TX bytes:1478 (1.4 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:476 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:476 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:26306 (25.6 KiB)  TX bytes:26306 (25.6 KiB)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+  758 root      1244 S    ubusd
+ 1230 root      1840 S    networkd
+ 1573 root     68196 S    ipphone
+ 1926 root       952 S<   watchdog -f /dev/watchdog -v -p ipphone -a voip.sh r
+ 1937 root      1372 S    Upload_File
+ 1954 root      1228 S    crond -f -c /etc/crontabs -l 5
+ 2125 root      1484 S    looptask
+ 2502 root      5524 S<   goahead
+ 2555 root      1364 S<   /bin/sh /sbin/phone_set_default.sh get DBID_SUPER_WE
+ 2593 root      1228 R    ps
+=== netstat begin ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 127.0.0.1:5680          0.0.0.0:*               LISTEN      1573/ipphone
+udp        0      0 0.0.0.0:36347           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:42288           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5689            0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5690            0.0.0.0:*                           1937/Upload_File
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:1630 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 17366 1 ac20f124 100 0 0 10 0                             
+   1: 0100007F:1630 0100007F:86A0 06 00000000:00000000 03:00000188 00000000     0        0 0 3 c6df458f                                              
+   2: 0100007F:CAA0 0100007F:1630 06 00000000:00000000 03:000001AC 00000000     0        0 0 3 df01b5d3                                              
+   3: 0100007F:1630 0100007F:CB06 06 00000000:00000000 03:000001BC 00000000     0        0 0 3 1d7cd255                                              
+   4: 0100007F:1630 0100007F:CAFA 06 00000000:00000000 03:000001B9 00000000     0        0 0 3 0f120ebc                                              
+   5: 0100007F:1630 0100007F:CAE6 06 00000000:00000000 03:000001B5 00000000     0        0 0 3 559e83db                                              
+   6: 0100007F:1630 0100007F:CAEE 06 00000000:00000000 03:000001B7 00000000     0        0 0 3 2a195fec                                              
+   7: 0100007F:1630 0100007F:CAC8 06 00000000:00000000 03:000001B1 00000000     0        0 0 3 6e3a2649                                              
+   8: 0100007F:1630 0100007F:CAEA 06 00000000:00000000 03:000001B6 00000000     0        0 0 3 18192712                                              
+   9: 0100007F:1630 0100007F:CA76 06 00000000:00000000 03:000001A1 00000000     0        0 0 3 6755176f                                              
+  10: 0100007F:1630 0100007F:CA4E 06 00000000:00000000 03:0000019C 00000000     0        0 0 3 3c3b8257                                              
+  11: 0100007F:1630 0100007F:8692 06 00000000:00000000 03:00000186 00000000     0        0 0 3 f8ade415                                              
+  12: 0100007F:1630 0100007F:CADA 06 00000000:00000000 03:000001B3 00000000     0        0 0 3 5cefaf19                                              
+  13: 0100007F:1630 0100007F:86B6 06 00000000:00000000 03:0000018B 00000000     0        0 0 3 ee890062                                              
+  14: 0100007F:1630 0100007F:CA38 06 00000000:00000000 03:00000197 00000000     0        0 0 3 6937d253                                              
+  15: 0100007F:1630 0100007F:CB10 06 00000000:00000000 03:000001BE 00000000     0        0 0 3 bdde5730                                              
+  16: 0100007F:1630 0100007F:CB08 06 00000000:00000000 03:000001BE 00000000     0        0 0 3 5fd7a285                                              
+  17: 0100007F:1630 0100007F:CA70 06 00000000:00000000 03:000001A0 00000000     0        0 0 3 a7a37b67                                              
+  18: 0100007F:1630 0100007F:CA62 06 00000000:00000000 03:0000019E 00000000     0        0 0 3 b196f323                                              
+  19: 0100007F:1630 0100007F:8706 06 00000000:00000000 03:00000192 00000000     0        0 0 3 96248004                                              
+  20: 0100007F:1630 0100007F:86F6 06 00000000:00000000 03:00000190 00000000     0        0 0 3 42e88224                                              
+  21: 0100007F:1630 0100007F:8698 06 00000000:00000000 03:00000187 00000000     0        0 0 3 9326bd3c                                              
+  22: 0100007F:1630 0100007F:86E8 06 00000000:00000000 03:0000018F 00000000     0        0 0 3 fa18d5b1                                              
+  23: 0100007F:1630 0100007F:86D8 06 00000000:00000000 03:0000018E 00000000     0        0 0 3 a9484e1e                                              
+  24: 0100007F:1630 0100007F:86AA 06 00000000:00000000 03:00000189 00000000     0        0 0 3 6e688c91                                              
+  25: 0100007F:1630 0100007F:CA48 06 00000000:00000000 03:0000019A 00000000     0        0 0 3 7811d63f                                              
+  26: 0100007F:1630 0100007F:CA9E 06 00000000:00000000 03:00000199 00000000     0        0 0 3 a7bd7698                                              
+  27: 0100007F:1630 0100007F:CA8E 06 00000000:00000000 03:00000198 00000000     0        0 0 3 8555f353                                              
+  28: 0100007F:1630 0100007F:CB00 06 00000000:00000000 03:000001AF 00000000     0        0 0 3 2c363722                                              
+  29: 0100007F:1630 0100007F:CAD6 06 00000000:00000000 03:000001A6 00000000     0        0 0 3 9821da02                                              
+  30: 0100007F:1630 0100007F:871A 06 00000000:00000000 03:0000018A 00000000     0        0 0 3 7d95fbb7                                              
+  31: 0100007F:1630 0100007F:CB22 06 00000000:00000000 03:000001B5 00000000     0        0 0 3 9162653a                                              
+  32: 0100007F:1630 0100007F:CAB4 06 00000000:00000000 03:000001A3 00000000     0        0 0 3 bf965666                                              
+  33: 0100007F:1630 0100007F:86FE 06 00000000:00000000 03:00000187 00000000     0        0 0 3 21e4a4ff                                              
+  34: 0100007F:1630 0100007F:CAB6 06 00000000:00000000 03:000001A4 00000000     0        0 0 3 bca7b3c8                                              
+  35: 0100007F:1630 0100007F:CA80 06 00000000:00000000 03:00000197 00000000     0        0 0 3 3104edc3                                              
+  36: 0100007F:1630 0100007F:CB12 06 00000000:00000000 03:000001B4 00000000     0        0 0 3 eafcb9bc                                              
+  37: 0100007F:1630 0100007F:CA58 06 00000000:00000000 03:00000192 00000000     0        0 0 3 e16b6de1                                              
+  38: 0100007F:1630 0100007F:86C8 06 00000000:00000000 03:00000182 00000000     0        0 0 3 9c12a871                                              
+  39: 0100007F:1630 0100007F:86C6 06 00000000:00000000 03:00000181 00000000     0        0 0 3 ec721680                                              
+  40: 0100007F:1630 0100007F:86E6 06 00000000:00000000 03:00000183 00000000     0        0 0 3 e59df8f0                                              
+  41: 0100007F:1630 0100007F:CABA 06 00000000:00000000 03:000001A5 00000000     0        0 0 3 131c52ee                                              
+  42: 0100007F:1630 0100007F:CAF0 06 00000000:00000000 03:000001AD 00000000     0        0 0 3 5fd07963                                              
+  43: 0100007F:1630 0100007F:870C 06 00000000:00000000 03:00000188 00000000     0        0 0 3 1da1419f                                              
+  44: 0100007F:1630 0100007F:CAAA 06 00000000:00000000 03:000001A2 00000000     0        0 0 3 e100926b                                              
+  45: 0100007F:1630 0100007F:8712 06 00000000:00000000 03:00000189 00000000     0        0 0 3 b2558cb5                                              
+  46: 0100007F:1630 0100007F:CADE 06 00000000:00000000 03:000001A9 00000000     0        0 0 3 82a0aafd                                              
+  47: 0100007F:1630 0100007F:CA3A 06 00000000:00000000 03:0000018E 00000000     0        0 0 3 8b1234a5                                              
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  156: 00000000:8DFB 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17364 2 188251f5 0                 
+  209: 00000000:A530 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17382 2 60d42e8a 0                 
+  218: 00000000:1639 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17369 2 d819cd3a 0                 
+  219: 00000000:163A 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 18194 2 391afd98 0                 
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+=== snapshot 133.16 32.30 ===
+sysinit returned
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:10.0.2.255  Mask:255.255.255.0
+          inet6 addr: fec0::5054:ff:fe12:3456/64 Scope:Site
+          inet6 addr: fe80::5054:ff:fe12:3456/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:14 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:22 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:952 (952.0 B)  TX bytes:1532 (1.4 KiB)
+          Interrupt:11 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:476 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:476 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:26306 (25.6 KiB)  TX bytes:26306 (25.6 KiB)
+
+  PID USER       VSZ STAT COMMAND
+    1 root      1228 S    /sbin/init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 RW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2]
+   57 root         0 IW<  [kstrp]
+   65 root      1228 S    /bin/sh /lab/monitor
+  758 root      1244 S    ubusd
+ 1230 root      1840 S    networkd
+ 1573 root     83760 S    ipphone
+ 1926 root       952 S<   watchdog -f /dev/watchdog -v -p ipphone -a voip.sh r
+ 1937 root      1372 S    Upload_File
+ 1954 root      1228 S    crond -f -c /etc/crontabs -l 5
+ 2125 root      1484 S    looptask
+ 2831 root      5524 S<   goahead
+ 3133 root      1228 R    ps
+=== netstat begin ===
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 127.0.0.1:5680          0.0.0.0:*               LISTEN      1573/ipphone
+udp        0      0 0.0.0.0:36347           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:42288           0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5689            0.0.0.0:*                           1573/ipphone
+udp        0      0 0.0.0.0:5690            0.0.0.0:*                           1937/Upload_File
+=== netstat end ===
+--- tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 0100007F:1630 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 17366 1 ac20f124 100 0 0 10 0                             
+--- tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+--- udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+  156: 00000000:8DFB 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17364 2 188251f5 0                 
+  209: 00000000:A530 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17382 2 60d42e8a 0                 
+  218: 00000000:1639 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 17369 2 d819cd3a 0                 
+  219: 00000000:163A 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 18194 2 391afd98 0                 
+--- udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+[LAB] snapshot complete
+[LAB] finished

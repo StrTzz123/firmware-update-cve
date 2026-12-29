@@ -1,0 +1,14 @@
+#!/bin/sh
+# Board adaptation in guest RAM only; the vendor init/rcS stay intact.
+# The Malta machine has no MTD: point /dev/mtdblock2 (factory MAC partition) at a
+# synthetic 64 KiB file by editing the RAM copy of the vendor node-creation script.
+sed 's@^mknod /dev/mtdblock2 b 31 2$@ln -s /b11/factory.bin /dev/mtdblock2@' /sbin/makedevlinks.sh > /b11/makedevlinks.ram
+if grep -q 'ln -s /b11/factory.bin /dev/mtdblock2' /b11/makedevlinks.ram; then
+    cp /b11/makedevlinks.ram /sbin/makedevlinks.sh && chmod 755 /sbin/makedevlinks.sh
+    echo 'B11-POC: simulated board MAC data for /dev/mtdblock2 in guest RAM'
+fi
+# No physical reset button on the Malta machine: stop the vendor reset-button monitor
+# (init -> checkreset -> sh -> reboot was observed at ~31 s guest uptime without this).
+if [ -f /b11/no-button ]; then
+    chmod 0644 /bin/checkreset && echo 'B11-POC: physical reset monitor disabled in guest RAM'
+fi

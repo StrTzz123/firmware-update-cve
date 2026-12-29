@@ -1,0 +1,110 @@
+  f4d8: 1f402de9 push     {r0, r1, r2, r3, r4, lr}
+  f4dc: 0030a0e3 mov      r3, #0
+  f4e0: 0c308de5 str      r3, [sp, #0xc]
+  f4e4: 0830a0e3 mov      r3, #8
+  f4e8: 0110a0e3 mov      r1, #1
+  f4ec: 0d20a0e3 mov      r2, #0xd
+  f4f0: 00308de5 str      r3, [sp]
+  f4f4: 03308de0 add      r3, sp, r3
+  f4f8: 08108de5 str      r1, [sp, #8]
+  f4fc: 6cefffeb bl       #0xb2b4   <setsockopt>
+  f500: 000050e3 cmp      r0, #0
+  f504: 080000aa bge      #0xf52c
+  f508: 24309fe5 ldr      r3, [pc, #0x24]; [0xf534] = 0x0004aae8
+  f50c: 004093e5 ldr      r4, [r3]
+  f510: 4aeeffeb bl       #0xae40   <__errno_location>
+  f514: 000090e5 ldr      r0, [r0]
+  f518: b8f0ffeb bl       #0xb800   <strerror>
+  f51c: 14109fe5 ldr      r1, [pc, #0x14]; [0xf538] = 0x0003761c -> "setsockopt(): %s
+"
+  f520: 0020a0e1 mov      r2, r0
+  f524: 0400a0e1 mov      r0, r4
+  f528: 1ef0ffeb bl       #0xb5a8   <fprintf>
+  f52c: 10d08de2 add      sp, sp, #0x10
+  f530: 1080bde8 pop      {r4, pc}
+  f534: e8aa0400 andeq    sl, r4, r8, ror #21
+  f538: 1c760300 andeq    r7, r3, ip, lsl r6
+  f53c: f04f2de9 push     {r4, r5, r6, r7, r8, sb, sl, fp, lr}
+  f540: 01d94de2 sub      sp, sp, #0x4000
+  f544: 24d04de2 sub      sp, sp, #0x24
+  f548: 943a9fe5 ldr      r3, [pc, #0xa94]; [0xffe4] = 0xffffbfec
+  f54c: 0180a0e1 mov      r8, r1
+  f550: 01198de2 add      r1, sp, #0x4000
+  f554: 1020a0e3 mov      r2, #0x10
+  f558: 201081e2 add      r1, r1, #0x20
+  f55c: 20408de2 add      r4, sp, #0x20
+  f560: 0060a0e1 mov      r6, r0
+  f564: 032081e7 str      r2, [r1, r3]
+  f568: 02108de0 add      r1, sp, r2
+  f56c: 142044e2 sub      r2, r4, #0x14
+  f570: 87f0ffeb bl       #0xb794   <accept>
+  f574: 005050e2 subs     r5, r0, #0
+  f578: 0b0000aa bge      #0xf5ac
+  f57c: 2feeffeb bl       #0xae40   <__errno_location>
+  f580: 000090e5 ldr      r0, [r0]
+  f584: 040050e3 cmp      r0, #4
+  f588: 67005013 cmpne    r0, #0x67
+  f58c: 8c01000a beq      #0xfbc4
+  f590: 502a9fe5 ldr      r2, [pc, #0xa50]; [0xffe8] = 0x0004aae8
+  f594: 004092e5 ldr      r4, [r2]
+  f598: 98f0ffeb bl       #0xb800   <strerror>
+  f59c: 481a9fe5 ldr      r1, [pc, #0xa48]; [0xffec] = 0x0003762e -> "accept(): %s
+"
+  f5a0: 0020a0e1 mov      r2, r0
+  f5a4: 0400a0e1 mov      r0, r4
+  f5a8: 0b0000ea b        #0xf5dc
+  f5ac: fa8200eb bl       #0x3019c
+  f5b0: 47f0ffeb bl       #0xb6d4   <fork>
+  f5b4: 000050e3 cmp      r0, #0
+  f5b8: 0a0000aa bge      #0xf5e8
+  f5bc: 243a9fe5 ldr      r3, [pc, #0xa24]; [0xffe8] = 0x0004aae8
+  f5c0: 004093e5 ldr      r4, [r3]
+  f5c4: 1deeffeb bl       #0xae40   <__errno_location>
+  f5c8: 000090e5 ldr      r0, [r0]
+  f5cc: 8bf0ffeb bl       #0xb800   <strerror>
+  f5d0: 181a9fe5 ldr      r1, [pc, #0xa18]; [0xfff0] = 0x0003763c -> "fork(): %s
+"
+  f5d4: 0020a0e1 mov      r2, r0
+  f5d8: 0400a0e1 mov      r0, r4
+  f5dc: f1efffeb bl       #0xb5a8   <fprintf>
+  f5e0: 0000e0e3 mvn      r0, #0
+  f5e4: 7b0200ea b        #0xffd8
+  f5e8: 0200000a beq      #0xf5f8
+  f5ec: 0500a0e1 mov      r0, r5
+  f5f0: 77efffeb bl       #0xb3d4   <close>
+  f5f4: 720100ea b        #0xfbc4
+  f5f8: 000098e5 ldr      r0, [r8]
+  f5fc: 74efffeb bl       #0xb3d4   <close>
+  f600: 0600a0e1 mov      r0, r6
+  f604: 72efffeb bl       #0xb3d4   <close>
+  f608: e4399fe5 ldr      r3, [pc, #0x9e4]; [0xfff4] = 0xffffbff0
+  f60c: 01298de2 add      r2, sp, #0x4000
+  f610: 202082e2 add      r2, r2, #0x20
+  f614: b33092e1 ldrh     r3, [r2, r3]
+  f618: 020053e3 cmp      r3, #2
+  f61c: 0400000a beq      #0xf634
+  f620: 0a0053e3 cmp      r3, #0xa
+  f624: 0400000a beq      #0xf63c
+  f628: c8099fe5 ldr      r0, [pc, #0x9c8]; [0xfff8] = 0x00037648 -> "unknown sa_family == %d
+"
+  f62c: 0310a0e1 mov      r1, r3
+  f630: 628200eb bl       #0x2ffc0
+  f634: 14108de2 add      r1, sp, #0x14
+  f638: 000000ea b        #0xf640
+  f63c: 18108de2 add      r1, sp, #0x18
+  f640: 0420a0e1 mov      r2, r4
+  f644: 0300a0e1 mov      r0, r3
+  f648: 023aa0e3 mov      r3, #0x2000
+  f64c: 98f0ffeb bl       #0xb8b4   <inet_ntop>
+  f650: 0060a0e1 mov      r6, r0
+  f654: f2eeffeb bl       #0xb224   <getpid>
+  f658: 0610a0e1 mov      r1, r6
+  f65c: 0020a0e1 mov      r2, r0
+  f660: 94099fe5 ldr      r0, [pc, #0x994]; [0xfffc] = 0x00037661 -> "connected: %s, pid(%d)
+"
+  f664: 6bf0ffeb bl       #0xb818   <printf>
+  f668: 196900eb bl       #0x29ad4
+  f66c: 000055e3 cmp      r5, #0
+  f670: 4c01000a beq      #0xfba8
+  f674: ff9f01e3 movw     sb, #0x1fff
+

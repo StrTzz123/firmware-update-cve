@@ -1,0 +1,55 @@
+    0.0s QEMU: /usr/bin/qemu-system-mipsel -name B05-13-poc -M malta -cpu 24Kf -accel tcg -m 256 -smp 1 -display none -monitor none -no-reboot -kernel /home/tangzhizhuo/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Flyingvoice/FTA5102E2__B05-13/_work/rootfs.cpio.gz -append 'console=ttyS0,115200 rdinit=/lab/boot loglevel=7 panic=-1' -nic user,model=pcnet,restrict=on,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:60531-192.168.1.1:80 -serial file:/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Flyingvoice/FTA5102E2__B05-13/_work/out/run4/console.log -chardev socket,id=ser1,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Flyingvoice/FTA5102E2__B05-13/_work/ttyS1.sock,server=on,wait=off -serial chardev:ser1
+    0.0s QEMU pid 3002495
+    0.0s http not ready: ConnectionRefusedError(111, 'Connection refused')
+    8.9s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   11.9s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   15.0s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   18.0s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   21.0s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   24.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   27.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   30.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   33.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   36.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   39.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   42.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   45.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   48.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   51.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   54.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   57.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   60.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   63.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   66.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   69.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   72.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   75.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   78.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   81.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   84.6s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   87.7s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   90.7s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   93.7s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   96.7s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+   99.7s http not ready: ConnectionResetError(104, 'Connection reset by peer')
+  102.8s http #33 GET / -> 302 Redirect, 0 body bytes, cookie=''
+  102.8s HTTP ready: True
+  103.0s serial rc=127 cmd='uptime; ls -l /lab/*.bin; md5sum /lab/*.bin 2>&1'
+  103.2s serial rc=127 cmd='cat /proc/mtd 2>&1; ls /dev/mtd* 2>&1 | head -2'
+  103.4s serial rc=0 cmd='echo "has_check_sum=[$(nvram_get 2860 has_check_sum)] has_image_signing=[$(nvram_get 2860 has_image_signing)] hw_device=[$(nvram_get 2860 hw_device)] WebInit=[$(nvram_get 2860 WebInit)]"'
+  104.6s serial rc=0 cmd='mtd_op -w -t firmware -f /lab/poc_fw.bin >/tmp/mtd_poc.log 2>&1; echo "mtd_op exit=$?"; cat /tmp/mtd_poc.log; echo "upgrade_result=[$(nvram_get 2860 upgrade_result)] upgrade_status=[$(nvram_get 2860 upgrade_status)]"; echo "files: $(ls /tmp /var/run /var 2>/dev/null | tr "\\n" " ")"'
+  106.2s serial rc=0 cmd='mtd_op -w -t firmware -f /lab/poc_fw_nocrc.bin >/tmp/mtd_poc_nocrc.log 2>&1; echo "mtd_op exit=$?"; cat /tmp/mtd_poc_nocrc.log; echo "upgrade_result=[$(nvram_get 2860 upgrade_result)] upgrade_status=[$(nvram_get 2860 upgrade_status)]"; echo "files: $(ls /tmp /var/run /var 2>/dev/null | tr "\\n" " ")"'
+  107.6s serial rc=0 cmd='mtd_op -w -t firmware -f /lab/orig_fw.bin >/tmp/mtd_orig.log 2>&1; echo "mtd_op exit=$?"; cat /tmp/mtd_orig.log; echo "upgrade_result=[$(nvram_get 2860 upgrade_result)] upgrade_status=[$(nvram_get 2860 upgrade_status)]"; echo "files: $(ls /tmp /var/run /var 2>/dev/null | tr "\\n" " ")"'
+  107.6s http #34 GET /adm/Admin_Frimware_Upgrade.asp -> 302 Redirect, 0 body bytes, cookie=''
+  108.4s http #35 GET /index.asp -> 200 OK, 17305 body bytes, cookie=''
+  108.4s http #36 POST /goform/websLogin -> 302 Redirect, 0 body bytes, cookie='ASPSSIONID=99ESLLLHKDCS6654OXN7X1HMMM7Q5T3B'
+  108.6s http #37 GET /adm/Admin_Frimware_Upgrade.asp -> 200 OK, 17924 body bytes, cookie='ASPSSIONID=99ESLLLHKDCS6654OXN7X1HMMM7Q5T3B'
+  122.3s http #38 POST /cgi-bin/upload.cgi (restamped) -> 142837 raw response bytes in 13.8s
+  142.5s serial rc=0 cmd='ls -l /var/cgi* /tmp/*.bin 2>&1 | grep -v "No such"; echo "upgrade_result=[$(nvram_get 2860 upgrade_result)] upgrade_status=[$(nvram_get 2860 upgrade_status)]"'
+  142.7s http #39 GET /index.asp -> 200 OK, 17306 body bytes, cookie='ASPSSIONID=99ESLLLHKDCS6654OXN7X1HMMM7Q5T3B'
+  142.8s http #40 POST /goform/websLogin -> 302 Redirect, 0 body bytes, cookie='ASPSSIONID=99ESLLLHKDCS6654OXN7X1HMMM7Q5T3B'
+  142.9s http #41 GET /adm/Admin_Frimware_Upgrade.asp -> 200 OK, 17925 body bytes, cookie='ASPSSIONID=99ESLLLHKDCS6654OXN7X1HMMM7Q5T3B'
+  155.7s http #42 POST /cgi-bin/upload.cgi (nocrc) -> 142837 raw response bytes in 12.9s
+  175.9s serial rc=0 cmd='ls -l /var/cgi* /tmp/*.bin 2>&1 | grep -v "No such"; echo "upgrade_result=[$(nvram_get 2860 upgrade_result)] upgrade_status=[$(nvram_get 2860 upgrade_status)]"'
+  176.1s QEMU pid 3002495 reaped rc=0
+  176.1s qemu-system processes with B05-13 left: 0

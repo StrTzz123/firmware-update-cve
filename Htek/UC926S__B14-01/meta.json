@@ -1,0 +1,28 @@
+{
+  "id": "B14-01",
+  "vendor": "Htek",
+  "product": "UC926S",
+  "title": "Statically unauthenticated civetweb firmware-upgrade endpoints (/upgrade_upload, /skip_rom_check, /allow_to_upgrade_boot, ...) and keyless self-embedded MD5 ROM integrity check (runtime unverified)",
+  "cwe": "CWE-494, CWE-306",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "needs_review",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "not_verified",
+    "arch": "armel (ARM EABI5 soft-float, DSPG dvf99 rootfs, kernel vmlinuz-6.1.0-50-armmp)",
+    "command": "see emulation_evidence/commands.sh and emulation_evidence/scripts/vm_run.py (requires ~/IotAgentQemu MicroVmSubstrate and extracted DSPG UBIFS rootfs in _work/ubifs_out, cleaned after capture): cd ~/IotAgentQemu && python3 <report_dir>/emulation_evidence/scripts/vm_run.py run.sh probes.json out2.txt post.sh   (qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512, guest 192.168.0.1, host forward to guest :80)",
+    "observed": "Boot OK in ~12 s; /usr/bin/voip starts and runs its file-manager init; /css/cssload.sh waits forever for the missing 8000000.css platform device; with a stubbed loader an init thread probes /dev/voice0 (ENOENT) and jumps to a NULL function pointer (SIGSEGV pc=0x00000000 lr=0 sp=0 fault=0x6c), voip exits 139; with the thread parked the main thread stays blocked and netstat -ltn is empty after 60 s; all 9 unauthenticated probes time out.",
+    "screenshots": [
+      "image/5_emulation.png"
+    ],
+    "reason": "The vendor daemon cannot finish initialisation in the generic ARM virt machine (no DSPG DECT baseband, no /dev/voice0), so its embedded civetweb server never starts and the endpoints cannot be exercised. Endpoint behaviour is therefore verified statically only."
+  },
+  "notes": "Static evidence re-verified against the real firmware (zip sha256 a84a0e41..., inner 926/fw926.rom sha256 795a27ba..., DSPG usr/bin/voip sha256 142f54e4...). Key findings & corrections: (1) Full civetweb literal pool spans 0x2e618-0x2e894; /upgrade_upload -> handler 0x32394 is registered at 0x2e170-0x2e180 via pool pair 0x2e764/0x2e768 (NULL cbdata, no direct call to session check 0x4928c in 0x32394-0x3255c). (2) fw926.rom (53,034,298 B) is a MultiRom container whose header offsets/lengths are in 2-byte halfwords (header[0..3]=0x01949e9d -> *2 = 53,034,298 B): it embeds MTK fw920M.rom (@0x432, 14,263,788 B) and DSPG UC926S fw920U.rom (@0xD9AA1E, 38,769,436 B = 36.97 MiB). Both outer fw926.rom and inner fw920U.rom carry a 16-byte keyless self-embedded MD5 at header+0x3f0 (3b467e25976de27b61afd55657d9c812 and 6e1a063fcf331780c8cef58e2248bb93), verified by hl_common_file_check (0x4a8bd8, called from 0x18decc) after patching header[4..7]=bcbccaf5 and header[0x3f0..0x3ff]=b2cecafd09cac7b7f1ccf9caac09b7e2. (3) Complete disassembly of UpgradeImpl_CheckRomFile (0x1995e0-0x199758) shows 0x2800000 (40 MiB) is the minimum required free space on Flash and /tmp (0x4805b4 / 0x480580, bhs -> return 0; < 40 MiB logs 'don't has enough space' at 0x1996c4-0x19972c), NOT a maximum ROM file-size cap; and comparing against /hlfs/rom/head/head_mutirom.bin (0x1991f4) aborts only when the new header is identical to the old one ('same head with old MutiRom') while continuing when different. (4) Abyss command-table and UpgradeTest string file offsets are 0x6aab54-0x6aaba0 and 0x6ab198; VMA = file offset + 0x10000 (code/rodata) or + 0x20000 (data). Status set to partially_confirmed because /usr/bin/voip fails before starting civetweb in QEMU (missing DSPG DECT /dev/voice0), leaving endpoint runtime reachability and end-to-end flashing unverified dynamically."
+}

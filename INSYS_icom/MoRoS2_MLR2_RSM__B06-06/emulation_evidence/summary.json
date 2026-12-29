@@ -1,0 +1,187 @@
+{
+  "sample_sha256": "7d721b432540c80ade798d8dab44343391f96d73aaf6d521c8053a1a8b503e08",
+  "tool": {
+    "rootfs": "/home/tangzhizhuo/lab_runs/B06-06/_work/rootfs",
+    "arch": "armhf",
+    "libc": [
+      "glibc"
+    ],
+    "bus_mode": "none",
+    "web_daemon": "",
+    "supported_by_substrate": true,
+    "outcome": "NoWebDaemon"
+  },
+  "platform": "qemu-system-arm virt cortex-a15, Linux 6.1.149 OABI, synthetic RAM MTD, stock firmware /init",
+  "runs": {
+    "flash1": {
+      "host_port": 59983,
+      "guest": "192.168.1.1:80",
+      "probes": [
+        {
+          "tag": "first",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:59983/",
+          "exit": 28,
+          "bytes": 0,
+          "status": "",
+          "elapsed": 17.046
+        },
+        {
+          "tag": "second",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:59983/",
+          "exit": 28,
+          "bytes": 0,
+          "status": "",
+          "elapsed": 33.289
+        },
+        {
+          "tag": "final",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:59983/",
+          "exit": 28,
+          "bytes": 0,
+          "status": "",
+          "elapsed": 51.532
+        }
+      ],
+      "pid": 537915,
+      "qemu_exit": 0,
+      "elapsed": 56.33,
+      "powerdown": true,
+      "test_certificate": false,
+      "guest_netstat": [],
+      "guest_io_error": true,
+      "mounts": [
+        "/dev/part_cramfs /cramfs squashfs ro,relatime,errors=continue 0 0",
+        "/dev/part_config /etc_flash jffs2 rw,relatime 0 0"
+      ],
+      "log": "out/flash1/console.log"
+    },
+    "flash2": {
+      "host_port": 56783,
+      "guest": "192.168.1.1:80",
+      "probes": [
+        {
+          "tag": "first",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:56783/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 13.686
+        },
+        {
+          "tag": "second",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:56783/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 30.147
+        },
+        {
+          "tag": "final",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:56783/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 49.028
+        }
+      ],
+      "pid": 1085440,
+      "qemu_exit": 0,
+      "elapsed": 59.03,
+      "powerdown": true,
+      "test_certificate": false,
+      "guest_netstat": [
+        "Active Internet connections (only servers)",
+        "Proto Recv-Q Send-Q Local Address           Foreign Address         State       ",
+        "tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      ",
+        "tcp        0      0 :::80                   :::*                    LISTEN      ",
+        "tcp        0      0 :::53                   :::*                    LISTEN      ",
+        "udp        0      0 0.0.0.0:53              0.0.0.0:*                           ",
+        "udp        0      0 0.0.0.0:67              0.0.0.0:*                           ",
+        "udp        0      0 :::53                   :::*                                "
+      ],
+      "guest_io_error": true,
+      "mounts": [
+        "/dev/part_cramfs /cramfs squashfs ro,relatime,errors=continue 0 0",
+        "/dev/part_config /etc_flash jffs2 rw,relatime 0 0"
+      ],
+      "log": "out/flash2/console.log"
+    },
+    "tls": {
+      "host_port": 44155,
+      "https_port": 37263,
+      "guest": "192.168.1.1:80,443",
+      "probes": [
+        {
+          "tag": "first",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:44155/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 13.701
+        },
+        {
+          "tag": "tls-first",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' --cacert _work/cert.pem https://127.0.0.1:37263/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 13.892
+        },
+        {
+          "tag": "second",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:44155/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 29.947
+        },
+        {
+          "tag": "tls-second",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' --cacert _work/cert.pem https://127.0.0.1:37263/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 30.054
+        },
+        {
+          "tag": "final",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' http://127.0.0.1:44155/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 48.511
+        },
+        {
+          "tag": "tls-final",
+          "cmd": "curl -q --noproxy '*' --http1.1 --include --raw --silent --show-error --connect-timeout 2 --max-time 5 -H 'Host: 192.168.1.1' -H 'Connection: close' --cacert _work/cert.pem https://127.0.0.1:37263/",
+          "exit": 0,
+          "bytes": 550,
+          "status": "HTTP/1.1 401 Unauthorized",
+          "elapsed": 48.655
+        }
+      ],
+      "pid": 1772277,
+      "qemu_exit": 0,
+      "elapsed": 58.66,
+      "powerdown": true,
+      "test_certificate": true,
+      "guest_netstat": [
+        "Active Internet connections (only servers)",
+        "Proto Recv-Q Send-Q Local Address           Foreign Address         State       ",
+        "tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      ",
+        "tcp        0      0 :::53                   :::*                    LISTEN      ",
+        "tcp        0      0 :::80                   :::*                    LISTEN      ",
+        "tcp        0      0 :::443                  :::*                    LISTEN      ",
+        "udp        0      0 0.0.0.0:53              0.0.0.0:*                           ",
+        "udp        0      0 0.0.0.0:67              0.0.0.0:*                           ",
+        "udp        0      0 :::53                   :::*                                "
+      ],
+      "guest_io_error": true,
+      "mounts": [
+        "/dev/part_cramfs /cramfs squashfs ro,relatime,errors=continue 0 0",
+        "/dev/part_config /etc_flash jffs2 rw,relatime 0 0"
+      ],
+      "log": "out/tls/console.log"
+    }
+  }
+}

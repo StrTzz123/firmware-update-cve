@@ -1,0 +1,21 @@
+vendor image             size=18534464 magic=0x07600001 company=belkin version=1.00.01.02 module=IMG-1.00.01.02 data_crc=0x069f0419 header_crc=0x77c483d0
+vendor image             data crc stored 0x069f0419 / vendor crc32(payload) 0x069f0419 -> MATCH ; header crc stored 0x77c483d0 / vendor crc32(hdr, crc field zeroed) 0x77c483d0 -> MATCH
+
+tar changes (everything else, including image/series_vmlinux.bix, is byte-identical):
+  image/supportlist.txt   + line: PWN-BOARD     MagicNumber    0x00000000    930X    rescue_none   0,0,0,0,0,0
+  image/iss_imagecheck.sh  replaced by a script that writes /tmp/forged_marker.txt and prints 0
+  image/FORGED.txt         new file
+
+tampered_stale_crc       size=18534464 magic=0x07600001 company=belkin version=1.00.01.02 module=IMG-1.00.01.02 data_crc=0x069f0419 header_crc=0x77c483d0
+tampered_stale_crc       data crc stored 0x069f0419 / vendor crc32(payload) 0x347be292 -> MISMATCH ; header crc stored 0x77c483d0 / vendor crc32(hdr, crc field zeroed) 0x77c483d0 -> MATCH
+tampered (PoC)           size=18534464 magic=0x07600001 company=belkin version=1.00.01.02 module=IMG-1.00.01.02 data_crc=0x347be292 header_crc=0x26d9c3c5
+tampered (PoC)           data crc stored 0x347be292 / vendor crc32(payload) 0x347be292 -> MATCH ; header crc stored 0x26d9c3c5 / vendor crc32(hdr, crc field zeroed) 0x26d9c3c5 -> MATCH
+wrongmagic               size=18534464 magic=0x07600002 company=belkin version=1.00.01.02 module=IMG-1.00.01.02 data_crc=0x347be292 header_crc=0xa08e1484
+wrongmagic               data crc stored 0x347be292 / vendor crc32(payload) 0x347be292 -> MATCH ; header crc stored 0xa08e1484 / vendor crc32(hdr, crc field zeroed) 0xa08e1484 -> MATCH
+
+sha256 vendor  series_vmlinux.bix: 82ab699eacfbdd978695fff658e3007ff56b8689528514092abb8bc0b58eb9c4
+sha256 forged  series_vmlinux.bix: 82ab699eacfbdd978695fff658e3007ff56b8689528514092abb8bc0b58eb9c4
+sha256 vendor container : 062d5c89f2645585f1ee2af3b198e1ab980065dacd9185c2555c49cf5dd04fa8
+sha256 tampered_stale_crc.imag: 87e5310e1fcf72b3f24f6b0e54e0a55e77d19b1e0b1e5cd57e6f13e657ff7867
+sha256 tampered.imag     : 261080b888e3f46ca981b0ef4f7435f2daa5855865c1f949277db8c8565fd163
+sha256 wrongmagic.imag   : 71088d307c70c2ccf85f761b50ff5735dc039aec71afaf5129e916c3c49fc176

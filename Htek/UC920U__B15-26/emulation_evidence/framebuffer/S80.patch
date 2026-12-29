@@ -1,0 +1,22 @@
+--- etc/rc5.d/S80hlscript
++++ etc/rc5.d/S80hlscript.guest
+@@ -13,15 +13,10 @@
+     ubiattach /dev/ubi_ctrl -m $rootfs_safe_new
+ }
+ 
+-ubiattach /dev/ubi_ctrl -m 4
+-until [ -e /dev/ubi1_0 ]
+-do
+-    echo "ubi1_0 has not been loaded yet"
+-    sleep 0.1
+-done
+-echo "ubi1_0 was loaded"
+-mount -o sync -t ubifs /dev/ubi1_0 /hlfs
+-mount_rootfs_new
++echo '[lab] /hlfs tmpfs in place of missing UBI'
++mount -t tmpfs -o size=128m tmpfs /hlfs
++mkdir -p /hlfs/hlcfg
++cp /lab/RES_*.zip /hlfs/
+ sleep 1
+ mknod /dev/keypad c 235 0
+ 

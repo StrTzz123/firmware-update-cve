@@ -1,0 +1,32 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/OpenVox_Fanvil_OEM_platform/C220__B16-18/image/5_emulation.png",
+ "lang": "text",
+ "start_line": 1,
+ "hl_lines": [
+  16,
+  17,
+  19,
+  21,
+  23,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  47,
+  48,
+  49,
+  50,
+  52,
+  53,
+  54,
+  55,
+  57,
+  58,
+  59,
+  60
+ ],
+ "title": "Level 1 (full-system QEMU, XGUI web UI + vendor ota-upgrade-cgi): poc/evidence/l1_fullsystem_summary.txt",
+ "code": "# Full system, QEMU QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)\n# qemu-system-arm -name B16-18-poc -M virt,highmem=off -cpu cortex-a15 -m 512M -accel tcg -nodefaults\n#     -display none -monitor none -no-reboot -serial stdio\n#     -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <work>/l1/poc.cpio.gz\n#     -append 'console=ttyAMA0,115200 rdinit=/lab-init panic=2 loglevel=7'\n#     -netdev user,id=lan,restrict=on,net=192.168.1.0/24, host=192.168.1.2,dhcpstart=192.168.1.179,\n#     hostfwd=tcp:127.0.0.1:54915-192.168.1.179:80 -device virtio-net-device,netdev=lan\n#     -device virtio-rng-device   (typed with '\\' line continuations)\n# firmware userspace unmodified: vendor initramfs (/), SquashFS /customer and /app from the package, vendor\n#     /sbin/init; XGUI (process name \"callManager\") serves TCP 80\n# run run2: poc/emu/vm_poc.py --cgi   (web UI path)\n01_get_root_no_cookie      GET / (no cookie)                                    HTTP/1.0 200 OK  19728 bytes \n                          login page\n02_get_nonce_v1            GET /key==nonce?now=<ms> HTTP/1.1 (cookie auth=<id>) HTTP/1.1 200 OK \n                          nonce='0201a8c000000015'  \n03_login                   POST / encoded=admin:md5(admin:admin:<nonce>)        HTTP/1.0 200 OK  588 bytes\n04_get_upgrade_page        GET /upgrade.htm (cookie auth=<nonce>)               HTTP/1.0 200 OK  32220 bytes \n                          FORM_SOFTWARE=True\n05_upload_t2               POST /upgrade.htm multipart part \"System\" = t2_tampered_stale_crc.z HTTP/1.0 200 OK \n                          1380 body bytes  page code -1506 = \"Invalid File! Please try again!\"  7.25 s\n05_upload_t3               POST /upgrade.htm multipart part \"System\" = t3_tampered_restamped.z HTTP/1.0 200 OK \n                          1380 body bytes  page code -1506 = \"Invalid File! Please try again!\"  6.94 s\n05_upload_t1               POST /upgrade.htm multipart part \"System\" = t1_vendor.z (genuine, control) HTTP/1.0 \n                           0 body bytes  connection closed after 9-byte prefix 'HTTP/1.0 '  6.41 s\n\n# console lines XGUI printed while it handled the uploads (only ones mentioning the upload):\n  [t2] tempName [firmware]\n  [t2] RCW_UPLD_ParseFileName :pFileName:[\"firmware.z\"] name:[firmware] extension:[z]\n  [t2] file type=[\"System\"]\n  [t3] tempName [firmware]\n  [t3] RCW_UPLD_ParseFileName :pFileName:[\"firmware.z\"] name:[firmware] extension:[z]\n  [t3] file type=[\"System\"]\n\n# /tmp in the guest after the three uploads (vendor console):\n  cat: can't open '/tmp/partition_burning.sh': No such file or directory\n  ls: /tmp/kernel: No such file or directory\n  ls: /tmp/customer: No such file or directory\n  ls: /tmp/app: No such file or directory\n  ls: /tmp/LOGO: No such file or directory\n  ls: /tmp/ota_download_success: No such file or directory\n  97 root      1024 S    {system_burning.} /bin/sh /usr/script/system_burning\n  201 root      177m S    {callManager} XGUI\n\n# run run3: vendor recovery-mode CGI /webroot/cgi-bin/ota-upgrade-cgi run on the guest console\n#     (poc/emu/cgi_run.sh),\n# same vendor libota.so; its own log lines on /dev/console for each package:\n  [t2] t2_tampered_stale_crc.z\n      OTA started (upgrade) from 192.168.1.100\n      OTA Error: product id check failed\n      OTA Error: productIdCheck failed!\n      CGI_t2_rc=0 response_bytes=319\n  [t3] t3_tampered_restamped.z\n      OTA started (upgrade) from 192.168.1.100\n      OTA Error: product id check failed\n      OTA Error: productIdCheck failed!\n      CGI_t3_rc=0 response_bytes=319\n  [t1] t1_vendor.z (genuine, control)\n      OTA started (upgrade) from 192.168.1.100\n      OTA Error: product id check failed\n      OTA Error: productIdCheck failed!\n      CGI_t1_rc=0 response_bytes=319\n"
+}

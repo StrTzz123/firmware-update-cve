@@ -1,0 +1,61 @@
+# Full system, QEMU QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# qemu-system-arm -name B16-18-poc -M virt,highmem=off -cpu cortex-a15 -m 512M -accel tcg -nodefaults
+#     -display none -monitor none -no-reboot -serial stdio
+#     -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <work>/l1/poc.cpio.gz
+#     -append 'console=ttyAMA0,115200 rdinit=/lab-init panic=2 loglevel=7'
+#     -netdev user,id=lan,restrict=on,net=192.168.1.0/24, host=192.168.1.2,dhcpstart=192.168.1.179,
+#     hostfwd=tcp:127.0.0.1:54915-192.168.1.179:80 -device virtio-net-device,netdev=lan
+#     -device virtio-rng-device   (typed with '\' line continuations)
+# firmware userspace unmodified: vendor initramfs (/), SquashFS /customer and /app from the package, vendor
+#     /sbin/init; XGUI (process name "callManager") serves TCP 80
+# run run2: poc/emu/vm_poc.py --cgi   (web UI path)
+01_get_root_no_cookie      GET / (no cookie)                                    HTTP/1.0 200 OK  19728 bytes 
+                          login page
+02_get_nonce_v1            GET /key==nonce?now=<ms> HTTP/1.1 (cookie auth=<id>) HTTP/1.1 200 OK 
+                          nonce='0201a8c000000015'  
+03_login                   POST / encoded=admin:md5(admin:admin:<nonce>)        HTTP/1.0 200 OK  588 bytes
+04_get_upgrade_page        GET /upgrade.htm (cookie auth=<nonce>)               HTTP/1.0 200 OK  32220 bytes 
+                          FORM_SOFTWARE=True
+05_upload_t2               POST /upgrade.htm multipart part "System" = t2_tampered_stale_crc.z HTTP/1.0 200 OK 
+                          1380 body bytes  page code -1506 = "Invalid File! Please try again!"  7.25 s
+05_upload_t3               POST /upgrade.htm multipart part "System" = t3_tampered_restamped.z HTTP/1.0 200 OK 
+                          1380 body bytes  page code -1506 = "Invalid File! Please try again!"  6.94 s
+05_upload_t1               POST /upgrade.htm multipart part "System" = t1_vendor.z (genuine, control) HTTP/1.0 
+                           0 body bytes  connection closed after 9-byte prefix 'HTTP/1.0 '  6.41 s
+
+# console lines XGUI printed while it handled the uploads (only ones mentioning the upload):
+  [t2] tempName [firmware]
+  [t2] RCW_UPLD_ParseFileName :pFileName:["firmware.z"] name:[firmware] extension:[z]
+  [t2] file type=["System"]
+  [t3] tempName [firmware]
+  [t3] RCW_UPLD_ParseFileName :pFileName:["firmware.z"] name:[firmware] extension:[z]
+  [t3] file type=["System"]
+
+# /tmp in the guest after the three uploads (vendor console):
+  cat: can't open '/tmp/partition_burning.sh': No such file or directory
+  ls: /tmp/kernel: No such file or directory
+  ls: /tmp/customer: No such file or directory
+  ls: /tmp/app: No such file or directory
+  ls: /tmp/LOGO: No such file or directory
+  ls: /tmp/ota_download_success: No such file or directory
+  97 root      1024 S    {system_burning.} /bin/sh /usr/script/system_burning
+  201 root      177m S    {callManager} XGUI
+
+# run run3: vendor recovery-mode CGI /webroot/cgi-bin/ota-upgrade-cgi run on the guest console
+#     (poc/emu/cgi_run.sh),
+# same vendor libota.so; its own log lines on /dev/console for each package:
+  [t2] t2_tampered_stale_crc.z
+      OTA started (upgrade) from 192.168.1.100
+      OTA Error: product id check failed
+      OTA Error: productIdCheck failed!
+      CGI_t2_rc=0 response_bytes=319
+  [t3] t3_tampered_restamped.z
+      OTA started (upgrade) from 192.168.1.100
+      OTA Error: product id check failed
+      OTA Error: productIdCheck failed!
+      CGI_t3_rc=0 response_bytes=319
+  [t1] t1_vendor.z (genuine, control)
+      OTA started (upgrade) from 192.168.1.100
+      OTA Error: product id check failed
+      OTA Error: productIdCheck failed!
+      CGI_t1_rc=0 response_bytes=319

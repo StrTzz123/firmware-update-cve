@@ -1,0 +1,51 @@
+#!/bin/sh
+# Initramfs /init for the QEMU-virt lab boot of JetKVM v1 (B04-27). Installed as /qemu-preinit.
+# Loads the Debian armmp virtio/ext4 modules, maps the lab virtio disks onto the eMMC partition
+# names the vendor scripts expect, then hands over to the *unmodified* vendor /init from system.img.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sysfs /sys
+mount -t proc proc /proc
+for m in virtio_mmio failover net_failover virtio_net virtio_blk crc16 crc32c_generic mbcache jbd2 ext4; do
+    insmod /qemu-modules/$m.ko >/dev/null 2>&1 || echo "[lab] insmod $m FAILED"
+done
+# wait until every lab disk is registered (virtio-mmio probes in reverse creation order)
+want=3
+for w in $(cat /proc/cmdline); do case "$w" in labdisks=*) want=${w#labdisks=} ;; esac; done
+n=0
+while [ $n -lt 30 ]; do
+    have=0
+    for d in /sys/block/vd*; do [ -d "$d" ] && have=$((have + 1)); done
+    [ "$have" -ge "$want" ] && break
+    sleep 1; n=$((n + 1))
+done
+sleep 1
+echo "[lab] labdisks expected=$want, wait loop ended after ${n}s"
+for b in /sys/block/vd*; do
+    dev=/dev/${b##*/}
+    tag=$(cat "$b/serial")
+    echo "[lab] $dev serial=$tag size=$(cat "$b/size") sectors"
+    case "$tag" in
+        lab0) root="$dev" ;;
+        lab1) userdata="$dev" ;;
+    esac
+done
+test -b "$root" || exit 1
+# vendor S20linkmount expects the root partition at /dev/mmcblk0p8 and userdata at /dev/mmcblk0p10
+ln -sf "$root" /dev/mmcblk0p8
+test -b "$userdata" && ln -sf "$userdata" /dev/mmcblk0p10
+mount -t ext4 -o rw "$root" /newroot
+# hand the PoC package to the vendor system (root fs is a writable lab copy); flash mode only
+wantpoc=0
+for w in $(cat /proc/cmdline); do case "$w" in pocpkg=*) wantpoc=1 ;; esac; done
+if [ "$wantpoc" = 1 ] && [ -f /poc/update_ota_poc.tar ]; then
+    mkdir -p /newroot/root/poc
+    cp /poc/update_ota_poc.tar /newroot/root/poc/ || echo "[lab] COPY OF POC PACKAGE FAILED"
+    sync
+    echo "[lab] poc package in vendor root:"; ls -l /newroot/root/poc/
+fi
+echo "[lab] switching to $root (userdata device ${userdata:-none}). Next exec is the original /init."
+umount /proc
+umount /sys
+umount /dev
+exec switch_root /newroot /init

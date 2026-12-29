@@ -1,0 +1,32 @@
+
+== [F'] vendor image gate on the exactly downloaded file /var/downsw.bin (183299 bytes; MD5 gate passed in the upgrade-app run above)
+### F1: unmodified environment (QEMU has no /proc/mtd)
+board=cus227
+357+1 records in
+357+1 records out
+grep: /proc/mtd: No such file or directory
+2+0 records in
+2+0 records out
+Invalid image, hardware ID mismatch, hw: image:6873.
+rc=1
+[rc=0] 
+### F2: same function, stand-in for the flash read of lib/ar71xx.sh:10-21 (a shipped firmware partition starts with 68 73 = hs)
+357+1 records in
+357+1 records out
+2+0 records in
+2+0 records out
+rc=0
+[rc=0] 
+### F3: one payload byte flipped, header MD5 untouched
+357+1 records in
+357+1 records out
+Invalid image. Contents do not match checksum (image:8db409934da6b08829d6483b9dd282d9 calculated:c11ce6760fa11335e2a8e31c62bccde3)
+rc=1
+[rc=0] 
+### F4: the vendor flash routine itself (lib/upgrade/cus227.sh:106-114) on the downloaded file
+Could not open mtd device: fw-2
+Can't open device for writing!
+/etc/fw_env.config does not exist
+rc=1
+6e9da35eb5fb8956cc31bb0b19f1cd93  /var/downsw.bin
+[rc=0] 

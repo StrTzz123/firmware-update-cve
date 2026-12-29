@@ -1,0 +1,33 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo "[LAB] preparing volatile flash and default configuration"
+cp /dev/dev.tar.gz /lab/dev.tar.gz
+mount -t devtmpfs devtmpfs /dev
+cp /lab/dev.tar.gz /dev/dev.tar.gz
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+cat /proc/mtd
+if test -b /dev/mtdblock15; then
+  dd if=/lab/system.uimage of=/dev/mtdblock13 bs=4096
+  dd if=/lab/data.sqfs of=/dev/mtdblock14 bs=4096
+  if test -f /lab/lab.pem; then
+    echo "[LAB] adding ephemeral test TLS certificate and simulated board settings"
+    dd if=/lab/lab.pem of=/dev/mtdblock17 bs=4096
+    dd if=/lab/env.bin of=/dev/mtdblock1 bs=4096 seek=32
+    dd if=/lab/env.bin of=/dev/mtdblock11 bs=4096
+    rm -f /lab/lab.pem /lab/env.bin
+  fi
+  sync
+  if mount -t jffs2 /dev/mtdblock15 /etc_flash; then
+    cp -a /etc/. /etc_flash/
+    sync
+    ls -l /etc_flash/daemons
+    umount /etc_flash
+  fi
+fi
+umount /sys
+umount /proc
+echo "[LAB] starting original /init"
+sh /lab/observe </dev/null >/dev/console 2>&1 &
+exec /init

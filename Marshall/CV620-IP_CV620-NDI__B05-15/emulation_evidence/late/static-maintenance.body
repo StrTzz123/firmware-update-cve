@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Full HD IP PTZ Camera</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!link href="../lumens.png" rel="icon" type="image/png">
+    <link href="../css/bootstrap-slate.css" rel="stylesheet">
+</head>
+
+<body class="mainScreen">
+    <div class="navbar" id="topnavbar">
+        <div class="navbar-inner">
+            <div class="container-fluid" id="navbar-container">
+                <a class="brand" href="#"></a>
+                <ul class="nav">
+                    <li><a href="#"><span class="title"></span></a>
+                    </li>
+                </ul>
+                <div class="pull-right">
+                    <button class="btn btn-loginout btn_large" onclick="postLogout();">Logout</button>
+                </div>
+                <div class="pull-right" id="divStatus"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid" id="container">
+        <div class="row-fluid">
+            <script src="navigation.js"></script>
+
+            <div class="span9 well mainBar" id="mainbar">
+                <div>
+                    <h2>Maintenance</h2>
+                    <div class="tabbable" id="mainTabs">
+                        <ul class="nav nav-tabs">
+                            <li class="active"><a href="#fwTab" data-toggle="tab">FW Upgrade</a>
+                            </li>
+                            <li><a href="#errTab" data-toggle="tab">Error Log</a>
+                            </li>
+                            <li><a href="#systemTab" data-toggle="tab">System Service</a>
+                            </li>
+                            <li><a href="#ndiTab" data-toggle="tab">NDI Upgrade</a>
+                            </li>
+                        </ul>
+                        <div class="tab-content lumenswb2-maintenance-tab-width">
+                            <div class="tab-pane active" id="fwTab">
+                                <div class="form-horizontal">
+                                    <iframe class="ipnc-iframe ipnc-iframe-maintenance" id="FW_update" src="../fw_upgrade/MaintJ.htm"></iframe>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="errTab">
+                                <div class="form-horizontal">
+                                    <label>Error Log
+                                        <textarea disabled="disabled" class="input-errorlog" id="errId" style="-ms-overflow-x: hidden; resize: none;" rows="4" value="00  00  00  00  00  00  00  00  00  00&#10;00  00  00  00  00  00  00  00  00  00&#10;00  00  00  00  00  00  00  00  00  00&#10;00">00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+                                        </textarea>
+                                    </label>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                    <button id="cleanButton" class="btn btn-primary">Clean</button>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="systemTab">
+                                <div class="form-horizontal">
+                                    <div class="tabbable" id="factoryTabs">
+                                        <ul class="nav nav-tabs">
+                                            <li class="active"><a href="#factoryTab" data-toggle="tab">Factory Reset</a>
+                                            </li>
+                                        </ul>
+                                        <div class="tab-content">
+                                            <div class="tab-pane active" id="factoryTab">
+                                                <div class="form-horizontal">
+                                                    <label class="help-inline">Factory Reset</label>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                                    <button id="resetButton" class="btn btn-normal">Reset</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <br>
+                                    <div class="tabbable" id="profileSTabs">
+                                        <ul class="nav nav-tabs">
+                                            <li class="active"><a href="#profileSTab" data-toggle="tab">Profile S - Conformance Test</a>
+                                            </li>
+                                        </ul>
+                                        <div class="tab-content">
+                                            <div class="tab-pane active" id="profileSTab">
+                                                <div class="form-horizontal">
+                                                    <nobr>Mode
+                                                        <select class="input-medium" id="profilesAuxModeId">
+                                                            <option>Profile S</option>
+                                                            <option selected="selected">Aux Mode</option>
+                                                        </select><span class="help-inline"></span>
+                                                    </nobr>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                                    <button id="applyButton" class="btn btn-normal">Apply</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+									<br>
+                                    <div class="tabbable" id="presetBackUpTabs">
+                                        <ul class="nav nav-tabs">
+                                            <li class="active"><a href="#profileCopySTab" data-toggle="tab">Setting Profile</a>
+                                            </li>
+                                        </ul>
+                                        <div class="tab-content">
+                                            <div class="tab-pane active" id="profileCopySTab">
+                                                <div class="form-horizontal">
+                                                    <button id="LoadButton" class="btn btn-normal">Load</button>
+													 </nobr>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                                    <button id="SaveButton" class="btn btn-normal">Save</button>
+													<input name="fileupload" id="fileupload" style="display: none;" type="file" onchange="uploadAction(this.files)">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="ndiTab">
+								<div class="form-horizontal">
+                                    <div class="control-group">
+                                        <label class="control-label">Mac Address</label>
+                                        <div class="controls">
+                                            <input class="input-large" id="macAddress" type="text" disabled="disabled" maxlength="20" value="">
+                                        </div>
+                                    </div>
+                                    <div class="control-group">
+                                        <label class="control-label" id="SN_Label">Registration Number</label>
+                                        <div class="controls">
+                                            <input class="input-large" id="serialnum" type="text" disabled="disabled" maxlength="20" value="">
+                                        </div>
+                                    </div>
+                                    <div class="control-group">
+                                        <label class="control-label">Unlock Code</label>
+                                        <div class="controls">
+                                            <input class="input-Lumenslarge" id="ndi_unlock_code" type="text" disabled="disabled" maxlength="20" value="">
+                                        </div>
+                                    </div>                                    
+								</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../bootjs/jquery-1.8.3.min.js" type="text/javascript"></script>
+    <script src="../bootjs/bootstrap.js" type="text/javascript"></script>
+    <!-- script src="js/dragdealer.js" type="text/javascript"></script -->
+    <script src="../js/blockUI.js" type="text/javascript"></script>
+    <script src="../js/config.js" type="text/javascript"></script>
+    <script src="../js/polish.js" type="text/javascript"></script>
+    <!-- script src="js/liveview.js" type="text/javascript"></script -->
+    <!-- script src="js/editUsers.js" type="text/javascript"></script -->
+    <!-- script src="js/video.js" type="text/javascript"></script -->
+    <!-- script src="js/videoAdvanced.js" type="text/javascript"></script -->
+    <!-- script src="js/audio.js" type="text/javascript"></script -->
+    <!-- script src="js/network.js" type="text/javascript"></script -->
+    <!-- script src="js/dateTime.js" type="text/javascript"></script -->
+    <!-- script src="js/camera.js" type="text/javascript"></script -->
+    <!-- script src="js/picture.js" type="text/javascript"></script -->
+    <script src="../js/maintenance.js" type="text/javascript"></script>
+    <!-- script src="js/about.js" type="text/javascript"></script -->
+    <!-- script src="js/polyZone.js" type="text/javascript"></script -->
+    <!-- script src="js/dmvaCommon.js" type="text/javascript"></script -->
+    <script src="../js/ipnc.js" type="text/javascript"></script>
+    <!-- script src="js/pluginCommon.js" type="text/javascript"></script -->
+
+    <script>
+        var onloadAction = "openMaintenance()";
+    </script>
+    <script src="../js/ini.js"></script>
+</body>
+
+</html>

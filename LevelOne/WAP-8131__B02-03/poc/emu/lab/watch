@@ -1,0 +1,112 @@
+#!/bin/sh
+# /lab/watch -- guest-side lab observer for the B02-03 emulation PoC.
+# It only (a) brings up the virtual NIC, (b) supplies board data the emulated machine lacks,
+# (c) instruments the two flash utilities with logging wrappers because QEMU has no MTD device,
+# and (d) logs what the *unmodified* vendor update chain does after the PoC upload.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+say() { echo "LAB: $*"; }
+sleep 2
+say "loading matching kernel modules"
+insmod /lab/mtd.ko || say "module error mtd.ko"
+for m in virtio_mmio virtio-rng failover net_failover virtio_net llc stp bridge garp mrp 8021q; do
+	insmod /lab/$m.ko || say "module error $m"
+done
+ifconfig lo up
+ifconfig eth0 up
+sleep 5
+say "in-memory board data for virtio (no real MTD devices)"
+[ -e /dev/mtdblock15 ] || cp /lab/nic.bin /dev/mtdblock15
+[ -e /dev/mtdblock12 ] || cp /usr/sbin/6018_bootevn.bin /dev/mtdblock12
+macmanage get | grep '^MAC0' | sed 's/^/LAB: /'
+say "waiting for the vendor web server (started by the firmware's own init scripts)"
+n=0
+while :; do
+	netstat -lnt 2>/dev/null | grep -q ':80 ' && break
+	sleep 2
+	n=$(expr $n + 1)
+	[ $n -gt 120 ] && break
+done
+say "TCP/80 after about $(expr $n \* 2 + 7)s; uptime: $(cat /proc/uptime)"
+sleep 5
+iface=eth0
+[ -e /sys/class/net/br-lan/brif/eth0 ] && iface=br-lan
+ifconfig eth0 up
+ifconfig "$iface" up
+ip addr add 192.168.76.10/24 dev "$iface" 2>/dev/null
+say "device state before the PoC"
+echo "LAB:     /proc/device-tree/model = $(cat /proc/device-tree/model 2>/dev/null | tr -d '\0')"
+echo "LAB:     vendor board_name (/tmp/sysinfo/board_name) = $(cat /tmp/sysinfo/board_name 2>/dev/null)"
+echo "LAB:     'macmanage authmac' prints: $(macmanage authmac 2>&1 | tr -d '\r')"
+echo "LAB:     sysfs secure-boot nodes: sec_auth=$( [ -e /sys/sec_upgrade/sec_auth ] && echo present || echo absent ), qfprom authenticate=$( [ -e /sys/devices/system/qfprom/qfprom0/authenticate ] && echo present || echo absent )"
+echo "LAB:     $(pidof lighttpd | sed 's/^/lighttpd pid(s): /'), umask: $(grep Umask /proc/$(pidof lighttpd | cut -d' ' -f1)/status | awk '{print $2}')"
+# ---- lab stand-ins for hardware the VM does not have (documented in the report) ----
+# 1) The real boards use one of the DTs bundled in the kernel FIT (AP-CP01-C1/C2, AP-CP03-C1,
+#    DB-CP02); ipq806x_board_detect() maps them to names platform_do_upgrade() accepts.
+#    QEMU's DT model is "linux,dummy-virt" -> "unknown", so set the name the way the vendor
+#    detect code would.
+echo ap-cp01-c1 > /tmp/sysinfo/board_name
+# 2) MTD table: QEMU has no NOR/NAND. Provide a /proc/mtd with the partition names that
+#    lib/upgrade/platform.sh looks up, /dev nodes, and writesize in sysfs.
+mount --bind /lab/proc_mtd /proc/mtd 2>/dev/null && say "stand-in /proc/mtd bind-mounted (kernel mtd.ko loaded, no real partitions)" || say "WARNING: could not bind /proc/mtd"
+if ! mount -t tmpfs tmpfs /sys/class/mtd 2>/dev/null; then
+	mkdir -p /tmp/sysclass
+	mount --bind /sys/class /tmp/sysclass 2>/dev/null
+	mount -t tmpfs tmpfs /sys/class 2>/dev/null
+	for d in /tmp/sysclass/*; do ln -s "$d" /sys/class/$(basename $d) 2>/dev/null; done
+	mkdir -p /sys/class/mtd
+fi
+i=0
+while [ $i -le 12 ]; do
+	mkdir -p /sys/class/mtd/mtd$i
+	echo 2048 > /sys/class/mtd/mtd$i/writesize
+	i=$(expr $i + 1)
+done
+# /dev/mtdblock11 is what image_is_nand()/find_mtd_part("ubi_rootfs") tests for; a plain file stands in.
+: > /dev/mtdblock11
+# 3) Logging wrappers for the two flash utilities reached by platform.sh. They record what the
+#    vendor chain wants to write (arguments + size/MD5 of the data) on the console and then run
+#    the untouched vendor binary (which fails, because there is no MTD hardware in the VM).
+[ -f /sbin/mtd.real ] || cp /sbin/mtd /sbin/mtd.real
+[ -f /usr/sbin/ubiformat.real ] || cp /usr/sbin/ubiformat /usr/sbin/ubiformat.real
+cat /lab/mtd.wrap > /sbin/mtd
+cat /lab/ubiformat.wrap > /usr/sbin/ubiformat
+chmod 755 /sbin/mtd /usr/sbin/ubiformat
+# 4) parentcgi starts "/sbin/sysupgrade ... >/dev/null 2>&1 &". This wrapper keeps the vendor
+#    script untouched (kept as /sbin/sysupgrade.real) and only mirrors its output to the console.
+[ -f /sbin/sysupgrade.real ] || cp /sbin/sysupgrade /sbin/sysupgrade.real
+cat > /sbin/sysupgrade <<'EOS'
+#!/bin/sh
+[ -n "$LD_TRACE_LOADED_OBJECTS" ] && exit 0
+exec >/dev/console 2>&1
+echo "LAB-SYSUPGRADE: vendor /sbin/sysupgrade invoked with: $*"
+exec /bin/sh /sbin/sysupgrade.real "$@"
+EOS
+chmod 755 /sbin/sysupgrade
+say "flash utilities instrumented (vendor binaries kept as *.real); sysupgrade output mirrored"
+cat /proc/mtd | sed 's/^/LAB:     /'
+# ---- end of lab stand-ins ----
+say "READY (web server up, lab stand-ins installed)"
+trap '' TERM
+# observer 1: log the update chain's processes while they run
+( trap '' TERM; while :; do
+	ps w 2>/dev/null | grep -E 'sysupgrade|dumpimage|upgraded|ubiformat|mtd |procd' | grep -v grep | grep -v 'LAB' | sed 's/^/LAB-PS: /'
+	sleep 1
+  done 2>/dev/null ) &
+# observer 2: /tmp state (uploaded image, sections extracted by image_demux)
+( trap '' TERM; f=0; s=""; while :; do
+	sleep 2
+	if [ -f /tmp/upgrade_sw.bin ]; then
+		n=$(ls -l /tmp/upgrade_sw.bin | awk '{print $5}')
+		if [ "$n" = "$s" ]; then
+			[ $f -eq 0 ] && echo "LAB-FILE: /tmp/upgrade_sw.bin complete: $n bytes md5=$(md5sum /tmp/upgrade_sw.bin | cut -d' ' -f1)"
+			f=$(expr $f + 1)
+			if [ $f -eq 4 ] || [ $f -eq 12 ] || [ $f -eq 30 ]; then
+				echo "LAB-FILE: sections in /tmp: $(ls /tmp/*.bin 2>/dev/null | wc -l) files; $(ls /tmp | grep -E '_version$' | tr '\n' ' ')"
+				for x in /tmp/ubi-*.bin /tmp/u-boot-*.bin; do [ -f "$x" ] && echo "LAB-FILE: $(ls -l $x | awk '{print $5}') bytes md5=$(md5sum $x | cut -d' ' -f1) $x"; done
+			fi
+		else
+			s=$n
+		fi
+	fi
+  done 2>/dev/null ) &
+while :; do sleep 30; done

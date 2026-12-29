@@ -1,0 +1,63 @@
+{
+  "id": "B10-24",
+  "vendor": "LevelOne",
+  "product": "WAP-8123 V2",
+  "title": "LevelOne WAP-8123 V2 - the boot script S98configinit re-applies a hard-coded root password (476t*_f0%g09y) on every boot and telnetd is enabled by default: unauthenticated root shell from the LAN, confirmed in full-system QEMU including after a reboot; with root the device's firmware update chain (size check only, no signature) flashes arbitrary images",
+  "cwe": "CWE-798 (Use of Hard-coded Credentials); secondary: CWE-347 (Improper Verification of Cryptographic Signature), CWE-306 (Missing Authentication for a Critical Function)",
+  "cvss31": "8.8 CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_10/levelone/WAP-8123-V2-S-Build20230824175049-EN.zip",
+  "sha256": "73b2cb5148c75b40d952a1883f17928c2dd2735081595afb022d7b9c0b579ebe",
+  "update_file": "WAP-8123-V2-S-Build20230824175049-EN.ubin",
+  "update_file_sha256": "0cb5d8c25fd9f30cd7024486423921d46871ac83bea29a73f5c718a73d352d02",
+  "file_url": "https://download.level1.info/Project/Firmware/WAP-8123-V2-S-Build20230824175049-EN.zip",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "etc/init.d/configinit:28-36: line 35 '/usr/sbin/chpasswd.sh root 476t*_f0%g09y' runs unconditionally in start() of S98configinit",
+    "image/2.png": "Server output (poc/static_evidence.txt lines 4-35): chpasswd.sh:18-20 writes the hash to /etc/shadow, shipped etc/shadow has an empty root password, configinit:66 starts systemconf whose strings 'telnetd >/dev/null 2>&1 &' (0x7b0c) launch telnetd, enable_telnet=\"1\" in def_misc.conf:14",
+    "image/3.png": "Update chain (poc/static_evidence.txt lines 50-65, 79-86): platform_check_image_ioe compares sizes only (ioe.sh:76-87), raw mtd write (ioe.sh:214), parentcgi string '/sbin/sysupgrade %s /tmp/upgrade_sw.bin' (0x6f6c), no signature tool referenced",
+    "image/4_emulation.png": "QEMU full-system, stage mac, vendor telnetd on ::23: 'root' / '476t*_f0%g09y' -> BusyBox shell, id = uid=0(root), live /etc/shadow hash, configinit:35 inside the guest, netstat :::23 LISTEN",
+    "image/5_emulation.png": "QEMU full-system: admin chpasswd accepted, hard-coded password rejected, 'reboot -f', after the reboot the hard-coded password works again and the admin password is rejected; boot without board MAC data: BusyBox shell and uid=0(root) with no login, 'telnetd -l /bin/sh' (configinit:53)"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipseb (QSDK QCA9558.LN userland for QCA9563, MIPS32r2 o32 big-endian, uClibc, BusyBox 1.28.3; vendor kernel 4.4.60 replaced by Debian vmlinux-4.19.0-21-4kc-malta) on qemu-system-mips 10.2.1 -machine malta -cpu 24Kf -m 256, unmodified vendor SquashFS tree as initramfs + lab overlay, vendor /sbin/init (procd), S98configinit, systemconf, lighttpd 1.4.45 and telnetd unmodified; slirp restrict=on with hostfwd to 127.0.0.1 (tcp/80, tcp/23)",
+    "command": "bash poc/emu/run_emulation.sh mac; REUSE=1 bash poc/emu/run_emulation.sh nomac   (driver: python3 poc/emu/poc_vm.py --work _work --out _work/run --stage mac|nomac --kernel ~/datasets/kernels/mipseb/vmlinux-4.19.0-21-4kc-malta; exact QEMU command line in poc/emu/evidence/{mac,nomac}/qemu.cmd)",
+    "observed": "Stage mac (2026-12-29 12:02-12:06, qemu pid 516681): vendor services up 63.5 s after start (GET / -> 200/3288 bytes, telnetd pid 1293 on :::23, lighttpd pid 1351); telnet login root / 476t*_f0%g09y -> BusyBox v1.28.3 shell, 'uid=0(root) gid=0(root) groups=0(root)', live /etc/shadow 'root:$1$eDo7eq1r$PbfGMeUhN/hgIhUxSchRO1:...'; control root / 476t*_f0%g09yx -> 'Login incorrect'; admin 'chpasswd' -> new hash $1$x4iZxLxK$... works, hard-coded password 'Login incorrect'; 'reboot -f' -> guest restarted (observer again at 151.8 s, services at 206.8 s), then root / 476t*_f0%g09y -> uid=0 again (new hash $1$pXFhwHgD$...) and the admin password -> 'Login incorrect'. Offline: crypt.crypt('476t*_f0%g09y', <captured hash>) reproduces every hash seen after a boot. Stage nomac (no board MAC data, 38.5 s): connecting to tcp/23 yields 'BusyBox v1.28.3 () built-in shell (ash)' and '/ #' with no login prompt; id -> uid=0(root); ps shows 'telnetd -l /bin/sh' (pid 803) and S98configinit blocked in checkmac_agent.",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "evidence": [
+      "poc/emu/evidence/mac/transcript.txt",
+      "poc/emu/evidence/mac/observer-key-lines.txt",
+      "poc/emu/evidence/mac/summary.json",
+      "poc/emu/evidence/nomac/transcript.txt",
+      "poc/emu/evidence/nomac/summary.json",
+      "poc/emu/evidence/hash_check.txt",
+      "emulation_evidence/README_run.md"
+    ],
+    "reason": "Full-system boot recipe reused from the earlier Codex record (emulation_evidence/, which only proved boot and listening ports); the telnet login, wrong-password control, admin password change, guest reboot and no-MAC boot were run for this report. Lab adaptations outside the firmware: Malta has no flash, so /dev/mtdblock5 (board MAC data) is a 64 KiB regular file created ~18 s after boot and eth0 gets the default LAN address 192.168.188.253; substitute kernel 4.19 (Debian) instead of the vendor 4.4.60. NOT verified: real hardware, wireless, WAN-side reachability of tcp/23, writing a crafted image to flash (QEMU has no MTD - the update chain is static evidence only), per-opcode web session checks in the MIPS16e parentcgi, the cloud/ngrok remote-telnet tunnel."
+  },
+  "corrections_vs_original_report": [
+    "lib/upgrade/platform.sh: the ap143 case of platform_check_image is at lines 483-493 (call of platform_check_image_ioe at 491), not 479-488; platform_do_upgrade() starts at line 513 (ap143 case 570-579, call of platform_do_upgrade_ioe at 578), not 584.",
+    "sbin/sysupgrade: the -F/--force option is parsed at line 36 (usage text at 67), not line 47.",
+    "The batch report lists the hard-coded root password (its issue #2, OTHER_AUTH) only as a side finding of the NO_VERIFY verdict; this report makes it the primary vulnerability (CWE-798) with the unsigned update chain as impact.",
+    "New: telnetd is started by usr/sbin/systemconf (strings at file offsets 0x7ae8 'killall -9 telnetd', 0x7b0c 'telnetd >/dev/null 2>&1 &', 0x7d8c 'telnetd &'), which configinit:66 starts; Telnet is enabled in the default configuration (etc_ro/defconfig/def_misc.conf:14 enable_telnet=\"1\").",
+    "Confirmed as stated: etc/init.d/configinit:35, etc/rc.d/S98configinit symlink, etc/shadow:1 empty root password, parentcgi strings at 0x6f38/0x6f3c/0x6f58/0x6f6c (vaddr 0x406f6c), lib/upgrade/ioe.sh:76-87 and :214, no RSA_verify/ucert/fwtool/usign/signify reference in etc, lib/upgrade, sbin, bin, www."
+  ],
+  "additional_findings": [
+    "Invalid-MAC branch (etc/init.d/configinit:42-58): 'killall telnetd; telnetd -l /bin/sh &' gives a root shell with no login when the board MAC data is a placeholder or unreadable; reproduced in emulation (stage nomac); not found to be triggerable remotely.",
+    "Web management account defaults to admin/admin (etc_ro/defconfig/def_misc.conf:4-6); lighttpd.conf has an auth.require block but mod_auth is not loaded.",
+    "etc_ro/defconfig/def_misc.conf:40-43 holds cloud credentials (sys_cloud.user_pwd, appid, appsecret); usr/sbin/systemconf can start an ngrok TCP tunnel to 127.0.0.1:23 using a remote port fetched over plain HTTP (config_get_telnet_port_url) - inactive while sys_cloud.enable=\"0\", not verified."
+  ],
+  "notes": "Verified against the ZIP (sha256 73b2cb51...) re-extracted read-only for this report; the 13 files hashed in the Codex record are byte-identical. Attacker model: unauthenticated host on the same LAN segment or Wi-Fi client able to associate; Telnet must be at its factory default (enabled) - the web UI has a 'Telnet' switch (dev_manage.html:71-80), whether an 'off' setting survives a reboot was not tested. An administrator cannot keep a changed root password because S98configinit re-applies line 35 on every boot (shown with a real guest reboot). The firmware update chain was verified statically only (platform_check_image_ioe compares file size with the partition size, then 'mtd write'; no signature verification anywhere) - it was not exercised in QEMU because the emulated machine has no MTD. parentcgi and cloud-client are MIPS16e and were not disassembled; nothing in this report depends on them. Codex's emulation_evidence/ directory is kept unchanged; the new PoC evidence is in poc/emu/evidence/."
+}

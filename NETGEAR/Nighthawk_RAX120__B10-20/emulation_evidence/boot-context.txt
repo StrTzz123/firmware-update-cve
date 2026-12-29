@@ -1,0 +1,32 @@
+#!/bin/sh
+# Copyright (C) 2006 OpenWrt.org
+export INITRAMFS=1
+exec /sbin/init
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.
+::sysinit:/etc/init.d/rcS S boot
+::shutdown:/etc/init.d/rcS K shutdown
+ttyMSM0::askfirst:/bin/ash --login
+42:	# datalib must starts up first
+43:	ifconfig lo up
+44:	/bin/datalib
+120:	/usr/sbin/nanddump /dev/mtd$mtdn -f /tmp/lang_file &
+127:	#read hw id from flash to /tmp/board_hw_id
+128:	/sbin/artmtd -r board_hw_id | cut -f 2 -d ':' > /tmp/board_hw_id
+129:	#read model id from flash to /tmp/board_model_id
+130:	/sbin/artmtd -r board_model_id | cut -f 2 -d ":" > /tmp/board_model_id
+100:	echo "DUT_boot_up_done!!!!!!!!!!" > /dev/console
+8:#      RawEthLan=      # name of raw eth NIF for lan.
+9:#      RawEthWan=      # name of raw eth NIF for wan.
+18:RawEthLan=eth0
+19:RawEthLan1=eth1
+20:RawEthLan2=eth2
+21:RawEthLan3=eth3
+22:RawEthLan5G=eth5
+23:RawEthLanX=eth5
+24:RawEthWan=eth4
+34:    RawEthWan=eth5
+35:    RawEthLanX=eth4
+82:	ethtool -K $RawEthLan gro on # enable ethlan GRO to improve smb write performance
+201:	vconfig rem eth1 || ip link set dev eth1 name $RawEthLan
+205:	    vconfig rem eth0 || ip link set dev eth0 name $RawEthWan
+207:	#vconfig rem eth0 || ip link set dev eth0 name $RawEthWan

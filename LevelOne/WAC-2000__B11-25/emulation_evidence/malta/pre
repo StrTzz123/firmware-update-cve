@@ -1,0 +1,15 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo 'B11: PCnet preparation, followed by vendor init'
+insmod /b11/mii.ko
+insmod /b11/pcnet32.ko
+if [ -f /b11/early ]; then
+    /bin/ip link set eth0 name br0
+    /bin/ip link set eth1 name eth2
+    echo 'B11: two PCnet adapters, br0 is a LAN NIC, not a kernel bridge'
+else
+    /bin/ip link set eth0 name eth2
+fi
+[ ! -x /b11/board-setup ] || /b11/board-setup
+/b11/observe &
+exec /init

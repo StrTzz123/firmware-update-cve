@@ -1,0 +1,11 @@
+#!/bin/sh
+# EMULATION STUB (not vendor code): QEMU virt has no NAND, hence no U-Boot environment. Emulates a
+# camera that boots partition 1 with the bootloader shipped in this package (V01.15) and a serial
+# number outside the special ranges of /etc/auto_update_uboot.sh.
+env () {
+    echo bootnum=1
+    echo serial=A1D5000001
+    echo bootloader_version=A1D-500-V01.15
+}
+if [ -z "$1" ]; then env; else env | grep "^$1="; fi
+exit 0

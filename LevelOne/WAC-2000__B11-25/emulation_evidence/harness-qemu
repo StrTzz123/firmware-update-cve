@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+args=()
+while (($#)); do
+  case "$1" in
+    -nic) args+=(-nic "$2,restrict=on"); shift 2;;
+    -serial) args+=(-chardev "socket,id=b11,path=${2#unix:},logfile=$O/harness-console.log" -serial chardev:b11); shift 2;;
+    *) args+=("$1"); shift;;
+  esac
+done
+printf '%q ' /usr/bin/qemu-system-mipsel "${args[@]}" > "$O/harness-qemu.cmd"
+echo "$$" > "$O/harness.pid.txt"
+exec /usr/bin/qemu-system-mipsel "${args[@]}" 2>"$O/harness-qemu.stderr"

@@ -1,0 +1,1370 @@
+=== QEMU guest observer ===
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+Loading Malta PCnet modules
+@@BEGIN modules
+pcnet32 49152 0 - Live 0xc006d000
+mii 20480 1 pcnet32, Live 0xc0053000
+@@END modules 0
+=== early ===
+12.39 3.11
+PID 1:
+/bin/busybox
+init       
+no rcS completion marker yet
+@@BEGIN ps-early
+  PID USER       VSZ STAT COMMAND
+    1 root      1540 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   63 root      1544 S    {observe} /bin/sh /lab/observe
+   96 root       824 S    /sbin/hotplug2 --set-worker /lib/hotplug2/worker_fork.so --set-rules-file /etc/hotplug2-init.rules --pers
+  158 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  159 root      1584 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  160 root      1540 S    logger -s -p 6 -t sysinit
+  167 root      1604 S    {S10boot} /bin/sh /etc/rc.common /etc/rc.d/S10boot boot
+  183 root      1600 S    /sbin/syslogd -C64
+  185 root      1536 S    /sbin/klogd
+  189 root      1540 S    ash
+  237 root      1540 R    ps w
+@@END ps-early 0
+@@BEGIN net-early
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:1 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:110 (110.0 B)  TX bytes:1645 (1.6 KiB)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          LOOPBACK  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+@@END net-early 0
+@@BEGIN board-early
+ls: /proc/mtd: No such file or directory
+-rw-r--r--    1 root     root         65536 Dec 28 18:11 [0;0m/dev/mtdblock5[0m
+@@END board-early 1
+@@BEGIN logread-early
+Dec 28 18:11:44 WAB-8011 syslog.info syslogd started: BusyBox v1.19.4
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: klogd started: BusyBox v1.19.4 (2019-11-26 10:29:04 CST)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] bootconsole [uart8250] enabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] FPU revision is: 00739300
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] MIPS: machine is mti,malta
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Software DMA cache coherency enabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Determined physical RAM map:
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000] Kernel relocated by 0x(ptrval)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000]  .text @ 0x(ptrval)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000]  .data @ 0x(ptrval)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000]  .bss  @ 0x(ptrval)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Initial ramdisk at: 0x8ee40000 (18539799 bytes)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Zone ranges:
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000]   Normal   [mem 0x0000000001000000-0x000000000fffefff]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Movable zone start for each node
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Early memory node ranges
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000]   node   0: [mem 0x0000000000000000-0x000000000fffefff]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffefff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000] On node 0 totalpages: 65535
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000]   DMA zone: 36 pages used for memmap
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000]   DMA zone: 0 pages reserved
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000]   Normal zone: 540 pages used for memmap
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000]   Normal zone: 61439 pages, LIFO batch:15
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] percpu: Embedded 17 pages/cpu s40272 r8192 d21168 u69632
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000] pcpu-alloc: s40272 r8192 d21168 u69632 alloc=17*4096
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.000000] pcpu-alloc: [0] 0 
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 64959
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    0.000000] Kernel command line: rd_start=0xffffffff8ee40000 rd_size=18539799 console=ttyS0,115200 rdinit=/init rootfstype=ramfs panic=0 loglevel=7
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Dentry cache hash table entries: 32768 (order: 5, 131072 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Inode-cache hash table entries: 16384 (order: 4, 65536 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Writing ErrCtl register=00000000
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Readback ErrCtl register=00000000
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] Memory: 228696K/262140K available (7436K kernel code, 547K rwdata, 1616K rodata, 1844K init, 273K bss, 33444K reserved, 0K cma-reserved)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] ftrace: allocating 22823 entries in 45 pages
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] rcu: Hierarchical RCU implementation.
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] NR_IRQS: 256
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    0.000000] CPU frequency 320.00 MHz
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11945203093 ns
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.000239] sched_clock: 32 bits at 160MHz, resolution 6ns, wraps every 13421576188ns
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.008428] Console: colour dummy device 80x25
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.011243] Calibrating delay loop... 1056.76 BogoMIPS (lpj=2113536)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.050224] pid_max: default: 32768 minimum: 301
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.051903] Security Framework initialized
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.052239] Yama: disabled by default; enable with sysctl kernel.yama.*
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.055202] AppArmor: AppArmor initialized
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.055909] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.056137] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.248366] Performance counters: No available PMU.
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.249626] rcu: Hierarchical SRCU implementation.
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.255411] smp: Bringing up secondary CPUs ...
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.255662] smp: Brought up 1 node, 1 CPU
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.266371] devtmpfs: initialized
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.278465] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.278907] futex hash table entries: 256 (order: 2, 16384 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.287351] NET: Registered protocol family 16
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.289731] audit: initializing netlink subsys (disabled)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    0.302076] audit: type=2000 audit(1798452691.124:1): state=initialized audit_enabled=0 res=1
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.303148] FPU Affinity set after 8448 emulations
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.335159] vgaarb: loaded
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    0.336649] SCSI subsystem initialized
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.337697] libata version 3.00 loaded.
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.339628] PCI host bridge to bus 0000:00
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.340321] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.340622] pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.340904] pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.341256] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.342769] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.343986] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x00000fff pref]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.344053] pci 0000:00:00.0: reg 0x14: [mem 0x01000000-0x01000fff pref]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.344092] pci 0000:00:00.0: reg 0x18: [mem 0x1c000000-0x1c000fff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.344108] pci 0000:00:00.0: reg 0x1c: [mem 0x1f000000-0x1f000fff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.344122] pci 0000:00:00.0: reg 0x20: [mem 0x1be00000-0x1be00fff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.344148] pci 0000:00:00.0: reg 0x24: [io  0x14000000-0x14000fff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.346608] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.347299] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.347386] pci 0000:00:0a.1: reg 0x20: [io  0x0000-0x000f]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.347455] pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.347705] pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.347924] pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.348154] pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.348712] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.348797] pci 0000:00:0a.2: reg 0x20: [io  0x0000-0x001f]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.349039] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.349939] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.350229] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.350949] pci 0000:00:0b.0: [1022:2000] type 00 class 0x020000
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351000] pci 0000:00:0b.0: reg 0x10: [io  0x0000-0x001f]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351019] pci 0000:00:0b.0: reg 0x14: [mem 0x00000000-0x0000001f]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351075] pci 0000:00:0b.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351314] pci 0000:00:12.0: [1013:00b8] type 00 class 0x030000
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351355] pci 0000:00:12.0: reg 0x10: [mem 0x00000000-0x01ffffff pref]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351374] pci 0000:00:12.0: reg 0x14: [mem 0x00000000-0x00000fff]
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.351429] pci 0000:00:12.0: reg 0x30: [mem 0x00000000-0x0000ffff pref]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.351810] pci 0000:00:12.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.352561] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.353851] pci 0000:00:12.0: BAR 0: assigned [mem 0x10000000-0x11ffffff pref]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.354298] pci 0000:00:0b.0: BAR 6: assigned [mem 0x12000000-0x1207ffff pref]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.354564] pci 0000:00:12.0: BAR 6: assigned [mem 0x12080000-0x1208ffff pref]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.354804] pci 0000:00:12.0: BAR 1: assigned [mem 0x12090000-0x12090fff]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.355061] pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.355258] pci 0000:00:0b.0: BAR 0: assigned [io  0x1060-0x107f]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.355447] pci 0000:00:0b.0: BAR 1: assigned [mem 0x12091000-0x1209101f]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.355659] pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.369914] clocksource: Switched to clocksource MIPS
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    0.469236] VFS: Disk quotas dquot_6.6.0
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.469777] VFS: Dquot-cache hash table entries: 1024 (order 0, 4096 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.474445] AppArmor: AppArmor Filesystem Enabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.496066] NET: Registered protocol family 2
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.497358] IP idents hash table entries: 4096 (order: 3, 32768 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.504987] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.505392] TCP established hash table entries: 2048 (order: 1, 8192 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.505981] TCP bind hash table entries: 2048 (order: 2, 16384 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.506291] TCP: Hash tables configured (established 2048 bind 2048)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.509241] UDP hash table entries: 256 (order: 1, 8192 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.509847] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.511726] NET: Registered protocol family 1
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.512192] NET: Registered protocol family 44
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.513293] pci 0000:00:0a.2: enabling device (0000 -> 0001)
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    0.514834] PCI: CLS 0 bytes, default 16
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    0.519749] Unpacking initramfs...
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    2.363549] Freeing initrd memory: 18104K
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    2.370346] Initialise system trusted keyrings
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    2.372342] Key type blacklist registered
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    2.373254] workingset: timestamp_bits=14 max_order=16 bucket_order=2
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    2.385035] zbud: loaded
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.192249] Key type asymmetric registered
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.192469] Asymmetric key parser 'x509' registered
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.192886] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.193853] io scheduler noop registered
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.194031] io scheduler deadline registered
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.194668] io scheduler cfq registered (default)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.194860] io scheduler mq-deadline registered
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.199888] cirrusfb 0000:00:12.0: enabling device (0000 -> 0002)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.201104] cirrusfb 0000:00:12.0: Cirrus Logic chipset on PCI bus, RAM (4096 kB) at 0x10000000
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.457287] Console: switching to colour frame buffer device 80x30
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.473403] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.482262] console [ttyS0] disabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.506591] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.508250] console [ttyS0] enabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.508776] bootconsole [uart8250] disabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.531743] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.556431] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.561705] mousedev: PS/2 mouse device common for all mice
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.567025] rtc_cmos 70.rtc: registered as rtc0
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.567970] rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.571225] ledtrig-cpu: registered to indicate activity on CPUs
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.573604] NET: Registered protocol family 10
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.598546] Segment Routing with IPv6
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.599218] mip6: Mobile IPv6
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.599475] NET: Registered protocol family 17
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.600162] mpls_gso: MPLS GSO support
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.602199] registered taskstats version 1
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.602387] Loading compiled-in X.509 certificates
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.772074] Loaded X.509 cert 'Debian Secure Boot CA: 6ccece7e4c6c0d1f6149f3dd27dfcc5cbb419ea1'
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.772980] Loaded X.509 cert 'Debian Secure Boot Signer 2021 - linux: 4b6ef5abca669825178e052c84667ccbc0531f8c'
+Dec 28 18:11:44 WAB-8011 kern.err kernel: [    4.773324] Problem parsing in-kernel X.509 certificate list
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.774934] zswap: loaded using pool lzo/zbud
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.776223] AppArmor: AppArmor sha1 policy hashing enabled
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.778457] rtc_cmos 70.rtc: setting system clock to 2026-12-28 10:11:37 UTC (1798452697)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.853710] Freeing unused kernel memory: 1844K
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    4.853938] This architecture does not have kernel memory protection.
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    4.854222] Run /init as init process
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.960867] random: cp: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.debug kernel: [    4.978270] spurious 8259A interrupt: IRQ7.
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    4.988405] random: cp: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    5.088856] random: preinit: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    6.018985] urandom_read_iter: 9 callbacks suppressed
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    6.019236] random: hotplug2: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    6.042548] random: udevtrigger: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    6.149154] random: hotplug-call: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    6.472591] pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    6.473157] pcnet32 0000:00:0b.0: enabling device (0000 -> 0003)
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    6.474865] pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:12:34:56 assigned IRQ 10
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    6.479564] pcnet32: eth0: registered as PCnet/PCI II 79C970A
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    6.480236] pcnet32: 1 cards_found
+Dec 28 18:11:44 WAB-8011 kern.info kernel: [    6.956665] pcnet32 0000:00:0b.0 eth0: link up
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    7.035662] urandom_read_iter: 26 callbacks suppressed
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    7.035678] random: insmod: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    7.057153] random: insmod: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    7.073794] random: insmod: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:44 WAB-8011 kern.warn kernel: [    8.265136] urandom_read_iter: 11 callbacks suppressed
+Dec 28 18:11:44 WAB-8011 kern.notice kernel: [    8.265153] random: sleep: uninitialized urandom read (4 bytes read)
+Dec 28 18:11:50 WAB-8011 user.info sysinit: insmod: /lib/modules/4.19.0-21-4kc-malta: No such file or directory
+Dec 28 18:11:53 WAB-8011 user.info sysinit: qcawifi: Detect failed
+Dec 28 18:11:54 WAB-8011 user.info sysinit: cat: can't open '/proc/mtd': No such file or directory
+Dec 28 18:11:54 WAB-8011 daemon.info init: reloading /etc/inittab
+Dec 28 18:11:54 WAB-8011 user.info sysinit: uci: Entry not found
+Dec 28 18:11:54 WAB-8011 user.info sysinit: uci: Parse error (invalid command) at line 16, byte 0
+Dec 28 18:11:55 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:11:55 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:11:55 WAB-8011 user.info sysinit: Error: environment not initialized
+Dec 28 18:11:55 WAB-8011 user.info sysinit: Successfully initialized wpa_supplicant
+Dec 28 18:11:55 WAB-8011 user.info sysinit: killall: iface-mgr: no process killed
+Dec 28 18:11:55 WAB-8011 user.info sysinit: 'wifi0' is disabled
+Dec 28 18:11:56 WAB-8011 user.info sysinit: wifi0(qcawifi): disable failed
+Dec 28 18:11:56 WAB-8011 user.info sysinit: 'wifi1' is disabled
+Dec 28 18:11:56 WAB-8011 user.info sysinit: wifi1(qcawifi): disable failed
+Dec 28 18:11:56 WAB-8011 user.info sysinit: Failed to connect to the switch
+Dec 28 18:11:56 WAB-8011 daemon.notice netifd: Interface 'loopback' is now up
+Dec 28 18:11:57 WAB-8011 user.notice ifup: Enabling Router Solicitations on loopback (lo)
+Dec 28 18:12:01 WAB-8011 user.info sysinit: killall: iface-mgr: no process killed
+Dec 28 18:12:01 WAB-8011 user.info sysinit: 'wifi0' is disabled
+@@END logread-early 0
+=== waiting-23 ===
+36.38 13.50
+PID 1:
+/bin/busybox
+init       
+no rcS completion marker yet
+@@BEGIN ps-wait-23
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   63 root      1544 S    {observe} /bin/sh /lab/observe
+  158 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  159 root      1584 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  160 root      1540 S    logger -s -p 6 -t sysinit
+  183 root      1600 S    /sbin/syslogd -C64
+  185 root      1536 S    /sbin/klogd
+  367 root      1548 S    init
+  416 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  422 root       904 S    /sbin/ubusd
+  428 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  438 root      2444 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  442 root      4420 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  500 root      1528 S    /sbin/netifd
+  767 root      2628 S    /bin/sysevent
+  768 root       792 S    checkapp sysevent 5 0
+  938 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+  941 root      1536 S    /usr/sbin/telnetd -l /bin/login.sh
+  989 nobody     992 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf
+ 1002 root      1584 S    {S65sysconfig} /bin/sh /etc/rc.common /etc/rc.d/S65sysconfig boot
+ 1004 root      1588 S    {network} /bin/sh /etc/rc.common /etc/init.d/network stop
+ 1005 root      1984 S    {wifi} /bin/sh /sbin/wifi down
+ 1008 root      1532 S    lock /var/run/wifi.lock
+ 1010 root      1984 S    {wifi} /bin/sh /sbin/wifi down
+ 1024 root      1664 R    {wsplcd} /bin/sh /etc/rc.common /etc/init.d/wsplcd stop
+ 1026 root      1540 R    ps w
+@@END ps-wait-23 0
+=== original ===
+41.57 14.61
+PID 1:
+/bin/busybox
+init       
+rcS reached the final observer hook at uptime:
+37.72 13.50
+@@BEGIN ps-original
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   63 root      1544 S    {observe} /bin/sh /lab/observe
+  158 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  160 root      1540 S    logger -s -p 6 -t sysinit
+  185 root      1536 S    /sbin/klogd
+  367 root      1548 S    init
+  416 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  422 root       904 S    /sbin/ubusd
+  438 root      2444 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  442 root      4420 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  767 root      2628 S    /bin/sysevent
+  768 root       792 S    checkapp sysevent 5 0
+  938 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+ 1052 root      2832 S    /bin/systemconf --init
+ 1054 root      1544 S    {hostapdog.sh} /bin/sh /usr/sbin/hostapdog.sh
+ 1061 root      1532 S    sleep 60
+ 1078 root      1992 S    /usr/sbin/sqlsocketserver
+ 1079 root      2988 S    /usr/sbin/sqlsocketserver
+ 1081 root      1544 S    /usr/sbin/ntpd -n -p 0.openwrt.pool.ntp.org -p 1.openwrt.pool.ntp.org -p 2.openwrt.pool.ntp.org -p 3.open
+ 1088 root      1128 S    /bin/iperf3 -s -D -I /var/run/iperf3.pid
+ 1110 root      1556 S    {dev-init.sh} /bin/sh /usr/sbin/dev-init.sh
+ 1112 root      1532 S    sleep 20
+ 1142 root      1536 S    /sbin/syslogd -L -s 64 -O /var/log/messages
+ 1331 root      9652 S    /var/snmpd -p /var/run/snmpd.pid -c /var/run/snmpd.conf
+ 1333 root      1540 S    /bin/sh -c (sleep 10; checkapp snmpd 5 0 0 '-p /var/run/snmpd.pid -c /var/run/snmpd.conf') &
+ 1335 root      1532 S    sleep 10
+ 1346 root         0 Z    [telnetd]
+ 1349 root      1536 S    telnetd
+ 1386 root         0 Z    [dnsmasq]
+ 1387 root       992 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf -x /var/run/dnsmasq/dnsmasq.pid
+ 1417 root      1540 R    ps w
+ 1421 root         0 Z    [udhcpc]
+ 1426 root      1540 S    /bin/sh -c killall -9 ntpd
+@@END ps-original 0
+@@BEGIN net-original
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:1 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:8 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:110 (110.0 B)  TX bytes:1645 (1.6 KiB)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:26 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:26 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:1906 (1.8 KiB)  TX bytes:1906 (1.8 KiB)
+
+@@END net-original 0
+@@BEGIN listen-original
+netstat: showing only processes with your user ID
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      1387/dnsmasq
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      1349/telnetd
+udp        0      0 0.0.0.0:10477           0.0.0.0:*                           1331/snmpd
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           1387/dnsmasq
+udp        0      0 0.0.0.0:7001            0.0.0.0:*                           1331/snmpd
+udp        0      0 0.0.0.0:161             0.0.0.0:*                           1331/snmpd
+@@END listen-original 0
+=== temporary PCnet address for loopback forwarding ===
+@@BEGIN interfaces
+eth0      Link encap:Ethernet  HWaddr 52:54:00:12:34:56  
+          inet addr:10.0.2.15  Bcast:0.0.0.0  Mask:255.255.255.0
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:1 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:13 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:110 (110.0 B)  TX bytes:2231 (2.1 KiB)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:32 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:32 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:2278 (2.2 KiB)  TX bytes:2278 (2.2 KiB)
+
+@@END interfaces 0
+@@BEGIN addresses
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UNKNOWN qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe12:3456/64 scope link 
+       valid_lft forever preferred_lft forever
+@@END addresses 0
+@@BEGIN routes
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+10.0.2.0        0.0.0.0         255.255.255.0   U     0      0        0 eth0
+@@END routes 0
+@@BEGIN netstat
+netstat: showing only processes with your user ID
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      1387/dnsmasq
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      1349/telnetd
+udp        0      0 0.0.0.0:10477           0.0.0.0:*                           1331/snmpd
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           1387/dnsmasq
+udp        0      0 0.0.0.0:7001            0.0.0.0:*                           1331/snmpd
+udp        0      0 0.0.0.0:161             0.0.0.0:*                           1331/snmpd
+@@END netstat 0
+@@BEGIN listeners
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      
+udp        0      0 0.0.0.0:10477           0.0.0.0:*                           
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           
+udp        0      0 0.0.0.0:7001            0.0.0.0:*                           
+udp        0      0 0.0.0.0:161             0.0.0.0:*                           
+@@END listeners 0
+@@BEGIN processes
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 SW   [kworker/u2:2+ev]
+   57 root         0 IW<  [kstrp]
+   63 root      1544 S    {observe} /bin/sh /lab/observe
+  158 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  160 root      1540 S    logger -s -p 6 -t sysinit
+  185 root      1536 S    /sbin/klogd
+  367 root      1548 S    init
+  416 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  422 root       904 S    /sbin/ubusd
+  438 root      2452 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  442 root      4420 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  767 root      2628 S    /bin/sysevent
+  768 root       792 S    checkapp sysevent 5 0
+  938 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+ 1052 root      3712 S    /bin/systemconf --init
+ 1054 root      1544 S    {hostapdog.sh} /bin/sh /usr/sbin/hostapdog.sh
+ 1061 root      1532 S    sleep 60
+ 1078 root      1992 S    /usr/sbin/sqlsocketserver
+ 1079 root      2988 S    /usr/sbin/sqlsocketserver
+ 1088 root      1128 S    /bin/iperf3 -s -D -I /var/run/iperf3.pid
+ 1110 root      1556 S    {dev-init.sh} /bin/sh /usr/sbin/dev-init.sh
+ 1112 root      1532 S    sleep 20
+ 1142 root      1536 S    /sbin/syslogd -L -s 64 -O /var/log/messages
+ 1331 root      9652 S    /var/snmpd -p /var/run/snmpd.pid -c /var/run/snmpd.conf
+ 1333 root      1540 S    /bin/sh -c (sleep 10; checkapp snmpd 5 0 0 '-p /var/run/snmpd.pid -c /var/run/snmpd.conf') &
+ 1335 root      1532 S    sleep 10
+ 1349 root      1536 S    telnetd
+ 1387 root       992 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf -x /var/run/dnsmasq/dnsmasq.pid
+ 1431 root      1544 S    /usr/sbin/ntpd -n -p time.windows.com -S /usr/sbin/ntpscript.sh
+ 1718 root         0 Z    [wifictrl.sh]
+ 1834 root      1540 R    ps w
+ 1841 root      1540 S    /bin/sh -c iwpriv ath01 wds 1
+ 1842 root       992 R    iwpriv ath01 wds 1
+@@END processes 0
+@@BEGIN board
+ls: /proc/mtd: No such file or directory
+-rw-r--r--    1 root     root         65536 Dec 28 18:11 [0;0m/dev/mtdblock5[0m
+-rwxr-xr-x    1 root     root            27 Feb 21  2019 [1;32m/rom/etc/config/systemconf/psmode.conf[0m
+MAC1=02:13:19:00:00:01
+MAC2=02:13:19:00:00:02
+@@END board 0
+@@BEGIN tcp
+  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode                                                     
+   0: 00000000:0035 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11129 1 (ptrval) 100 0 0 10 0                             
+   1: 00000000:0017 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 11055 1 (ptrval) 100 0 0 10 0                             
+@@END tcp 0
+@@BEGIN tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 10546 1 (ptrval) 100 0 0 10 0
+   1: 00000000000000000000000000000000:1451 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 10821 1 (ptrval) 100 0 0 10 0
+@@END tcp6 0
+@@BEGIN udp
+   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops            
+   65: 00000000:28ED 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 11061 2 (ptrval) 0                 
+  137: 00000000:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 11128 2 (ptrval) 0                 
+  173: 00000000:1B59 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 11053 2 (ptrval) 0                 
+  245: 00000000:00A1 00000000:0000 07 00000000:00000000 00:00000000 00000000     0        0 11062 2 (ptrval) 0                 
+@@END udp 0
+@@BEGIN udp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode ref pointer drops
+@@END udp6 0
+@@BEGIN web-sockets
+PID 938 mini_httpd
+lrwx------    1 root     root            64 Dec 28 18:12 3 -> socket:[10545]
+lrwx------    1 root     root            64 Dec 28 18:12 4 -> socket:[10546]
+lrwx------    1 root     root            64 Dec 28 18:12 5 -> socket:[10547]
+PID 1088 iperf3
+lrwx------    1 root     root            64 Dec 28 18:12 3 -> socket:[10821]
+@@END web-sockets 0
+@@CURL_READY
+=== late ===
+66.57 30.29
+PID 1:
+/bin/busybox
+init       
+rcS reached the final observer hook at uptime:
+37.72 13.50
+@@BEGIN netstat-late
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      1387/dnsmasq
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      1349/telnetd
+udp        0      0 0.0.0.0:10477           0.0.0.0:*                           1331/snmpd
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           1387/dnsmasq
+udp        0      0 0.0.0.0:7001            0.0.0.0:*                           1331/snmpd
+udp        0      0 0.0.0.0:8090            0.0.0.0:*                           2850/pctools
+udp        0      0 0.0.0.0:8091            0.0.0.0:*                           2853/pc-manager
+udp        0      0 0.0.0.0:161             0.0.0.0:*                           1331/snmpd
+@@END netstat-late 0
+@@BEGIN ps-late
+  PID USER       VSZ STAT COMMAND
+    1 root      1548 S    init
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   63 root      1544 S    {observe} /bin/sh /lab/observe
+  158 root      1580 S    {rcS} /bin/sh /etc/init.d/rcS S boot
+  160 root      1540 S    logger -s -p 6 -t sysinit
+  185 root      1536 S    /sbin/klogd
+  367 root      1548 S    init
+  416 root       900 S    /sbin/hotplug2 --override --persistent --set-rules-file /etc/hotplug2.rules --set-coldplug-cmd /sbin/udev
+  422 root       904 S    /sbin/ubusd
+  438 root      2452 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  442 root      4420 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  767 root      2628 S    /bin/sysevent
+  768 root       792 S    checkapp sysevent 5 0
+  938 root      1024 S    mini_httpd -C /etc/mini_httpd.conf
+ 1054 root      1544 S    {hostapdog.sh} /bin/sh /usr/sbin/hostapdog.sh
+ 1061 root      1532 S    sleep 60
+ 1078 root      1992 S    /usr/sbin/sqlsocketserver
+ 1079 root      2988 S    /usr/sbin/sqlsocketserver
+ 1088 root      1128 S    /bin/iperf3 -s -D -I /var/run/iperf3.pid
+ 1142 root      1536 S    /sbin/syslogd -L -s 64 -O /var/log/messages
+ 1331 root      9680 S    /var/snmpd -p /var/run/snmpd.pid -c /var/run/snmpd.conf
+ 1333 root       792 S    checkapp snmpd 5 0 0 -p /var/run/snmpd.pid -c /var/run/snmpd.conf
+ 1349 root      1536 S    telnetd
+ 1387 root       992 S    /usr/sbin/dnsmasq -C /var/etc/dnsmasq.conf -x /var/run/dnsmasq/dnsmasq.pid
+ 1431 root      1544 S    /usr/sbin/ntpd -n -p time.windows.com -S /usr/sbin/ntpscript.sh
+ 2150 root      1540 S    /bin/sh -c (killall -9 checkconnstatus; sleep 30; checkconnstatus) &
+ 2155 root      1532 S    sleep 30
+ 2810 root      1540 S    /bin/sh -c (killall -9 checkconnstatus; sleep 30; checkconnstatus) &
+ 2821 root      1532 S    sleep 30
+ 2850 root      6904 S    pctools
+ 2853 root      4756 S    pc-manager
+ 2910 root      1540 R    ps w
+@@END ps-late 0
+@@BEGIN late-tcp6
+  sl  local_address                         remote_address                        st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 10546 1 (ptrval) 100 0 0 10 0
+   1: 00000000000000000000000000000000:1451 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 10821 1 (ptrval) 100 0 0 10 0
+   2: 00000000000000000000FFFF0A00020F:0050 00000000000000000000FFFF0A000202:E2FC 06 00000000:00000000 03:00000EFE 00000000     0        0 0 3 (ptrval)
+@@END late-tcp6 0
+@@BEGIN late-sockets
+PID 938 mini_httpd
+lrwx------    1 root     root            64 Dec 28 18:12 3 -> socket:[10545]
+lrwx------    1 root     root            64 Dec 28 18:12 4 -> socket:[10546]
+lrwx------    1 root     root            64 Dec 28 18:12 5 -> socket:[10547]
+PID 1088 iperf3
+lrwx------    1 root     root            64 Dec 28 18:12 3 -> socket:[10821]
+@@END late-sockets 0
+@@BEGIN late-addresses
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UNKNOWN qlen 1000
+    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.2.15/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::5054:ff:fe12:3456/64 scope link 
+       valid_lft forever preferred_lft forever
+@@END late-addresses 0
+@@BEGIN dmesg
+[    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+[    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+[    0.000000] bootconsole [uart8250] enabled
+[    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+[    0.000000] FPU revision is: 00739300
+[    0.000000] MIPS: machine is mti,malta
+[    0.000000] Software DMA cache coherency enabled
+[    0.000000] Determined physical RAM map:
+[    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+[    0.000000] Kernel relocated by 0x(ptrval)
+[    0.000000]  .text @ 0x(ptrval)
+[    0.000000]  .data @ 0x(ptrval)
+[    0.000000]  .bss  @ 0x(ptrval)
+[    0.000000] Initial ramdisk at: 0x8ee40000 (18539799 bytes)
+[    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+[    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+[    0.000000]   Normal   [mem 0x0000000001000000-0x000000000fffefff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x000000000fffefff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffefff]
+[    0.000000] On node 0 totalpages: 65535
+[    0.000000]   DMA zone: 36 pages used for memmap
+[    0.000000]   DMA zone: 0 pages reserved
+[    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+[    0.000000]   Normal zone: 540 pages used for memmap
+[    0.000000]   Normal zone: 61439 pages, LIFO batch:15
+[    0.000000] percpu: Embedded 17 pages/cpu s40272 r8192 d21168 u69632
+[    0.000000] pcpu-alloc: s40272 r8192 d21168 u69632 alloc=17*4096
+[    0.000000] pcpu-alloc: [0] 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 64959
+[    0.000000] Kernel command line: rd_start=0xffffffff8ee40000 rd_size=18539799 console=ttyS0,115200 rdinit=/init rootfstype=ramfs panic=0 loglevel=7
+[    0.000000] Dentry cache hash table entries: 32768 (order: 5, 131072 bytes)
+[    0.000000] Inode-cache hash table entries: 16384 (order: 4, 65536 bytes)
+[    0.000000] Writing ErrCtl register=00000000
+[    0.000000] Readback ErrCtl register=00000000
+[    0.000000] Memory: 228696K/262140K available (7436K kernel code, 547K rwdata, 1616K rodata, 1844K init, 273K bss, 33444K reserved, 0K cma-reserved)
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] ftrace: allocating 22823 entries in 45 pages
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.000000] NR_IRQS: 256
+[    0.000000] CPU frequency 320.00 MHz
+[    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11945203093 ns
+[    0.000239] sched_clock: 32 bits at 160MHz, resolution 6ns, wraps every 13421576188ns
+[    0.008428] Console: colour dummy device 80x25
+[    0.011243] Calibrating delay loop... 1056.76 BogoMIPS (lpj=2113536)
+[    0.050224] pid_max: default: 32768 minimum: 301
+[    0.051903] Security Framework initialized
+[    0.052239] Yama: disabled by default; enable with sysctl kernel.yama.*
+[    0.055202] AppArmor: AppArmor initialized
+[    0.055909] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+[    0.056137] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+[    0.248366] Performance counters: No available PMU.
+[    0.249626] rcu: Hierarchical SRCU implementation.
+[    0.255411] smp: Bringing up secondary CPUs ...
+[    0.255662] smp: Brought up 1 node, 1 CPU
+[    0.266371] devtmpfs: initialized
+[    0.278465] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.278907] futex hash table entries: 256 (order: 2, 16384 bytes)
+[    0.287351] NET: Registered protocol family 16
+[    0.289731] audit: initializing netlink subsys (disabled)
+[    0.302076] audit: type=2000 audit(1798452691.124:1): state=initialized audit_enabled=0 res=1
+[    0.303148] FPU Affinity set after 8448 emulations
+[    0.335159] vgaarb: loaded
+[    0.336649] SCSI subsystem initialized
+[    0.337697] libata version 3.00 loaded.
+[    0.339628] PCI host bridge to bus 0000:00
+[    0.340321] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+[    0.340622] pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+[    0.340904] pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+[    0.341256] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+[    0.342769] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000
+[    0.343986] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x00000fff pref]
+[    0.344053] pci 0000:00:00.0: reg 0x14: [mem 0x01000000-0x01000fff pref]
+[    0.344092] pci 0000:00:00.0: reg 0x18: [mem 0x1c000000-0x1c000fff]
+[    0.344108] pci 0000:00:00.0: reg 0x1c: [mem 0x1f000000-0x1f000fff]
+[    0.344122] pci 0000:00:00.0: reg 0x20: [mem 0x1be00000-0x1be00fff]
+[    0.344148] pci 0000:00:00.0: reg 0x24: [io  0x14000000-0x14000fff]
+[    0.346608] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100
+[    0.347299] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180
+[    0.347386] pci 0000:00:0a.1: reg 0x20: [io  0x0000-0x000f]
+[    0.347455] pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+[    0.347705] pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+[    0.347924] pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+[    0.348154] pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+[    0.348712] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300
+[    0.348797] pci 0000:00:0a.2: reg 0x20: [io  0x0000-0x001f]
+[    0.349039] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000
+[    0.349939] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+[    0.350229] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+[    0.350949] pci 0000:00:0b.0: [1022:2000] type 00 class 0x020000
+[    0.351000] pci 0000:00:0b.0: reg 0x10: [io  0x0000-0x001f]
+[    0.351019] pci 0000:00:0b.0: reg 0x14: [mem 0x00000000-0x0000001f]
+[    0.351075] pci 0000:00:0b.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+[    0.351314] pci 0000:00:12.0: [1013:00b8] type 00 class 0x030000
+[    0.351355] pci 0000:00:12.0: reg 0x10: [mem 0x00000000-0x01ffffff pref]
+[    0.351374] pci 0000:00:12.0: reg 0x14: [mem 0x00000000-0x00000fff]
+[    0.351429] pci 0000:00:12.0: reg 0x30: [mem 0x00000000-0x0000ffff pref]
+[    0.351810] pci 0000:00:12.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+[    0.352561] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+[    0.353851] pci 0000:00:12.0: BAR 0: assigned [mem 0x10000000-0x11ffffff pref]
+[    0.354298] pci 0000:00:0b.0: BAR 6: assigned [mem 0x12000000-0x1207ffff pref]
+[    0.354564] pci 0000:00:12.0: BAR 6: assigned [mem 0x12080000-0x1208ffff pref]
+[    0.354804] pci 0000:00:12.0: BAR 1: assigned [mem 0x12090000-0x12090fff]
+[    0.355061] pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+[    0.355258] pci 0000:00:0b.0: BAR 0: assigned [io  0x1060-0x107f]
+[    0.355447] pci 0000:00:0b.0: BAR 1: assigned [mem 0x12091000-0x1209101f]
+[    0.355659] pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+[    0.369914] clocksource: Switched to clocksource MIPS
+[    0.469236] VFS: Disk quotas dquot_6.6.0
+[    0.469777] VFS: Dquot-cache hash table entries: 1024 (order 0, 4096 bytes)
+[    0.474445] AppArmor: AppArmor Filesystem Enabled
+[    0.496066] NET: Registered protocol family 2
+[    0.497358] IP idents hash table entries: 4096 (order: 3, 32768 bytes)
+[    0.504987] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes)
+[    0.505392] TCP established hash table entries: 2048 (order: 1, 8192 bytes)
+[    0.505981] TCP bind hash table entries: 2048 (order: 2, 16384 bytes)
+[    0.506291] TCP: Hash tables configured (established 2048 bind 2048)
+[    0.509241] UDP hash table entries: 256 (order: 1, 8192 bytes)
+[    0.509847] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes)
+[    0.511726] NET: Registered protocol family 1
+[    0.512192] NET: Registered protocol family 44
+[    0.513293] pci 0000:00:0a.2: enabling device (0000 -> 0001)
+[    0.514834] PCI: CLS 0 bytes, default 16
+[    0.519749] Unpacking initramfs...
+[    2.363549] Freeing initrd memory: 18104K
+[    2.370346] Initialise system trusted keyrings
+[    2.372342] Key type blacklist registered
+[    2.373254] workingset: timestamp_bits=14 max_order=16 bucket_order=2
+[    2.385035] zbud: loaded
+[    4.192249] Key type asymmetric registered
+[    4.192469] Asymmetric key parser 'x509' registered
+[    4.192886] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+[    4.193853] io scheduler noop registered
+[    4.194031] io scheduler deadline registered
+[    4.194668] io scheduler cfq registered (default)
+[    4.194860] io scheduler mq-deadline registered
+[    4.199888] cirrusfb 0000:00:12.0: enabling device (0000 -> 0002)
+[    4.201104] cirrusfb 0000:00:12.0: Cirrus Logic chipset on PCI bus, RAM (4096 kB) at 0x10000000
+[    4.457287] Console: switching to colour frame buffer device 80x30
+[    4.473403] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    4.482262] console [ttyS0] disabled
+[    4.506591] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    4.508250] console [ttyS0] enabled
+[    4.508776] bootconsole [uart8250] disabled
+[    4.531743] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+[    4.556431] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+[    4.561705] mousedev: PS/2 mouse device common for all mice
+[    4.567025] rtc_cmos 70.rtc: registered as rtc0
+[    4.567970] rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+[    4.571225] ledtrig-cpu: registered to indicate activity on CPUs
+[    4.573604] NET: Registered protocol family 10
+[    4.598546] Segment Routing with IPv6
+[    4.599218] mip6: Mobile IPv6
+[    4.599475] NET: Registered protocol family 17
+[    4.600162] mpls_gso: MPLS GSO support
+[    4.602199] registered taskstats version 1
+[    4.602387] Loading compiled-in X.509 certificates
+[    4.772074] Loaded X.509 cert 'Debian Secure Boot CA: 6ccece7e4c6c0d1f6149f3dd27dfcc5cbb419ea1'
+[    4.772980] Loaded X.509 cert 'Debian Secure Boot Signer 2021 - linux: 4b6ef5abca669825178e052c84667ccbc0531f8c'
+[    4.773324] Problem parsing in-kernel X.509 certificate list
+[    4.774934] zswap: loaded using pool lzo/zbud
+[    4.776223] AppArmor: AppArmor sha1 policy hashing enabled
+[    4.778457] rtc_cmos 70.rtc: setting system clock to 2026-12-28 10:11:37 UTC (1798452697)
+[    4.853710] Freeing unused kernel memory: 1844K
+[    4.853938] This architecture does not have kernel memory protection.
+[    4.854222] Run /init as init process
+[    4.960867] random: cp: uninitialized urandom read (4 bytes read)
+[    4.978270] spurious 8259A interrupt: IRQ7.
+[    4.988405] random: cp: uninitialized urandom read (4 bytes read)
+[    5.088856] random: preinit: uninitialized urandom read (4 bytes read)
+[    6.018985] urandom_read_iter: 9 callbacks suppressed
+[    6.019236] random: hotplug2: uninitialized urandom read (4 bytes read)
+[    6.042548] random: udevtrigger: uninitialized urandom read (4 bytes read)
+[    6.149154] random: hotplug-call: uninitialized urandom read (4 bytes read)
+[    6.472591] pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+[    6.473157] pcnet32 0000:00:0b.0: enabling device (0000 -> 0003)
+[    6.474865] pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:12:34:56 assigned IRQ 10
+[    6.479564] pcnet32: eth0: registered as PCnet/PCI II 79C970A
+[    6.480236] pcnet32: 1 cards_found
+[    6.956665] pcnet32 0000:00:0b.0 eth0: link up
+[    7.035662] urandom_read_iter: 26 callbacks suppressed
+[    7.035678] random: insmod: uninitialized urandom read (4 bytes read)
+[    7.057153] random: insmod: uninitialized urandom read (4 bytes read)
+[    7.073794] random: insmod: uninitialized urandom read (4 bytes read)
+[    8.265136] urandom_read_iter: 11 callbacks suppressed
+[    8.265153] random: sleep: uninitialized urandom read (4 bytes read)
+[   37.683630] mac_traffic: module_layout: kernel tainted.
+[   37.683960] Disabling lock debugging due to kernel taint
+[   37.684255] mac_traffic: version magic '3.3.8 mod_unload MIPS32_R2 32BIT ' should be '4.19.0-21-4kc-malta SMP mod_unload modversions MIPS32_R2 32BIT '
+[   42.052672] pcnet32 0000:00:0b.0 eth0: link up
+[   50.197810] sysctl (2824): drop_caches: 1
+[   57.811215] dev-init.sh (1110): drop_caches: 1
+@@END dmesg 0
+@@BEGIN messages
+Dec 28 18:12:12 WAB-8011 syslog.info syslogd started: BusyBox v1.19.4
+Dec 28 18:12:12 WAB-8011 user.info sysinit: killall: udhcpc: no process killed
+Dec 28 18:12:12 WAB-8011 user.info sysinit: killall: pppd: no process killed
+Dec 28 18:12:12 WAB-8011 daemon.info dnsmasq[989]: exiting on receipt of SIGTERM
+Dec 28 18:12:12 WAB-8011 user.info sysinit: add bridge failed: Package not installed
+Dec 28 18:12:12 WAB-8011 user.info sysinit: Cannot find device "br-lan"
+Dec 28 18:12:12 WAB-8011 user.info sysinit: ifconfig: SIOCSIFADDR: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: Cannot find device "br-lan"
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:12 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: wlanconfig: ioctl: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:13 WAB-8011 user.info sysinit: sh: lsusb: not found
+Dec 28 18:12:13 WAB-8011 user.info sysinit: set stp status failed: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: interface eth0.1 does not exist!
+Dec 28 18:12:13 WAB-8011 user.info sysinit: ifconfig: SIOCSIFADDR: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: interface eth0.2 does not exist!
+Dec 28 18:12:13 WAB-8011 user.info sysinit: ifconfig: SIOCSIFADDR: No such device
+Dec 28 18:12:13 WAB-8011 user.info sysinit: cat: can't open '/var/run/udhcpc-br-lan.pid': No such file or directory
+Dec 28 18:12:14 WAB-8011 user.info sysinit: killall: dnsmasq: no process killed
+Dec 28 18:12:14 WAB-8011 user.info sysinit: killall: dnsmasq: no process killed
+Dec 28 18:12:14 WAB-8011 daemon.info dnsmasq[1387]: started, version 2.72 cachesize 150
+Dec 28 18:12:14 WAB-8011 daemon.info dnsmasq[1387]: compile time options: no-IPv6 GNU-getopt no-DBus no-i18n no-IDN DHCP no-DHCPv6 no-Lua TFTP no-conntrack ipset auth no-DNSSEC loop-detect
+Dec 28 18:12:14 WAB-8011 daemon.info dnsmasq[1387]: using local addresses only for domain lan
+Dec 28 18:12:14 WAB-8011 daemon.info dnsmasq[1387]: reading /tmp/resolv.conf.auto
+Dec 28 18:12:14 WAB-8011 daemon.info dnsmasq[1387]: using local addresses only for domain lan
+Dec 28 18:12:14 WAB-8011 daemon.warn dnsmasq[1387]: ignoring nameserver 127.0.0.1 - local interface
+Dec 28 18:12:14 WAB-8011 daemon.info dnsmasq[1387]: read /etc/hosts - 1 addresses
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:14 WAB-8011 user.info sysinit: sh: 1: unknown operand
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:14 WAB-8011 user.info sysinit: killall: cloud-client: no process killed
+Dec 28 18:12:14 WAB-8011 user.info sysinit: killall: managedog.sh: no process killed
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Cannot find device "br-lan"
+Dec 28 18:12:14 WAB-8011 user.info sysinit: udhcpc: SIOCGIFINDEX: No such device
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `nat': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `nat': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `mangle': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `mangle': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `mangle': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:14 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:14 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: iptables v1.4.10: can't initialize iptables table `filter': iptables who? (do you need to insmod?)
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Perhaps iptables or your kernel needs to be upgraded.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: thermaltool: wifi1: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: thermaltool: wifi1: No such device
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Error for wireless request "Set Frequency" (8B04) :
+Dec 28 18:12:15 WAB-8011 user.info sysinit:     SET failed on device ath0 ; No such device.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Error for wireless request "Set RTS Threshold" (8B22) :
+Dec 28 18:12:15 WAB-8011 user.info sysinit:     SET failed on device ath0 ; No such device.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Error for wireless request "Set Tx Power" (8B26) :
+Dec 28 18:12:15 WAB-8011 user.info sysinit:     SET failed on device ath0 ; No such device.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:15 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:16 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: wifi0     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:16 WAB-8011 user.info sysinit: interface ath0 does not exist!
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:16 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:16 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:16 WAB-8011 user.info sysinit:     SET failed on device ath0 ; No such device.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath0      no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:16 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:16 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:17 WAB-8011 user.info sysinit:     SET failed on device ath01 ; No such device.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath01     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:17 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:17 WAB-8011 user.info sysinit:     SET failed on device ath02 ; No such device.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath02     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:17 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:17 WAB-8011 user.info sysinit:     SET failed on device ath03 ; No such device.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath03     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:17 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:17 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1B) :
+Dec 28 18:12:18 WAB-8011 user.info sysinit:     GET failed on device ath04 ; No such device.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:18 WAB-8011 user.info sysinit:     SET failed on device ath04 ; No such device.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath04     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:18 WAB-8011 user.info sysinit:     SET failed on device ath05 ; No such device.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath05     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1B) :
+Dec 28 18:12:18 WAB-8011 user.info sysinit:     GET failed on device ath06 ; No such device.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:18 WAB-8011 user.info sysinit:     SET failed on device ath06 ; No such device.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ath06     no private ioctls.
+Dec 28 18:12:18 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:18 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:19 WAB-8011 user.info sysinit: killall: checkconnstatus: no process killed
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: thermaltool: wifi1: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: thermaltool: wifi1: No such device
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: Error for wireless request "Set Frequency" (8B04) :
+Dec 28 18:12:19 WAB-8011 user.info sysinit:     SET failed on device ath1 ; No such device.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: Error for wireless request "Set RTS Threshold" (8B22) :
+Dec 28 18:12:19 WAB-8011 user.info sysinit:     SET failed on device ath1 ; No such device.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: Error for wireless request "Set Tx Power" (8B26) :
+Dec 28 18:12:19 WAB-8011 user.info sysinit:     SET failed on device ath1 ; No such device.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:19 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:20 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:20 WAB-8011 user.info sysinit: radartool: wifi1: No such device
+Dec 28 18:12:20 WAB-8011 user.info sysinit: radartool: wifi1: No such device
+Dec 28 18:12:20 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: interface ath1 does not exist!
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:21 WAB-8011 user.info sysinit:     SET failed on device ath1 ; No such device.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath1      no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:21 WAB-8011 user.info sysinit:     SET failed on device ath11 ; No such device.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath11     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:21 WAB-8011 user.info sysinit:     SET failed on device ath12 ; No such device.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath12     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:21 WAB-8011 user.info sysinit:     SET failed on device ath13 ; No such device.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath13     no private ioctls.
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:21 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:21 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1B) :
+Dec 28 18:12:22 WAB-8011 user.info sysinit:     GET failed on device ath14 ; No such device.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:22 WAB-8011 user.info sysinit:     SET failed on device ath14 ; No such device.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath14     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:22 WAB-8011 user.info sysinit:     SET failed on device ath15 ; No such device.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath15     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1B) :
+Dec 28 18:12:22 WAB-8011 user.info sysinit:     GET failed on device ath16 ; No such device.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Error for wireless request "Set ESSID" (8B1A) :
+Dec 28 18:12:22 WAB-8011 user.info sysinit:     SET failed on device ath16 ; No such device.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ath16     no private ioctls.
+Dec 28 18:12:22 WAB-8011 user.info sysinit: ifconfig: SIOCGIFFLAGS: No such device
+Dec 28 18:12:22 WAB-8011 user.info sysinit: Cannot parse config file: No such file or directory
+Dec 28 18:12:22 WAB-8011 user.info sysinit: killall: checkconnstatus: no process killed
+Dec 28 18:12:22 WAB-8011 user.info sysinit: wifi1     no private ioctls.
+Dec 28 18:12:22 WAB-8011 kern.info kernel: [   50.197810] sysctl (2824): drop_caches: 1
+Dec 28 18:12:22 WAB-8011 user.info sysinit: killall: timereboot: no process killed
+Dec 28 18:12:23 WAB-8011 user.info sysinit: /usr/sbin/led-control.sh: line 256: can't create /sys/class/leds/qca:green:status/brightness: nonexistent directory
+Dec 28 18:12:23 WAB-8011 kern.info timereboot: AUTO_REBOOT_ENABLED=0, exit
+Dec 28 18:12:30 WAB-8011 kern.info kernel: [   57.811215] dev-init.sh (1110): drop_caches: 1
+Dec 28 18:12:39 WAB-8011 kern.notice kernel: [   67.132505] random: crng init done
+Dec 28 18:12:39 WAB-8011 kern.notice kernel: [   67.132713] random: 1982 urandom warning(s) missed due to ratelimiting
+@@END messages 0
+@@BEGIN logread
+logread: can't find syslogd buffer: No such file or directory
+@@END logread 1
+@@OBS_DONE

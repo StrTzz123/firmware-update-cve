@@ -1,0 +1,21 @@
+{
+ "output": "/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/Lorex/LNR300_Series_4_8-Channel_NVR__B08-07/image/3.png",
+ "lang": "text",
+ "start_line": 1,
+ "code": "6d49e8: 75 70 67 5f 73 74 65 70 00 00 00 00 ba cd bc fe  upg_step........\n6d49f8: d6 ca dd d3 ba b9 a3 ab bf cb b5 be 63 6f 6e 76  ............conv\n6d4a08: 65 72 74 44  ertD\n; convertFirmHeader @ 0xF4AC0: XOR byte i with key[(i%16 + i/16) % 16]\n0x0f4ac4:  e59f7128  ldr      r7, [pc, #0x128]   ; r7 = 0x6D49F4 (literal at 0xF4BF4) = the 16-byte key\n0x0f4ac8:  e3500000  cmp      r0, #0             \n0x0f4acc:  13510000  cmpne    r1, #0             \n0x0f4ad0:  e1a05000  mov      r5, r0             \n0x0f4ad4:  e1a04001  mov      r4, r1             \n0x0f4ad8:  e1a0c002  mov      ip, r2             \n0x0f4adc:  e897000f  ldm      r7, {r0, r1, r2, r3}; ldm r7, {r0-r3}: key loaded from .rodata\n0x0f4b18:  e0830006  add      r0, r3, r6         ; i = byte index\n0x0f4b1c:  e7d5a003  ldrb     sl, [r5, r3]       \n0x0f4b20:  e2822001  add      r2, r2, #1         \n0x0f4b24:  e2888001  add      r8, r8, #1         \n0x0f4b28:  e1a01fc0  asr      r1, r0, #0x1f      \n0x0f4b2c:  e2877001  add      r7, r7, #1         \n0x0f4b30:  e1a01e21  lsr      r1, r1, #0x1c      \n0x0f4b34:  e0800001  add      r0, r0, r1         \n0x0f4b38:  e200000f  and      r0, r0, #0xf       ; i % 16\n0x0f4b3c:  e0611000  rsb      r1, r1, r0         \n0x0f4b40:  e28d0020  add      r0, sp, #0x20      \n0x0f4b44:  e0801001  add      r1, r0, r1         \n0x0f4b48:  e5511010  ldrb     r1, [r1, #-0x10]   ; key[(i%16 + block) % 16]\n0x0f4b4c:  e021100a  eor      r1, r1, sl         ; dst[i] = src[i] ^ key[...]\n0x0f4b7c:  e15c0002  cmp      ip, r2             \n0x0f4b80:  da000006  ble      #0xf4ba0           \n0x0f4b84:  e2866001  add      r6, r6, #1         ; block = (block + 1) % 16 after every 16 bytes\n0x0f4b88:  e1a03fc6  asr      r3, r6, #0x1f      \n0x0f4b8c:  e1a03e23  lsr      r3, r3, #0x1c      \n0x0f4b90:  e0866003  add      r6, r6, r3         \n0x0f4b94:  e206600f  and      r6, r6, #0xf       \n0x0f4b98:  e0636006  rsb      r6, r3, r6         \n0x0f4b9c:  eaffffd8  b        #0xf4b04           \n; FTP update channel: \"hikvision\" / \"HV2013vis@n\" / \"RETR %s\" / default server 72.167.183.48\n'HV2013vis'  off=0x6cdc6c strstart=0x6cdc6c vaddr=0x6d5c6c  b'HV2013vis@n'\n'72.167.183.48'  off=0x6cde80 strstart=0x6cde80 vaddr=0x6d5e80  b'72.167.183.48'\n'RETR %s'  off=0x6cdc78 strstart=0x6cdc78 vaddr=0x6d5c78  b'RETR %s'\nstring vaddr 0x6C8118:word 0x0b779c word 0x0b7964 word 0x0b7cd4 word 0x0b7ea4 word 0x0b81d0 word 0x0b84d8\n      word 0x0f8f74 word 0x0f9d2c word 0x0fa530 word 0x25c3dc  xrefs\nstring vaddr 0x6D5C6C:word 0x0f8f78 word 0x0f9d30 word 0x0fa534  xrefs\nstring vaddr 0x6D5C78:word 0x0f8f70 word 0x0f9d24 word 0x0fa528  xrefs\nstring vaddr 0x6D5E80:word 0x0f9f0c word 0x2a3dc8 word 0x2a4908 word 0x2a4a98  xrefs\n; functions holding those literals: 0xF8CDC sys_upg_net, 0xF96D8 sys_upg_ftp_check_version_ex, 0xF9F18\n      (same module)\n",
+ "hl_lines": [
+  1,
+  2,
+  11,
+  25,
+  28,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  43
+ ],
+ "title": "3. home/app/hicore (sha256 59a72a9565a6\u20262871, ARMv7 EABI5, uClibc, stripped)  .rodata: hard-coded XOR key (0x6D49F4) and FTP update credentials"
+}

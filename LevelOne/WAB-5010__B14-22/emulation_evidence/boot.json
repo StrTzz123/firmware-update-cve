@@ -1,0 +1,158 @@
+{
+  "source": "summarize.py (custom QEMU run summary, not emu_boot_probe.py output)",
+  "arch": "mipseb",
+  "image": "WAB-5010-V2-Build20200108101353-EN.ubin",
+  "harness": {
+    "exit": 1,
+    "log": "boot.log",
+    "last_line": "ValueError: UCI package name 'dhcp.script' is not addressable on the uci bus"
+  },
+  "outcome": "PartialBoot_HTTPIndexVerified",
+  "host_port": 33081,
+  "runs": [
+    {
+      "mode": "native_rcS",
+      "rc_end_marker": false,
+      "lan_set_by_helper": true,
+      "http_comparisons": [
+        {
+          "file": "root-80.http",
+          "length": 1866,
+          "sha256": "7736ecc78492b5f087e77f09391ba942cbcf6144cbec8cf27886ace23fd69eb1",
+          "matches_index": true
+        },
+        {
+          "file": "repeat-80.http",
+          "length": 1866,
+          "sha256": "7736ecc78492b5f087e77f09391ba942cbcf6144cbec8cf27886ace23fd69eb1",
+          "matches_index": true
+        }
+      ],
+      "start": "2026-12-28T17:09:59+08:00",
+      "guest_ip": "192.168.188.253",
+      "guest_to_localhost": {
+        "80": 33081,
+        "443": 42411,
+        "8080": 35375
+      },
+      "requests": [
+        {
+          "time": "2026-12-28T17:11:06+08:00",
+          "guest_port": 80,
+          "path": "/",
+          "exit": 0,
+          "bytes": 2089,
+          "first_line": "HTTP/1.1 200 Ok",
+          "stderr": "",
+          "file": "root-80.http"
+        },
+        {
+          "time": "2026-12-28T17:11:06+08:00",
+          "guest_port": 443,
+          "path": "/",
+          "exit": 35,
+          "bytes": 0,
+          "first_line": "",
+          "stderr": "curl: (35) Recv failure: Connection reset by peer\n",
+          "file": "root-443.http"
+        },
+        {
+          "time": "2026-12-28T17:11:06+08:00",
+          "guest_port": 8080,
+          "path": "/",
+          "exit": 56,
+          "bytes": 0,
+          "first_line": "",
+          "stderr": "curl: (56) Recv failure: Connection reset by peer\n",
+          "file": "root-8080.http"
+        },
+        {
+          "time": "2026-12-28T17:11:22+08:00",
+          "guest_port": 80,
+          "path": "/",
+          "exit": 0,
+          "bytes": 2089,
+          "first_line": "HTTP/1.1 200 Ok",
+          "stderr": "",
+          "file": "repeat-80.http"
+        }
+      ],
+      "pid": 3088592,
+      "stop": "observation complete",
+      "end": "2026-12-28T17:11:22+08:00",
+      "qemu_returncode": 0
+    },
+    {
+      "mode": "supplementary_startup",
+      "rc_end_marker": true,
+      "lan_set_by_helper": true,
+      "http_comparisons": [
+        {
+          "file": "root-80.http",
+          "length": 1866,
+          "sha256": "7736ecc78492b5f087e77f09391ba942cbcf6144cbec8cf27886ace23fd69eb1",
+          "matches_index": true
+        },
+        {
+          "file": "repeat-80.http",
+          "length": 1866,
+          "sha256": "7736ecc78492b5f087e77f09391ba942cbcf6144cbec8cf27886ace23fd69eb1",
+          "matches_index": true
+        }
+      ],
+      "start": "2026-12-28T17:12:25+08:00",
+      "guest_ip": "192.168.188.253",
+      "guest_to_localhost": {
+        "80": 46889,
+        "443": 32831,
+        "8080": 55305
+      },
+      "requests": [
+        {
+          "time": "2026-12-28T17:13:30+08:00",
+          "guest_port": 80,
+          "path": "/",
+          "exit": 0,
+          "bytes": 2089,
+          "first_line": "HTTP/1.1 200 Ok",
+          "stderr": "",
+          "file": "root-80.http"
+        },
+        {
+          "time": "2026-12-28T17:13:30+08:00",
+          "guest_port": 443,
+          "path": "/",
+          "exit": 35,
+          "bytes": 0,
+          "first_line": "",
+          "stderr": "curl: (35) Send failure: Broken pipe\n",
+          "file": "root-443.http"
+        },
+        {
+          "time": "2026-12-28T17:13:30+08:00",
+          "guest_port": 8080,
+          "path": "/",
+          "exit": 56,
+          "bytes": 0,
+          "first_line": "",
+          "stderr": "curl: (56) Recv failure: Connection reset by peer\n",
+          "file": "root-8080.http"
+        },
+        {
+          "time": "2026-12-28T17:13:48+08:00",
+          "guest_port": 80,
+          "path": "/",
+          "exit": 0,
+          "bytes": 2089,
+          "first_line": "HTTP/1.1 200 Ok",
+          "stderr": "",
+          "file": "repeat-80.http"
+        }
+      ],
+      "pid": 406390,
+      "stop": "observation complete",
+      "end": "2026-12-28T17:13:49+08:00",
+      "qemu_returncode": 0
+    }
+  ]
+}

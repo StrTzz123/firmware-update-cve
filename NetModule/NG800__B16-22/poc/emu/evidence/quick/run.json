@@ -1,0 +1,25 @@
+{
+  "start": "2026-12-28T21:49:19+08:00",
+  "probes": [
+    {
+      "probe": "P poc/telnet_blank_login.py",
+      "exit": 0,
+      "uid0": true
+    },
+    {
+      "probe": "D1 run vendor modifyAdminAccount with no admin password set",
+      "shell_reached": true
+    },
+    {
+      "probe": "D2 telnet root, password admin01 (after modifyAdminAccount)",
+      "shell_reached": true
+    }
+  ],
+  "what": "P poc/telnet_blank_login.py; D1/D2 vendor modifyAdminAccount fallback password (first boot cycle)",
+  "argv": "/usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 768 -accel tcg -nodefaults -display none -monitor none -no-reboot -chardev socket,id=con0,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/serial.sock,server=on,wait=off -serial chardev:con0 -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/boot.cpio.gz -pidfile /home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu/virt.pid -append 'console=ttyAMA0,115200 rdinit=/init panic=2 loglevel=7' -netdev user,id=lan,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:51661-192.168.0.1:23 -device virtio-net-device,netdev=lan,mac=52:54:00:16:22:01 -device virtio-rng-device -chardev file,id=report,path=/home/tangzhizhuo/FirmwareUpdateAudit/cve_reports/NetModule/NG800__B16-22/_work/emu_out_quick2/observation.log -device virtio-serial-device,id=vserial -device virtserialport,chardev=report,name=lab.report,nr=1",
+  "telnet_host_port": 51661,
+  "qemu_pid": 1971166,
+  "login_prompt_s": 142.1,
+  "end": "2026-12-28T21:52:43+08:00",
+  "qemu_left_for_this_report_dir": []
+}

@@ -1,0 +1,20 @@
+$ debugfs -R 'cat /etc/shadow' _work/root.img        # straight from the ext4 partition of the image
+root:$5$basiA.kc$NKTc3HlV2mH0fsC8yoXal8QVlYmdmJvRHPBZWfuZJl7:::::::
+$ debugfs -R 'stat /etc/shadow' _work/root.img | grep -E 'Mode|User:'    # on-image inode: mode/owner
+Inode: 151   Type: regular    Mode:  0600   Flags: 0x80000
+User:     0   Group:     0   Project:     0   Size: 190
+$ cat -n _work/rootfs/etc/shadow | sed -n '1p'     # extracted rootfs copy
+     1	root:$5$basiA.kc$NKTc3HlV2mH0fsC8yoXal8QVlYmdmJvRHPBZWfuZJl7:::::::
+$ python3 -I -c "import crypt; print(crypt.crypt('olimex', HASH) == HASH)"   # iotverify python 3.11
+True $5$basiA.kc$NKTc3HlV2mH0fsC8yoXal8QVlYmdmJvRHPBZWfuZJl7
+$ for p in root Olimex admin password toor buildroot; do crypt.crypt(p) == HASH ?; done
+root       False
+Olimex     False
+admin      False
+password   False
+toor       False
+buildroot  False
+$ openssl passwd -5 -salt basiA.kc olimex                   # independent implementation
+$5$basiA.kc$NKTc3HlV2mH0fsC8yoXal8QVlYmdmJvRHPBZWfuZJl7
+$ grep -a -m1 -o 'SSH-2.0-dropbear_[0-9.]*' usr/sbin/dropbear    # vendor SSH server version
+SSH-2.0-dropbear_2022.82

@@ -1,0 +1,25 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+report(){
+  echo
+  echo "<<<LAB $1 $tag>>>"
+  shift; "$@"
+  echo "<<<END $tag>>>"
+}
+snapshot(){
+  tag=$1
+  report time cat /proc/uptime
+  report ps ps
+  report interfaces ifconfig -a
+  report netstat netstat -lntup
+  report tcp cat /proc/net/tcp /proc/net/tcp6
+  report udp cat /proc/net/udp /proc/net/udp6
+  echo "<<<READY $tag>>>"
+}
+sleep 8
+snapshot early
+sleep 14
+snapshot normal
+sleep 36
+snapshot later
+

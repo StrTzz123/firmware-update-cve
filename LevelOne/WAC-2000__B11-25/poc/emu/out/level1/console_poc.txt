@@ -1,0 +1,109 @@
++++ POCWATCH armed (guest uptime 30.81 s) +++
+lighttpd pid      : 688
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+--- /etc/passwd as written by vendor rcS:61-63 on every boot ---
+admin:BMQKJEuk6wSfU:0:0:Adminstrator:/:/bin/sh
+--- lab stand-ins, guest RAM only, installed AFTER the vendor boot completed ---
+1) Malta has no MTD/flash: the target partition /dev/mtdblock3 is a regular file
+2) sysupgrade schedules '/sbin/delayreboot.sh 3' after a successful write; its RAM copy
+   now logs the call instead of rebooting, so the evidence can be collected
+3) the CGI redirects sysupgrade's output to /dev/null; a logging wrapper in front of the
+   UNMODIFIED vendor binary keeps a byte-identical copy (/bin/sysupgrade -> /bin/sysupgrade.real)
+   wrapper installed (md5 of the vendor copy verified: 932692daafde9ccd8b3d0a104548b8a9)
+-rwxr-xr-x    1       196 /sbin/delayreboot.sh
+-rwxr-xr-x    1     11816 /bin/sysupgrade.real
+-rwxr-xr-x    1       429 /bin/sysupgrade
+-rw-r--r--    1         0 /dev/mtdblock3
+flash stand-in before any upload: d41d8cd98f00b204e9800998ecf8427e  /dev/mtdblock3 size 0
++++ POCWATCH armed END +++
++++ STAGED IMAGE /var/upgrade_sw.bin (guest uptime 35.76 s) +++
+-rw-r--r--    1   7324334 /var/upgrade_sw.bin
+file md5                     : 45459ad1f0e802ec8974fe6cf70373c0
+= poc_accepted.bin as uploaded (header MD5 recomputed over the modified payload)
+48-byte header (md5 of head -c 48): header MD5 field = 38c70af1b2556afed1e85b30181aedcb (recomputed)
++++ STAGED IMAGE END +++
+B11-POC: /bin/sysupgrade args=[/var/upgrade_sw.bin] at 40.37 s, caller: pid 1 comm [init]
+B11-POC: staged image file md5: 45459ad1f0e802ec8974fe6cf70373c0  /var/upgrade_sw.bin
+B11-POC: ---- output of the unmodified vendor binary /bin/sysupgrade.real ----
+Dev /dev/mtdblock3 write OK!
+
+Upgrade Firmware Success!
+
+B11-POC: ---- vendor sysupgrade exit code: 0 ----
+B11-POC: /sbin/delayreboot.sh args=[3] at 40.68 s, caller: pid 1 comm [init] ; reboot suppressed in lab
++++ FLASH WRITE #1 DETECTED (guest uptime 40.82 s) +++
+-rw-r--r--    1   7324286 /dev/mtdblock3
+md5 /dev/mtdblock3           : 38c70af1b2556afed1e85b30181aedcb
+bytes written                : 7324286
+attacker marker in flash, grep -c PoC-BACKDOOR-MARKER-B11-25 /dev/mtdblock3 : 1
+flash bytes 0x20..0x39 as text (head -c 58 | tail -c 26): PoC-BACKDOOR-MARKER-B11-25
+guest uptime now: 41.39 s (same boot: the reboot was suppressed, see delayreboot log line)
++++ FLASH WRITE #1 END +++
++++ POCWATCH: emulated flash truncated again for the next test (uptime 41.42 s) +++
++++ TOKEN STORE /var/usertoken (guest uptime 50.79 s) +++
+<client ip> <token>: 192.168.188.2 FF634A54757DF6C7
++++ TOKEN STORE END +++
++++ STAGED IMAGE /var/upgrade_sw.bin (guest uptime 54.91 s) +++
+-rw-r--r--    1   7324334 /var/upgrade_sw.bin
+file md5                     : 45459ad1f0e802ec8974fe6cf70373c0
+= poc_accepted.bin as uploaded (header MD5 recomputed over the modified payload)
+48-byte header (md5 of head -c 48): header MD5 field = 38c70af1b2556afed1e85b30181aedcb (recomputed)
++++ STAGED IMAGE END +++
+B11-POC: /bin/sysupgrade args=[/var/upgrade_sw.bin] at 59.46 s, caller: pid 1 comm [init]
+B11-POC: staged image file md5: 45459ad1f0e802ec8974fe6cf70373c0  /var/upgrade_sw.bin
+B11-POC: ---- output of the unmodified vendor binary /bin/sysupgrade.real ----
+Dev /dev/mtdblock3 write OK!
+
+Upgrade Firmware Success!
+
+B11-POC: ---- vendor sysupgrade exit code: 0 ----
+B11-POC: /sbin/delayreboot.sh args=[3] at 59.69 s, caller: pid 1 comm [init] ; reboot suppressed in lab
++++ FLASH WRITE #2 DETECTED (guest uptime 59.91 s) +++
+-rw-r--r--    1   7324286 /dev/mtdblock3
+md5 /dev/mtdblock3           : 38c70af1b2556afed1e85b30181aedcb
+bytes written                : 7324286
+attacker marker in flash, grep -c PoC-BACKDOOR-MARKER-B11-25 /dev/mtdblock3 : 1
+flash bytes 0x20..0x39 as text (head -c 58 | tail -c 26): PoC-BACKDOOR-MARKER-B11-25
+guest uptime now: 60.45 s (same boot: the reboot was suppressed, see delayreboot log line)
++++ FLASH WRITE #2 END +++
++++ POCWATCH: emulated flash truncated again for the next test (uptime 60.48 s) +++
++++ STAGED IMAGE /var/upgrade_sw.bin (guest uptime 73.95 s) +++
+-rw-r--r--    1   7324334 /var/upgrade_sw.bin
+file md5                     : 45459ad1f0e802ec8974fe6cf70373c0
+= poc_accepted.bin as uploaded (header MD5 recomputed over the modified payload)
+48-byte header (md5 of head -c 48): header MD5 field = 38c70af1b2556afed1e85b30181aedcb (recomputed)
++++ STAGED IMAGE END +++
+B11-POC: /bin/sysupgrade args=[/var/upgrade_sw.bin] at 78.14 s, caller: pid 1 comm [init]
+B11-POC: staged image file md5: 45459ad1f0e802ec8974fe6cf70373c0  /var/upgrade_sw.bin
+B11-POC: ---- output of the unmodified vendor binary /bin/sysupgrade.real ----
+Dev /dev/mtdblock3 write OK!
+
+Upgrade Firmware Success!
+
+B11-POC: ---- vendor sysupgrade exit code: 0 ----
+B11-POC: /sbin/delayreboot.sh args=[3] at 78.58 s, caller: pid 1 comm [init] ; reboot suppressed in lab
++++ FLASH WRITE #3 DETECTED (guest uptime 78.81 s) +++
+-rw-r--r--    1   7324286 /dev/mtdblock3
+md5 /dev/mtdblock3           : 38c70af1b2556afed1e85b30181aedcb
+bytes written                : 7324286
+attacker marker in flash, grep -c PoC-BACKDOOR-MARKER-B11-25 /dev/mtdblock3 : 1
+flash bytes 0x20..0x39 as text (head -c 58 | tail -c 26): PoC-BACKDOOR-MARKER-B11-25
+guest uptime now: 79.49 s (same boot: the reboot was suppressed, see delayreboot log line)
++++ FLASH WRITE #3 END +++
++++ POCWATCH: emulated flash truncated again for the next test (uptime 79.51 s) +++
++++ STAGED IMAGE /var/upgrade_sw.bin (guest uptime 92.43 s) +++
+-rw-r--r--    1   7324334 /var/upgrade_sw.bin
+file md5                     : bedca4c0b0a61648c608ef0e0f61d48a
+= poc_badmd5.bin as uploaded (official MD5 left in the header)
+48-byte header (md5 of head -c 48): header MD5 field = 9a9648c77dbe3d573e8f2de50b990063 (official, stale)
++++ STAGED IMAGE END +++
+B11-POC: /bin/sysupgrade args=[/var/upgrade_sw.bin] at 96.75 s, caller: pid 1 comm [init]
+B11-POC: staged image file md5: bedca4c0b0a61648c608ef0e0f61d48a  /var/upgrade_sw.bin
+B11-POC: ---- output of the unmodified vendor binary /bin/sysupgrade.real ----
+Image checksum mismatched!
+
+AP_STATE_LOG_MSG_UPGRADE_SW_STATUS_MD5_ERROR
+ CMD:rm -f /var/upgrade_sw.bin
+
+B11-POC: ---- vendor sysupgrade exit code: 0 ----
++++ POCWATCH final: flash_size=0 bytes, staged_image=absent, writes_seen=3, fallback_used=0 +++

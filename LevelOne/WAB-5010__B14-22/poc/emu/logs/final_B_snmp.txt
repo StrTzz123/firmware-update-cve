@@ -1,0 +1,43 @@
+== [B] SNMP requests from the network (host side of the VM namespace)
+# (waited 0 s until the agent answered)
+### GET sysDescr.0 with the standard community 'public'
+TIMEOUT: no response from 127.0.0.1:1161 (v2c, community 'public', get) after 2 tries
+
+[rc=2] 
+rc=0
+### GET sysDescr.0 with the standard community 'private'
+TIMEOUT: no response from 127.0.0.1:1161 (v2c, community 'private', get) after 2 tries
+
+[rc=2] 
+rc=0
+### GET sysDescr.0 + sysObjectID.0 with the community hard-coded in the firmware
+response from 127.0.0.1:1161 SNMPv2 community 'a1sev5y7c39k' error-status=0 (noError) error-index=0
+1.3.6.1.2.1.1.1.0 = STRING: "Linux WAB-5010 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips"
+1.3.6.1.2.1.1.2.0 = OID: 1.3.6.1.4.1.33980.100.1.1.1.1.10
+
+[rc=0] 
+rc=0
+### SNMPv1, same community
+response from 127.0.0.1:1161 SNMPv1 community 'a1sev5y7c39k' error-status=0 (noError) error-index=0
+1.3.6.1.2.1.1.5.0 = STRING: "WAB-5010"
+
+[rc=0] 
+rc=0
+### vendor objects .100.1.9.1-5.0 (.2 = "Upgrade sw": remote file name, OCTET STRING, writable)
+response from 127.0.0.1:1161 SNMPv2 community 'a1sev5y7c39k' error-status=0 (noError) error-index=0
+1.3.6.1.4.1.33980.100.1.9.1.0 = INTEGER: 1
+1.3.6.1.4.1.33980.100.1.9.2.0 = Hex-STRING: 
+1.3.6.1.4.1.33980.100.1.9.3.0 = INTEGER: 1
+1.3.6.1.4.1.33980.100.1.9.4.0 = INTEGER: 1
+1.3.6.1.4.1.33980.100.1.9.5.0 = IpAddress: 0.0.0.0
+
+[rc=0] 
+rc=0
+### vendor scalars .100.1.1.1.1.{2,19,62}.1: product, firmware version, web user name
+response from 127.0.0.1:1161 SNMPv2 community 'a1sev5y7c39k' error-status=0 (noError) error-index=0
+1.3.6.1.4.1.33980.100.1.1.1.1.2.1 = STRING: "WAB-5010"
+1.3.6.1.4.1.33980.100.1.1.1.1.19.1 = STRING: "LevelOne-WAB-5010-V2-Build20200108101353"
+1.3.6.1.4.1.33980.100.1.1.1.1.62.1 = STRING: "admin"
+
+[rc=0] 
+rc=0

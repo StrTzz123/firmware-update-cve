@@ -1,0 +1,150 @@
+; usr/bin/voip 0x1995e0..0x199758 -- full UpgradeImpl_CheckRomFile (Upgrade.c, including tail 0x1996c4..0x199758):
+;   0x199618: bl 0x1994f8 -> 0x19918c (MultiRom header parse / 0x9f9f9f9f XOR fallback / locate sub-ROM fw920U.rom)
+;   0x199658/0x1996ac: check FlashLeftSpace and /tmp free space >= 0x2800000 (40 MiB minimum free space; bhs -> return 0)
+  1995e0: e92d47f0     	push	{r4, r5, r6, r7, r8, r9, r10, lr}
+  1995e4: e1a04000     	mov	r4, r0
+  1995e8: e24dd018     	sub	sp, sp, #24
+  1995ec: e3a00006     	mov	r0, #6
+  1995f0: eb0bcf73     	bl	0x48d3c4 <HPRDevice_isLowRefreshRate+0x12690> @ imm = #0x2f3dcc
+  1995f4: e59fa160     	ldr	r10, [pc, #0x160]       @ 0x19975c <MD5Final+0xc08f4>
+  1995f8: e59f3160     	ldr	r3, [pc, #0x160]        @ 0x199760 <MD5Final+0xc08f8>
+  1995fc: e3a01006     	mov	r1, #6
+  199600: e88d0408     	stm	sp, {r3, r10}
+  199604: e59f3158     	ldr	r3, [pc, #0x158]        @ 0x199764 <MD5Final+0xc08fc>
+  199608: e1a02000     	mov	r2, r0
+  19960c: e59f0154     	ldr	r0, [pc, #0x154]        @ 0x199768 <MD5Final+0xc0900>
+  199610: eb0bcf70     	bl	0x48d3d8 <HPRDevice_isLowRefreshRate+0x126a4> @ imm = #0x2f3dc0
+  199614: e1a00004     	mov	r0, r4
+  199618: ebffffb6     	bl	0x1994f8 <MD5Final+0xc0690> @ imm = #-0x128
+  19961c: e2505000     	subs	r5, r0, #0
+  199620: 0a000009     	beq	0x19964c <MD5Final+0xc07e4> @ imm = #0x24
+  199624: e59f3140     	ldr	r3, [pc, #0x140]        @ 0x19976c <MD5Final+0xc0904>
+  199628: e3750009     	cmn	r5, #9
+  19962c: e3e02003     	mvn	r2, #3
+  199630: e5832004     	str	r2, [r3, #0x4]
+  199634: 03a02001     	moveq	r2, #1
+  199638: 05835004     	streq	r5, [r3, #0x4]
+  19963c: 05c4201c     	strbeq	r2, [r4, #0x1c]
+  199640: e1a00005     	mov	r0, r5
+  199644: e28dd018     	add	sp, sp, #24
+  199648: e8bd87f0     	pop	{r4, r5, r6, r7, r8, r9, r10, pc}
+  19964c: eb07a4b1     	bl	0x382918 <CheckUpdateRC+0x6668> @ imm = #0x1e92c4
+  199650: e3500001     	cmp	r0, #1
+  199654: 1a000035     	bne	0x199730 <MD5Final+0xc08c8> @ imm = #0xd4
+  199658: eb0b9bd5     	bl	0x4805b4 <HPRDevice_isLowRefreshRate+0x5880> @ imm = #0x2e6f54
+  19965c: e3a0850a     	mov	r8, #41943040
+  199660: e3a09000     	mov	r9, #0
+  199664: e1a03000     	mov	r3, r0
+  199668: e3a00006     	mov	r0, #6
+  19966c: e1a06003     	mov	r6, r3
+  199670: e1a07001     	mov	r7, r1
+  199674: eb0bcf52     	bl	0x48d3c4 <HPRDevice_isLowRefreshRate+0x12690> @ imm = #0x2f3d48
+  199678: e59f30f0     	ldr	r3, [pc, #0xf0]         @ 0x199770 <MD5Final+0xc0908>
+  19967c: e58d3000     	str	r3, [sp]
+  199680: e3a01006     	mov	r1, #6
+  199684: e59f30d8     	ldr	r3, [pc, #0xd8]         @ 0x199764 <MD5Final+0xc08fc>
+  199688: e1cd60f8     	strd	r6, r7, [sp, #8]
+  19968c: e58da004     	str	r10, [sp, #0x4]
+  199690: e1cd81f0     	strd	r8, r9, [sp, #16]
+  199694: e1a02000     	mov	r2, r0
+  199698: e59f00d4     	ldr	r0, [pc, #0xd4]         @ 0x199774 <MD5Final+0xc090c>
+  19969c: eb0bcf4d     	bl	0x48d3d8 <HPRDevice_isLowRefreshRate+0x126a4> @ imm = #0x2f3d34
+  1996a0: e1570009     	cmp	r7, r9
+  1996a4: 01560008     	cmpeq	r6, r8
+  1996a8: 2affffe4     	bhs	0x199640 <MD5Final+0xc07d8> @ imm = #-0x70
+  1996ac: eb0b9bb3     	bl	0x480580 <HPRDevice_isLowRefreshRate+0x584c> @ imm = #0x2e6ecc
+  1996b0: e1510009     	cmp	r1, r9
+  1996b4: 01500008     	cmpeq	r0, r8
+  1996b8: e1a06000     	mov	r6, r0
+  1996bc: e1a07001     	mov	r7, r1
+  1996c0: 2affffde     	bhs	0x199640 <MD5Final+0xc07d8> @ imm = #-0x88
+  1996c4: e3a00006     	mov	r0, #6
+  1996c8: eb0bcf3d     	bl	0x48d3c4 <HPRDevice_isLowRefreshRate+0x12690> @ imm = #0x2f3cf4
+  1996cc: e59f30a4     	ldr	r3, [pc, #0xa4]         @ 0x199778 <MD5Final+0xc0910>
+  1996d0: e3a01006     	mov	r1, #6
+  1996d4: e88d0408     	stm	sp, {r3, r10}
+  1996d8: e1cd81f0     	strd	r8, r9, [sp, #16]
+  1996dc: e59f3080     	ldr	r3, [pc, #0x80]         @ 0x199764 <MD5Final+0xc08fc>
+  1996e0: e1cd60f8     	strd	r6, r7, [sp, #8]
+  1996e4: e3e05001     	mvn	r5, #1
+  1996e8: e1a02000     	mov	r2, r0
+  1996ec: e59f0088     	ldr	r0, [pc, #0x88]         @ 0x19977c <MD5Final+0xc0914>
+  1996f0: eb0bcf38     	bl	0x48d3d8 <HPRDevice_isLowRefreshRate+0x126a4> @ imm = #0x2f3ce0
+  1996f4: e3a00006     	mov	r0, #6
+  1996f8: eb0bcf31     	bl	0x48d3c4 <HPRDevice_isLowRefreshRate+0x12690> @ imm = #0x2f3cc4
+  1996fc: e59f307c     	ldr	r3, [pc, #0x7c]         @ 0x199780 <MD5Final+0xc0918>
+  199700: e3a01006     	mov	r1, #6
+  199704: e88d0408     	stm	sp, {r3, r10}
+  199708: e59f3054     	ldr	r3, [pc, #0x54]         @ 0x199764 <MD5Final+0xc08fc>
+  19970c: e1a02000     	mov	r2, r0
+  199710: e59f006c     	ldr	r0, [pc, #0x6c]         @ 0x199784 <MD5Final+0xc091c>
+  199714: eb0bcf2f     	bl	0x48d3d8 <HPRDevice_isLowRefreshRate+0x126a4> @ imm = #0x2f3cbc
+  199718: e3a00008     	mov	r0, #8
+  19971c: ebff4c9f     	bl	0x16c9a0 <MD5Final+0x93b38> @ imm = #-0x2cd84
+  199720: e59f3044     	ldr	r3, [pc, #0x44]         @ 0x19976c <MD5Final+0xc0904>
+  199724: e3e02000     	mvn	r2, #0
+  199728: e5832004     	str	r2, [r3, #0x4]
+  19972c: eaffffc3     	b	0x199640 <MD5Final+0xc07d8> @ imm = #-0xf4
+  199730: e3a00006     	mov	r0, #6
+  199734: eb0bcf22     	bl	0x48d3c4 <HPRDevice_isLowRefreshRate+0x12690> @ imm = #0x2f3c88
+  199738: e59f3048     	ldr	r3, [pc, #0x48]         @ 0x199788 <MD5Final+0xc0920>
+  19973c: e3a01006     	mov	r1, #6
+  199740: e88d0408     	stm	sp, {r3, r10}
+  199744: e59f3018     	ldr	r3, [pc, #0x18]         @ 0x199764 <MD5Final+0xc08fc>
+  199748: e3e05001     	mvn	r5, #1
+  19974c: e1a02000     	mov	r2, r0
+  199750: e59f0034     	ldr	r0, [pc, #0x34]         @ 0x19978c <MD5Final+0xc0924>
+  199754: eb0bcf1f     	bl	0x48d3d8 <HPRDevice_isLowRefreshRate+0x126a4> @ imm = #0x2f3c7c
+  199758: eaffffb8     	b	0x199640 <MD5Final+0xc07d8> @ imm = #-0x120
+;
+; usr/bin/voip 0x18de94..0x18ded4 -> 0x4a8bd8 (hl_common_file_check): header[0..3]*2 == size + keyless self-embedded MD5:
+  18de94: e59d4018     	ldr	r4, [sp, #0x18]
+  18de98: e1a07000     	mov	r7, r0
+  18de9c: e0243864     	eor	r3, r4, r4, ror #16
+  18dea0: e1a03423     	lsr	r3, r3, #8
+  18dea4: e3c33cff     	bic	r3, r3, #65280
+  18dea8: e0233464     	eor	r3, r3, r4, ror #8
+  18deac: e1a00006     	mov	r0, r6
+  18deb0: e1a04083     	lsl	r4, r3, #1
+  18deb4: eb0be542     	bl	0x4873c4 <HPRDevice_isLowRefreshRate+0xc690> @ imm = #0x2f9508
+  18deb8: e1540000     	cmp	r4, r0
+  18debc: e1a08000     	mov	r8, r0
+  18dec0: 1a00001c     	bne	0x18df38 <MD5Final+0xb50d0> @ imm = #0x70
+  18dec4: e1a00006     	mov	r0, r6
+  18dec8: e3a01001     	mov	r1, #1
+  18decc: eb0c6b41     	bl	0x4a8bd8 <getdmlcdmsg+0x5c40> @ imm = #0x31ad04
+  18ded0: e3700001     	cmn	r0, #1
+  18ded4: 0a000026     	beq	0x18df74 <MD5Final+0xb510c> @ imm = #0x98
+; inside 0x4a8bd8 (mode 1 -> 1024-byte header, digest at +0x3f0; fixed patch constants 0xbcbccaf5 and b2cecafd09cac7b7f1ccf9caac09b7e2):
+  4a8c98: e1a00009     	mov	r0, r9
+  4a8c9c: ebf0c02e     	bl	0xd8d5c <MD5Init>       @ imm = #-0x3cff48
+  4a8ca0: e59fb320     	ldr	r11, [pc, #0x320]       @ 0x4a8fc8 <getdmlcdmsg+0x6030>
+  4a8ca4: e59f6320     	ldr	r6, [pc, #0x320]        @ 0x4a8fcc <getdmlcdmsg+0x6034>
+  4a8ca8: e1a03004     	mov	r3, r4
+  4a8cac: e3a02b01     	mov	r2, #1024
+  4a8cb0: e1a01008     	mov	r1, r8
+  4a8cb4: e1a00005     	mov	r0, r5
+  4a8cb8: ebff87d8     	bl	0x48ac20 <HPRDevice_isLowRefreshRate+0xfeec> @ imm = #-0x1e0a0
+  4a8cbc: e3540000     	cmp	r4, #0
+  4a8cc0: e085e00a     	add	lr, r5, r10
+  4a8cc4: 0585b004     	streq	r11, [r5, #0x4]
+  4a8cc8: e1a0c000     	mov	r12, r0
+  4a8ccc: 0896000f     	ldmeq	r6, {r0, r1, r2, r3}
+  4a8cd0: 088e000f     	stmeq	lr, {r0, r1, r2, r3}
+  4a8cd4: e35c0b01     	cmp	r12, #1024
+  4a8cd8: 0a000045     	beq	0x4a8df4 <getdmlcdmsg+0x5e5c> @ imm = #0x114
+  4a8cdc: e59f22ec     	ldr	r2, [pc, #0x2ec]        @ 0x4a8fd0 <getdmlcdmsg+0x6038>
+  4a8ce0: e1a01005     	mov	r1, r5
+  4a8ce4: e35c0b01     	cmp	r12, #1024
+  4a8ce8: d002200c     	andle	r2, r2, r12
+  4a8cec: c2022b01     	andgt	r2, r2, #1024
+  4a8cf0: e1a00009     	mov	r0, r9
+  4a8cf4: ebf0c02c     	bl	0xd8dac <MD5Update>     @ imm = #-0x3cff50
+  4a8cf8: e28d0020     	add	r0, sp, #32
+  4a8cfc: e1a01009     	mov	r1, r9
+  4a8d00: ebf0c058     	bl	0xd8e68 <MD5Final>      @ imm = #-0x3cfea0
+  4a8d04: ebfaedc6     	bl	0x364424 <MD5Final+0x28b5bc> @ imm = #-0x1448e8
+  4a8d08: e59d2030     	ldr	r2, [sp, #0x30]
+  4a8d0c: e59d3020     	ldr	r3, [sp, #0x20]
+  4a8d10: e1520003     	cmp	r2, r3
+  4a8d14: 0a000058     	beq	0x4a8e7c <getdmlcdmsg+0x5ee4> @ imm = #0x160

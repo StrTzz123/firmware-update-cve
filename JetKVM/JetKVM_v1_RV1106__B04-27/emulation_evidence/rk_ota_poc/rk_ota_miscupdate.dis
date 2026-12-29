@@ -1,0 +1,155 @@
+# usr/bin/rk_ota  (update_ota.tar -> system.img -> /usr/bin/rk_ota, stripped ARMv7-A)
+# llvm-objdump -d --start-address=0x15718 --stop-address=0x1597c  (+ .rodata string of movw/movt pairs)
+15718: push {r11, lr}
+1571c: add r11, sp, #4
+15720: sub sp, sp, #256
+15724: str r0, [r11, #-0xf8]
+15728: str r1, [r11, #-0xfc]
+1572c: str r2, [r11, #-0x100]
+15730: str r3, [r11, #-0x104]
+15734: ldr r3, [r11, #-0xf8]
+15738: cmp r3, #0
+1573c: bne 0x15768
+15740: movw r3, #0x9514
+15744: movt r3, #0x2
+15748: ldr r3, [r3]
+1574c: mov r2, #40
+15750: mov r1, #1
+15754: movw r0, #0x7e98         ; "'--tar_path=' must be set."
+15758: movt r0, #0x1
+1575c: bl 0x10ea8 <fwrite@plt>
+15760: mvn r3, #0
+15764: b 0x15970
+15768: ldr r3, [r11, #-0xfc]
+1576c: cmp r3, #0
+15770: bne 0x15794
+15774: sub r0, r11, #68
+15778: movw r3, #0x7ec4         ; "/mnt/sdcard/rk_update"
+1577c: movt r3, #0x1
+15780: movw r2, #0x7edc         ; "%s"
+15784: movt r2, #0x1
+15788: mov r1, #64
+1578c: bl 0x10ddc <snprintf@plt>
+15790: b 0x157ac
+15794: sub r0, r11, #68
+15798: ldr r3, [r11, #-0xfc]
+1579c: movw r2, #0x7edc         ; "%s"
+157a0: movt r2, #0x1
+157a4: mov r1, #64
+157a8: bl 0x10ddc <snprintf@plt>
+157ac: ldr r3, [r11, #-0x100]
+157b0: cmp r3, #0
+157b4: bne 0x157d0
+157b8: sub r3, r11, #84
+157bc: movw r1, #0x7dd4         ; "all"
+157c0: movt r1, #0x1
+157c4: mov r0, r3
+157c8: bl 0x10fa4 <sprintf@plt>
+157cc: b 0x157e8
+157d0: sub r3, r11, #84
+157d4: ldr r2, [r11, #-0x100]
+157d8: movw r1, #0x7edc         ; "%s"
+157dc: movt r1, #0x1
+157e0: mov r0, r3
+157e4: bl 0x10fa4 <sprintf@plt>
+157e8: sub r3, r11, #68
+157ec: mov r1, #0
+157f0: mov r0, r3
+157f4: bl 0x10dd0 <access@plt>
+157f8: mov r3, r0
+157fc: cmp r3, #0
+15800: movne r3, #1
+15804: moveq r3, #0
+15808: uxtb r3, r3
+1580c: cmp r3, #0
+15810: beq 0x15824
+15814: sub r3, r11, #68
+15818: movw r1, #0x1ed
+1581c: mov r0, r3
+15820: bl 0x10f38 <mkdir@plt>
+15824: sub r3, r11, #68
+15828: sub r0, r11, #212
+1582c: ldr r2, [r11, #-0xf8]
+15830: movw r1, #0x7ee0         ; "tar -xf %s -C %s"
+15834: movt r1, #0x1
+15838: bl 0x10fa4 <sprintf@plt>
+1583c: sub r3, r11, #212
+15840: mov r0, r3
+15844: bl 0x10e24 <system@plt>
+15848: mov r3, r0
+1584c: cmp r3, #0
+15850: movne r3, #1
+15854: moveq r3, #0
+15858: uxtb r3, r3
+1585c: cmp r3, #0
+15860: beq 0x1588c
+15864: movw r3, #0x9514
+15868: movt r3, #0x2
+1586c: ldr r3, [r3]
+15870: ldr r2, [r11, #-0xf8]
+15874: movw r1, #0x7ef4         ; "Unpack %s failed."
+15878: movt r1, #0x1
+1587c: mov r0, r3
+15880: bl 0x10ed8 <fprintf@plt>
+15884: mvn r3, #0
+15888: b 0x15970
+1588c: movw r3, #0x9514
+15890: movt r3, #0x2
+15894: ldr r3, [r3]
+15898: ldr r2, [r11, #-0xf8]
+1589c: movw r1, #0x7f14         ; "tar path = %s"
+158a0: movt r1, #0x1
+158a4: mov r0, r3
+158a8: bl 0x10ed8 <fprintf@plt>
+158ac: movw r3, #0x9514
+158b0: movt r3, #0x2
+158b4: ldr r3, [r3]
+158b8: sub r2, r11, #68
+158bc: movw r1, #0x7f30         ; "save path = %s"
+158c0: movt r1, #0x1
+158c4: mov r0, r3
+158c8: bl 0x10ed8 <fprintf@plt>
+158cc: sub r1, r11, #84
+158d0: sub r3, r11, #68
+158d4: ldr r2, [r11, #-0x104]
+158d8: mov r0, r3
+158dc: bl 0x150cc
+158e0: mov r3, r0
+158e4: cmp r3, #0
+158e8: movne r3, #1
+158ec: moveq r3, #0
+158f0: uxtb r3, r3
+158f4: cmp r3, #0
+158f8: beq 0x15924
+158fc: movw r3, #0x9514
+15900: movt r3, #0x2
+15904: ldr r3, [r3]
+15908: mov r2, #48
+1590c: mov r1, #1
+15910: movw r0, #0x7f50         ; "Write flash error, exit upgrading."
+15914: movt r0, #0x1
+15918: bl 0x10ea8 <fwrite@plt>
+1591c: mvn r3, #0
+15920: b 0x15970
+15924: bl 0x14d44
+15928: mov r3, r0
+1592c: cmp r3, #0
+15930: movne r3, #1
+15934: moveq r3, #0
+15938: uxtb r3, r3
+1593c: cmp r3, #0
+15940: beq 0x1596c
+15944: movw r3, #0x9514
+15948: movt r3, #0x2
+1594c: ldr r3, [r3]
+15950: mov r2, #39
+15954: mov r1, #1
+15958: movw r0, #0x7f84         ; "Set slot activity failed."
+1595c: movt r0, #0x1
+15960: bl 0x10ea8 <fwrite@plt>
+15964: mvn r3, #0
+15968: b 0x15970
+1596c: mov r3, #0
+15970: mov r0, r3
+15974: sub sp, r11, #4
+15978: pop {r11, pc}

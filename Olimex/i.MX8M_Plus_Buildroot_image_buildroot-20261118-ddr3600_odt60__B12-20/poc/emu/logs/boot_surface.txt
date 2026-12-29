@@ -1,0 +1,21 @@
+$ cat -n _work/rootfs/etc/inittab | sed -n "18p;29p;32p"        # rootfs remounted rw, rcS, serial getty
+    18	::sysinit:/bin/mount -o remount,rw /
+    29	::sysinit:/etc/init.d/rcS
+    32	ttymxc1::respawn:/sbin/getty -L  ttymxc1 0 vt100 # GENERIC_SERIAL
+$ ls _work/rootfs/etc/init.d ; cat -n _work/rootfs/etc/init.d/rcS | sed -n "7p;23p"
+S01syslogd S02klogd S02sysctl S20urandom S40network S50dropbear rcK rcS 
+     7	for i in /etc/init.d/S??* ;do
+    23		    $i start
+$ cat -n _work/rootfs/etc/init.d/S50dropbear | sed -n "7p;10p;32,33p"   # the only dropbear arguments
+     7	test -r /etc/default/dropbear && . /etc/default/dropbear
+    10		DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
+    32		start-stop-daemon -S -q -p /var/run/dropbear.pid \
+    33			--exec /usr/sbin/dropbear -- $DROPBEAR_ARGS
+$ ls -la _work/rootfs/etc/default/dropbear 2>&1 ; stat -c "%N" _work/rootfs/etc/dropbear     # no overlay, no shipped keys
+ls: cannot access '_work/rootfs/etc/default/dropbear': No such file or directory
+'_work/rootfs/etc/dropbear' -> '/var/run/dropbear'
+$ cat -n _work/rootfs/etc/network/interfaces | sed -n "6,7p"            # eth0 via DHCP at boot
+     6	auto eth0
+     7	iface eth0 inet dhcp
+$ grep -rn -e iptables -e "nft " -e fail2ban _work/rootfs/etc ; ls _work/rootfs/sbin _work/rootfs/usr/sbin _work/rootfs/usr/bin | grep -ciE "iptables|nft|fail2ban|tcpd"
+0

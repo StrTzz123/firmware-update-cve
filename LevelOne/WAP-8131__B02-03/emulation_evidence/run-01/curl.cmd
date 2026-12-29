@@ -1,0 +1,1 @@
+curl -q --noproxy '*' --connect-timeout 3 --max-time 7 -sv --http1.1 -H 'Connection: close' -D /home/tangzhizhuo/lab_runs/B02-03/out/run-01/headers.raw -o /home/tangzhizhuo/lab_runs/B02-03/out/run-01/body.raw -w '%{http_code} %{size_download} %{time_total}\n' http://127.0.0.1:60003/

@@ -1,0 +1,24 @@
+{
+  "start": "2026-12-28T17:50:48+08:00",
+  "host_port": 51879,
+  "guest": "192.168.0.1",
+  "argv": "/usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 768 -accel tcg -nodefaults -display none -monitor none -no-reboot -serial file:/home/tangzhizhuo/lab_runs/B16-22/out/native-init/console.log -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/lab_runs/B16-22/_work/boot.cpio.gz -pidfile /home/tangzhizhuo/lab_runs/B16-22/_work/virt.pid -append 'console=ttyAMA0,115200 rdinit=/init panic=2 loglevel=7' -netdev user,id=lan,restrict=on,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:51879-192.168.0.1:80 -device virtio-net-device,netdev=lan,mac=52:54:00:16:22:01 -device virtio-rng-device -chardev file,id=report,path=/home/tangzhizhuo/lab_runs/B16-22/out/native-init/observation.log -device virtio-serial-device,id=vserial -device virtserialport,chardev=report,name=lab.report,nr=1",
+  "probes": [
+    {
+      "stamp": "2026-12-28T17:52:28+08:00",
+      "command": "curl -q --noproxy '*' --http1.1 -siS --raw --connect-timeout 3 --max-time 16 -H 'Host: 192.168.0.1' -H 'Connection: close' http://127.0.0.1:51879/",
+      "name": "probes",
+      "exit": 56,
+      "bytes": 0,
+      "status": ""
+    }
+  ],
+  "pid": 810488,
+  "pre_probe_s": 100.02,
+  "banner_seen": false,
+  "shutdown": "SIGTERM from runner",
+  "end": "2026-12-28T17:52:42+08:00",
+  "returncode": 0,
+  "remaining": [],
+  "snapshots": 9
+}

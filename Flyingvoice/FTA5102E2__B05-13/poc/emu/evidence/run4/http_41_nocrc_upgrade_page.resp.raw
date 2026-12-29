@@ -1,0 +1,429 @@
+HTTP/1.0 200 OK
+X-Frame-Options: SAMEORIGIN
+Date: Tue Jan  9 08:51:54 2024
+Server: GoAhead-Webs
+Pragma: no-cache
+Cache-Control: no-cache
+Pragma: no-cache
+Cache-control: no-cache
+Content-type: text/html
+Connection: close
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+	<head>
+		<script type="text/javascript" src="../js/common.js"></script>
+		<script type="text/javascript" src="/js/effect.js"></script>
+		<meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8" />
+<script type="text/javascript" src="/lang_pack/language_en.js"></script>
+<link type="text/css" rel="stylesheet" href="/style/common.css">
+<link type="text/css" rel="stylesheet" href="/style/style_FLYINGVOICE.css">
+
+		<meta http-equiv="Content-Type" content="application/xhtml+xml;charset=UTF-8" />
+		<script type="text/javascript">
+			//<![CDATA[
+			var support_right_click="";
+			if(support_right_click!="1")			
+				document.oncontextmenu=function(e){return false;}
+			document.title = title.upgrad;
+			var userlevel="admin";
+			var loginlevel;
+            var is_root_level = 0;
+			if(userlevel == "root")
+            {
+                is_root_level =1;
+                userlevel = "admin";
+            }
+			if(userlevel == "admin")
+				loginlevel = login.adminmode;
+			else if(userlevel == "basic")
+				loginlevel = login.basicmode;
+			else
+				loginlevel = login.usermode;
+	  
+		 var max_size="";	
+		 var tr_upgrademanaged="";
+		 var has_p1100_web  = "";
+         var custom = "FAXBACK";
+		 var dev = "FTA5102E2";
+		 var forbidden_upgrade_flag = "";
+		function process_aborted(F) {
+			bar1.togglePause();
+			alert(fail.mess2);
+			window.location.replace("Upgrade_Fail.asp")
+			return false;
+		}
+
+		function getFileSize(){
+			var objValue = document.getElementById("Software_Upgrade_File").value;
+			var fileLenth=-1;
+			if(window.ActiveXObject)
+			{
+				try {
+					//ie
+					//var fso = new ActiveXObject("Scripting.FileSystemObject");
+					//fileLenth=parseInt(fso.getFile(objValue).size);
+					var image=new Image();
+					image.dynsrc = objValue;
+					fileLenth=image.fileSize;
+				} catch (e){
+					try{
+						 fileLenth=parseInt(document.firmware.Software_Upgrade_File.files[0].size);
+					}catch (e) {
+						fileLenth=0;
+					}
+				}
+			}
+			else
+			{ // Mozilla, Safari,...
+				try{
+					 fileLenth=parseInt(document.firmware.Software_Upgrade_File.files[0].size);
+				}catch (e) {
+						fileLenth=0;
+					}
+			}	
+			var max = 20;
+			if(max_size != "")
+				max = parseInt(max_size);
+			if(max > 0 && fileLenth > max*1024*1024)
+				return false;
+			return true;
+		}
+		var list_entry;
+		function compareDevAndFileName(){
+			var list_array;
+			
+			var objValue = document.getElementById("Software_Upgrade_File").value;
+			console.log(objValue);
+			list_array = objValue.split('\\');
+			list_entry=list_array[2].split('_');
+			console.log("filename_head:"+list_entry[0]);
+			console.log("dev:"+dev);
+			console.log("filename:"+objValue);
+			if(dev == list_entry[0]){
+				return true;
+			}else{
+				return false;
+			}		
+		}
+		
+		function Upgrading(F){
+			if(userlevel == "basic")
+				return;
+			if(forbidden_upgrade_flag == 1 && compareDevAndFileName() == false){
+				alert(dev+" can not upgrade "+list_entry[0]+" firmware");
+				return ;
+			}else{
+				console.log("Upgrading...");
+			}
+			if(document.getElementById("Software_Upgrade_File").value == "")
+			{
+				alert(alert_msg.error18);
+				return ;
+			}
+			if(max_size != "" && getFileSize() == false)
+			{
+				alert(alert_msg.error19);
+				return ;
+			}
+			if (tr_upgrademanaged == "1")
+			{
+				alert(alert_msg.error22)
+				return ;
+			}
+			
+			document.getElementById("Upgrade_field").style.display="none";
+			document.getElementById("UpgrateButton").style.display="none";
+			//document.getElementById("UpFile_line").style.display="none";
+			document.getElementById("warning_text").style.display="";
+			bar1.togglePause();
+
+			F.submit();
+		}
+		function alertContents1()
+		{
+			if (http_request.readyState == 4) 
+				{
+					if (http_request.status == 200) 
+					{
+						document.getElementById('savePrompt').style.display='none';
+						if(http_request.responseText == "0")
+						{
+							alert(upgrad.prompt_success);
+							RebootNow();
+						}
+						else
+							alert(upgrad.prompt_fail);
+					}
+				}
+		}		
+		
+		function makeRequest1(url, content) 
+		{
+			http_request = false;
+			 
+			if (window.ActiveXObject) 
+				{ // IE
+					try {
+						http_request = new ActiveXObject("Msxml2.XMLHTTP");
+					} catch (e) {
+						try {
+						http_request = new ActiveXObject("Microsoft.XMLHTTP");
+						} catch (e) {}
+					}
+				}else if (window.XMLHttpRequest) 
+				{ // Mozilla, Safari,...
+					http_request = new XMLHttpRequest();
+					if (http_request.overrideMimeType) 
+						{
+							http_request.overrideMimeType('text/xml');
+						}
+				}
+			if (!http_request) 
+				{
+					alert('Giving up :( Cannot create an XMLHTTP instance');
+					return false;
+				}
+			http_request.onreadystatechange = alertContents1;
+			http_request.open('POST', url, true);
+			http_request.send(content);
+		}
+		function saveFirmwareMd5(obj)
+		{
+			obj.action="/goform/save_firmware_md5";
+			obj.submit();
+		}
+		function switchfw()
+		{
+			if(confirm(upgrad.roolback + "?"))
+			{
+				document.getElementById('savePrompt').style.display='block';
+				makeRequest1("/goform/roolBackFirmwareCheck", "n/a", false);
+			}
+			return false;
+		}
+		function init()
+		{
+			var has_fwswitch = "";
+			if(has_fwswitch == "1")
+				u_hide_by_id("switchButton");
+				
+			var has_check_firmware_md5 = "";
+			if(has_check_firmware_md5 == "1")
+				u_hide_by_id("firmwareMd5");
+			
+			
+				if(userlevel != "admin")
+				{
+					hide_by_id("menual_server");
+				}
+				if(has_p1100_web != "1")
+				{
+					hide_by_id("menual_server");
+                    hide_by_id("upgrade_fw_check");
+				}
+                if(has_p1100_web == "1")
+                {
+                    if(custom == "KT" && is_root_level != 1)
+                    {
+                        hide_by_id("upgrade_fw_check");
+                        hide_by_id("menual_server");
+                    }
+                    
+                    if(custom != "KT")
+                    {
+                        hide_by_id("upgrade_fw_check");
+                    }
+                }
+		}
+		//]]>
+		</script>
+		</head>
+		<body class="gui" onload="init()" style="overflow-y:scroll">
+			<div id="wrapper">
+				<div id="content">
+				<script>parent.document.title = document.title</script>
+    <div id="header">
+      <div id="logodiv"><div id="logo"><div id="logostr">
+        <script type="text/javascript">
+				if(typeof(logo.str_) != "undefined")
+					Capture(logo.str_ + "(FTA5102E2)");
+				else if( "" == "1")
+					document.write("<font>" + '' + "</font>");
+				else 
+	document.write("<font>" + 'FTA5102E2' + "</font>");
+			</script>
+        </div>
+		  </div></div>
+      </div>
+      <div id="menu">
+        <div id="menuMain">
+			 <div id="block-menu_block-1" class="clear-block block block-menu_block">
+          <ul id="menuMainList">
+            <li><a href="javascript:void(0)"  onclick="window.location.href='/status/Status_Basic.asp';return false;"><script>Capture(main_menu.status)</script></a></li>
+            <li><a href="javascript:void(0)"  onclick="window.location.href='/internet/mwan.asp';return false;"><script>Capture(main_menu.network)</script></a></li>
+            <li><a href="javascript:void(0)"  onclick="window.location.href='/wireless/basic.asp';return false;"><script>Capture(main_menu.wireless24)</script></a></li>
+            <li><a href="javascript:void(0)"  onclick="window.location.href='/inic/basic.asp';return false;"><script>Capture(main_menu.inic)</script></a></li>
+            <li><a href="javascript:void(0)"  onclick="window.location.href='/voip/SIP_Account1.asp?0';return false;"><script>Capture(main_menu.voip)</script></a></li>
+            <li><a href="javascript:void(0)"  onclick="window.location.href='/phone/Phone_Preference.asp?0';return false;"><script>Capture(main_menu.phone)</script></a></li>
+            <li class="current"><span><script>Capture(main_menu.admin)</script></span>
+            </li>
+          </ul>
+        </div>
+       </div>
+       </div>
+       <div id="menu2">
+              <div id="menuSub">
+				<div id="block-menu_block-2" class="clear-block block block-menu_block">
+                 <ul id="menuSubList">
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/management.asp';return false;" ><script>Capture(sub_menu.management)</script></a></li>
+                  <li><span><script>Capture(sub_menu.upload_firmware)</script></span></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/scheduled_tasks.asp';return false;" ><script>Capture(sub_menu.scheduled_tasks)</script></a></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/Admin_Security.asp';return false;" ><script>Capture(sub_menu.certification)</script></a></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/provision.asp';return false;" ><script>Capture(sub_menu.provision)</script></a></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/snmp.asp';return false;" ><script>Capture(sub_menu.snmp)</script></a></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/Admin_TR069.asp';return false;" ><script>Capture(sub_menu.adminTR069)</script></a></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/diagnosis/diagnosis.asp';return false;" ><script>Capture(sub_menu.diagnosis)</script></a></li>
+                  <li><a href="javascript:void(0)" onclick="window.location.href='/adm/operatmode.asp';return false;" ><script>Capture(sub_menu.operamode)</script></a></li>
+                                  </ul>
+			   </div>
+            </div>
+	<style>
+	.status_reboot{
+		display:none
+	}
+	</style>
+    </div>
+
+				<div id="main">
+					<div id="contents">
+					<p class="status_reboot"></p>
+					<p class="SaveCtrl"></p>
+					<h2><script type="text/javascript">Capture(upgrad.h2)</script></h2>
+						<form name="firmware" id="firmwareMd5" style="display:none">
+                                  <input type="hidden" name="CheckString" id="CheckString" value="20IGWPTY9TAF1PCREUIOBXPXK9YGSXABDD" >
+						<fieldset id="Upgrade_field_information">
+								<legend><script type="text/javascript">Capture(upgrad.Upgrade_calibration)</script></legend><br/>
+								<tr>
+										<td width="25%"><script type="text/javascript">Capture(upgrad.Upgrade_calibration_md5)</script></td> 
+										<td width="20%"><input class="inputw ImmeEffect" size="40"  name="MD5_FIRMWARE" value="" maxlength="39"></td>
+										<script type="text/javascript">
+												//<![CDATA[
+													document.write("<input type=\"button\" value=\"" + sbutton.save + "\" onClick=\"saveFirmwareMd5(this.form)\" />");
+												//]]>
+									</script>
+								</tr>
+							</fieldset>
+						</form>
+						<form name="menual_server" id="menual_server"  method="post" action="/goform/setSKBUpGrade" onSubmit='' title="remove_code_when_not_root">
+								<input type="hidden" name="CheckString" id="CheckString" value="20IGWPTY9TAF1PCREUIOBXPXK9YGSXABDD" >
+								<fieldset >
+								<legend><script type="text/javascript">Capture(upgrad.event_trap_server_addr)</script></legend>
+									<table width="100%" border="0">
+										<tr>
+											<td width=25%><script type="text/javascript">Capture(upgrad.event_trap_server_addr)</script></td> 
+											<td width=50%><input class="inputw" size="48" name="DBID_PRV_UPGRADEADDRESS" value=""  maxlength="128"></td>
+											<td width=30%><script type="text/javascript">document.write("<input class=\"SaveCtrl\" type=\"submit\" value=\"" + button.save + "\" />");</script></td>
+										</tr>
+									</table>
+								</fieldset>
+								<br/>
+						</form>
+                        <form name="upgrade_fw_check" id="upgrade_fw_check"  method="post" action="/goform/setSKBUpGrade" onSubmit='' title="remove_code_when_not_root">
+								<input type="hidden" name="CheckString" id="CheckString" value="20IGWPTY9TAF1PCREUIOBXPXK9YGSXABDD" >
+								<fieldset >
+								<legend><script type="text/javascript">Capture(upgrad.upgrade_param)</script></legend>
+									<table width="100%" border="0">
+										<tr>
+											<td width=25%><script type="text/javascript">Capture(upgrad.fw_check)</script></td> 
+                                            <td>
+											<select class="inputw" name="DBID_CHECK_FW_ENABLE" id="DBID_CHECK_FW_ENABLE">
+										<option value="0"  ><script type="text/javascript">Capture(share.disable)</script></option>
+										<option value="1"  ><script type="text/javascript">Capture(share.enable)</script></option>
+										</select>
+                                        </td>
+											<td width=30%><script type="text/javascript">document.write("<input class=\"SaveCtrl\" type=\"submit\" value=\"" + button.save + "\" />");</script></td>
+										</tr>
+									</table>
+								</fieldset>
+								<br/>
+						</form>
+						<form name="firmware" method="post" action="/cgi-bin/upload.cgi" enctype="multipart/form-data">
+                                  <input type="hidden" name="CheckString" id="CheckString" value="20IGWPTY9TAF1PCREUIOBXPXK9YGSXABDD" >
+							
+							
+							
+							
+							<fieldset id="Upgrade_field">
+								<legend><script type="text/javascript">Capture(upgrad.legend)</script></legend><br/>
+								<!--
+								<div class="setting">
+									<div class="r_label"><script type="text/javascript">Capture(upgrad.type)</script></div>
+									<select id="Upgrade_type" onChange="check_UpdateType()">
+										<option value="0"><script type="text/javascript">Capture(upgrad.software)</script></option>
+									</select>
+								</div>
+								-->
+								<div class="setting">
+									<div class="r_label"><script type="text/javascript">Capture(upgrad.file)</script></div>
+									<div style="display:" id="Software_Upgrade_File_id"><input name="Software_Upgrade_File" type="file" id="Software_Upgrade_File" accept=".bin" /></div>
+									<div style="display:none" id="Ring_File_id"><input name="Ring_File" type="file" id="Ring_File"></div>
+									<div style="display:none" id="DialPlan_File_id"><input name="DialPlan_File" type="file" id="DialPlan_File"></div>
+									<div style="display:none" id="Configration_File_id"><input name="Configration_File" type="file" id="Configration_File"></div>
+									<div style="display:none" id="Phonebook_File_txt_id"><input name="Phonebook_File_txt" type="file" id="Phonebook_File_txt"></div>
+								</div>
+								<div id="switchButton" style="display:none">
+								<br>
+								<script type="text/javascript">
+								//<![CDATA[
+								document.write("<input type=\"button\" name=\"swichfw\" value=\"" + upgrad.roolback + "\"onclick=\"switchfw();\" />");
+								document.write("<div id=\"savePrompt\" class=\"savePrompt\">");
+								document.write("<td><strong>" + upgrad.prompt + "</strong></td>");
+								document.write("</div>");
+								//]]>
+								</script>
+							</div>
+							</fieldset>
+							<br />
+							<div id="warning_text" class="warning" style="display:none">
+								<div ><p><b><script type="text/javascript">Capture(upgrad.warning)</script></b></p></div>
+								<p><script type="text/javascript">Capture(upgrad.mess1)</script></p><br/>
+								<div align="center"><script type="text/javascript">
+								//<![CDATA[
+								var bar1 = createBar(500,15,100,15,200,"process_aborted(this.form)");
+								bar1.togglePause();
+								//]]>
+								</script></div><br />
+							</div>
+							<div id="UpgrateButton" class="submitFooter">
+								<script type="text/javascript">
+								//<![CDATA[
+								var is_firmware_upgrading="0";
+								if(is_firmware_upgrading == "1" )
+									document.write("<input class=\"SaveCtrl\" type=\"button\" name=\"Upgrade\" value=\"" + sbutton.upgrade + "\" disabled=\"true\" onclick=\"Upgrading(this.form);\" />");
+								else
+									document.write("<input class=\"SaveCtrl\" type=\"button\" name=\"Upgrade\" value=\"" + sbutton.upgrade + "\" onclick=\"Upgrading(this.form);\" />");
+								//]]>
+								</script>
+							</div>
+						</form>
+						<br />
+						</div>
+							</div>
+							<!-- ======= help ======= -->
+							<div id="helpContainer">
+								<div id="help">
+									<div><h2><script>Capture(share.help)</script></h2></div>
+									<dl>
+										<dt class="term"><script type="text/javascript">Capture(upgrad.legend)</script>: </dt>
+										<dd class="definition"><script type="text/javascript">Capture(hupgrad.right2)</script></dd>
+									</dl>
+								</div>
+							</div>
+							<div id="floatKiller"></div>
+				<!-- ======= statusinfo ====== -->
+				<div id="statusInfo"><script type="text/javascript">document.write("<div class='info'>" + status_basic.firmware_v + "&nbsp;V3.32</div>");document.write("<div class='info'>" + status_basic.curr_time + "&nbsp;2024-01-09 08:51:54</div>");querry_obj=new Querry();querry_obj.add("action", "logout");document.write("<div id='logout_div'>");document.write(loginlevel);document.write("&nbsp;<input id='logout' type='button'  value=\"" + login.logout + "\" onclick=querry_obj.send('/goform/websLogout')></div>");document.write("<div id='reboot_div'><input id='loginReboot' type='button'  value=\"" + login.Reboot + "\" onclick='RebootNow();'></div>");</script></div><script type="text/javascript">if( typeof(copy_right.FLYINGVOICE)!="undefined") document.write("<div id='web_bottom'><h2>" + copy_right.FLYINGVOICE + "</h2></div>");</script>
+			</div>
+		</div>
+	</body>
+</html>

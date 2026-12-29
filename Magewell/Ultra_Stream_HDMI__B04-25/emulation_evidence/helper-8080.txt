@@ -1,0 +1,15 @@
+2026-12-29T00:14:24+08:00
+2066061 /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -nographic -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /home/tangzhizhuo/lab_runs/B04-25/_work/v/tmp/mvp_microvm_udugpqq4/boot_profile.cpio.gz -append console=ttyAMA0 rdinit=/init -netdev user,id=n0,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:43303-192.168.0.1:80,hostfwd=tcp:127.0.0.1:43937-192.168.0.1:443,hostfwd=tcp:127.0.0.1:36995-192.168.0.1:8080 -device virtio-net-device,netdev=n0 -drive file=/home/tangzhizhuo/lab_runs/B04-25/_work/v/tmp/mvp_microvm_udugpqq4/vmstate.qcow2,format=qcow2,if=none,id=hd0 -device virtio-blk-device,drive=hd0 -serial unix:/home/tangzhizhuo/lab_runs/B04-25/_work/v/tmp/mvp_microvm_udugpqq4/ttyS0.sock,server,nowait -qmp unix:/home/tangzhizhuo/lab_runs/B04-25/_work/v/tmp/mvp_microvm_udugpqq4/qmp.sock,server,nowait -monitor none -no-reboot -pidfile /home/tangzhizhuo/lab_runs/B04-25/_work/v/tmp/mvp_microvm_udugpqq4/qemu.pid
+LISTEN 0      1          127.0.0.1:43937      0.0.0.0:*    users:(("qemu-system-arm",pid=2066061,fd=13))
+LISTEN 0      1          127.0.0.1:43303      0.0.0.0:*    users:(("qemu-system-arm",pid=2066061,fd=14))
+LISTEN 0      1          127.0.0.1:36995      0.0.0.0:*    users:(("qemu-system-arm",pid=2066061,fd=11))
+2026-12-29T00:14:33+08:00
+curl GET / 127.0.0.1:36995
+curl: (28) Operation timed out after 4001 milliseconds with 0 bytes received
+curl exit=28
+
+2026-12-29T00:14:49+08:00
+curl GET / 127.0.0.1:36995
+curl: (56) Recv failure: Connection reset by peer
+curl exit=56
+

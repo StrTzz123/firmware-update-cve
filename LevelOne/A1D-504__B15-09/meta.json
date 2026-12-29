@@ -1,0 +1,40 @@
+{
+  "id": "B15-09",
+  "vendor": "LevelOne",
+  "product": "A1D-504 IP camera (ACTi firmware A1D-504-S1.06.18-AC, HiSilicon Hi3516A, Linux 3.4.35)",
+  "title": "Unsigned firmware update: repackaged vendor package is flashed and its fw_upg_patch.sh runs as root via update?FIRMWARE_SAVE (no credentials on the emulated camera); online-upgrade index fetched over plain HTTP and dot-sourced as root",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); secondary CWE-345, CWE-94/CWE-78",
+  "cvss31": "7.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_15/levelone/A1D-504-S1.06.18-AC.upg",
+  "sha256": "5eaa21b3a057852f58dc2eafe35b6b63d53b6e01bfa109dfd298eacf28d27f1e",
+  "file_url": "https://download.level1.info/Project/Firmware/A1D-504-S1.06.18-AC.upg",
+  "report_date": "2026-12-29",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "rootfs /etc/init.d/firmware:84-112 - inactive kernel/rootfs partitions erased, raw tar members piped into nandwrite, package-supplied fw_upg_patch.sh executed as root",
+    "image/2.png": "rootfs /etc/init.d/auto_check_new_fw:13-51 - index fetched over plain HTTP with wget, then dot-sourced at line 38; its variables decide the next install",
+    "image/3.png": "Server verification (real command output): package SHA-256, tar member list, FW_INDEX_URL, aistreamer command strings with virtual addresses, fw_auto_upgrade and bootloader write commands",
+    "image/4_emulation.png": "QEMU full-system run, PoC 1: stand-in server log (GET /nocache/id=5927, Host download.acti.com, User-Agent Wget) and guest console - index shell lines executed with uid=0, attacker image written, package script uid=0 under 'firmware save 1 /tmp/new_fw.bin 0', markers present",
+    "image/5_emulation.png": "QEMU full-system run, PoC 2: POST /cgi-bin/cmd/update?FIRMWARE_SAVE with the re-packed vendor package and no credentials -> HTTP 200 OK; vendor kernel and rootfs members streamed into nandwrite, attacker lines in fw_upg_patch.sh run with uid=0, marker file written, then reboot"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armel (32-bit ARM EABI5 soft-float, glibc 2.16) - qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a15 -accel tcg -m 768M -smp 1, Debian vmlinuz-6.1.0-50-armmp, vendor UBIFS rootfs as initramfs with the unmodified vendor boot chain (/sbin/init -> rcS -> service -> streaming -> aistreamer, httpd on 80)",
+    "command": "unshare -Urn sh -c 'ip link set lo up; exec python3 -I poc/emu/run_vm_poc.py poc <out_dir> poc.cpio.gz'   (initramfs: python3 -I poc/emu/build_initramfs.py rootfs_hi3516a_2k_128k_64M.img <ubifs dir> ~/datasets/kernels/arm_virt poc/emu poc.cpio.gz; packages: python3 -I poc/build_poc.py <vendor .upg> <out>; exact QEMU command line in poc/emu/logs/qemu.cmd)",
+    "observed": "(1) GET /cgi-bin/update?USER=admin&PWD=&CHECK_NEW_FIRMWARE -> 401 Unauthorized without credentials and with HTTP Digest / Basic admin + empty password ('ERROR: 401, authentication settings are not set'), so the two commands aistreamer issues were run from the serial console with the vendor's own FW_INDEX_URL. (2) PoC 1: stand-in server received 'GET /nocache/id=5927 HTTP/1.1 | Host: download.acti.com | User-Agent: Wget'; console '[PAYLOAD-B15-09] shell lines inside the index fetched over plain HTTP executed: uid=0'; fw_auto_upgrade ENCODER fetched '/Project/Firmware/evil_auto.upg' (663-byte attacker package, foreign version string) and ran '/etc/init.d/firmware save 1 /tmp/new_fw.bin 0': flash_eraseall /dev/mtd3,/dev/mtd5, nandwrite stubs received 74+74 attacker bytes, '[PAYLOAD-B15-09] fw_upg_patch.sh from the attacker package is executing: uid=0 euid=0' (parent '/bin/sh /etc/init.d/firmware save 1 /tmp/new_fw.bin 0'); markers /var/run/PWNED_INDEX_SOURCE and PWNED_AUTO_UPGRADE = owned. (3) PoC 2: POST /cgi-bin/cmd/update?FIRMWARE_SAVE, multipart field URL_FIRMWARE_IMAGE, 57,265,454-byte body with the vendor package in which only fw_upg_patch/fw_upg_patch.sh differs, no credentials -> 'HTTP/1.1 200 OK' / 'OK'; console 'HttpFormParser: file:A1D-504-S1.06.18-AC-pwned.upg(57265259)', 'HandleFwSaveCmd', nandwrite stubs received 3,232,776 bytes sha256 07268d28... (vendor uImage) and 69,074,944 bytes sha256 bbf7c3d1... (vendor rootfs image), '[PAYLOAD-B15-09] fw_upg_patch.sh from the attacker package is executing: uid=0 euid=0' with parent '/bin/sh /etc/init.d/firmware save 1 /var/www/images/tmp/u300313 0', marker /var/run/PWNED_HTTP_UPLOAD = owned, then 'received SAVE_REBOOT command' and reboot. PoC 1 reproduced in four full runs, PoC 2 in three (final run logs in poc/emu/logs/).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Core claims dynamically confirmed with the unmodified vendor updater scripts and web daemon. Limits: no NAND in QEMU (nandwrite / flash_eraseall replaced in the initramfs copy by recording stubs, so the real flash write and the boot of the attacker image were not exercised); vendor 3.4.35 board kernel replaced by the Debian 6.1 armmp kernel; no camera hardware; the emulated camera has no provisioned account database, so the browser request that starts the online upgrade returned 401 and the upload handler's lack of authentication could not be compared with a provisioned camera; the on-path position was emulated with an /etc/hosts entry plus a stand-in HTTP server inside a route-less network namespace."
+  },
+  "notes": "Re-verified from a fresh extraction of the firmware (SHA-256 matches): gzip -> tar (7 members) -> ubireader_extract_files of the UBI image. Line numbers of /etc/init.d/firmware (20-39, 42-51, 53-62, 67-78, 84-86, 91, 95, 101, 108-112), bootloader (6-8), auto_check_new_fw (13, 38, 48-50), fw_auto_upgrade (7, 16, 18), default.conf:1195 and the aistreamer virtual addresses quoted in the original report are correct. Corrections vs. the original analysis report (analysis_batch_15/runs/B15-09/report.md): (1) the web upload path also skips the version.conf model-prefix comparison - aistreamer ran '/etc/init.d/firmware save 1 <file> 0' in emulation, so only the gzip test remains on that path (the report describes the comparison as the upload gate and only the auto-upgrade path as skipping it); (2) the upload handler POST /cgi-bin/cmd/update?FIRMWARE_SAVE processed the request without any credentials, while CHECK_NEW_FIRMWARE answered 401 to everything including the factory default admin / empty password - the report's assumption that the web update entries depend on the admin account (Issue 5) does not hold for the upload handler in the emulated state; (3) new aistreamer strings: '/etc/init.d/auto_check_new_fw %s %d' (0x2673bf), '/etc/init.d/fw_auto_upgrade ENCODER' (0x267484), 'CHECK_NEW_FIRMWARE' (0x267538), 'FIRMWARE_NETWORK' (0x26754b), 'URL_FIRMWARE_IMAGE' (0x2647fc); usr/sbin/flash_eraseall is a vendor wrapper script around flash_erase. Side observation, not scored: an empty unauthenticated multipart POST to FIRMWARE_SAVE stops the services and reboots the camera. CVSS: 8.5 scores the credential-free on-path path; 9.8 would apply if the upload endpoint is also unauthenticated on a provisioned camera (unverified). Existing Codex evidence in emulation_evidence/ (two boots, GET / = 200 identical to /WebUI/index.html) was verified and used as the boot baseline."
+}

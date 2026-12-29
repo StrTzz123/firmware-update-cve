@@ -1,0 +1,73 @@
+== qemu argv == /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -nographic -kernel /home/tangzhizhuo/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd /tmp/b1401emu/boot_profile.cpio.gz -append console=ttyAMA0 rdinit=/init -netdev user,id=n0,net=192.168.0.0/24,host=192.168.0.2,hostfwd=tcp:127.0.0.1:45509-192.168.0.1:80 -device virtio-net-device,netdev=n0 -drive file=/tmp/b1401emu/vmstate.qcow2,format=qcow2,if=none,id=hd0 -device virtio-blk-device,drive=hd0 -serial unix:/tmp/b1401emu/ttyS0.sock,server,nowait -qmp unix:/tmp/b1401emu/qmp.sock,server,nowait -monitor none -no-reboot -pidfile /tmp/b1401emu/qemu.pid
+== boot == {"ok": true, "boot_s": 11.84343598689884, "host_port": 45509, "initramfs": "/tmp/b1401emu/boot_profile.cpio.gz", "firmware_id": "B14-01", "provenance_keys": 0, "builtin_shims_applied": {}, "shims_failed": [], "port_forwards": {"80": 45509}, "init_daemons": [], "snapshots": ["Snap_init", "Snap_pre"]}
+== host_port == 45509
+== guest serial console (run.sh output) ==
+--- guest: stub the DECT baseband loader (no 8000000.css in QEMU)
+--- guest: mount tmpfs on /hlfs
+--- guest: start /usr/bin/voip with the tracer shim
+[    8.529252] process 'vendor_root/usr/bin/voip' started with executable stack
+[   10.326636] device eth0 entered promiscuous mode
+--- waited 60 s
+2
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+(no rows: nothing is listening -- the embedded civetweb server never started)
+== /tmp/voip.log (vendor stderr + tracer output), run 1 ==
+1:segv shim loaded
+2:tracer: seize pid=170 ret=0
+4:tracer: setoptions ret=0
+45:tracer: event 3 tid=170 msg=178
+373:[00-00 00:00:00 00:00:05] I/HPRFileManager: (292) HPR FileManager build dir [tracer: event 3 tid=178 msg=181
+379:CRASH tid=178 sig=11 code=0x00000001 addr=0x0000006c pc=0x00000000 lr=0x00000000 sp=0x00000000
+382:SYS tid=170 nr=407 a0=0x00000000 a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+383:SYS tid=170 nr=407 a0=0xfffffdfc a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+384:SYS tid=170 nr=240 a0=0x007a4bb0 a1=0x00000081 a2=0x00000001 pc=0x43694344
+385:SYS tid=184 nr=240 a0=0x00000000 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+386:SYS tid=184 nr=240 a0=0xb6029614 a1=0x00000081 a2=0x00000001 pc=0x43694344
+387:SYS tid=184 nr=240 a0=0x00000001 a1=0x00000081 a2=0x00000001 pc=0x43694344
+388:SYS tid=184 nr=240 a0=0x007a4bb0 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+389:SYS tid=183 nr=240 a0=0x00000000 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+390:SYS tid=183 nr=240 a0=0xb6029614 a1=0x00000189 a2=0x00000001 pc=0x436938e4
+391:SYS tid=170 nr=240 a0=0x00000001 a1=0x00000081 a2=0x00000001 pc=0x43694344
+392:SYS tid=170 nr=119 a0=0x00000000 a1=0x00000081 a2=0x00000001 pc=0x43562e98
+393:SYS tid=170 nr=407 a0=0xfffffffc a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+394:SYS tid=170 nr=407 a0=0x00000000 a1=0x00000000 a2=0xbef0ecd8 pc=0x435ce590
+395:SYS tid=178 nr=407 a0=0x00000000 a1=0x00000000 a2=0xb69c6a00 pc=0x435ce590
+396:SYS tid=178 nr=33 a0=0x0067cdec a1=0x00000000 a2=0xb69c74c4 pc=0x435f98d0
+397:SYS tid=178 nr=33 a0=0xfffffffe a1=0x00000000 a2=0xb69c74c4 pc=0x435f98d0
+398:CRASH tid=178 sig=11 code=0x00000001 addr=0x0000006c pc=0x00000000 lr=0x00000000 sp=0x00000000
+417:HANDLER sig=11 pc=0x00000000 lr=0x00000000 fault=0x00000000
+== run 2: the NULL-call thread is parked instead of killed; 60 s later ==
+--- waited 60 s
+2
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+(voip.log line 499511: CRASH tid=180 sig=11 addr=0x0000006c pc=0x00000000; the full log holds 15 'CRASH tid=180' and 15 'PARKED tid=180' lines)
+== HTTP probes to the forwarded guest port 80, no credentials ==
+== probe page (login-protected control): GET / (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe skip_rom_check: GET /skip_rom_check (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe enable_abyss_autotest: GET /enable_abyss_autotest (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe enable_autotest_api: GET /enable_autotest_api (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe allow_to_upgrade_boot: GET /allow_to_upgrade_boot (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe upgrade_boot: GET /upgrade_boot (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe upgrade_oem_file: GET /upgrade_oem_file (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>
+== probe upgrade_upload: POST /upgrade_upload (headers={'Content-Type': 'multipart/form-data; boundary=----X'}, body_bytes=159)
+   resp_bytes: 14
+<recv timeout>
+== probe Abyss UpgradeTest: GET /Abyss/UpgradeTest?url=http://192.168.0.2/x.rom (headers=None, body_bytes=0)
+   resp_bytes: 14
+<recv timeout>

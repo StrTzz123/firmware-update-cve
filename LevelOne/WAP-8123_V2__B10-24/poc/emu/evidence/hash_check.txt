@@ -1,0 +1,11 @@
+offline check: python3 crypt.crypt(<password>, <hash captured in the guest>) == <hash>
+firmware zip sha256 73b2cb5148c75b40d952a1883f17928c2dd2735081595afb022d7b9c0b579ebe
+mac/1_login_hardcoded.log (after boot)                         MATCH     password='476t*_f0%g09y'
+                                                               hash $1$eDo7eq1r$PbfGMeUhN/hgIhUxSchRO1
+mac/3_admin_change_and_reboot.log (after admin chpasswd)       MATCH     password='B10-24-Admin-Set-Pw-2026'
+                                                               hash $1$x4iZxLxK$4p591DETu05UmXZDqSeLY.
+mac/3d_login_hardcoded_after_reboot.log (after reboot)         MATCH     password='476t*_f0%g09y'
+                                                               hash $1$pXFhwHgD$e/Pl1.5sQszlox6Y6J7qL1
+nomac/1_no_login_shell.log (invalid-MAC boot)                  MATCH     password='476t*_f0%g09y'
+                                                               hash $1$/bM6TSbX$QgsaqcGeG4.mw8bkCNYF30
+control: same hash vs the admin password -> no match (as expected)

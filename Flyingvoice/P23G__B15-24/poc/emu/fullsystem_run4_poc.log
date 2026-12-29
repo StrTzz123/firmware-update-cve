@@ -1,0 +1,388 @@
+cat: can't open '/proc/uptime': No such file or directory
+[LAB] B15-24 PoC monitor; uptime 
+/lab/poc.sh: line 6: can't create /proc/sys/kernel/modprobe: nonexistent directory
+[LAB] rcS returned marker: yes; uptime 149.13 26.08
+[LAB] uname: Linux 4.19.0-21-4kc-malta mips
+[LAB] dev_manage: sw_version= hw_device= product_id= has_image_signing=''
+[LAB] upgrade_result before tests: ''
+[LAB] flash devices in this VM: /proc/mtd=absent /dev/upgradedev=absent
+[LAB] attacker file etc_ro/rc.d/S97lab_marker inside the VM's vendor rootfs: absent (expected: absent)
+[LAB] LD_PRELOAD=/tmp/devmgr_shim.so exported for the vendor processes started below (status store only)
+[LAB] syslog daemon pid: '' ; /dev/log: ls: /dev/log: No such file or directory
+[LAB] dev_manage: sw_version=V0.13.9.2 hw_device=P23G product_id=p2x_flyingvoice loader_ver=0.1 has_image_signing=''
+
+##### CASE 1: vendor image, unmodified (baseline)
+$ curl -L -o /tmp/orig.bin http://10.0.2.2:8000/orig.bin
+curl exit code: 0 ; size: 21003441 ; md5sum: 803518c1771fffc990205fec08f33098
+$ dd if=/tmp/orig.bin bs=1 count=37 2>/dev/null | tr '\0' ' '
+magic=67885285 APP=0x10000 0x13f7cb1 
+$ mtd_op -w -t firmware -f /tmp/orig.bin
+[shim] status_set("upgrade_result", "")
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=67885285---------
+DEBUG::::-----------magic_num = 67885285---------
+DEBUG::::-----------app_buff = 0x10000 0x13f7cb1 0x957b V0.13.9---------
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("hw_version") -> "1"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("loader_ver") -> "0.1"
+[shim] status_set("now_upgrade_swver", "V0.13.9")
+APP size=20937905 start=1989902336 crc=38267
+[shim] status_get("has_image_signing") -> ""
+[shim] status_get("no_allow_downgrade") -> ""
+[syslog->stderr] [EX]Update software fail! zimage_index-ERROR
+[shim] status_set("upgrade_result", "fail")
+mtd_op exit code: 0
+$ dev_manage stat_get upgrade_result
+fail
+--- status store file /tmp/.lab_devmgr_store:
+now_upgrade_swver=V0.13.9
+upgrade_result=fail
+##### END CASE 1
+$ rm /tmp/orig.bin
+
+##### CASE 2: forged image: rebuilt rootfs with attacker file etc_ro/rc.d/S97lab_marker, header CRC16 re-stamped
+$ curl -L -o /tmp/forged.bin http://10.0.2.2:8000/forged.bin
+curl exit code: 0 ; size: 21007537 ; md5sum: 89d622d3c8f6eaff45612eb4fdbe8da0
+$ dd if=/tmp/forged.bin bs=1 count=37 2>/dev/null | tr '\0' ' '
+magic=67885285 APP=0x10000 0x13f8cb1 
+$ mtd_op -w -t firmware -f /tmp/forged.bin
+[shim] status_set("upgrade_result", "")
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=67885285---------
+DEBUG::::-----------magic_num = 67885285---------
+DEBUG::::-----------app_buff = 0x10000 0x13f8cb1 0xecad V0.13.9---------
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("hw_version") -> "1"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("loader_ver") -> "0.1"
+[shim] status_set("now_upgrade_swver", "V0.13.9")
+APP size=20942001 start=1990918144 crc=60589
+[shim] status_get("has_image_signing") -> ""
+[shim] status_get("no_allow_downgrade") -> ""
+[syslog->stderr] [EX]Update software fail! zimage_index-ERROR
+[shim] status_set("upgrade_result", "fail")
+mtd_op exit code: 0
+$ dev_manage stat_get upgrade_result
+fail
+--- status store file /tmp/.lab_devmgr_store:
+now_upgrade_swver=V0.13.9
+upgrade_result=fail
+##### END CASE 2
+
+##### CASE 3: forged body but stale vendor header CRC16 (0x957b) - the only content check
+$ curl -L -o /tmp/forged_nocrc.bin http://10.0.2.2:8000/forged_nocrc.bin
+curl exit code: 0 ; size: 21003441 ; md5sum: 58f6709a74bd6b38d5ec0fc58b1438fe
+$ dd if=/tmp/forged_nocrc.bin bs=1 count=37 2>/dev/null | tr '\0' ' '
+magic=67885285 APP=0x10000 0x13f7cb1 
+$ mtd_op -w -t firmware -f /tmp/forged_nocrc.bin
+[shim] status_set("upgrade_result", "")
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=67885285---------
+DEBUG::::-----------magic_num = 67885285---------
+DEBUG::::-----------app_buff = 0x10000 0x13f7cb1 0x957b V0.13.9---------
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("hw_version") -> "1"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("loader_ver") -> "0.1"
+[shim] status_set("now_upgrade_swver", "V0.13.9")
+APP size=20937905 start=1990189056 crc=38267
+[shim] status_get("has_image_signing") -> ""
+[shim] status_get("no_allow_downgrade") -> ""
+[syslog->stderr] [EX]Update software fail! zimage_index-ERROR
+[shim] status_set("upgrade_result", "fail")
+mtd_op exit code: 0
+$ dev_manage stat_get upgrade_result
+fail
+--- status store file /tmp/.lab_devmgr_store:
+now_upgrade_swver=V0.13.9
+upgrade_result=fail
+##### END CASE 3
+$ rm /tmp/forged_nocrc.bin
+
+##### CASE 4: vendor image with magic=00000000
+$ curl -L -o /tmp/badmagic.bin http://10.0.2.2:8000/badmagic.bin
+curl exit code: 0 ; size: 21003441 ; md5sum: d22f9dae81b37bbbf3709cb2b7163587
+$ dd if=/tmp/badmagic.bin bs=1 count=37 2>/dev/null | tr '\0' ' '
+magic=00000000 APP=0x10000 0x13f7cb1 
+$ mtd_op -w -t firmware -f /tmp/badmagic.bin
+[shim] status_set("upgrade_result", "")
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=00000000---------
+[syslog->stderr] [EX]The file /tmp/badmagic.bin is wrong.
+[shim] status_set("upgrade_result", "fail_firmware_err")
+mtd_op exit code: 0
+$ dev_manage stat_get upgrade_result
+fail_firmware_err
+--- status store file /tmp/.lab_devmgr_store:
+now_upgrade_swver=V0.13.9
+upgrade_result=fail_firmware_err
+##### END CASE 4
+$ rm /tmp/badmagic.bin
+
+##### CASE 5: vendor script chain, as goahead runs it after an upload of /tmp/forged.bin
+[shim] status_set("goahead_firmware_download_process_end", "true")
+$ upgrade_file_check.sh goahead /tmp/forged.bin
+cat: can't open '/var/run/upgrade_file_check.pid': No such file or directory
+[shim] status_set("upgrade_file_check_status", "CHECKING")
+[shim] status_set("goahead_firmware_download_process_end", "")
+[shim] status_get("goahead_firmware_download_process_end") -> ""
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_set("upgrade_tpye", "phone")
+[shim] status_set("upgrading_fw", "1")
+[shim] status_set("now_is_in_ramdisk_mode", "1")
+[shim] status_get("cpld_hw_alias") -> ""
+[shim] status_get("has_camera_settings") -> ""
+killall: DiagnosticLog: no process killed
+[shim] status_get("event_sub_upgrade") -> ""
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("has_lte") -> ""
+[shim] status_get("has_lte_mt7628") -> ""
+[shim] status_get("hw_watchdog_on") -> ""
+[shim] status_get("has_voip_tls") -> ""
+[shim] status_get("has_https_fax") -> ""
+[shim] status_get("upgrading_fw") -> "1"
+stop ipphone ...
+OK
+/usr/sbin/ipphone.sh exit!!!
+rm: can't remove '/var/run/voip.pid': No such file or directory
+sh: can't kill pid 25599: No such process
+killall: udhcpc: no process killed
+killall: ipconflict: no process killed
+killall: ntpclient: no process killed
+killall: updateNetState: no process killed
+killall: log2netusb: no process killed
+killall: ntpd: no process killed
+killall: lldpd: no process killed
+Will delete all voice files, because system will be upgraded.
+[shim] status_get("phone_gui_server_port") -> ""
+Usage: sendmenu "string" or sendmenu ip port "string" 
+killall: provision: no process killed
+killall: trfv: no process killed
+killall: support_evox_service: no process killed
+killall: snmpd: no process killed
+killall: lcdgui: no process killed
+[shim] status_set("goahead_upgrade_display", "true")
+[shim] status_set("upgrade_file_check_status", "CHECKEND")
+[shim] status_get("upgrade_file_check_status") -> "CHECKEND"
+[shim] status_get("goahead_upgrade_display") -> "true"
+[shim] status_get("upgrade_tpye") -> "phone"
+[shim] status_get("upgrade_file_check_results") -> ""
+upgrade_file_check_status=CHECKEND goahead_upgrade_display=true upgrade_tpye=phone upgrade_file_check_results=''
+[LAB] poc finished
+[LAB] /var/updateprocess present (empty): yes - mtd_op update_start() fopen()s it
+$ upgrade_firmware.sh goahead /tmp/forged.bin
+[shim] status_get("upgrade_tpye") -> "phone"
+[shim] status_set("is_firmware_upgrading", "1")
+[shim] status_set("has_upgrade_by", "goahead")
+failed to insert /lib/modules/upgrade.ko
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+module is not loaded
+[shim] status_get("product_id") -> "p2x_flyingvoice"
+[shim] status_get("custom") -> ""
+[shim] status_get("vendor") -> ""
+[shim] status_get("cambium_agent") -> ""
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("use_wpa_supplicant_28") -> ""
+[shim] status_get("has_lcdgui") -> ""
+[shim] status_get("watchdog_provider") -> ""
+killall: watchdog: no process killed
+[shim] status_get("has_camera_settings") -> ""
+sh: can't kill pid 26743: No such process
+killall: update_local_phonebook: no process killed
+killall: networkd: no process killed
+killall: looptask: no process killed
+killall: udhcpc: no process killed
+killall: ipconflict: no process killed
+killall: ntpclient: no process killed
+killall: updateNetState: no process killed
+killall: log2netusb: no process killed
+killall: ntpd: no process killed
+killall: lldpd: no process killed
+killall: looptask: no process killed
+[shim] status_get("has_upgrade_by") -> "goahead"
+killall: provision: no process killed
+killall: trfv: no process killed
+[shim] status_get("cpu") -> ""
+rm: can't remove '/media/bin/iptables': No such file or directory
+rm: can't remove '/media/bin/wscd': No such file or directory
+rm: can't remove '/media/bin/ip6tables': No such file or directory
+rm: can't remove '/media/bin/pppd': No such file or directory
+rm: can't remove '/media/bin/ip': No such file or directory
+rm: can't remove '/media/bin/l2tpv3tun': No such file or directory
+rm: can't remove '/media/sbin/openvpn': No such file or directory
+rm: can't remove '/media/sbin/ldapsearch': No such file or directory
+rm: can't remove '/media/sbin/curl': No such file or directory
+rm: can't remove '/media/sbin/goahead': No such file or directory
+cp: omitting directory '/lib/firmware'
+cp: omitting directory '/lib/functions'
+cp: omitting directory '/lib/modules'
+cp: omitting directory '/lib/netifd'
+cp: omitting directory '/lib/network'
+cp: omitting directory '/lib/preinit'
+cp: omitting directory '/lib/upgrade'
+cp: omitting directory '/lib/wifi'
+rm: can't remove '/media/lib/libcrypto.*': No such file or directory
+cp: omitting directory '/usr/lib/ebtables'
+cp: omitting directory '/usr/lib/engines-1.1'
+cp: omitting directory '/usr/lib/iptables'
+cp: omitting directory '/usr/lib/opkg'
+cp: omitting directory '/usr/lib/pppd'
+cp: omitting directory '/usr/lib/sasl2'
+rm: can't remove '/media/usr/lib/libldap.*': No such file or directory
+[shim] status_get("lcd_type") -> ""
+cp: can't stat '/oldrootfs/opt/etc_ro/web/style/*': No such file or directory
+cp: can't stat '/oldrootfs/opt/etc_ro/web/lang_pack/language_en.js': No such file or directory
+cp: can't stat '/oldrootfs/opt/etc_ro/web/js': No such file or directory
+cp: can't stat '/oldrootfs/opt/etc_ro/web/cgi-bin': No such file or directory
+cp: can't stat '/oldrootfs/opt/etc_ro/web/adm': No such file or directory
+cp: can't stat '/oldrootfs/opt/etc_ro/web/index.asp': No such file or directory
+[shim] status_get("has_mt7530_switch") -> ""
+[shim] status_get("wan_port_num") -> ""
+swconfig list
+swconfig dev <dev> [port <port>|vlan <vlan>] (help|set <key> <value>|get <key>|load <config>|show)
+swconfig list
+swconfig dev <dev> [port <port>|vlan <vlan>] (help|set <key> <value>|get <key>|load <config>|show)
+[shim] status_get("lcd_type") -> ""
+/sbin/upgrade_firmware.sh: line 74: can't create /proc/ks_lcd_bmp: nonexistent directory
+/sbin/upgrade_firmware.sh: line 75: can't create /proc/ks_lcd_bmp: nonexistent directory
+/sbin/upgrade_firmware.sh: line 76: can't create /proc/ks_lcd_bmp: nonexistent directory
+goahead upgrade====>free Mem: 112128
+[syslog->stderr] [EX]free Mem: 112128
+to update firmware
+[syslog->stderr] [EX]to update firmware
+/sbin/upgrade_firmware.sh: line 90: can't create /sys/devices/platform/10000000.palmbus/10000900.i2c/i2c-0/0-0051/ms51-dev/ms51_reg: nonexistent directory
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=67885285---------
+DEBUG::::-----------magic_num = 67885285---------
+DEBUG::::-----------app_buff = 0x10000 0x13f8cb1 0xecad V0.13.9---------
+grep: /etc_ro/dev.conf: No such file or directory
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("hw_version") -> "1"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("loader_ver") -> "0.1"
+[shim] status_set("now_upgrade_swver", "V0.13.9")
+APP size=20942001 start=1990733824 crc=60589
+[shim] status_get("has_image_signing") -> ""
+[shim] status_get("no_allow_downgrade") -> ""
+[syslog->stderr] [EX]Update software fail! zimage_index-ERROR
+[shim] status_set("upgrade_result", "fail")
+[shim] status_get("upgrade_result") -> "fail"
+Update failed,Re-Upgrade
+[syslog->stderr] [EX]Update failed,Re-Upgrade
+/sbin/upgrade_firmware.sh: line 106: save_upgrade_err_msg.sh: not found
+goahead upgrade====>free Mem: 112136
+[syslog->stderr] [EX]free Mem: 112136
+to update firmware
+[syslog->stderr] [EX]to update firmware
+/sbin/upgrade_firmware.sh: line 90: can't create /sys/devices/platform/10000000.palmbus/10000900.i2c/i2c-0/0-0051/ms51-dev/ms51_reg: nonexistent directory
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=67885285---------
+DEBUG::::-----------magic_num = 67885285---------
+DEBUG::::-----------app_buff = 0x10000 0x13f8cb1 0xecad V0.13.9---------
+grep: /etc_ro/dev.conf: No such file or directory
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("hw_version") -> "1"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("loader_ver") -> "0.1"
+[shim] status_set("now_upgrade_swver", "V0.13.9")
+APP size=20942001 start=1990459392 crc=60589
+[shim] status_get("has_image_signing") -> ""
+[shim] status_get("no_allow_downgrade") -> ""
+[syslog->stderr] [EX]Update software fail! zimage_index-ERROR
+[shim] status_set("upgrade_result", "fail")
+[shim] status_get("upgrade_result") -> "fail"
+Update failed,Re-Upgrade
+[syslog->stderr] [EX]Update failed,Re-Upgrade
+/sbin/upgrade_firmware.sh: line 106: save_upgrade_err_msg.sh: not found
+goahead upgrade====>free Mem: 112144
+[syslog->stderr] [EX]free Mem: 112144
+to update firmware
+[syslog->stderr] [EX]to update firmware
+/sbin/upgrade_firmware.sh: line 90: can't create /sys/devices/platform/10000000.palmbus/10000900.i2c/i2c-0/0-0051/ms51-dev/ms51_reg: nonexistent directory
+[shim] status_get("buildtime") -> "202604281549"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("has_raisecom_header") -> ""
+DEBUG::::-----------head_buff = magic=67885285---------
+DEBUG::::-----------magic_num = 67885285---------
+DEBUG::::-----------app_buff = 0x10000 0x13f8cb1 0xecad V0.13.9---------
+grep: /etc_ro/dev.conf: No such file or directory
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("hw_version") -> "1"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("loader_ver") -> "0.1"
+[shim] status_set("now_upgrade_swver", "V0.13.9")
+APP size=20942001 start=1990819840 crc=60589
+[shim] status_get("has_image_signing") -> ""
+[shim] status_get("no_allow_downgrade") -> ""
+[syslog->stderr] [EX]Update software fail! zimage_index-ERROR
+[shim] status_set("upgrade_result", "fail")
+[shim] status_get("upgrade_result") -> "fail"
+Update failed,Re-Upgrade
+[syslog->stderr] [EX]Update failed,Re-Upgrade
+/sbin/upgrade_firmware.sh: line 106: save_upgrade_err_msg.sh: not found
+swconfig list
+swconfig dev <dev> [port <port>|vlan <vlan>] (help|set <key> <value>|get <key>|load <config>|show)
+swconfig list
+swconfig dev <dev> [port <port>|vlan <vlan>] (help|set <key> <value>|get <key>|load <config>|show)
+[shim] status_get("upgrade_result") -> "fail"
+[shim] status_get("sw_version") -> "V0.13.9.2"
+[shim] status_get("now_upgrade_swver") -> "V0.13.9"
+[shim] status_set("upgrade_finish", "1")
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_get("upgrade_web_finish") -> ""
+[shim] status_set("is_firmware_upgrading", "0")
+[shim] status_get("phonebook_save_partition") -> ""
+[shim] status_get("call_record_save_partition") -> ""
+[shim] status_get("message_save_partition") -> ""
+[shim] status_get("is_firmware_upgrading") -> "0"
+[syslog->stderr] [EX]system reboot by goahead
+[shim] status_get("hw_device") -> "P23G"
+[shim] status_get("product_id") -> "p2x_flyingvoice"
+[shim] status_get("quick_start") -> ""
+[shim] status_get("event_sub_reboot") -> ""
+[shim] status_get("fvACSNotifyEnable") -> ""
+sh: 1: unknown operand
+[shim] status_get("event_sub_reboot") -> ""

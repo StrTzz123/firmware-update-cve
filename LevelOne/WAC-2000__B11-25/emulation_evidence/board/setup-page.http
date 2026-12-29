@@ -1,0 +1,1717 @@
+HTTP/1.1 200 OK
+Vary: Accept-Encoding
+Content-Type: text/html
+Accept-Ranges: bytes
+ETag: "2767650436"
+Last-Modified: Wed, 26 Apr 2023 06:47:52 GMT
+Content-Length: 72102
+Connection: close
+Date: Mon, 28 Dec 2026 11:41:08 GMT
+Server: lighttpd/1.4.50
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title></title>
+    <link type="text/css" href="/public/css/element.css" rel="stylesheet" />
+	<link type="text/css" href="../../css/style.css" rel="stylesheet" />
+	<script type="text/javascript" src="/public/js/vue.js"></script>
+    <script type="text/javascript" src="/public/js/jquery-1.7.2.min.js"></script>
+    <script type="text/javascript" src="/public/js/element.js"></script>
+	<script type="text/javascript" src="/public/lang/b28n.js"></script>
+	<script type="text/javascript" src="/public/js/wizard_config.js"></script>
+	<script type="text/javascript" src="/public/js/cookie.js" ></script>
+	
+    <script>
+		if($.cookie("thisLang")==undefined||$.cookie("thisLang")==null||$.cookie("thisLang")==""){
+			window.location = "/index.html";
+		}
+		var lang = $.cookie("thisLang");
+		Butterlate.setTextDomain(lang,"acmanage");
+		Butterlate.setTextDomain(lang,"check_input");
+	</script>
+	
+	<script>
+		var lang = "";
+		if($.cookie('is_first')!="2"){
+			$.ajax({
+				type: "POST",
+				dataType: 'json',
+				url: "/cgi-bin/login",
+				processData: false,
+				data:'opcode=1&username='+encodeURIComponent(wizard_info.login_uname)+'&password='+encodeURIComponent(wizard_info.login_pwd),
+				async: false,
+				success:function(r)
+				{
+					
+					if(Number(r.result) == 1){
+						if(Number(r.check_mac)==1){
+							$.cookie("stork",r.token,{ path: '/' });
+						}else{
+							alert(_("mac_error_tip"))
+							window.location.href = '/desktop/views/system/mac_error.html';
+						}
+					}else{
+						main_content.loading = false;
+						showMessage(false,_("login_pwd_username_err"),"error",1500);
+					}				
+				},
+				timeout: 20000
+			});
+		}		
+	</script>	
+	<script type="text/javascript" src="/public/js/common.js"></script>
+	<script type="text/javascript" src="/public/js/check_lib.js"></script>
+	<script type="text/javascript" src="/public/js/element.lang.js"></script>
+	<script type="text/javascript" src="../../js/menu.js"></script>
+    <style>
+    	.el-tabs__item{padding: 0 40px;font-size: 12px; color:#c9cdcf;height: 30px;line-height: 30px;}
+    	.el-table td, .el-table th{padding: 2px 0;}
+    	.el-tabs--top.el-tabs--card>.el-tabs__header .el-tabs__item:nth-child(1){padding-left: 26px;padding-right: 26px;}
+        .el-tabs--top.el-tabs--card>.el-tabs__header .el-tabs__item:nth-child(2){padding-left: 26px;padding-right: 26px;}
+		.el-tabs--top.el-tabs--card>.el-tabs__header .el-tabs__item:nth-child(3){padding-left: 26px;padding-right: 26px;}
+		.el-tabs__nav-scroll{margin-left: 33% !important;}
+		
+		.el-form-item {margin-bottom: 12px;}
+		.el-step__head.is-success,.el-step__head.is-process {
+			color: #2DCCC0;
+    		border-color: #2DCCC0;
+		}
+		.el-step__title.is-success ,.el-step__description.is-success,.el-step__title.is-process{
+			font-weight: 100;
+			color: #2DCCC0;
+		}
+		.step1 { background: url(../../images/bq01.png); width: 130px; height: 39px; padding-left: 20px; }
+		.step2 { background: url(../../images/bq02.png); width: 130px; height: 39px; padding-left: 20px; }
+		.step3 { background: url(../../images/bq03.png); width: 130px; height: 39px; padding-left: 20px; }
+		.step1,.step2,.step3 { color:#56c5d4; font-size: 13px; line-height: 31px; display: inline-block;}
+		.jtimg { margin: 0 40px;}
+    </style>
+</head>
+<body>
+    <div id="window_content" v-loading.fullscreen.lock="loading" :element-loading-text="dev_loading" element-loading-background="rgba(255, 255, 255, 0.6)" v-cloak>
+    	<header-countent :f_active="active" :is_hidden="isFirst=='2'?false:true"></header-countent>
+		<div class="clear"></div>
+		<div class="top_box" v-show="skip==-2" >
+			<h1 class="green_font align_c" style="line-height: 40px; margin-top: 10%;">{{_("setup_text1")}}</h1>
+			<p class="green_font align_c" style="line-height: 40px; font-size: 16px;">{{_("setup_text8")}}</p>
+		</div>
+		<div style="width: 400px; margin: 40px auto;" >
+			<el-form label-width="150px" :model="formPwd"  label-position="left" size="medium" v-show="skip==-2" >
+				<el-form-item :label="_('setup_text18')" required>
+					<el-input  v-model="formPwd.username" ></el-input>
+			  </el-form-item>
+				<el-form-item :label="_('system_new_pwd')" required>
+					  <el-input v-model="formPwd.newPwd" show-password></el-input>
+				</el-form-item>
+				<el-form-item :label="_('system_renew_pwd')" required>
+					  <el-input v-model="formPwd.confirmPwd" show-password></el-input>
+				</el-form-item>
+				<el-form-item label="">
+					<el-button type="primary" class="frt m_t_20" size="mini" @click="upwdConfirm">{{_("btn_sure")}}</el-button>
+				</el-form-item>
+			</el-form>
+		</div>
+		<div  style="width: 700px; margin: 40px auto;" class="version_color" v-show="skip==-1">
+			<div>
+				<img src="../../images/kspz.png" width="40" height="40" style="vertical-align: top;" />
+				<span class="font_b" style="font-size: 26px; line-height: 40px; color: #56c5d4; padding-left: 20px;">{{_("setup_text9")}}</span>
+			</div>
+			<el-divider></el-divider>
+			<div style=" font-size: 14px;">
+				{{_("setup_text10")}}
+			</div>
+			<br /><br />
+			<p style="line-height:50px; font-size: 14px;">
+				{{_("setup_text11")}}
+			</p>
+			<div class="step1 align_c">
+				{{_("wireless_settings")}}
+			</div>
+			<img src="../../images/jt.png" class="v_align_m jtimg" />
+			<div class="step2 align_c">
+				{{_('setup_text13')}}
+			</div>
+			<img src="../../images/jt.png" class="v_align_m jtimg" />
+			<div class="step3 align_c">
+				{{_("other_settings")}}
+			</div>
+			<br /><br />
+			<div class="align_r" style="margin-top: 100px;">
+				<el-button size="mini"  @click="goset('main')" style="">{{_("setup_text15")}}</el-button>
+				<el-button size="mini" type="primary" @click="goset('quick')" style="">{{_("setup_text9")}}</el-button>
+			</div>
+			
+		</div>
+		<div style="width: 660px; margin: 40px auto;"  v-show="skip>=0">
+			<el-steps :space="300" :active="skip" align-center finish-status="success"  >
+				<el-step :title="_('wireless_settings')" description=""></el-step>
+				<el-step :title="_('setup_text13')" description=""></el-step>
+				<el-step :title="_('other_settings')" description=""></el-step>
+			</el-steps>
+			<div class="model_set m_t_30" v-show="skip==0" >
+				<el-tabs v-model="activeModel" v-cloak >
+					<el-tab-pane :label="_('wireless_settings')" name="model_2">&nbsp;</el-tab-pane>
+					<!-- <el-tab-pane :label="_('wireless_5G')" name="model_5">&nbsp;</el-tab-pane> -->
+				</el-tabs>
+				<el-form v-if="w_from.length>0"  label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" v-cloak>
+					<el-form-item :label="_('wireless status')">
+						<el-radio v-model="showModelForm[activeModel].m_vap[0].m_wlan_enable" label="1">{{_("wireless enable")}}</el-radio>
+						<el-radio v-model="showModelForm[activeModel].m_vap[0].m_wlan_enable" label="0">{{_("wan_type_none")}}</el-radio>
+					</el-form-item>
+					<el-form-item :label="_('wifi_name')">
+						<el-input :disabled="showModelForm[activeModel].m_vap[0].m_wlan_enable=='0'" v-model="showModelForm[activeModel].m_vap[0].m_ssid" maxlength="32" class="flt"  ></el-input>
+						<!-- <el-checkbox  :disabled="showModelForm[activeModel].m_vap[0].m_wlan_enable=='0'" true-label="1" false-label="0"  class="frt" v-model="showModelForm[activeModel].m_vap[0].m_wlan_hide_ssid">{{_("hide_wifi")}}</el-checkbox> -->
+					</el-form-item>
+					<!-- <el-form-item :label="activeModel=='model_2'?_('2G_mode'):_('5G_mode')">
+						<el-select  :disabled="showModelForm[activeModel].m_vap[0].m_wlan_enable=='0'" v-model="showModelForm[activeModel].m_wirelessmode" style="width: 100%;">
+							<el-option
+								v-for="(item,index) in phymode[activeModel]" 
+								:key="index" 
+								:label="item.text" 
+								:value="item.value"
+							>
+							</el-option>
+						</el-select>
+					</el-form-item> -->
+					
+					<el-form-item :label="_('ac_encrypt')">
+						<el-select  :disabled="showModelForm[activeModel].m_vap[0].m_wlan_enable=='0'" v-model="showModelForm[activeModel].m_vap[0].enc_code" @change="$forceUpdate()" style="width: 100%;">
+							<el-option
+								v-for="(item,index) in enc_list" 
+								:key="index" 
+								:label="item.text" 
+								:value="item.value"
+							>
+							</el-option>
+						</el-select>
+					</el-form-item>
+					<el-form-item :label="_('wan_userpwd')" v-show="showModelForm[activeModel].m_vap[0].enc_code!='1,9'" >
+						<el-input  :disabled="showModelForm[activeModel].m_vap[0].m_wlan_enable=='0'" show-password v-model="showModelForm[activeModel].m_vap[0].m_psk_keystr"  maxlength="63" ></el-input>
+					</el-form-item>
+				</el-form>
+			</div>
+			<div class="model_set m_t_30" v-show="skip==1">
+				<el-tabs v-model="activeNet"  >
+					<el-tab-pane :label="_('main_menu_wan')" name="net_wan">
+						<el-form label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" >
+							<el-form-item :label="_('internet_access')">
+								<el-select v-model="internet_access" :placeholder="_('please_choose')" style="width: 100%;" @change="internetAccessChange">
+									<el-option	
+										v-for="(item, index) in wan_choose_list"
+										:key="item.value" 
+										:label="item.text" 
+										:value="item.value">
+									</el-option>
+								</el-select>
+							</el-form-item>
+						</el-form>
+						<el-form label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" v-if="internet_access=='0'">
+							<el-form-item :label="_('wan_static_ip')">
+								<el-input v-model="wan_static_ip" id="wan_static_ip_set" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('lan_setting_subnet')">
+								<el-input v-model="static_subnet" id="wan_static_setting_subnet" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_static_gw')">
+								<el-input v-model="static_gw" id="wan_static_gw" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item label="MTU" >
+								<el-input v-model="static_ac_mtu" maxlength="4">
+									<span slot="suffix" class="gray_white_fonts">(1400-1500)</span>
+								</el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_set_dns1')">
+								<el-input v-model="static_set_dns1" id="static_set_dns1" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_set_dns2')">
+								<el-input v-model="static_set_dns2" id="static_set_dns2" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+						</el-form>
+						<el-form label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" v-if="internet_access=='1'">
+							<el-form-item label="MTU" >
+								<el-input v-model="dynamic_ac_mtu" maxlength="4">
+									<span slot="suffix" class="gray_white_fonts">(1400-1500)</span>
+								</el-input>
+							</el-form-item>
+						</el-form>
+						<el-form label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" v-if="internet_access=='2'">
+							<el-form-item :label="_('user_name')">
+								<el-input v-model="user_name" maxlength="30"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_userpwd')">
+								<el-input v-model="userpwd" show-password maxlength="30"></el-input>
+							</el-form-item>
+							<el-form-item label="MTU" >
+								<el-input v-model="ac_mtu" maxlength="4">
+									<span slot="suffix" class="gray_white_fonts">(1400-1500)</span>
+								</el-input>
+							</el-form-item>
+						</el-form>
+						<el-form label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" v-if="internet_access=='4'">
+							<el-form-item :label="_('address_acquisition')">
+								<el-select v-model="bypass_type" :placeholder="_('please_choose')" style="width: 100%;" >
+									<el-option key="0" :label="_('static_ip')" value="0"></el-option>
+									<el-option key="1" :label="_('dynamic_ip')" value="1"></el-option>
+								</el-select>
+							</el-form-item>
+							<el-form-item :label="_('lan_setting_ipaddress')" v-if="bypass_type=='0'">
+								<el-input v-model="bp_lan_ip_input"  id="bp_static_ip_set" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('lan_setting_subnet')" v-if="bypass_type=='0'">
+								<el-input v-model="bp_subnet_input" id="bp_static_setting_subnet" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_static_gw')"  v-if="bypass_type=='0'">
+								<el-input v-model="bp_static_gw" id="bp_static_gw" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_set_dns1')" v-if="bypass_type=='0'">
+								<el-input v-model="by_set_dns1"  id="bp_static_set_dns1" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_set_dns2')" v-if="bypass_type=='0'">
+								<el-input v-model="by_set_dns2"  id="bp_static_set_dns2" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+						</el-form>
+					</el-tab-pane>
+					<el-tab-pane :label="_('main_menu_lan')" name="net_lan" v-if="internet_access!='4'" >
+						<el-form label-position="left" label-width="32%" size="medium" class="m_t_20" style="width:85%; margin:0px auto" v-cloak>
+							<el-form-item :label="_('lan_setting_ipaddress')">
+								<el-input v-model="lan_ip_input"  id="lan_ip_set" @blur="blurLan" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('lan_setting_subnet')">
+								<el-input v-model="subnet_input" id="lan_setting_subnet" @blur="blurSubnet" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('service_status')">
+								<el-radio v-model="service_status" label="1">{{_("main_wrl_on")}}</el-radio>
+								<el-radio v-model="service_status" label="0">{{_("wan_type_none")}}</el-radio>
+							</el-form-item>
+							<el-form-item :label="_('start_ip')" v-show="service_status=='1'" >
+								<el-input v-model="start_addr" id="start_addr" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('end_ip')" v-show="service_status=='1'" >
+								<el-input v-model="end_addr" id="end_addr" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_set_dns1')" v-show="service_status=='1'" >
+								<el-input v-model="set_dns1"  id="set_dns1" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('wan_set_dns2')" v-show="service_status=='1'" >
+								<el-input v-model="set_dns2"  id="set_dns2" placeholder="0.0.0.0"></el-input>
+							</el-form-item>
+							<el-form-item :label="_('lan_setting_dhcplease')" v-show="service_status=='1'" >
+								<el-select v-model="lease_time" :placeholder="_('please_choose')" style="width: 100%;">
+									<el-option	
+										v-for="(item, index) in 24"
+										:key="item*3600" 
+										:label="item+' '+_('hour_length')" 
+										:value="item*3600">
+									</el-option>	
+								</el-select>
+							</el-form-item>
+						</el-form>
+						<form name="cxtjForm" id="aform">
+							<input type="hidden" class="in" size="3" value="10" name="ip_1" id="p1">
+							<input type="hidden" class="in" size="3" value="0" name="ip_2" id="p2"> 
+							<input type="hidden" class="in" size="3" value="0" name="ip_3" id="p3">
+							<input type="hidden" class="in" size="3" value="5" name="ip_4" id="p4">
+							<input type="hidden" class="in" size="2" value="24" name="bits"  id="b1">
+							<input onclick="calNBFL(this.form)" type="button" value="">
+							<input type="hidden" onclick="resetform4(this.form)" value="">
+							<input type="hidden"   size="10" name="numofaddr">
+							<input type="hidden"  size="3" name="snm_1"> 
+							<input type="hidden"  size="3" name="snm_2">
+							<input type="hidden"  size="3" name="snm_3">
+							<input type="hidden"  size="3" name="snm_4">
+							<input type="hidden"  size="3" name="nwadr_1">
+							<input type="hidden"  size="3" name="nwadr_2">
+							<input type="hidden"  size="3" name="nwadr_3">
+							<input type="hidden"  size="3" name="nwadr_4">
+							<input type="hidden"  size="3" name="firstadr_1">
+							<input type="hidden"  size="3" name="firstadr_2">
+							<input type="hidden"  size="3" name="firstadr_3">
+							<input type="hidden"  size="3" name="firstadr_4">
+							<input type="hidden"  size="3" name="lastadr_1">
+							<input type="hidden"  size="3" name="lastadr_2">
+							<input type="hidden"  size="3" name="lastadr_3">
+							<input type="hidden"  size="3" name="lastadr_4">
+							<input type="hidden"  size="3" name="bcast_1">
+							<input type="hidden"  size="3" name="bcast_2">
+							<input type="hidden"  size="3" name="bcast_3">
+							<input type="hidden"  size="3" name="bcast_4">
+						</form>
+					</el-tab-pane>
+				</el-tabs>
+				
+			</div>
+			<div class="model_set m_t_30" v-show="skip==2">
+				<el-tabs v-model="activeOther" v-cloak >
+					<el-tab-pane :label="_('other_settings')" name="reboot">
+						<span slot="label" class="font_s_12 version_color">{{_("BatSettingItem_TimeReboot")}}</span>
+    					<el-row class="m_t_20 l-height_26 version_color">
+		    				<el-col :span="4">
+		    					&nbsp;
+		    				</el-col>
+		    				<el-col :span="5">
+		    					<span v-text="_('main_dev_time')"></span>
+		                    </el-col>
+		                    <el-col :span="11">
+		                        <span>{{system_time}}</span>
+							</el-col>
+							<el-col :span="4">
+		    					&nbsp;
+		    				</el-col>
+							
+		    			</el-row>
+	                    <el-row class="m_t_20 l-height_26">
+		    				<el-col :span="4">
+		    					&nbsp;
+		    				</el-col>
+		    				<el-col :span="5">
+		    					<span class="version_color" v-text="_('BatSettingItem_TimeReboot')"></span>
+		                    </el-col>
+		                    <el-col :span="5">
+		                        <el-radio v-model="time_reboot" label="1">{{_("rule_status_enable")}}</el-radio>
+		                    </el-col>
+		                    <el-col :span="6">
+		    					<el-radio v-model="time_reboot" label="0">{{_("wan_type_none")}}</el-radio>
+							</el-col>
+							<el-col :span="4">
+		    					&nbsp;
+		    				</el-col>
+		    			</el-row>
+		    			<div v-if="time_reboot=='1'">
+							<!-- 重启时间 -->
+			    			<el-row class="m_t_20">
+			    				<el-col :span="4">
+			    					&nbsp;
+								</el-col>
+								<el-col :span="5">
+									<el-radio v-model="time_select" label="1" style="padding-top: 13px">{{_("net_timereboot_time_title")}}</el-radio>
+								</el-col>
+			    				<el-col :span="6">
+			                        <el-select v-model="restart_week" :placeholder="_('please_choose')" style="width: 98%;" :disabled="time_select==0">
+										<el-option	
+											v-for="(item, index) in week_time_list" 
+											:key="item.value" 
+											:label="item.text" 
+											:value="item.value">
+										</el-option>
+									</el-select>
+									&nbsp;
+								</el-col>
+			                    <el-col :span="6">
+			                        <el-select v-model="restart_hour" :placeholder="_('sel_restart_time')" style="width: 98%;" :disabled="time_select==0">
+										<el-option
+											v-for="(item, index) in hour_time_list" 
+											:key="item.value" 
+											:label="item.text" 
+											:value="item.value">
+										</el-option>	
+									</el-select>
+			                    </el-col>
+			                    <el-col :span="3">
+			    					&nbsp;
+								</el-col>
+							</el-row>
+							<!-- 重启间隔 -->
+							<el-row class="">
+			    				<el-col :span="4">
+			    					&nbsp;
+								</el-col>
+								<el-col :span="5" style="padding-right: 5px">
+									<el-radio v-model="time_select" label="0" style="padding-top: 13px" >{{_("restart_interval")}}</el-radio>
+								</el-col>
+			    				<el-col :span="12">
+			                        <el-select v-model="restart_reboot_day " :placeholder="_('please_choose')" style="width: 100%;" :disabled="time_select==1">
+										<el-option	
+											v-for="(item, index) in day_time_list" 
+											:key="item.value" 
+											:label="item.text" 
+											:value="item.value">
+										</el-option>
+									</el-select>
+									&nbsp;
+								</el-col>
+								<el-col :span="3">
+			    					&nbsp;
+								</el-col>
+			    			</el-row>
+		    			</div>
+	
+					</el-tab-pane>
+				</el-tabs>
+			</div>
+			<div class="btn_box align_c m_t_60">
+				<el-button v-show="skip>=1" type="primary" class="" size="mini" @click="back">{{_("setup_text16")}}</el-button>
+				<el-button v-show="skip<3" type="primary" class="" size="mini" @click="next">{{_("setup_text17")}}</el-button>
+				
+			</div>			
+		</div>
+    
+    </div>
+</body>
+<script type="text/javascript">
+   	var main_content;
+    var Main = {
+        data:function() {
+            return {
+            	loading: false,
+				dev_loading: _('desperate_load'),
+				active:"", //导航选中项
+				skip:-2,
+
+				enc_list : [
+						{"value":"1,9","text":"NONE"},
+						{"value":"6,3","text":"WAP2 Personal"},
+						{"value":"11,7","text":"WAP3 Personal"},
+						{"value":"10,7","text":"WAP2/WAP3 Personal"},
+						
+				],
+				// phymode:{
+				// 	model_2:two_mode_list,
+				// 	model_5:five_mode_list,
+				// },
+				showModelForm:{
+					model_2:{},
+					model_5:{},
+				},
+
+				formPwd:{
+					username:'',
+					oldPwd:'',
+					newPwd:'',
+					confirmPwd:''
+				},
+				activeModel:'model_2',
+				w_from:"",
+				wlanPar:'',
+
+				activeNet:'net_wan',
+				dev_loading: _('desperate_load'),
+
+
+				ipnum: 0,
+            	lan_ip_input: "",
+            	subnet_input: "",
+            //	spanning_tree: "1",
+            	
+            	
+            	service_status: "1",
+            	start_addr: "",
+            	end_addr: "",
+            	// allocated_number: "",
+            	set_dns1: "",
+            	set_dns2: "",
+            	lease_time: "1",
+            	// dhcp_num: "",
+            	ip_change: "",
+            	subnet_change: "",
+				internet_access: "",
+				lanPar: "",
+				dhcpPar: "",
+
+				
+				wan_choose_list: wan_choose_list,
+				//静态ip 
+            	wan_static_ip: "",
+				static_subnet: "",
+				static_gw: "",
+				static_ac_mtu: "",
+				static_set_dns1: "",
+				static_set_dns2: "",
+				//动态ip
+				dynamic_ac_mtu: "",
+				//PPPOE
+				user_name: "",
+            	userpwd: "",
+            	ac_mtu: "",
+				//旁挂
+				bp_lan_ip_input: "",
+				bp_subnet_input: "",
+				bp_static_gw: "",
+				by_set_dns1: "",
+				by_set_dns2: "",
+				bypass_type: "0",
+				wanPar:"",
+				wanBpPar:"",
+
+
+				activeOther:'reboot',
+				time_reboot: "1",
+				time_select:'1',
+            	remote_access: "1",
+            	restart_hour: "0",
+				restart_reboot_day: "1",
+				restart_week:"0",
+            	restart_choose: "1",
+            	hour_time_list: hour_time_list,
+				week_time_list: week_time_list,
+				day_time_list: day_time_list,
+				system_time: "",
+				timer:'',
+				rebootPar:'',
+				isFirst:$.cookie("is_first")
+
+			};
+        },
+        watch:{
+			lan_ip_input:function(){
+				var ipList = [];
+				main_content.lan_ip_input.split(".");
+				document.getElementById("p1").value = main_content.lan_ip_input.split(".")[0];
+				document.getElementById("p2").value = main_content.lan_ip_input.split(".")[1];
+				document.getElementById("p3").value = main_content.lan_ip_input.split(".")[2];
+				document.getElementById("p4").value = main_content.lan_ip_input.split(".")[3];
+				document.getElementById("b1").value = get_mask_bit(main_content.subnet_input);
+				ipList = calNBFL(document.cxtjForm);
+				main_content.start_addr = ipList[0];
+				main_content.end_addr = ipList[1];
+
+        	},
+        	subnet_input:function(){
+        		if(main_content.subnet_change!=main_content.subnet_input||main_content.ip_change!=main_content.lan_ip_input){
+					var ipList1 = [];
+					main_content.lan_ip_input.split(".");
+					document.getElementById("p1").value = main_content.lan_ip_input.split(".")[0];
+					document.getElementById("p2").value = main_content.lan_ip_input.split(".")[1];
+					document.getElementById("p3").value = main_content.lan_ip_input.split(".")[2];
+					document.getElementById("p4").value = main_content.lan_ip_input.split(".")[3];
+					document.getElementById("b1").value = get_mask_bit(main_content.subnet_input);
+					ipList1 = calNBFL(document.cxtjForm);
+					main_content.start_addr = ipList1[0];
+					main_content.end_addr = ipList1[1];
+				}
+				if(main_content.subnet_change==main_content.subnet_input&&main_content.ip_change==main_content.lan_ip_input){
+				//	getdata("sysinfo","opcode=10&configname=lan",main_content.dhcpAcFun);
+				}
+        	}
+		},
+		beforeMount:function() {
+			
+		},
+        mounted:function(){
+            this.$nextTick(function () {
+				ELEMENT['lang'] = {zhCN:local_lang};
+				ELEMENT.locale(ELEMENT.lang.zhCN);
+				//main_content.loading = false;
+            	//isLogin();
+				if(getCookie("is_first")=='2'){
+					this.skip += 1;
+					getdata("sysinfo","opcode=10&configname=defap",main_content.defaultModel);	
+					
+				//	getdata("sysinfo","opcode=10&configname=wan",main_content.extrAcFun);
+					getdata("sysinfo","opcode=10&configname=lan",main_content.dhcpAcFun);
+					getdata("sysinfo","opcode=10&configname=wan",main_content.extrAcFun);
+					getdata("sysinfo","opcode=10&configname=bypass",main_content.wanDhcpFun);
+
+					getdata('sysinfo',"opcode=2",main_content.ramUse);
+					getdata("sysinfo","opcode=10&configname=misc",main_content.hourFun,true,"POST","text");
+					main_content.timer = setInterval(function(){
+						getdata('sysinfo',"opcode=2",main_content.ramUse);
+					},10000);            	
+				}else{
+					this.skip = -2;
+				}
+            })
+		},
+		beforeDestroy:function() {
+			clearInterval(main_content.timer);
+		},
+        methods: {
+			specialChar: function (str, hint) {
+				if (str.indexOf('"') >= 0 || str.indexOf('\\') >= 0) {
+					showMessage(false, hint + " " + _("not_be_used_cch"), "error", 1500);
+					return false;
+				}
+				while (str.lastIndexOf(" ") >= 0) {
+					str = str.replace(" ", "");
+				}
+				if (str.length == 0) {
+					showMessage(false, hint + " " + _("nothing_entered"), "error", 1500);
+					return false;
+				}
+				return true;
+			},
+			check_chinese: function (str) {
+				if (/.*[\u4e00-\u9fa5]+.*$/.test(str)) {
+					return false;
+				}
+				return true;
+			},
+			upwdConfirm: function () {
+				var _this = this;
+				if (this.formPwd.username == "") {
+					showMessage(false, _("setup_text18") + " " + _("not_empty"), "error", 1500);
+					return false;
+				}
+				// if (this.specialChar(this.formPwd.oldPwd, _("man_pwd_old")) == false) {
+				// 	return false;
+				// }
+				if (this.formPwd.username.length < 4) {
+					showMessage(false, _("setup_text18") + _("pwd_must_length"), "error", 1500);
+					return false;
+				}
+				var name_reg = /^[\a-\z\A-\Z0-9\_]{4,20}$/;
+				if(!name_reg.test(this.formPwd.username)){
+					showMessage(false, _("account_tips"), "error", 1500);
+					return false;
+				}
+
+				if (!this.check_chinese(this.formPwd.username)) {
+					showMessage(false, _("setup_text18") + " " + _("cannot_contain_chinese"), "error", 1500);
+					return false;
+				}
+				if (this.formPwd.newPwd == "") {
+					showMessage(false, _("system_new_pwd") + " " + _("not_empty"), "error", 1500);
+					return false;
+				}
+				if (this.specialChar(this.formPwd.newPwd, _("system_new_pwd")) == false) {
+					return false;
+				}
+				if (this.formPwd.newPwd.length < 4||this.formPwd.newPwd.length > 20) {
+					showMessage(false, _("system_new_pwd") + _("pwd_must_length"), "error", 1500);
+					return false;
+				}
+				if (!this.check_chinese(this.formPwd.newPwd)) {
+					showMessage(false, _("system_new_pwd") + " " + _("cannot_contain_chinese"), "error", 1500);
+					return false;
+				}
+				if (this.formPwd.confirmPwd == "") {
+					showMessage(false, _("system_renew_pwd") + " " + _("not_empty"), "error", 1500);
+					return false;
+				}
+				if (this.specialChar(this.formPwd.confirmPwd, _("system_renew_pwd")) == false) {
+					return false;
+				}
+				if (!this.check_chinese(this.formPwd.confirmPwd)) {
+					showMessage(false, _("system_renew_pwd") + " " + _("cannot_contain_chinese"), "error", 1500);
+					return false;
+				}
+				if (this.formPwd.newPwd != this.formPwd.confirmPwd) {
+					showMessage(false, _("system_new_pwd") + " " + _("and") + _("system_renew_pwd") + _("please_modify"), "error", 1500);
+					return false;
+				}
+				main_content.loading = true;
+				$.ajax({
+					type: "POST",
+					dataType: 'json',
+					url: "/cgi-bin/login",
+					processData: false,
+					data: "opcode=11&username="+encodeURIComponent(wizard_info.login_uname)+"&username_new="+encodeURIComponent(_this.formPwd.username)+"&password=" + encodeURIComponent(wizard_info.login_pwd) + "&password_new=" + encodeURIComponent(_this.formPwd.newPwd),
+					async: true,
+					success: function (data) {
+						
+						if (Number(data.result) == 1) {
+							$.cookie("username",_this.formPwd.username,{path:'/'});
+							setdata("devmanage","opcode=3&opcode_fun=1&run_first=2",main_content.sysBack);
+						} else {
+							main_content.loading = false;
+							showMessage(false, _("old_password_entered_incorrectly"), "error", 1500);
+							return;
+						}
+					},
+					timeout: 30000
+				});
+	
+			},
+
+			sysBack:function(data){
+				if(data.result == 0){
+					//	$.cookie("stork",data.token);
+					main_content.skip += 1;
+					main_content.loading = false;
+					$.cookie("is_first","2",{path:'/'});
+					getdata("sysinfo","opcode=10&configname=defap",main_content.defaultModel);	
+		
+				//	getdata("sysinfo","opcode=10&configname=wan",main_content.extrAcFun);
+					getdata("sysinfo","opcode=10&configname=lan",main_content.dhcpAcFun);
+					getdata("sysinfo","opcode=10&configname=wan",main_content.extrAcFun);
+					getdata("sysinfo","opcode=10&configname=bypass",main_content.wanDhcpFun);
+
+					getdata('sysinfo',"opcode=2",main_content.ramUse);
+					getdata("sysinfo","opcode=10&configname=misc",main_content.hourFun,true,"POST","text");
+					main_content.timer = setInterval(function(){
+						getdata('sysinfo',"opcode=2",main_content.ramUse);
+					},10000);            	
+					return;
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}
+			},
+
+			/* wireless */
+			defaultModel:function(data){
+				
+				var num2g = 0;
+				var num5g = 0;
+				this.showModelForm.model_2 = data.m_radio[0];
+				this.showModelForm.model_2.m_vap[0].enc_code = this.showModelForm.model_2.m_vap[0].m_authmode+','+this.showModelForm.model_2.m_vap[0].m_securitycipher;
+				// for(var i=0;i<data.m_radio.length;i++){
+				// 	var r_type = radioTypeSet(data.m_radio[i].m_radio_type);
+				// 	if(r_type==1){//2g
+				// 		num2g += 1;
+				// 		if(num2g==1){
+				// 			// if(data.m_radio[i].m_radio_type=='13'){
+				// 			// 	this.phymode.model_2 = two_mode_list.slice(0,2);
+				// 			// }
+				// 			this.showModelForm.model_2 = data.m_radio[i];
+				// 			this.showModelForm.model_2.m_vap[0].enc_code = this.showModelForm.model_2.m_vap[0].m_authmode+','+this.showModelForm.model_2.m_vap[0].m_securitycipher;
+				// 		}
+				// 	}else{
+				// 		num5g += 1;
+				// 		if(num5g == 1){
+				// 			// if(data.m_radio[i].m_radio_type=='10'||data.m_radio[i].m_radio_type=='26'){
+				// 			// 	this.phymode.model_5 = five_mode_list.slice(0,5);
+				// 			// }
+				// 			this.showModelForm.model_5 = data.m_radio[i];
+				// 			this.showModelForm.model_5.m_vap[0].enc_code = this.showModelForm.model_5.m_vap[0].m_authmode+','+this.showModelForm.model_5.m_vap[0].m_securitycipher;
+				// 		}
+				// 	}
+				// }
+				this.w_from = data.m_radio;	
+			},
+			byteLength:function(str){
+				var total = 0;
+				var charCode = "";
+				for(var i = 0; i < str.length; i++){
+					charCode = str.charCodeAt(i);
+					if(charCode <= 0x007f) {
+						total += 1;
+					}else if(charCode <= 0x07ff){
+						total += 2;
+					}else if(charCode <= 0xffff){
+						total += 3;
+					}else{
+						total += 4;
+					}
+				}
+				return total;
+			},
+			check_chinese:function(str){
+				var buf = str;
+			    for (var h = 0; h < buf.length; h++) {
+			        var tst = buf.substring(h, h + 1);
+			        if(tst.charCodeAt(0) < 0 || tst.charCodeAt(0) > 255) {
+			            return false;
+			        }
+			    }
+			    return true;
+			},
+			check_wireless:function(){
+				for(var i=0;i<1;i++){
+					var modelType;
+					var devNameTxt = "";
+					if(i==0){
+						modelType = 'model_2';
+					//	devNameTxt = _("wireless_2G");
+					}else{
+						modelType = 'model_5';
+					//	devNameTxt = _("wireless_5G");
+					}
+					if(this.showModelForm[modelType].m_vap[0].m_ssid==""){
+						showMessage(false,devNameTxt+" "+ _("wifi_name")+" "+_("not_empty"),"error",2000);
+						return false;
+					}
+					if(specialCharWifiName(this.showModelForm[modelType].m_vap[0].m_ssid,devNameTxt+" "+_("wifi_name") +" ")==false){
+						return false;
+					}
+					if(main_content.byteLength(this.showModelForm[modelType].m_vap[0].m_ssid)>32){
+						showMessage(false,devNameTxt+" "+ _("byte_length"),"error",2000);
+						return false;
+					}
+					if(this.showModelForm[modelType].m_vap[0].enc_code!="1,9"&&this.showModelForm[modelType].m_vap[0].m_wlan_enable=='1'){
+						if(this.showModelForm[modelType].m_vap[0].m_psk_keystr.length < 8 || this.showModelForm[modelType].m_vap[0].m_psk_keystr.length > 63){
+							showMessage(false,devNameTxt+" "+_("wan_userpwd")+" "+_("eq8_63"),"error",2000);
+							return false;
+						}
+						if(specialChar(this.showModelForm[modelType].m_vap[0].m_psk_keystr,devNameTxt+" "+_("wan_userpwd") +" ")==false){
+							return false;
+						}
+						if(!main_content.check_chinese(this.showModelForm[modelType].m_vap[0].m_psk_keystr)){
+							showMessage(false,devNameTxt+" "+_("not_pwd_chinese"),"error",2000);
+							return false;
+						}
+						
+					}
+				}
+				
+				
+
+				main_content.wlanPar = "opcode=11&opcode_fun=10";
+				for(var i=0;i<this.w_from.length;i++){
+					main_content.wlanPar += '&m_wlan_enable'+i+'0=' + this.showModelForm['model_2'].m_vap[0].m_wlan_enable;
+					if(this.showModelForm['model_2'].m_vap[0].m_wlan_enable=='0'){
+						for(var j=1;j<4;j++){
+							main_content.wlanPar += '&m_wlan_enable'+i+j+'=0';
+						}
+					}
+					main_content.wlanPar += '&m_ssid'+i+'0='+ encodeURIComponent(this.showModelForm['model_2'].m_vap[0].m_ssid.trim());
+				//	main_content.wlanPar += '&m_wlan_hide_ssid'+i+'0=' + this.w_from[i].m_vap[0].m_wlan_hide_ssid;
+					main_content.wlanPar += '&m_authmode'+i+'0=' + this.showModelForm['model_2'].m_vap[0].enc_code.split(",")[0];
+					main_content.wlanPar += '&m_securitycipher'+i+'0=' + this.showModelForm['model_2'].m_vap[0].enc_code.split(",")[1];
+					if(this.w_from[i].m_vap[0].enc_code!='1,9'){
+						main_content.wlanPar += '&m_psk_keystr'+i+'0=' + encodeURIComponent(this.showModelForm['model_2'].m_vap[0].m_psk_keystr);
+					}
+					main_content.wlanPar += '&m_wlan_beacon_interval'+i+'=' + this.w_from[i].m_wlan_beacon_interval;
+					main_content.wlanPar += '&m_wlan_rts'+i+'=' + this.w_from[i].m_wlan_rts;
+					main_content.wlanPar += '&m_wlan_frag'+i+'=' + this.w_from[i].m_wlan_frag;
+					main_content.wlanPar += '&m_wlan_txpower'+i+'=' + this.w_from[i].m_wlan_txpower;
+					main_content.wlanPar += '&m_coverage_threshold'+i+'=' + this.w_from[i].m_coverage_threshold;
+					main_content.wlanPar += '&m_wlan_max_txpower'+i+'=' + this.w_from[i].m_wlan_max_txpower;	
+					
+					//main_content.wlanPar += '&m_wirelessmode'+i+'=' + this.w_from[i].m_wirelessmode;	
+				}
+				//console.log(main_content.wlanPar);
+				return true;	
+			},
+			
+
+			/*lan*/
+			dhcpAcFun:function(data){
+            	main_content.ip_change = "";
+            	main_content.lan_ip_input = "";
+            	main_content.subnet_change = "";
+            	main_content.subnet_input = "";
+            	main_content.start_addr = "";
+            	main_content.end_addr = "";
+            	main_content.ip_change = data.ipaddr;
+            	main_content.lan_ip_input = data.ipaddr;
+            	main_content.subnet_input = data.subnet;
+            	main_content.subnet_change = data.subnet;
+//          	main_content.spanning_tree = data.stp;
+            	//main_content.start_addr = 2;
+            	main_content.start_addr = data.dev_dhcpserver.dhcp_server_start_ipaddr;
+            	main_content.end_addr = data.dev_dhcpserver.dhcp_server_end_ipaddr;
+//          	main_content.start_addr = data.dev_dhcpserver.dhcp_server_start_ipaddr.slice(parseInt(data.dev_dhcpserver.dhcp_server_start_ipaddr.lastIndexOf(".")+1));
+//          	main_content.allocated_number = parseInt(data.dev_dhcpserver.dhcp_server_end_ipaddr.slice(parseInt(data.dev_dhcpserver.dhcp_server_end_ipaddr.lastIndexOf("."))+1)) - parseInt(data.dev_dhcpserver.dhcp_server_start_ipaddr.slice(parseInt(data.dev_dhcpserver.dhcp_server_start_ipaddr.lastIndexOf("."))+1))+1;
+            	main_content.service_status = data.dev_dhcpserver.dhcp_server_enable;
+            	main_content.set_dns1 = data.dev_dhcpserver.dhcp_server_dns1;
+				main_content.set_dns2 = data.dev_dhcpserver.dhcp_server_dns2;
+				
+				main_content.lease_time = parseInt(data.dev_dhcpserver.dhcp_server_leasetime);
+
+            },
+			blurLan:function(){
+        		if(check_host_ip(main_content.lan_ip_input, _("ac_lan_test"))==false){
+        			main_content.start_addr = "";
+					main_content.end_addr = "";
+	        		return;
+	        	}else{
+	
+	        	}
+        	},
+			blurSubnet:function(){
+        		if(ac_check_mask(main_content.subnet_input)==false){
+        			main_content.start_addr = "";
+					main_content.end_addr = "";
+	        		return;
+	        	}else{
+
+	        	}
+			},
+			check_dns:function(str, trans) {
+			    if (str == "") {
+					showMessage(false, trans +" "+ _("not_empty"),"error",1500);
+	                return false;
+			    }
+			    var reg = /^(|((22[0-3])|(2[0-1]\d)|(1\d\d)|([1-9]\d)|[1-9])(\.((25[0-5])|(2[0-4]\d)|(1\d\d)|([1-9]\d)|\d)){3})$/;
+			    flag = reg.test(str);
+			    if (!flag) {
+					showMessage(false,trans +" "+_("format_not_correct"),"error",1500);
+	                return false;
+			    }
+			    var str2 = str.split(".");
+			    if (str2[0] == 127 || str2[3] == 0) {
+					showMessage(false, trans+" " +_("format_not_correct"),"error",1500);
+	                return false;
+			    }
+			    return true;
+			},
+			checkIp:function(w,y,i){
+			    var ws = w.split('.');
+			    var ys = y.split('.');
+			    var is = i.split('.');
+			    for(var index in ws){
+			        var cw = main_content.to8Bit(ws[index]);
+			        var cy = main_content.to8Bit(ys[index]);
+			        var ci = main_content.to8Bit(is[index]);
+			        for(var jndex = 0;jndex < 8;jndex++){
+			            if(cy[jndex]=="1"){
+			                if(cw[jndex] != ci[jndex]) 
+			                return false;
+			            }
+			        }
+			    }
+			    return true;
+			},
+			to8Bit:function(number){
+			    var result = parseInt(number).toString(2);
+			    while(result.length < 8){
+			        result = "0" + result;
+			    }
+			    return result;
+			},
+			check_lan:function(){
+				//main_content.params = "";
+        		if(check_host_ip(main_content.lan_ip_input,_("ac_lan_test"))==false){
+	        		return false;
+	        	}
+				if(ac_check_mask(main_content.subnet_input)==false){
+	        		return;
+	        	}
+        		if(main_content.service_status=="1"){
+					if(check_host_ip(main_content.start_addr, _("ac_lan_start"))==false){
+	        			return false;
+	        		}
+					if(check_host_ip(main_content.end_addr, _("ac_lan_end"))==false){
+	        			return false;
+					}
+					var checkStatus = check_dhcpd(main_content.lan_ip_input,main_content.subnet_input, main_content.start_addr,main_content.end_addr);
+					if(checkStatus!=true){
+						showMessage(false,_("dhcp_num_error"),"error",1500);
+						return false;
+					}
+					if(startComparedEnd(main_content.start_addr, main_content.end_addr)==false){
+						return false;
+					}
+        			if(main_content.check_dns(main_content.set_dns1, _("wan_set_dns1"))==false){
+        				return false;
+        			}
+					if(main_content.check_dns(main_content.set_dns2, _("wan_set_dns2"))==false){
+						return false;
+					}
+				}
+				/*lan sub data*/
+				main_content.lanPar = "opcode=4&stp=1";
+				main_content.lanPar += "&ipaddr="+main_content.lan_ip_input;
+				main_content.lanPar += "&subnet="+main_content.subnet_input;
+				main_content.lanPar += "&gateway="+main_content.lan_ip_input;
+				/*dhcp sub data*/
+				main_content.dhcpPar = "opcode=5";
+				main_content.dhcpPar += "&dhcp_server_enable="+main_content.service_status;
+				main_content.dhcpPar += "&dhcp_server_dns1="+main_content.set_dns1;
+				main_content.dhcpPar += "&dhcp_server_dns2="+main_content.set_dns2;
+				main_content.dhcpPar += "&dhcp_server_start_ipaddr="+main_content.start_addr;
+				main_content.dhcpPar += "&dhcp_server_end_ipaddr="+main_content.end_addr;
+				main_content.dhcpPar += "&dhcp_server_gateway="+main_content.lan_ip_input;
+				main_content.dhcpPar += "&dhcp_server_leasetime="+main_content.lease_time;
+				
+			//	console.log(main_content.lanPar);
+			//	console.log(main_content.dhcpPar);
+				return true;
+	         	// setdata("lan",main_content.params,main_content.setok_dhcp_apply);
+            	// setdata("lan","opcode=4&ipaddr="+main_content.lan_ip_input+"&subnet="+main_content.subnet_input+"&gateway="+main_content.lan_ip_input+"&stp=1",main_content.setok_apply);
+			},
+
+			broadbandTypeFun:function(upval){
+				return parseInt(upval/1000).toString();
+			},
+			wanDhcpFun:function(data){
+        		main_content.bypass_type = "";
+            	main_content.bp_lan_ip_input = "";
+            	main_content.bp_subnet_input = "";
+            	main_content.bp_static_gw = "";
+            	main_content.by_set_dns1 = "";
+            	main_content.by_set_dns2 = "";
+				main_content.bp_lan_ip_input = data.ipaddr;
+				if(main_content.bp_lan_ip_input=="0.0.0.0"){
+					main_content.bp_lan_ip_input = "";
+				}
+				main_content.bp_subnet_input = data.subnet;
+				if(main_content.bp_subnet_input=="0.0.0.0"){
+					main_content.bp_subnet_input = "";
+				}
+				main_content.bp_static_gw = data.gateway;
+				if(main_content.bp_static_gw=="0.0.0.0"){
+					main_content.bp_static_gw = "";
+				}
+				main_content.by_set_dns1 = data.dns1;
+				if(main_content.by_set_dns1=="0.0.0.0"){
+					main_content.by_set_dns1 = "";
+				}
+				main_content.by_set_dns2 = data.dns2;
+				if(main_content.by_set_dns2=="0.0.0.0"){
+					main_content.by_set_dns2 = "";
+				}
+				main_content.bypass_type = data.conn_type;
+			},
+			
+			extrAcFun:function(data){
+				setCookie("conn_type", data.wanconfig[0].conn_type);
+        		main_content.extraList = [];
+        		main_content.internet_access = "";
+        		main_content.extraList = data.wanconfig[0];
+        		main_content.internet_access = main_content.extraList.conn_type;
+        		if(main_content.extraList.conn_type=="0"){
+        			main_content.internet_access = main_content.extraList.conn_type;
+					main_content.wan_static_ip = main_content.extraList.ipaddr;
+					if(main_content.wan_static_ip=="0.0.0.0"){
+						main_content.wan_static_ip = "";
+					}
+					main_content.static_subnet = main_content.extraList.subnet;
+					if(main_content.static_subnet=="0.0.0.0"){
+						main_content.static_subnet = "";
+					}
+					main_content.static_gw = main_content.extraList.gateway;
+					if(main_content.static_gw=="0.0.0.0"){
+						main_content.static_gw = "";
+					}
+        			main_content.static_ac_mtu = main_content.extraList.dhcp_mtu;
+        			main_content.static_set_dns1 = main_content.extraList.dns1;
+					main_content.static_set_dns2 = main_content.extraList.dns2;
+					main_content.static_broadband_type = main_content.broadbandTypeFun(main_content.extraList.wan_upload_bandwidth);
+					//main_content.static_broadband_type = main_content.extraList.;
+					main_content.static_bw_up_show = main_content.extraList.wan_upload_bandwidth;
+					main_content.static_bw_down_show = main_content.extraList.wan_download_bandwidth;
+					if(main_content.extraList.wan_track_enable=="0"){
+						main_content.static_detect_switch = false;
+					}else{
+						main_content.static_detect_switch = true;
+					}
+					main_content.static_host1 = main_content.extraList.wan_track_ip1;
+					if(main_content.static_host1=="0.0.0.0"){
+						main_content.static_host1 = "";
+					}
+					main_content.static_host2 = main_content.extraList.wan_track_ip2;
+					if(main_content.static_host2=="0.0.0.0"){
+						main_content.static_host2 = "";
+					}
+        		}
+        		if(main_content.extraList.conn_type=="1"){
+        			main_content.internet_access = main_content.extraList.conn_type;
+        			main_content.dynamic_ac_mtu = main_content.extraList.dhcp_mtu;
+        			if(main_content.extraList.dnsmode=="1"){
+        				main_content.dynamic_dns_switch = true;
+        			}else{
+        				main_content.dynamic_dns_switch = false;
+        			}
+        			main_content.dynamic_set_dns1 = main_content.extraList.dns1;
+					main_content.dynamic_set_dns2 = main_content.extraList.dns2;
+					main_content.dynamic_broadband_type = main_content.broadbandTypeFun(main_content.extraList.wan_upload_bandwidth);
+					//main_content.dynamic_broadband_type = main_content.extraList.;
+					main_content.dynamic_bw_up_show = main_content.extraList.wan_upload_bandwidth;
+					main_content.dynamic_bw_down_show = main_content.extraList.wan_download_bandwidth;
+					if(main_content.extraList.wan_track_enable=="0"){
+						main_content.dynamic_detect_switch = false;
+					}else{
+						main_content.dynamic_detect_switch = true;
+					}
+					main_content.dynamic_host1 = main_content.extraList.wan_track_ip1;
+					if(main_content.dynamic_host1=="0.0.0.0"){
+						main_content.dynamic_host1 = "";
+					}
+					main_content.dynamic_host2 = main_content.extraList.wan_track_ip2;
+					if(main_content.dynamic_host2=="0.0.0.0"){
+						main_content.dynamic_host2 = "";
+					}
+        		}
+        		if(main_content.extraList.conn_type=="2"){
+        			main_content.internet_access = main_content.extraList.conn_type;
+        			main_content.user_name = main_content.extraList.ppp_username;
+        			main_content.userpwd = main_content.extraList.ppp_userpwd;
+        			main_content.ac_mtu = main_content.extraList.fixed_mtu;
+        			// if(main_content.extraList.enable_mac_clone=="0"){
+        			// 	main_content.mac_clone = false;
+        			// }else{
+        			// 	main_content.mac_clone = true;
+        			// }
+        			main_content.mac_address = main_content.extraList.clone_mac.replace(/:/g,'');
+        			if(main_content.extraList.dnsmode=="1"){
+        				main_content.dns_switch = true;
+        			}else{
+        				main_content.dns_switch = false;
+        			}
+        			main_content.set_dns1 = main_content.extraList.dns1;
+					main_content.set_dns2 = main_content.extraList.dns2;
+					main_content.broadband_type = main_content.broadbandTypeFun(main_content.extraList.wan_upload_bandwidth);
+					//main_content.broadband_type = main_content.extraList.;
+					main_content.bw_up_show = main_content.extraList.wan_upload_bandwidth;
+					main_content.bw_down_show = main_content.extraList.wan_download_bandwidth;
+					if(main_content.extraList.wan_track_enable=="0"){
+						main_content.bw_detect_switch = false;
+					}else{
+						main_content.bw_detect_switch = true;
+					}
+					main_content.bw_host1 = main_content.extraList.wan_track_ip1;
+					if(main_content.bw_host1=="0.0.0.0"){
+						main_content.bw_host1 = "";
+					}
+					main_content.bw_host2 = main_content.extraList.wan_track_ip2;
+					if(main_content.bw_host2=="0.0.0.0"){
+						main_content.bw_host2 = "";
+					}
+        		}
+        		if(main_content.extraList.conn_type=="4"){
+        			main_content.internet_access = main_content.extraList.conn_type;
+        		}
+			},
+			internetAccessChange:function(val){
+            	if(val=="0"){
+					main_content.wan_static_ip = main_content.extraList.ipaddr;
+					if(main_content.wan_static_ip=="0.0.0.0"){
+						main_content.wan_static_ip = "";
+					}
+        			main_content.static_subnet = main_content.extraList.subnet;
+					main_content.static_gw = main_content.extraList.gateway;
+					if(main_content.static_gw=="0.0.0.0"){
+						main_content.static_gw = "";
+					}
+        			main_content.static_ac_mtu = main_content.extraList.dhcp_mtu;
+        			main_content.static_set_dns1 = main_content.extraList.dns1;
+					main_content.static_set_dns2 = main_content.extraList.dns2;
+					main_content.static_broadband_type = main_content.broadbandTypeFun(main_content.extraList.wan_upload_bandwidth);
+					//main_content.static_broadband_type = main_content.extraList.;
+					main_content.static_bw_up_show = main_content.extraList.wan_upload_bandwidth;
+					main_content.static_bw_down_show = main_content.extraList.wan_download_bandwidth;
+					if(main_content.extraList.wan_track_enable=="0"){
+						main_content.static_detect_switch = false;
+					}else{
+						main_content.static_detect_switch = true;
+					}
+					main_content.static_host1 = main_content.extraList.wan_track_ip1;
+					if(main_content.static_host1=="0.0.0.0"){
+						main_content.static_host1 = "";
+					}
+					main_content.static_host2 = main_content.extraList.wan_track_ip2;
+					if(main_content.static_host2=="0.0.0.0"){
+						main_content.static_host2 = "";
+					}
+        		}
+        		if(val=="1"){
+        			main_content.dynamic_ac_mtu = main_content.extraList.dhcp_mtu;
+        			if(main_content.extraList.dnsmode=="1"){
+        				main_content.dynamic_dns_switch = true;
+        			}else{
+        				main_content.dynamic_dns_switch = false;
+        			}
+        			main_content.dynamic_set_dns1 = main_content.extraList.dns1;
+					main_content.dynamic_set_dns2 = main_content.extraList.dns2;
+					main_content.dynamic_broadband_type = main_content.broadbandTypeFun(main_content.extraList.wan_upload_bandwidth);
+					//main_content.dynamic_broadband_type = main_content.extraList.;
+					main_content.dynamic_bw_up_show = main_content.extraList.wan_upload_bandwidth;
+					main_content.dynamic_bw_down_show = main_content.extraList.wan_download_bandwidth;
+					if(main_content.extraList.wan_track_enable=="0"){
+						main_content.dynamic_detect_switch = false;
+					}else{
+						main_content.dynamic_detect_switch = true;
+					}
+					main_content.dynamic_host1 = main_content.extraList.wan_track_ip1;
+					if(main_content.dynamic_host1=="0.0.0.0"){
+						main_content.dynamic_host1 = "";
+					}
+					main_content.dynamic_host2 = main_content.extraList.wan_track_ip2;
+					if(main_content.dynamic_host2=="0.0.0.0"){
+						main_content.dynamic_host2 = "";
+					}
+        		}
+        		if(val=="2"){
+        			main_content.user_name = main_content.extraList.ppp_username;
+        			main_content.userpwd = main_content.extraList.ppp_userpwd;
+        			main_content.ac_mtu = main_content.extraList.fixed_mtu;
+        			// if(main_content.extraList.enable_mac_clone=="0"){
+        			// 	main_content.mac_clone = false;
+        			// }else{
+        			// 	main_content.mac_clone = true;
+        			// }
+        			main_content.mac_address = main_content.extraList.clone_mac.replace(/:/g,'');
+        			if(main_content.extraList.dnsmode=="1"){
+        				main_content.dns_switch = true;
+        			}else{
+        				main_content.dns_switch = false;
+        			}
+        			main_content.set_dns1 = main_content.extraList.dns1;
+					main_content.set_dns2 = main_content.extraList.dns2;
+					main_content.broadband_type = main_content.broadbandTypeFun(main_content.extraList.wan_upload_bandwidth);
+					//main_content.broadband_type = main_content.extraList.;
+					main_content.bw_up_show = main_content.extraList.wan_upload_bandwidth;
+					main_content.bw_down_show = main_content.extraList.wan_download_bandwidth;
+					if(main_content.extraList.wan_track_enable=="0"){
+						main_content.bw_detect_switch = false;
+					}else{
+						main_content.bw_detect_switch = true;
+					}
+					main_content.bw_host1 = main_content.extraList.wan_track_ip1;
+					if(main_content.bw_host1=="0.0.0.0"){
+						main_content.bw_host1 = "";
+					}
+					main_content.bw_host2 = main_content.extraList.wan_track_ip2;
+					if(main_content.bw_host2=="0.0.0.0"){
+						main_content.bw_host2 = "";
+					}
+        		}
+        		if(val=="4"){
+        			
+        		}
+			},
+			check_wan:function(){
+        		if(main_content.internet_access=="0"){
+        			if(check_input("wan_static_setting_manage") == false){
+						return;
+				    }
+        			if(main_content.checkIp(main_content.static_gw, main_content.static_subnet, main_content.wan_static_ip)==false){
+						showMessage(false,_("ip_gw_noaddress"),"error",1500);
+        				return;
+        			}
+        			if(checkBetweenTheTwo(main_content.static_ac_mtu, 1400, 1500, "MTU")==false){
+			            return;
+			       	}
+        			
+        			if(main_content.check_dns(main_content.static_set_dns1, _("wan_set_dns1"))==false){
+        				return;
+        			}
+	        		
+					if(main_content.check_dns(main_content.static_set_dns2, _("wan_set_dns2"))==false){
+						return;
+					}
+	        		
+	        							
+					main_content.wanPar = "opcode=1&opcode_fun=1&conn_type="+main_content.internet_access;
+					main_content.wanPar += "&ipaddr="+main_content.wan_static_ip;
+					main_content.wanPar += "&subnet="+main_content.static_subnet;
+					main_content.wanPar += "&gateway="+main_content.static_gw;
+					main_content.wanPar += "&dhcp_mtu="+main_content.static_ac_mtu;
+					main_content.wanPar += "&dns1="+main_content.static_set_dns1;
+					main_content.wanPar += "&dns2="+main_content.static_set_dns2;
+					main_content.wanPar += "&enable=1";
+
+        		}
+        		if(main_content.internet_access=="1"){
+        			if(checkBetweenTheTwo(main_content.dynamic_ac_mtu, 1400, 1500, "MTU")==false){
+			            return;
+			       	}
+        			
+					main_content.wanPar = "opcode=1&opcode_fun=1&conn_type="+main_content.internet_access;
+					main_content.wanPar += "&dhcp_mtu="+main_content.dynamic_ac_mtu;
+					main_content.wanPar += "&enable=1";	
+        		}
+        		if(main_content.internet_access=="2"){
+        			if(main_content.user_name==""){
+						showMessage(false,_("wan_username")+" "+_("not_empty"),"error",1500);
+						return;
+        			}
+        			if(specialChar(main_content.user_name,_("wan_username"))==false){
+        				return;
+        			}
+					if(main_content.userpwd==""){
+						showMessage(false,_("wan_userpwd")+" "+_("not_empty"),"error",1500);
+						return;
+        			}
+					if(specialChar(main_content.userpwd,_("wan_userpwd"))==false){
+        				return;
+        			}
+					if(!main_content.check_chinese(main_content.userpwd)){
+						showMessage(false,_("not_pwd_chinese"),"error",1500);
+						return;
+					}
+        			if(checkBetweenTheTwo(main_content.ac_mtu, 1400, 1500, "MTU")==false){
+			            return;
+			       	}
+        			// if(main_content.mac_clone==true){
+        			// 	if(main_content.mac_address==""){
+					// 		showMessage(false,"MAC"+" "+_("not_empty"),"error",1500);
+					// 		return;
+				    // 	}
+					// 	if(main_content.mac_address.length!=12){
+					// 		showMessage(false,_("mac_must_length"),"error",1500);
+					// 		return;
+				    // 	}
+					// 	if(!(/^[A-F0-9]+$/.test(main_content.mac_address))){
+					// 		showMessage(false,_("Incorrect_mac_address"),"error",1500);
+					// 		return;
+					// 	}
+        			// }
+        						
+					main_content.wanPar = "opcode=1&opcode_fun=1&conn_type="+main_content.internet_access;
+					main_content.wanPar += "&ppp_username="+encodeURIComponent(main_content.user_name.trim());
+					main_content.wanPar += "&ppp_userpwd="+encodeURIComponent(main_content.userpwd);
+					main_content.wanPar += "&fixed_mtu="+main_content.ac_mtu;
+					main_content.wanPar += "&enable=1";
+        		}
+        		if(main_content.internet_access=="4"){
+        			if(main_content.bypass_type=="0"){
+        				if(check_input("bp_setting_manage") == false){
+						 	return;
+					    }
+	        			if(main_content.check_dns(main_content.by_set_dns1, _("wan_set_dns1"))==false){
+	        				return;
+	        			}
+						if(main_content.check_dns(main_content.by_set_dns2, _("wan_set_dns2"))==false){
+							return;
+						}
+						setCookie("lan_ip",main_content.bp_lan_ip_input);
+						main_content.wanBpPar = "opcode=21&conn_type="+main_content.bypass_type;
+						main_content.wanBpPar += "&enable=1";
+						main_content.wanBpPar += "&ipaddr="+main_content.bp_lan_ip_input;
+						main_content.wanBpPar += "&subnet="+main_content.bp_subnet_input;
+						main_content.wanBpPar += "&gateway="+main_content.bp_static_gw;
+						main_content.wanBpPar += "&dns1="+main_content.by_set_dns1;
+						if(main_content.by_set_dns2!=""){
+							main_content.wanBpPar += "&dns2="+main_content.by_set_dns2;
+						}	        
+        			}else{
+						main_content.wanBpPar = "opcode=21&enable=1&conn_type="+main_content.bypass_type;
+			
+					}
+					main_content.dhcpPar = "opcode=5&dhcp_server_enable=0";
+					main_content.wanPar = "opcode=1&opcode_fun=1&enable=0&conn_type="+main_content.internet_access;
+        		}
+				return true;
+        		//setdata("devmanage",main_content.params,main_content.setok_apply);
+			},
+			
+
+			/*reboot*/
+			hourFun:function(data){
+        		var datalist = "";
+				eval("data="+data+";")
+        		main_content.time_reboot = data.sys_timereboot.m_TimeRebootEnable;
+				if(data.sys_timereboot.m_TimeRebootType=="1" || data.sys_timereboot.m_TimeRebootType=="4"){
+					main_content.time_select = '1';
+					main_content.restart_hour = data.sys_timereboot.m_TimeReboot_Hour;
+					main_content.restart_week = data.sys_timereboot.m_TimeReboot_Week;
+				}
+				if(data.sys_timereboot.m_TimeRebootType=="2"){
+					main_content.time_select = '0';
+					main_content.restart_reboot_day = data.sys_timereboot.m_TimeReboot_Day;
+				}
+        		main_content.web_url = data.sys_remote.web_url;
+        		main_content.remote_access = data.sys_remote.enable_web;
+        		main_content.ac_telnet_enable = data.enable_telnet;
+        		
+        		if(data.sys_remote.enable_telnet=="1"){
+        			main_content.remote_telnet_port=true;
+        		}else{
+        			main_content.remote_telnet_port=false;
+        		}
+        		if(data.sys_remote.remote_port=="0"){
+        			main_content.remote_port = "";
+        		}else{
+        			main_content.remote_port = data.sys_remote.remote_port;
+        		}
+        	},
+			hourSave:function(){
+				main_content.rebootPar = "opcode=20&opcode_fun=1";
+	        	if(main_content.time_reboot=="0"){
+	        		
+					main_content.rebootPar += "&TimeRebootEnable="+main_content.time_reboot;
+	        		//setdata("devmanage", "opcode=20&opcode_fun=1&TimeRebootEnable="+main_content.time_reboot, main_content.hour_return);
+	        	}else{
+					if(main_content.time_select==1&&main_content.restart_week==0){
+					main_content.rebootTimeType = '1'
+					}else if(main_content.time_select==1&&(main_content.restart_week>=1&&main_content.restart_week<=7)){
+						main_content.rebootTimeType = '4'
+					}else if(main_content.time_select==0){
+						main_content.rebootTimeType = '2'
+					}
+					main_content.rebootPar += "&TimeRebootEnable="+main_content.time_reboot;
+					main_content.rebootPar += "&m_TimeRebootType="+main_content.rebootTimeType;
+				
+					if(main_content.rebootTimeType == '1'||main_content.rebootTimeType == '4'){
+						main_content.rebootPar += "&m_TimeReboot_Week="+main_content.restart_week;
+						main_content.rebootPar += "&m_TimeReboot_Hour="+main_content.restart_hour;
+						main_content.rebootPar += "&m_TimeReboot_Day=1";
+						//main_content.params = "opcode=20&opcode_fun=1&TimeRebootEnable="+main_content.time_reboot+"&m_TimeRebootType="+main_content.rebootTimeType+"&m_TimeReboot_Week="+main_content.restart_week+"&m_TimeReboot_Hour="+main_content.restart_hour+"&m_TimeReboot_Day=1";
+					}else if(main_content.rebootTimeType == '2'){
+						main_content.rebootPar += "&m_TimeReboot_Day="+main_content.restart_reboot_day;
+						main_content.rebootPar += "&m_TimeReboot_Hour=0";
+						main_content.rebootPar += "&m_TimeReboot_Week=0";
+						//main_content.params = "opcode=20&opcode_fun=1&TimeRebootEnable=""&m_TimeReboot_Day="+main_content.restart_reboot_day+"&m_TimeReboot_Hour=0&m_TimeReboot_Week=0";
+					}
+					
+					//setdata("devmanage",main_content.params,main_content.hour_return);
+	        	}
+			},
+
+			// hourSave:function(){
+			// 	main_content.rebootPar = "opcode=20&opcode_fun=1";
+	        // 	if(main_content.time_reboot=="0"){
+			// 		main_content.rebootPar += "&TimeRebootEnable="+main_content.time_reboot;
+	        // 	}else{
+	        // 		if(main_content.restart_week == "0" || main_content.restart_week == "2" || main_content.restart_week == "3" || main_content.restart_week == "4" || main_content.restart_week == "5" || main_content.restart_week == "6" || main_content.restart_week == "7" || main_content.restart_week == "8" || main_content.restart_week == "9" || main_content.restart_week == "10"){
+			// 			main_content.rebootPar += "&TimeRebootEnable="+main_content.time_reboot+"&TimeReboot_time="+main_content.restart_hour+"&TimeReboot_day="+main_content.restart_week+"&TimeReboot_Week=0";
+	        // 		}else{
+	        // 			var week_day_val = "";
+	        // 			if(main_content.restart_week=="w1"){
+	        // 				week_day_val = "1";
+	        // 			}
+	        // 			if(main_content.restart_week=="w2"){
+	        // 				week_day_val = "2";
+	        // 			}
+	        // 			if(main_content.restart_week=="w3"){
+	        // 				week_day_val = "3";
+	        // 			}
+	        // 			if(main_content.restart_week=="w4"){
+	        // 				week_day_val = "4";
+	        // 			}
+	        // 			if(main_content.restart_week=="w5"){
+	        // 				week_day_val = "5";
+	        // 			}
+	        // 			if(main_content.restart_week=="w6"){
+	        // 				week_day_val = "6";
+	        // 			}
+	        // 			if(main_content.restart_week=="w7"){
+	        // 				week_day_val = "7";
+	        // 			}
+	        // 			main_content.rebootPar += "&TimeRebootEnable="+main_content.time_reboot+"&TimeReboot_time="+main_content.restart_hour+"&TimeReboot_day=0&TimeReboot_Week="+week_day_val;
+	        // 		}
+	        // 	}
+	        // },
+
+			ramUse:function(data){
+                main_content.system_time = data.time;
+        	},
+
+			back:function(){
+				this.skip -= 1;
+			},
+			next:function(){
+				if(this.skip==0&&this.check_wireless()==true){
+					this.skip += 1;
+				}else if(this.skip==1&&this.check_lan()==true&&this.check_wan()==true){
+					this.skip += 1;
+				}else if(this.skip==2){
+					// sub all data
+					this.hourSave();
+					// console.log(main_content.rebootPar);
+					// console.log(main_content.wlanPar);
+					// console.log(main_content.wanPar);
+					// console.log(main_content.lanPar);
+					//console.log(main_content.rebootPar);
+					main_content.loading = true;
+					setdata("devmanage",main_content.rebootPar,main_content.rebootBack);	//submit timedreboot
+				}
+			},
+			rebootBack:function(data){
+				if(data.result == 0){
+					setdata("devmanage",main_content.wlanPar,main_content.walnBack);	//submit wlan
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}
+			},
+			walnBack:function(data){
+				if(data.result == 0){
+				   	if(main_content.internet_access=="4"){
+						setdata("lan",main_content.wanBpPar,main_content.bypassBack);	//submit wan
+						setdata("devmanage",main_content.wanPar,main_content.wanBackBlack);	//submit wan
+					}else{
+						setdata("devmanage",main_content.wanPar,main_content.wanBack);	//submit wan
+					}
+					
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}
+			},
+			wanBackBlack:function(){
+
+			},
+			bypassBack:function(data){
+				if(data.result == 0){
+					setdata("lan",main_content.dhcpPar,main_content.bypassDhcpBack);	//submit bypass dhcp
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}	
+			},
+			bypassDhcpBack:function(data){
+				if(data.result == 0){
+					setdata("devmanage","opcode=13&opcode_fun=18",main_content.applyTplBack);
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}	
+			},
+			wanBack:function(data){
+				if(data.result == 0){
+					setdata("devmanage","opcode=1&opcode_fun=2",main_content.wanBack2);
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+
+				}	
+			},
+			wanBack2:function(data){
+				if(data.result == 0){
+					setdata("lan",main_content.lanPar,main_content.bypassBack);	//submit lan
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+
+				}	
+			},
+			lanBack:function(data){
+				if(data.result == 0){
+					setdata("lan",main_content.dhcpPar,main_content.dhcpBack);	//submit dhcp
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+
+				}	
+			},
+			dhcpBack:function(data){
+				if(data.result == 0){
+					setdata("devmanage","opcode=13&opcode_fun=18",main_content.applyTplBack);
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}	
+			},
+			applyTplBack:function(){
+				setTimeout(function() {
+					setdata("lan","opcode=2&needreboot=1",main_content.needReboot);
+				},2000)
+			},
+			needReboot:function(data){
+				if(data.result == 0){
+					showMessage(false,_("firewall_apply")+" "+_("succ")+ " "+_("dev_about_reboot"),"success",1500);
+					setTimeout(function() {
+						setdata("devmanage","opcode=19",main_content.reboot_return);
+					},2000);
+				}else{
+					main_content.loading = false;
+				    showMessage(false,_("fail"),"error",1500);
+				}
+			},
+			reboot_return:function(data){
+	    		if(data.result == 0){
+				    window.location = "/desktop/views/system/reboot_progress.html";
+				}else{
+				    showMessage(false,_("fail"),"error",1500);
+					main_content.loading = false;
+				}
+        	},
+			goset:function(action){
+				if(action=='main'){
+					window.location.href = "/desktop/views/home/main_status.html";
+				}else{
+					this.skip += 1;
+				}
+			}
+		}
+    };
+    
+	window.onload = function (){
+	    var Ctor = Vue.extend(Main);
+	    main_content = new Ctor().$mount('#window_content');
+	}
+	
+var cform = {};
+function check_dhcpd(lan_ip, lan_mask, dhcp_start_ip, dhcp_end_ip){
+    var lowIp = getLowAddr(lan_ip,lan_mask);
+    cform.ip_1 = lowIp.split(".")[0];
+    cform.ip_2 = lowIp.split(".")[1];
+    cform.ip_3 = lowIp.split(".")[2];
+    cform.ip_4 = lowIp.split(".")[3];
+    cform.snm_1 = lan_mask.split(".")[0];
+    cform.snm_2 = lan_mask.split(".")[1];
+    cform.snm_3 = lan_mask.split(".")[2];
+    cform.snm_4 = lan_mask.split(".")[3];
+    if (lan_mask == "255.255.255.254"){
+        cform.firstadr_1 = cform.ip_1 & cform.snm_1;
+        cform.firstadr_2 = cform.ip_2 & cform.snm_2;
+        cform.firstadr_3 = cform.ip_3 & cform.snm_3;
+        cform.firstadr_4 = cform.ip_4 & cform.snm_4;
+        cform.lastadr_1 = cform.ip_1 | (~ cform.snm_1 & 0xff);
+        cform.lastadr_2 = cform.ip_2 | (~ cform.snm_2 & 0xff);
+        cform.lastadr_3 = cform.ip_3 | (~ cform.snm_3 & 0xff);
+        cform.lastadr_4 = cform.ip_4 | (~ cform.snm_4 & 0xff);
+
+		var start_ip = ip2int(cform.firstadr_1+"."+cform.firstadr_2+"."+cform.firstadr_3+"."+cform.firstadr_4);
+		var end_ip = ip2int(cform.lastadr_1+"."+cform.lastadr_2+"."+cform.lastadr_3+"."+cform.lastadr_4);
+	//	cform.start_ip = int2iP(start_ip);
+		// cform.end_ip = int2iP(parseInt(start_ip) + parseInt(dhcp_max_num) - 1);
+		if(ip2int(dhcp_start_ip)<start_ip){
+			var error_msg = _("start_and_over1");
+			return error_msg;
+		}
+		if(ip2int(dhcp_end_ip)>end_ip){
+			var error_msg = _("end_and_over1");
+			return error_msg;
+        }
+        return true;
+    }	
+    cform.bcast_1 = cform.ip_1 | (~ cform.snm_1 & 0xff);
+    cform.bcast_2 = cform.ip_2 | (~ cform.snm_2 & 0xff);
+    cform.bcast_3 = cform.ip_3 | (~ cform.snm_3 & 0xff);
+    cform.bcast_4 = cform.ip_4 | (~ cform.snm_4 & 0xff);
+    cform.nwadr_1 = cform.ip_1 & cform.snm_1;
+    cform.nwadr_2 = cform.ip_2 & cform.snm_2;
+    cform.nwadr_3 = cform.ip_3 & cform.snm_3;
+    cform.nwadr_4 = cform.ip_4 & cform.snm_4;
+    cform.firstadr_1 = cform.nwadr_1;
+    cform.firstadr_2 = cform.nwadr_2;
+    cform.firstadr_3 = cform.nwadr_3;
+    cform.firstadr_4 = parseInt(cform.nwadr_4) + 1;
+    cform.lastadr_1 = cform.bcast_1;
+    cform.lastadr_2 = cform.bcast_2;
+    cform.lastadr_3 = cform.bcast_3;
+    cform.lastadr_4 = parseInt(cform.bcast_4) - 1;
+
+    var start_ip = ip2int(cform.firstadr_1+"."+cform.firstadr_2+"."+cform.firstadr_3+"."+cform.firstadr_4);
+	var end_ip = ip2int(cform.lastadr_1+"."+cform.lastadr_2+"."+cform.lastadr_3+"."+cform.lastadr_4);
+   
+    if(ip2int(dhcp_start_ip)<start_ip){
+		var error_msg = _("start_and_over1");
+        return error_msg;
+	}
+    if(ip2int(dhcp_end_ip)>end_ip){
+		var error_msg = _("end_and_over1");
+        return error_msg;
+    }
+    return true;
+}
+
+//business_net.js
+function getLowAddr(ip, netMask){
+    var lowAddr = "";
+    var ipArray = new Array();
+    var netMaskArray = new Array();
+    // I参数不正确
+    if (4 != ip.split(".").length || "" == netMask){
+        return "";
+    }
+    for (var i = 0; i < 4; i++){
+        ipArray[i] = ip.split(".")[i];
+        netMaskArray[i] = netMask.split(".")[i];
+        if (ipArray[i] > 255 || ipArray[i] < 0 || netMaskArray[i] > 255
+                && netMaskArray[i] < 0)
+        {
+            return "";
+        }
+        ipArray[i] = ipArray[i] & netMaskArray[i];
+    }
+    // 构造最小地址
+    for (var i = 0; i < 4; i++){
+        if(i == 3){
+            ipArray[i] = ipArray[i] + 1;
+        }
+        if ("" == lowAddr){
+            lowAddr +=ipArray[i];
+        } else{
+            lowAddr += "." + ipArray[i];
+        }
+	}
+    return lowAddr;
+}
+function ip2int(ip){
+    var num = 0;
+    ip = ip.split(".");
+    num = Number(ip[0]) * 256 * 256 * 256 + Number(ip[1]) * 256 * 256 + Number(ip[2]) * 256 + Number(ip[3]);
+    num = num >>> 0;
+    return num;
+}
+function int2iP(num){
+    var str;
+    var tt = new Array();
+    tt[0] = (num >>> 24) >>> 0;
+    tt[1] = ((num << 8) >>> 24) >>> 0;
+    tt[2] = (num << 16) >>> 24;
+    tt[3] = (num << 24) >>> 24;
+    str = String(tt[0]) + "." + String(tt[1]) + "." + String(tt[2]) + "." + String(tt[3]);
+    return str;
+}
+</script>
+</html>

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Emulation-only helper (replaces "/sbin/mdev -s" in the copied inittab): the QEMU virt board has
+# no ACTi hardware, so bring up the virtio NIC and loopback, then let the vendor rcS take over.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+echo '=== LAB: kernel and virtual NIC ==='
+uname -a
+cat /etc/default/firmware_version.conf
+for i in virtio_mmio failover net_failover virtio_net; do
+    insmod /lab/$i.ko
+    echo "insmod $i rc=$?"
+done
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
+echo '=== LAB: handing off to rcS ==='

@@ -1,0 +1,230 @@
+HTTP/1.0 200 OK
+Content-type: text/html
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title></title>
+<link rel="stylesheet" type="text/css" href="/css/bootstrap.min.css"/>
+<link rel="stylesheet" type="text/css" href="/css/style.css"/>
+<script type="text/javascript" src="/js/jquery-1.7.2.min.js" ></script>
+<script type="text/javascript" src="/lang/b28n.js" ></script>
+<script>
+var lang = "en";
+var show_lang = "0";
+Butterlate.setTextDomain(lang,"main");
+Butterlate.setTextDomain(lang,"check_input");
+</script>
+<script type="text/javascript" src="/js/cookie.js" ></script>
+<script type="text/javascript" src="/js/switch.js" ></script>
+<script type="text/javascript" src="/js/check_lib.js" ></script>
+<script type="text/javascript" src="/js/common.js"></script>
+<script type="text/javascript" src="/js/config.js"></script>
+</head>
+</head>
+<style>
+	body { width:100%; height:100%; background:#1c293b; color:#FFF; font-family: "microsoft yahei"; font-size:12px;}
+	.main { width:1200px; height:625px; margin:0 auto;}
+	.login_logo_box {width:auto; height:105px;  }
+	.login_logo_box img { display: block;margin: 0 auto;}
+	.ligin_box_left { width:484px; height:627px; margin-right:45px;}
+	.ligin_box_right { width:520px; height:160px; margin-top:235px; border-left:1px solid #495462; margin-left:10px; padding-left:45px;}
+	.login_input { width:369px; height:50px; border:1px solid #495462; padding-left:10px; background:#1c293b; }
+	.login_input_title { height:25px; padding-left:10px; line-height:25px; margin-top:40px;}
+	.login_btn { width:100px; background:#067320; border:0px; height:50px; line-height:50px; font-size:16px;}
+	.login_btn:hover { background:#029023;}
+	.login_txt_title { display:none; width:100%; height:50px; font-size:24px; text-align:center;}
+	.login_txt {display:block; width:100%; height:472px; line-height:20px; background:url(/images/login_left.gif) no-repeat;  text-align:center; line-height:472px; }
+	.login_version { width:auto; min-width:400px; position:fixed; bottom:3%; left:45%; color:#828a93;}
+	.login_version span { display:inline-block;}
+	.login_bottom{overflow: hidden;  margin-top: 15px;  position: relative;  top: -30px;  left: 70%;  width: 40px;display:none\9}
+
+</style>
+<script>
+var winWidth;
+var winHeight;
+var main_marginTop;
+$(function(){
+	winWidth = $(window).width();
+	winHeight = $(window).height();
+	main_marginTop = (winHeight-625)/2;
+	if(winWidth<1280){
+		main_marginTop = (winHeight-550)/2;
+		$(".main").css({height:"600px",width:"1140px"});
+	}
+	$("body").height(winHeight);
+	$(".main").css("padding-top",main_marginTop+"px");
+	init_language(lang);
+	
+	showpwd();
+	$.cookie("stork","",{expires:1}); 
+	
+	if(show_lang=="1"){
+		$("#lang_box").show();
+	}else{
+		$("#lang_box").hide();
+	}
+	getdata("sysinfo","opcode=1",showversion);
+	$("#login_pwd").focus();
+	$("#companys").text(devive_title);
+	$("#aps").text(_("wireless_aps"))
+})
+
+function AuthMac()
+{
+   var param;
+      param="opcode=3";
+  		$.ajax({
+			type: "POST",
+			dataType: 'json',
+			url: "/cgi-bin/login",
+			processData: false,
+			data: param,
+			async: false,
+			success:function(json)
+			{  
+			    if(json.result == "0")
+			    {
+				   alert(_("mac_error_tip"))
+				   location.href = "/cgi-bin/showhtml?page=mac_error.html";
+				}else{
+					location.href ='/cgi-bin/showhtml?page=main_status.html';	
+				}
+			},
+			timeout: 20000
+		});
+}
+
+
+var isclick=false;
+function showpwd(){  //明码  暗码 切换
+	if(isclick){
+		$("#login_pwd").prop("type","text");
+		$("#hsimg").attr("src","/images/shows.png");
+		isclick=false;
+	}else if(!isclick){
+		$("#login_pwd").prop("type","password");
+		$("#hsimg").attr("src","/images/hiddens.png");
+		isclick=true;
+	}
+}
+
+function init_language(langset){
+	lang = langset;
+	lang_class();
+	document.title = _(documentTitle);
+	//$("#dev_title").text(_("dev_title_show"));
+	$("#login_tip").text(_("login_tip"));
+	$("#login_btn_show").val(_("login_btn"));
+	$("#login_pwd").attr("placeholder",_("login_placeholder"));
+	$("#versionNum_title").text(_("versionNum"));
+}
+function lang_class(){
+	if(lang=="zh"){
+		$("#lang_zh").addClass("lang_on");
+		$("#lang_zh").removeClass("lang_off");
+		$("#lang_en").removeClass("lang_on");
+		$("#lang_en").addClass("lang_off");
+	}else {
+		$("#lang_en").addClass("lang_on");
+		$("#lang_en").removeClass("lang_off");
+		$("#lang_zh").removeClass("lang_on");
+		$("#lang_zh").addClass("lang_off");
+	}
+}
+	
+function loginIn(){ 
+	show_message("wait");
+	var Password = $('#login_pwd').val();
+	if(Password != ""){
+		var postdata="opcode=1&username=admin&password="+Password;
+		setdata("login", postdata);  //保存 
+	}else{
+		show_message("error",_('login_pwd_null'));
+	}   
+};
+function setdata(fun,param,LoadComplete){			
+	$.ajax({
+		type: "POST",
+		dataType: 'json',
+		url: fun,
+		processData: false,
+		data: param,
+		async: false,
+		success:function(data){
+			//	console.log(data)
+				 var code=data.result;
+				 if (code=="1") 
+				 {
+					
+					//$.cookie("the_lang",lang,{expires:1}); 
+					$.cookie("stork",data.token,{expires:1});
+					AuthMac();
+				 }else if(code=="3") {
+					 show_message("error",_('login_pwd_error'));
+				 }else{
+				 	 show_message("error",_('login_error'));
+				 } 
+		},
+		error:function(){
+			 show_message("error",_('login_error'));
+		},
+		timeout: 20000
+	});
+}
+document.onkeydown=function(event){
+    	  e = event ? event :(window.event ? window.event : null);
+    	  if(e.keyCode==13){
+    	   //执行的方法
+    	  	loginIn();
+    	  }
+}
+function showversion(data){
+	$("#versionNum_txt").text(data.FIRMVERSION);
+}
+</script>
+<body>
+	<div class="main">
+    	<div class="lang" id="lang_box" style="position:fixed; top:3%; right:3%;">
+        	<div class="lang_style flt lang_on" id="lang_zh" onClick="changelang('zh');">简体中文</div>
+            <div class="lang_style flt lang_off" id="lang_en" onClick="changelang('en');">English</div>
+        </div>
+    	<div class="ligin_box_left flt">
+			<div class="login_logo_box">
+				<img src="/images/login_logo.png" >
+				<i>
+					<div style="width: 352px;height: 50px;text-align: center;margin-left: 76px;margin-top: -2px;">
+						<span style="font-size: 40px;font-weight: 800;" id="companys">150</span>
+						<span style="font-size: 29px;font-weight: 800;" id="aps"></span>
+					</div>
+				</i>
+
+			</div>
+        	<span class="login_txt_title" id="dev_title"></span>
+            <span class="login_txt" id="dev_title_show">
+            	<!-- <img src="/images/logo.png" />  -->
+            </span>
+        </div>
+        <div class="ligin_box_right flt">
+        	<div class="login_input_title">
+            	<span id="login_tip"></span>
+            </div>
+            <div class="login_box">
+            	<input type="text" class="login_input flt" id="login_pwd" placeholder="" />
+                <input type="button" class="login_btn flt" id="login_btn_show" value=""   onClick="loginIn()">
+                <div class="login_bottom">
+                    <span style="float: right;margin-right: 15px;cursor: pointer" onClick="showpwd()">
+                    	<img src="/images/hiddens.png" alt="" id="hsimg">
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="login_version">
+        	<span class="flt" id="versionNum_title"></span>
+			<span class="flt">&nbsp;:&nbsp; </span>
+            <span class="flt" id="versionNum_txt"></span>
+        </div>
+    </div>
+</body>
+</html>

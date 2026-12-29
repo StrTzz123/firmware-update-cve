@@ -1,0 +1,41 @@
+{
+  "id": "B11-25",
+  "vendor": "LevelOne",
+  "product": "WAC-2000 (Wireless Access Controller, MT7621; firmware WAC-2000-V1-Build20230426144318-EN, HW V1.1, SW V2.0)",
+  "title": "Firmware update has no signature verification: /bin/sysupgrade trusts an MD5 stored in the attacker-controlled image header and flashes the kernel+initramfs partition; attacker-modified firmware was accepted through the web upload endpoint in full-system QEMU",
+  "cwe": "CWE-494 (Download of Code Without Integrity Check); secondary: CWE-319 (plain-HTTP cloud download), CWE-1392 (default credentials admin/admin), CWE-798 (hard-coded credentials in rcS/def_misc.conf)",
+  "cvss31": "6.8 CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware_file": "/home/tangzhizhuo/FirmwareUpdateAudit/downloads/batch_11/levelone/WAC-2000-V1-Build20230426144318-EN.zip",
+  "sha256": "678b8f32e49b82b3a5215e24730a1a136998723932d186559d1724a81ef1dba4",
+  "file_url": "https://download.level1.info/Project/Firmware/WAC-2000-V1-Build20230426144318-EN.zip",
+  "report_date": "2026-12-28",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "screenshot_captions": {
+    "image/1.png": "/bin/sysupgrade verify routine (0x400ec4-0x400f1c, 0x401008-0x401078): 'QQ'/'MT7621'/partition-digit checks, then MD5 of the payload compared with header+0x10 - the only integrity check (annotated disassembly)",
+    "image/2.png": "Update entry points in the rootfs: parentcgi '/bin/sysupgrade /var/upgrade_sw.bin' and 'wget -T 200 -O /var/upgrade_sw.bin %s', cloud-client 'Auth MD5:OK', def_misc.conf admin/admin and cloud secrets, rcS:61-63 hard-coded uid-0 password",
+    "image/3_emulation.png": "Full-system QEMU, host side: real summarize.py output - requests sent to the emulated device and guest reactions (A: no login/no cookie -> flashed; D: stale MD5 -> rejected)",
+    "image/4_emulation.png": "Full-system QEMU, guest serial console: vendor 'Dev /dev/mtdblock3 write OK!' / 'Upgrade Firmware Success!' after an unauthenticated upload, flash md5 = header MD5, marker read back from the emulated partition, token store after admin/admin login, 'Image checksum mismatched!' for the stale-MD5 control",
+    "image/5_emulation.png": "QEMU command line of the VM and Level-2 qemu-mipsel run of the vendor /bin/sysupgrade on the official, crafted (MD5 recomputed) and crafted (stale MD5) images"
+  },
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "mipsel (MIPS32r2 o32, uClibc 0.9.33.2, BusyBox 1.22.1, rootfs = initramfs inside the LZMA kernel image) - qemu-system-mipsel -M malta -cpu 24Kf -m 256, Debian vmlinux-4.19.0-21-4kc-malta kernel with the unmodified vendor CPIO plus a lab archive, vendor /init -> /etc_ro/rcS -> lighttpd 1.4.50 at 192.168.188.1:80, QEMU user networking restrict=on with hostfwd to 127.0.0.1",
+    "command": "bash poc/emu/run_emulation.sh <WAC-2000-V1-Build20230426144318-EN.zip> <out_dir>   # unpack (stdlib) -> make_poc_image.py -> Level 2 (qemu-mipsel -L rootfs rootfs/bin/sysupgrade <image>) -> pack.py -> run_poc.py (exact VM command line in poc/emu/out/level1/qemu.cmd); Level 2: qemu-mipsel -L rootfs rootfs/bin/sysupgrade poc/l2copy/{WAC-2000-V1-Build20230426144318-EN.ubin,poc_accepted.bin,poc_badmd5.bin}",
+    "observed": "Full system (run 2026-12-28T14:50:51Z-14:54:16Z UTC): A) POST /cgi-bin/dev_manage?opcode=4 with the crafted image, no prior login and no Cookie -> {\"result\":\"0\"}; guest: file staged as /var/upgrade_sw.bin (md5 45459ad1f0e802ec8974fe6cf70373c0), unmodified vendor sysupgrade printed 'Dev /dev/mtdblock3 write OK!' and 'Upgrade Firmware Success!', /sbin/delayreboot.sh 3 invoked, 7,324,286 bytes written to /dev/mtdblock3 with md5 38c70af1b2556afed1e85b30181aedcb (= md5 of the modified payload = value put in the header) and the marker 'PoC-BACKDOOR-MARKER-B11-25' read back; B) wrong cookie -> same, flashed; login admin/admin -> {\"result\": \"1\",\"token\": \"\",\"clientip\": \"192.168.188.2\",\"check_mac\": \"0\"}, token 'FF634A54757DF6C7' present in /var/usertoken; C) valid token -> flashed; D) same modification with the official MD5 left in the header -> sysupgrade printed 'Image checksum mismatched!' (AP_STATE_LOG_MSG_UPGRADE_SW_STATUS_MD5_ERROR), no write, no reboot scheduled. Level 2: official and crafted (MD5 recomputed) images pass all checks and end at 'Dev /dev/mtdblock3 write failed!' (no MTD on the host), stale-MD5 image -> 'Image checksum mismatched!'. Earlier tool probe (emulation_evidence/boot.json): emu_boot_probe.py outcome BootFail (vendor lighttpd module path), manual Malta boot HTTP 200.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Core claim confirmed dynamically: recomputed header MD5 -> full flash write of attacker-modified bytes; stale MD5 -> rejected. Lab stand-ins (guest RAM only, installed after the vendor boot): /dev/mtdblock3 is a regular file (Malta has no MTD), /sbin/delayreboot.sh logs instead of rebooting, a logging wrapper in front of the byte-identical vendor sysupgrade, synthetic factory-MAC partition, reset-button monitor disabled. Vendor kernel (MT7621 3.10.14+) cannot boot on Malta, so the vendor rootfs was run under the Debian 4.19 Malta kernel; a bootable backdoored image was not built; cloud (wget/curl) path not exercised; no hardware used. The upload needed no session in the emulation because the synthetic MAC partition fails the vendor MAC check (check_mac 0); for opcode=4 check_token() is called only if Dev_OP_Check_Mac()==1 (parentcgi 0x40ccbc-0x40ccf8), so PR:N is unconfirmed for production units."
+  },
+  "notes": "Verified against the real firmware: /bin/sysupgrade sha256 38c36d51ee69988d3a56d5fb35955550210e2c54a8cdde11af4b44e4a310a054 (md5 932692daafde9ccd8b3d0a104548b8a9); header MD5 9a9648c77dbe3d573e8f2de50b990063 == md5(payload[0x30:]); offsets 0x400ec4-0x400ed0 (partition digit), 0x400eec/0x400f10 (strncmp QQ / MT7621), 0x400fa8 (length bound), 0x40101c/0x401038/0x401050 (psMd5Init/Update/Final), 0x40106c (memcmp 16), 0x4010f8 (open O_RDWR|O_DSYNC), 0x401118 (write) all match the original analysis. Corrections/differences vs the original report: (1) the web entry for the AC's own firmware is /cgi-bin/dev_manage?opcode=4 (html/desktop/views/system/upgrade.html:627), not ac_manage_devupgradefile (used by the managed-AP page views/ac/dev_upgrade.html) - confirmed dynamically; (2) the token-check polarity is reversed in the original report: for opcode=4 check_token() runs only when Dev_OP_Check_Mac()==1 (bne at 0x40ccdc skips it otherwise); (3) the hard-coded uid-0 password 476t*_f0%g09y for user admin is set unconditionally at etc_ro/rcS:61-63 on every boot (original: factory-MAC state only; the factory-MAC block is rcS:37-49 and only telnetd is conditional there); etc_ro/proftpd.conf has AuthUserFile /etc/passwd, RootLogin on, UserAlias anonymous admin (not tested); (4) def_misc.conf:42-44 also ships cloud appid/appsecret/productid; (5) sysupgrade deletes the image it verifies (rm -f %s) and always exits 0; (6) in emulation login returns result 1 but an empty token when check_mac is 0 (token is in /var/usertoken). Unauthenticated acceptance of the upload is an emulation result in the device-MAC error state and needs hardware confirmation; the CVSS vector is given for the default-credential path. Evidence of an earlier emulation pass is kept in emulation_evidence/."
+}

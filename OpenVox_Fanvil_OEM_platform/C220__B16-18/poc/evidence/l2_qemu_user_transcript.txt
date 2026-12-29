@@ -1,0 +1,75 @@
+# host: Linux 6.18.52 x86_64; qemu-arm version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)
+# sha256($ROOTFS/lib/libota.so) = 76a1f345acf5e09022a0e368c6d302ba729f7b7ab8afc60fcb61ce455b79e9df
+
+$ qemu-arm -L $ROOTFS ota_check $IMG/t1_vendor.z
+#   run inside: bwrap --bind / / --tmpfs /tmp --dev /dev --die-with-parent
+vendor libota.so update code (unmodified firmware, ARMv7 EABI5 / uClibc 1.0.31) under qemu-arm
+file   : $IMG/t1_vendor.z
+TypeHdr   magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  => accepted
+BinHdr    crc(ota_CrcBinHdr)=0x1d6b5d01 crc(stored @+0x110)=0x1d6b5d01  => accepted
+entry id=1 @0x00000180 size=0x00508c1c crc32_noinv(payload)=0x36b71fe0 crc(stored)=0x36b71fe0  => accepted
+entry id=5 @0x00508d9c size=0x00266000 crc32_noinv(payload)=0x73e73650 crc(stored)=0x73e73650  => accepted
+entry id=8 @0x0076ed9c size=0x00000c88 crc32_noinv(payload)=0xfe9d7c89 crc(stored)=0xfe9d7c89  => accepted
+entry id=11 @0x0076fa24 size=0x00537000 crc32_noinv(payload)=0x5f5765a0 crc(stored)=0x5f5765a0  => accepted
+RESULT : every CRC32 field matches (nothing but CRC32 is checked)
+
+[real]   ota_file_upgrade_from_fp(FILE* at offset 0x60, NULL, fileLen=13265348)   <- messages printed by the
+vendor code follow:
+ota_burning_file_append : partition info is error !
+___ota_nf_ProgramBin_to_ram : Software Upgrade Failed. Cannot program id 1...
+[real]   return value: -1 (0 = success, -1 = rejected/failed)
+
+exit status: 0
+--- files the vendor updater left in the jail /tmp:
+drwxr-xr-x  2 <user> users   80 Dec 29 03:27 .
+drwxr-xr-x 20 nobody      nogroup 27 Jun  6  2026 ..
+-rw-r--r--  1 <user> users    0 Dec 29 03:27 ota_download_start
+-rw-r--r--  1 <user> users    0 Dec 29 03:27 partition_burning.sh
+--- /tmp/partition_burning.sh:
+
+$ qemu-arm -L $ROOTFS ota_check $IMG/t2_tampered_stale_crc.z
+#   run inside: bwrap --bind / / --tmpfs /tmp --dev /dev --die-with-parent
+vendor libota.so update code (unmodified firmware, ARMv7 EABI5 / uClibc 1.0.31) under qemu-arm
+file   : $IMG/t2_tampered_stale_crc.z
+TypeHdr   magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  => accepted
+BinHdr    crc(ota_CrcBinHdr)=0x4805f6ec crc(stored @+0x110)=0x1d6b5d01  => REJECT (APP file header bad crc)
+RESULT : some CRC32 fields do not match the package content
+
+[real]   ota_file_upgrade_from_fp(FILE* at offset 0x60, NULL, fileLen=13265348)   <- messages printed by the
+vendor code follow:
+__ota_nf_ProgramBin_to_ram :Software Upgrade Failed - APP file header bad crc 0x1d6b5d01 0x4805f6ec
+[real]   return value: -1 (0 = success, -1 = rejected/failed)
+
+exit status: 0
+--- files the vendor updater left in the jail /tmp:
+drwxr-xr-x  2 <user> users   80 Dec 29 03:27 .
+drwxr-xr-x 20 nobody      nogroup 27 Jun  6  2026 ..
+-rw-r--r--  1 <user> users    0 Dec 29 03:27 ota_download_start
+-rw-r--r--  1 <user> users    0 Dec 29 03:27 partition_burning.sh
+--- /tmp/partition_burning.sh:
+
+$ qemu-arm -L $ROOTFS ota_check $IMG/t3_tampered_restamped.z
+#   run inside: bwrap --bind / / --tmpfs /tmp --dev /dev --die-with-parent
+vendor libota.so update code (unmodified firmware, ARMv7 EABI5 / uClibc 1.0.31) under qemu-arm
+file   : $IMG/t3_tampered_restamped.z
+TypeHdr   magic=0x7d9f8001 type=0x00000000 crc(stored)=0x33134a12 crc(ota_CrcTypeHdr)=0x33134a12  => accepted
+BinHdr    crc(ota_CrcBinHdr)=0x7542bfff crc(stored @+0x110)=0x7542bfff  => accepted
+entry id=1 @0x00000180 size=0x00508c1c crc32_noinv(payload)=0x36b71fe0 crc(stored)=0x36b71fe0  => accepted
+entry id=5 @0x00508d9c size=0x00266000 crc32_noinv(payload)=0x73e73650 crc(stored)=0x73e73650  => accepted
+entry id=8 @0x0076ed9c size=0x00000c88 crc32_noinv(payload)=0x9757d022 crc(stored)=0x9757d022  => accepted
+entry id=11 @0x0076fa24 size=0x00537000 crc32_noinv(payload)=0x0ceb6687 crc(stored)=0x0ceb6687  => accepted
+RESULT : every CRC32 field matches (nothing but CRC32 is checked)
+
+[real]   ota_file_upgrade_from_fp(FILE* at offset 0x60, NULL, fileLen=13265348)   <- messages printed by the
+vendor code follow:
+ota_burning_file_append : partition info is error !
+___ota_nf_ProgramBin_to_ram : Software Upgrade Failed. Cannot program id 1...
+[real]   return value: -1 (0 = success, -1 = rejected/failed)
+
+exit status: 0
+--- files the vendor updater left in the jail /tmp:
+drwxr-xr-x  2 <user> users   80 Dec 29 03:27 .
+drwxr-xr-x 20 nobody      nogroup 27 Jun  6  2026 ..
+-rw-r--r--  1 <user> users    0 Dec 29 03:27 ota_download_start
+-rw-r--r--  1 <user> users    0 Dec 29 03:27 partition_burning.sh
+--- /tmp/partition_burning.sh:

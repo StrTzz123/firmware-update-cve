@@ -1,0 +1,9 @@
+#!/bin/sh
+echo "== LAB RAM-only Lua exec adapters and virtio retention =="
+for n in initial scenario wsxavante; do
+  f=/usr/share/lua/$n.lua
+  mv "$f" "$f.luac" || exit 1
+  printf '#!/bin/sh\nexec /usr/bin/lua %s.luac "$@"\n' "$f" >"$f"
+  chmod 755 "$f"
+done
+printf '%s\n' failover net_failover virtio_mmio virtio_net >> /etc/rmmod.blacklist

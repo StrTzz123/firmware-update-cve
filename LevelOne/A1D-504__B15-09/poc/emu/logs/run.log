@@ -1,0 +1,29 @@
+2026-12-29T01:28:08    0.00s qemu start host_port 42321 firmware A1D-504-S1.06.18-AC kernel vmlinuz-6.1.0-50-armmp
+2026-12-29T01:28:37   28.52s vendor aistreamer: httpd started on 80 seen
+2026-12-29T01:28:37   28.52s serial: echo LAB-READ""Y-$((6*7)); cat /etc/default/firmware_version.conf
+2026-12-29T01:28:37   28.77s serial root shell ready, running firmware True
+2026-12-29T01:28:37   28.77s serial: sh /lab/poc_net.sh; echo NET-D$((1))ONE
+2026-12-29T01:28:38   29.53s serial: sh /lab/poc_net.sh -> ok
+2026-12-29T01:28:38   30.05s vendor aistreamer answers GET / with 200: True
+2026-12-29T01:28:38   30.31s http root curl_exit 0 status 200 bytes 77244 0.3s
+2026-12-29T01:28:38   30.31s serial: sh /lab/poc_state.sh 0; echo ST0-D$((1))ONE
+2026-12-29T01:28:39   31.31s serial: sh /lab/poc_state.sh 0 -> ok
+2026-12-29T01:28:39   31.33s http http_check_new_fw_nocreds curl_exit 0 status 401 bytes 486 0.0s
+2026-12-29T01:28:39   31.39s http http_check_new_fw_default_digest curl_exit 0 status 401 bytes 924 0.1s
+2026-12-29T01:28:39   31.41s http http_check_new_fw_default_basic curl_exit 0 status 401 bytes 486 0.0s
+2026-12-29T01:28:39   31.41s stand-in server received an index request after the HTTP attempts: False
+2026-12-29T01:28:39   31.41s --- PoC 1: online upgrade chain (auto_check_new_fw -> fw_auto_upgrade -> firmware save 1)
+2026-12-29T01:28:39   31.41s serial: sh /lab/poc_auto.sh; echo AU""TO-D$((1))ONE
+2026-12-29T01:28:44   35.67s poc_auto.sh finished True | stand-in server got index request: True | image request: True | nandwrite stub calls: 2
+2026-12-29T01:28:47   38.67s serial: sh /lab/poc_state.sh 1; echo ST1-D$((1))ONE
+2026-12-29T01:28:48   39.92s serial: sh /lab/poc_state.sh 1 -> ok
+2026-12-29T01:28:48   39.92s --- PoC 2: unauthenticated HTTP upload of the re-packed vendor package (update?FIRMWARE_SAVE)
+2026-12-29T01:28:48   40.17s upload body 57265454 bytes, package sha256 e0f15bbccb66ab2c03cb199149edf26497535bea7e13dd7843df75d5e8c11e65
+2026-12-29T01:30:01  112.48s http http_upload_nocreds curl_exit 0 status 200 bytes 167 72.3s
+2026-12-29T01:30:01  112.48s payload of the HTTP-uploaded package printed on the console: [PAYLOAD-B15-09] fw_upg_patch.sh from the attacker package is executing: uid=0 euid=0
+2026-12-29T01:30:01  112.48s updater invocation (parent of the payload, from /proc): /bin/sh /etc/init.d/firmware save 1 /var/www/images/tmp/u300313 0
+2026-12-29T01:30:01  112.48s images streamed into nandwrite by the updater: 2
+2026-12-29T01:30:01  112.48s serial: sh /lab/poc_state.sh 3; echo ST""3-D$((1))ONE
+2026-12-29T01:30:01  112.73s state 3 dump: [state] MARKER /var/run/PWNED_HTTP_UPLOAD = 'owned'  <- written by attacker-supplied shell code | vm running: True
+2026-12-29T01:30:09  120.86s qemu exit 0
+2026-12-29T01:30:09  120.87s pgrep -a qemu-system after run (pid program name): ['2930532 qemu-system-arm -M', '2934383 qemu-system-arm -name', '3694575 qemu-system-i386 -machine']

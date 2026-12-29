@@ -1,0 +1,16 @@
+#!/bin/sh
+# EMULATION STUB (lab file, NOT vendor code). It replaces the vendor nandwrite in the initramfs copy
+# because the QEMU virt board has no NAND flash. It records what the unmodified vendor updater hands to
+# nandwrite - the target partition and the exact bytes (stdin when the last argument is "-") - and exits 0
+# like the real tool does on a camera.
+last=""
+for a in "$@"; do last=$a; done
+mkdir -p /tmp/poc_nand
+if [ "$last" = "-" ]; then
+  out=/tmp/poc_nand/$(basename "$2").stdin.bin
+  cat > "$out"
+  echo "[STUB nandwrite] dev=$2 source=stdin bytes=$(wc -c < "$out") sha256=$(sha256sum "$out" | cut -d' ' -f1)"
+else
+  echo "[STUB nandwrite] dev=$2 file=$last bytes=$(wc -c < "$last") sha256=$(sha256sum "$last" | cut -d' ' -f1)"
+fi
+exit 0

@@ -1,0 +1,11 @@
+--- _work/6.16.05/rootfs/etc/init.d/streaming	2020-09-18 14:36:38.000000000 +0800
++++ _work/guest-older/etc/init.d/streaming	2026-12-28 19:02:39.872407723 +0800
+@@ -15,7 +15,7 @@
+ 		echo Firmware version: `cat /etc/default/firmware_version.conf |cut -d= -f2`
+ 		echo "#######################################"
+ 		etc/init.d/exec_cmd.sh &
+-		aistreamer &
++		( aistreamer; rc=$?; echo "=== LAB normal aistreamer exit=$rc ===" ) &
+ 		/etc/aistreamer_monitor.sh &
+ 		/etc/pingpong_monitor.sh &
+ 		#prepare nodes for dropbear(ssh server)

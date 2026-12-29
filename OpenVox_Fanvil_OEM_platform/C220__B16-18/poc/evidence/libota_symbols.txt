@@ -1,0 +1,51 @@
+$ sha256sum rootfs/lib/libota.so
+76a1f345acf5e09022a0e368c6d302ba729f7b7ab8afc60fcb61ce455b79e9df  rootfs/lib/libota.so
+
+$ readelf -sW rootfs/lib/libota.so | awk '$4=="FUNC" && $7!="UND" {print $2, $8}' | sort
+000011d9 _init
+000018a1 ota_flash_partition_index_get
+00001919 ota_flash_partition_size_get
+00001f59 ota_GetCtrlBlock
+00001ff5 ota_GetMiscBlock
+00002095 ota_WriteCtrlBlock
+000021f9 ota_WriteMiscBlock
+000023e1 otaGetPartMap
+00002621 ota_isValidTypeHdr
+00002a89 ota_nf_ProgramImage_to_ram
+00002fc1 ota_ctrlPidGet
+00002ffd ota_ctrlGroupIdGet
+00003039 ota_ctrlEthMacGet
+00003601 ota_file_upgrade_from_fp
+00003699 ota_update_Logo
+000037c5 ota_erase_ENV
+00003859 OtaRegisterCommon
+00003869 crc32_no_comp
+000039a1 crc32
+000039c9 ota_crc32
+00003a1d ota_crc32_noinv
+00003a71 ota_CrcTypeHdr
+00003a8f ota_CrcBinHdr
+00003aaf ota_Crc
+00003ad3 ota_CrcCtrlBlock
+00003af3 ota_CrcMiscBlock
+00003b11 ota_ntoh_CtrlBlock
+00003b6f ota_hton_CtrlBlock
+00003bcd ota_hton_uniPidHdr
+00003bfd ota_ntoh_uniPidHdr
+00003c2d ota_hton_uniTypeHdr
+00003c7d ota_ntoh_uniTypeHdr
+00003ccd ota_ntoh_TypeHdr
+00003d0d ota_hton_TypeHdr
+00003d4d ota_ntoh_BinHdr
+00003dbb ota_hton_BinHdr
+00003e29 ota_DumpTypeHdr
+00003e75 ota_DumpBinHdr
+00003fa1 ota_CheckCtrlDataCrc32
+00004245 _fini
+
+$ (readelf -sW rootfs/lib/libota.so | awk '$4=="FUNC" && $7!="UND" {print $8}'; strings -a rootfs/lib/libota.so) \
+    | grep -icE 'rsa|ecdsa|dsa|sha[0-9-]*|sign|verify|pubkey|public|x509|pem|cert|aes|md5|hmac'
+2
+
+$ readelf -d rootfs/lib/libota.so | grep NEEDED
+0x00000001 (NEEDED)                     Shared library: [libc.so.0]

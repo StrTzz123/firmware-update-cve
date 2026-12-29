@@ -1,0 +1,31 @@
+{
+  "id": "B04-10",
+  "vendor": "GeoVision",
+  "product": "GV-EBD4700",
+  "title": "Firmware images are never signature-verified: the only check is MD5 against digests shipped inside the update package (update_usb, update_move, U-Boot CRC32 only)",
+  "cwe": "CWE-347 Improper Verification of Cryptographic Signature (also CWE-327)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": "A02-GV-EBD4700_V1.11_2026_10_13.zip",
+  "sha256": "7e783417f4bfe4378cf8aa1d2dd62820cbf788fd87ba597e210728f6374b1923",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARMv5TE userland, glibc 2.16; Debian vmlinuz-6.1.0-50-armmp on qemu-system-arm -M virt, TCG)",
+    "command": "poc/emu/run_vm.py --rootfs _work/unp/rootfs --vendor-cpio _work/unp/vendor.cpio --mods _work/mods --medium _work/medium_pos --out _work/run_pos  (qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -accel tcg,thread=multi -smp 2 -m 768M -kernel vmlinuz-6.1.0-50-armmp -initrd guest.cpio -append 'console=ttyAMA0,115200 rdinit=/lab/early panic=-1 loglevel=4'); vendor rcS runs /etc/init.d/S41lab -> vendor /program/bin/update_usb and vendor /tmp/bin/update (=update_move)",
+    "observed": "Positive run: unmodified update_usb prints 'ready for update software' / 'update success!' for attacker-forged uimage.bin (md5 88f17b756a31f41dc0c9cf53127c2ff4) and program.bin (md5 18ac6c3ebe09f93968f5e4f5ff1b5230, backdoor in /program/bin/init.sh) when the two MD5 lines of the package VERSION are recomputed; kernel partition read-back (3198 pages) = 00568b71296b2ba8f9800ba6cdc6a593 = forged uimage.bin, program partition read-back (24768 pages) = 18ac6c3ebe09f93968f5e4f5ff1b5230 = forged program.bin. update_move: 'Program.bin chkSum OK' with the attacker digests. Negative control (same images, VERSION MD5 lines as shipped): update_usb 'md5sum fail,update fail', flash stays erased; update_move 'Program.bin chkSum Fail' / 'kernel checksum fail' / 'program checksum fail'.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png"
+    ],
+    "reason": "partially_confirmed: the missing-signature finding is reproduced end to end with the unmodified boot-time updater (vendor flash tools wrote the forged images into a RAM NAND), and the checksum stage of the main updater update_move accepts the attacker digests; but update_move stopped in its version comparison (needs state that mwareserver provides on the device) before its own flash stage, the web/LAPI handler itself was not exercised (mwareserver needs camera GPIO hardware), the boot-time start of update_usb is conditional on board type DIGITAL_CAM (unconfirmed for GV-EBD4700), and U-Boot / the vendor kernel were not run. One RAM NAND device stands for both partitions (captured in two consecutive script runs). Logs: poc/emu/logs/."
+  },
+  "notes": "Verified against the real sample: paths/lines of update_usb (22-74), init.sh:28, S30ambrwfs, VERSION MD5 values, readelf/strings offsets. Corrections to the original analysis: script path is /program/bin/update_usb; the *usb.bin tarball is NOT unpacked into /tmp (vendor BusyBox 1.20.2 tar strips leading / and ../), only the two HCM_*.bin archives (-C /tmp) place the images in /tmp; the boot-time start is conditional on board type DIGITAL_CAM (init.sh:24), not confirmed for this model; the web/LAPI command carries -nf -rwf (the -f ignore-version flag belongs to the remote-upgrade command); the low-confidence command-injection suspicion was not confirmed and is not claimed; update_move applies an extra version comparison fed by attacker-controlled VERSION tokens. Emulation: full-system QEMU with the vendor initramfs + /program volume on the Debian armmp kernel, RAM NAND via nandsim; forged package built with poc/forge_package.py (UBIFS data-node patch of /program/bin/init.sh, LZO1X-999 stream of identical length). The pre-existing emulation_evidence/ (earlier run) only reached rcS."
+}

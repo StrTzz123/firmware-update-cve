@@ -1,0 +1,20 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/opt/app/bin
+echo '[lab] Loading virtio and ext4 for QEMU virt'
+for m in failover net_failover virtio_net virtio_blk crc32c_generic crc16 mbcache jbd2 ext4; do
+  insmod "/lab/$m.ko" || echo "[lab] module $m failed"
+done
+sleep 1
+mdev -s
+for pair in a:8 b:9 c:10; do
+  ln -s /dev/vd${pair%:*} /dev/mmcblk1p${pair#*:}
+done
+ls -l /dev/vd* /dev/mmcblk1p*
+ifconfig lo up
+ifconfig eth0 192.168.5.200 netmask 255.255.255.0 up
+ifconfig eth1 192.168.10.200 netmask 255.255.255.0 up
+if [ -e /sys/class/tty/ttyAMA1 ]; then
+  /bin/sh /lab/observe </dev/null >/dev/ttyAMA1 2>&1 &
+else
+  /bin/sh /lab/observe </dev/null >/dev/console 2>&1 &
+fi

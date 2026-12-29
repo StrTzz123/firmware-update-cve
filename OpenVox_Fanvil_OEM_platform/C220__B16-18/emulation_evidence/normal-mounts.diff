@@ -1,0 +1,33 @@
+--- firmware/etc/init.d/sigmastar_init.sh
++++ virt/etc/init.d/sigmastar_init.sh
+@@ -6,7 +6,8 @@
+ mdev -s
+ mkdir -p /var/lock
+ mkdir -p /var/log
+-mount -t jffs2 mtd:userdata /userdata
++echo "LAB: initialize RAM /userdata from /customer/userdata"
++cp -a /customer/userdata/. /userdata/
+ 
+ mkdir -p /userdata/cores
+ if [ -f /usr/script/system_burning.sh ]; then
+@@ -14,7 +15,7 @@
+ fi;
+ bootside=`printctrl -s`
+ echo boot frome side $bootside
+-mount -t squashfs /dev/mtdblock6 /customer
++echo "LAB: /customer already packed into initramfs"
+ if [ 0 != $? ]; then
+ 	if [ -f /usr/script/system_recovery.sh ]; then
+ 		/usr/script/recovery_demo.sh
+@@ -23,9 +24,9 @@
+ 	fi;
+ fi;
+ if [ $bootside == 1 ]; then
+-	mount -t squashfs /dev/mtdblock5 /app
++	echo "LAB: /app already packed into initramfs"
+ else
+-	mount -t squashfs /dev/mtdblock7 /app
++	echo "LAB: /app already packed into initramfs"
+ fi;
+ if [ 0 != $? ]; then
+ 	if [ -f /usr/script/system_recovery.sh ]; then

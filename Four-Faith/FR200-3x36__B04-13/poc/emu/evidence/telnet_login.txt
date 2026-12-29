@@ -1,0 +1,171 @@
+
+Four-Faith v1.0 std (c) 2012 
+Release: Dec 25 2020 10:17:05 (SVN revision: 4909M)
+
+Four-Faith login: admin
+Password: 
+
+
+BusyBox v1.19.2 (2020-12-25 10:01:03 CST) built-in shell (ash)
+Enter 'help' for a list of built-in commands.
+
+admin@Four-Faith:~# echo "S-""1"
+S-1
+admin@Four-Faith:~# id
+uid=0(admin) gid=0(admin) groups=0(admin)
+admin@Four-Faith:~# echo "R-""1: rc=$?"
+R-1: rc=0
+admin@Four-Faith:~# echo "S-""2"
+S-2
+admin@Four-Faith:~# ls -l /proc/1/exe; uname -m
+lrwxrwxrwx    1 admin    admin            0 Dec 28 20:22 /proc/1/exe -> /sbin/init
+mips
+admin@Four-Faith:~# echo "R-""2: rc=$?"
+R-2: rc=0
+admin@Four-Faith:~# echo "S-""3"
+S-3
+admin@Four-Faith:~# export LD_PRELOAD=/lab/libnvram_busd.so; echo "http_passwd=$
+(nvram get http_passwd)"
+http_passwd=bJz7PcC1rCRJQ
+admin@Four-Faith:~# echo "R-""3: rc=$?"
+R-3: rc=0
+admin@Four-Faith:~# echo "S-""4"
+S-4
+admin@Four-Faith:~# ps | grep -E "httpd|telnetd|cron" | grep -v grep
+  955 admin     1768 S    telnetd
+  965 admin     1288 S    cron
+ 3296 admin     6876 S    /usr/sbin/httpd
+admin@Four-Faith:~# echo "R-""4: rc=$?"
+R-4: rc=0
+admin@Four-Faith:~# echo "S-""5"
+S-5
+admin@Four-Faith:~# netstat -ln | grep -E "^(tcp|udp)"
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:53              0.0.0.0:*               LISTEN      
+tcp        0      0 0.0.0.0:23              0.0.0.0:*               LISTEN      
+udp        0      0 0.0.0.0:53              0.0.0.0:*                           
+udp        0      0 0.0.0.0:67              0.0.0.0:*                           
+admin@Four-Faith:~# echo "R-""5: rc=$?"
+R-5: rc=0
+admin@Four-Faith:~# echo "S-""6"
+S-6
+admin@Four-Faith:~# echo "http_username=$(nvram get http_username) http_passwd=$
+(nvram get http_passwd) telnetd_enable=$(nvram get telnetd_enable) http_wanport=
+$(nvram get http_wanport) remote_management=$(nvram get remote_management)"
+http_username=bJz7PcC1rCRJQ http_passwd=bJz7PcC1rCRJQ telnetd_enable=1 http_wanport=8088 remote_management=1
+admin@Four-Faith:~# echo "R-""6: rc=$?"
+R-6: rc=0
+admin@Four-Faith:~# echo "S-""7"
+S-7
+admin@Four-Faith:~# cat /etc/passwd
+admin:bJz7PcC1rCRJQ:0:0:Root User,,,:/tmp/root:/bin/sh
+reboot:bJz7PcC1rCRJQ:0:0:Root User,,,:/tmp/root:/sbin/reboot
+admin@Four-Faith:~# echo "R-""7: rc=$?"
+R-7: rc=0
+admin@Four-Faith:~# echo "S-""8"
+S-8
+admin@Four-Faith:~# rm -f /sbin/write; cat > /sbin/write <<'EOF'
+> #!/bin/sh
+> # B04-13 lab stand-in for the flasher: the emulated board has no MTD device.
+> # Records how the vendor httpd called "write" and keeps the bytes it would han
+d to the flash.
+> echo "[lab-write] argv: write $* (pid $$)" >> /lab/write.log
+> cat <"$1" >/tmp/fake_mtd_linux.bin
+> echo "[lab-write] captured $(wc -c </tmp/fake_mtd_linux.bin) bytes, md5 $(md5s
+um </tmp/fake_mtd_linux.bin) -> /tmp/fake_mtd_linux.bin" >> /lab/write.log
+> EOF
+admin@Four-Faith:~# chmod 755 /sbin/write; ls -l /sbin/write
+-rwxr-xr-x    1 admin    admin          430 Dec 28 20:23 /sbin/write
+admin@Four-Faith:~# echo "R-""8: rc=$?"
+R-8: rc=0
+admin@Four-Faith:~# echo "S-""9"
+S-9
+admin@Four-Faith:~# cat /lab/write.log
+[lab-write] argv: write /tmp/uploadB0y6g2 49152 (pid 3401)
+[lab-write] captured 49317 bytes, md5 6734e3477d6a1670d53ac42553d70cae  - -> /tmp/fake_mtd_linux.bin
+admin@Four-Faith:~# echo "R-""9: rc=$?"
+R-9: rc=0
+admin@Four-Faith:~# echo "S-""10"
+S-10
+admin@Four-Faith:~# wc -c /tmp/fake_mtd_linux.bin; md5sum /tmp/fake_mtd_linux.bi
+n; echo "--- first 49288 bytes:"; head -c 49288 /tmp/fake_mtd_linux.bin | md5sum
+; echo "--- bytes after the image (multipart trailer):"; tail -c 29 /tmp/fake_mt
+d_linux.bin | od -c | head -3; echo "--- header:"; head -c 64 /tmp/fake_mtd_linu
+x.bin | hexdump -C | head -4
+49317 /tmp/fake_mtd_linux.bin
+6734e3477d6a1670d53ac42553d70cae  /tmp/fake_mtd_linux.bin
+--- first 49288 bytes:
+980058cdb6082d7fb4510e501b1cbf24  -
+--- bytes after the image (multipart trailer):
+--- header:
+00000000  27 05 19 56 00 00 00 00  00 00 00 00 00 00 c0 48  |'..V...........H|
+00000010  80 00 10 00 80 00 f5 00  00 00 00 00 05 05 02 00  |................|
+00000020  46 4f 52 47 45 44 2d 42  30 34 2d 31 33 00 00 00  |FORGED-B04-13...|
+00000030  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+admin@Four-Faith:~# echo "R-""10: rc=$?"
+R-10: rc=0
+admin@Four-Faith:~# echo "S-""11"
+S-11
+admin@Four-Faith:~# ls -l /tmp/upload* /tmp/action 2>&1; echo "[/tmp/action] $(c
+at /tmp/action)"; echo "--- /lab/web.log:"; tail -c 500 /lab/web.log
+-rw-r--r--    1 admin    admin            8 Dec 28 20:23 /tmp/action
+[/tmp/action] ACT_IDLE
+--- /lab/web.log:
+ioctl: No such device or address
+ioctl: No such device or address
+ioctl: No such device or address
+ioctl: No such device or address
+upgrade_ver[v0.0.0] upgrade_ver[275779848] intel_ver[275787308] 4712_ver[2008413920]
+code pattern correct!
+27,5,19,56
+uploading [4096]uploading [8192]uploading [12288]uploading [16384]uploading [20480]uploading [24576]uploading [28672]uploading [32768]uploading [36864]uploading [40960]uploading [45056]uploading [45221]admin@Four-Faith:~# echo "R-""11: rc=$?"
+R-11: rc=0
+admin@Four-Faith:~# echo "S-""12"
+S-12
+admin@Four-Faith:~# nvram set http_passwd Lab-Pw-2026; echo "http_passwd now: $(
+nvram get http_passwd)"
+http_passwd now: $1$Y4ictAkB$Tr9YRhPaADZbyXnGvFIfT0
+admin@Four-Faith:~# echo "R-""12: rc=$?"
+R-12: rc=0
+admin@Four-Faith:~# echo "S-""13"
+S-13
+admin@Four-Faith:~# cat /lab/write.log
+[lab-write] argv: write /tmp/uploadB0y6g2 49152 (pid 3401)
+[lab-write] captured 49317 bytes, md5 6734e3477d6a1670d53ac42553d70cae  - -> /tmp/fake_mtd_linux.bin
+admin@Four-Faith:~# echo "R-""13: rc=$?"
+R-13: rc=0
+admin@Four-Faith:~# echo "S-""14"
+S-14
+admin@Four-Faith:~# rm -f /sbin/write; ln -s rc /sbin/write; ls -l /sbin/write /
+sbin/rc; ls -l /dev/mtd* 2>&1 | head -2; cat /proc/mtd 2>&1 | head -2
+-rwxr-xr-x    1 admin    admin        84111 Jan  1  1970 /sbin/rc
+lrwxrwxrwx    1 admin    admin            2 Dec 28 20:23 /sbin/write -> rc
+admin@Four-Faith:~# echo "R-""14: rc=$?"
+R-14: rc=0
+admin@Four-Faith:~# echo "S-""15"
+S-15
+admin@Four-Faith:~# printf "'V" | dd of=/tmp/uimage_test.bin bs=4 count=1 2>/dev
+/null; dd if=/dev/zero of=/tmp/uimage_test.bin bs=64 count=16 conv=notrunc 2>/de
+v/null; /sbin/write /tmp/uimage_test.bin linux; echo "vendor write rc=$?"
+kernel_rootfs: No such file or directory
+vendor write rc=255
+admin@Four-Faith:~# echo "R-""15: rc=$?"
+R-15: rc=0
+admin@Four-Faith:~# echo "S-""16"
+S-16
+admin@Four-Faith:~# sleep 3; ls -l /tmp/upload* 2>&1; echo "[/tmp/action] $(cat 
+/tmp/action)"; ps | grep -E "httpd|write" | grep -v grep; echo "--- /lab/web.log
+:"; tail -c 600 /lab/web.log
+[/tmp/action] ACT_IDLE
+   20 admin        0 IW<  [writeback]
+ 3296 admin     6880 S    /usr/sbin/httpd
+--- /lab/web.log:
+12288]uploading [16384]uploading [20480]uploading [24576]uploading [28672]uploading [32768]uploading [36864]uploading [40960]uploading [45056]uploading [45221]ioctl: No such device or address
+ioctl: No such device or address
+upgrade_ver[v0.0.0] upgrade_ver[275779848] intel_ver[275787308] 4712_ver[2008413920]
+code pattern correct!
+27,5,19,56
+uploading [4096]uploading [8192]uploading [12288]uploading [16384]uploading [20480]uploading [24576]uploading [28672]uploading [32768]uploading [36864]uploading [40960]uploading [45056]uploading [45221]ioctl: No such device or address
+admin@Four-Faith:~# echo "R-""16: rc=$?"
+R-16: rc=0
+admin@Four-Faith:~# 

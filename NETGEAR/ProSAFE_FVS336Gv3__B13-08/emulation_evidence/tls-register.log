@@ -1,0 +1,39 @@
+--- qemu-10.2.1/target/mips/cpu-defs.c.inc.orig	2026-12-28 19:43:05.210814309 +0800
++++ qemu-10.2.1/target/mips/cpu-defs.c.inc	2026-12-28 19:46:14.402245989 +0800
+@@ -678,7 +678,7 @@
+                        (2 << CP0C1_DS) | (4 << CP0C1_DL) | (3 << CP0C1_DA) |
+                        (1 << CP0C1_PC) | (1 << CP0C1_WR) | (1 << CP0C1_EP),
+         .CP0_Config2 = MIPS_CONFIG2,
+-        .CP0_Config3 = MIPS_CONFIG3 | (1 << CP0C3_LPA),
++        .CP0_Config3 = MIPS_CONFIG3 | (1 << CP0C3_ULRI) | (1 << CP0C3_LPA),
+         .CP0_LLAddr_rw_bitmask = 0,
+         .CP0_LLAddr_shift = 0,
+         .SYNCI_Step = 32,
+@@ -692,7 +692,7 @@
+         .CP1_fcr31_rw_bitmask = 0xFF83FFFF,
+         .SEGBITS = 42,
+         .PABITS = 36,
+-        .insn_flags = CPU_MIPS64R2,
++        .insn_flags = CPU_MIPS64R2 | INSN_OCTEON,
+         .mmu_type = MMU_TYPE_R4000,
+     },
+     {
+--- qemu-10.2.1/target/mips/tcg/system/special_helper.c.orig	2026-12-28 19:46:14.366246094 +0800
++++ qemu-10.2.1/target/mips/tcg/system/special_helper.c	2026-12-28 19:46:14.411245962 +0800
+@@ -112,6 +112,12 @@
+         env->CP0_Status &= ~(1 << CP0St_EXL);
+     }
+     compute_hflags(env);
++    /* The legacy Octeon N32 userspace expects its thread pointer in k0.
++     * Mirror Linux's per-thread UserLocal on a return to user mode only. */
++    if ((env->hflags & MIPS_HFLAG_KSU) == MIPS_HFLAG_UM &&
++        (env->insn_flags & INSN_OCTEON)) {
++        env->active_tc.gpr[26] = env->active_tc.CP0_UserLocal;
++    }
+     debug_post_eret(env);
+ }
+ 
+[1/6] Generating qemu-version.h with a custom command (wrapped by meson to capture output)
+[2/4] Compiling C object libqemu-mips64-softmmu.a.p/target_mips_cpu.c.o
+[3/4] Compiling C object libqemu-mips64-softmmu.a.p/target_mips_tcg_system_special_helper.c.o
+[4/4] Linking target qemu-system-mips64

@@ -1,0 +1,38 @@
+{
+  "id": "B03-25",
+  "vendor": "Milesight",
+  "product": "4K/H.265 Series NVR (MS-Nxxxx-NxE)",
+  "title": "Milesight NVR 78.9.0.19-r9 — MSF firmware images are installed with only an unkeyed per-partition CRC32 (no signature verification): a forged image with restamped CRC32 values passes the vendor updater and is flashed",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); related CWE-345 (Insufficient Verification of Data Authenticity), CWE-367 (TOCTOU on the staged image file, not required for exploitation)",
+  "cvss31": "7.2 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "MSFImage_78.9.0.19-r9.zip",
+    "version": "9.0.19-r9 (MSFImage_78.9.0.19-r9)",
+    "platform": "Novatek NT98633, aarch64, Linux 4.19.148, glibc 2.30",
+    "sha256": "f05f956ea5bbf9a0e3c5334aa8da9622c6dd57433b5c6f8bb3dfd9500746f099",
+    "sha256_image": "cbd52cb6a5cae08b8e67d222fc7d9985c99f452986adebe58996963d62fa79a3",
+    "url": "https://resource.milesight.com/milesight/security/firmware/MSFImage_78.9.0.19-r9.zip",
+    "analysis_verdict": "NO_VERIFY (confidence high)"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "user_mode",
+    "status": "confirmed",
+    "arch": "aarch64 (qemu-aarch64 10.2.1 user mode, unmodified vendor /opt/app/bin/update + vendor glibc 2.30, chroot jail inside 'unshare -Urmn')",
+    "command": "python3 poc/msf_tool.py rootfs MSFImage_78.9.0.19-r9 <rootfs>; python3 poc/msf_tool.py unpack MSFImage_78.9.0.19-r9 <parts>; python3 poc/forge_poc.py MSFImage_78.9.0.19-r9 <out>/pocimg; bash poc/emu/run_emulation.sh <rootfs> <work_dir> MSFImage_78.9.0.19-r9   # per case: unshare -Urmn --kill-child python3 poc/emu/jail_exec.py <jailed rootfs> -- /tmp/qemu-aarch64 -L / /bin/busybox sh /lab/case.sh <image>  -> /opt/app/bin/update -u /lab/<image>",
+    "observed": "R2 tampered-norestamp.bin (one string changed in the cmd partition, header CRC32 left stale): 'Verify image /lab/tampered-norestamp.bin' ... 'crc32 = 0x29C822C7' ... 'check_img_crc cmd failed' 'Verify update firmware faild!' 'verify update firmware faild!'; every /dev/mmcblk1pN stand-in still 0 bytes. R3 forged-crc-only.bin (cmd banner string replaced, ker uImage name -> 'Linux-4.19.148-PWNED-B03-25' with recomputed uImage header CRC, rootfs tar extended by etc_Model/etc_EMMC_EVB/init.d/S99pwned 0755 and re-gzipped, later record offsets/sizes rewritten, all six CRC32 values restamped with zlib.crc32): 'FW version = 9.0.19' 'Begin update' 'Verify image /lab/forged-crc-only.bin' bld/ker/fs/cmd/jpg/bld2 listed without any error 'Get mtd device information!' 'current is fs1' 'current is ker1' 'Update ker2 partition: dev = /dev/mmcblk1p5' 'Update fs2 partition: dev = /dev/mmcblk1p7' 'Update  partition: dev = /dev/mmcblk1p3'; afterwards /dev/mmcblk1p5 = 3309568 bytes, uImage name field 'Linux-4.19.148-PWNED-B03-25', sha256 8f4ea3adffeccc044f541e1dda4a4293f5d14348af1c2f8826ab18e2e9a0ad4f; /mnt/nand4/etc_Model/etc_EMMC_EVB/init.d/S99pwned present (-rwxr-xr-x root root 159 bytes); /dev/mmcblk1p3 = 372736 bytes = vendor jpg partition. R1 genuine image: identical flow ('Update ker2 / fs2 / mmcblk1p3'), /dev/mmcblk1p5 sha256 a66460dd35d9b7e34e5b3e7137a40a00bf45cc6c1413b27d51813e8f2d496276 = vendor ker partition, no S99pwned. The vendor updater prints no signature-related message at all; its process exit status is 0 in every case (main always returns 0).",
+    "screenshots": [
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Confirmed with the unmodified vendor updater under qemu-user: the only gate before flashing is the per-partition CRC32 compared against the unsigned header; restamping the CRC32 values turns a rejected image into an accepted one whose kernel and rootfs are then written. Deviations/limits: (a) stand-ins instead of hardware - /dev/mmcblk1p2 holds a synthetic U-Boot environment image (2 x 0x40000, CRC32, vars bootargs root=/dev/mmcblk1p6, bootcmd '...ker1', factory_date, factory_version, uboot=name:uboot\\tver:0x4e030203...), /dev/mmcblk1pN are plain files, /proc/partitions is a plain file, busybox applet links are replaced by trampoline shims because qemu-user cannot exec guest ELFs, and mkfs.ext4 / mount -t ext4 are stand-ins (no-op / tmpfs) because an unprivileged user namespace cannot format or mount ext4; (b) after the ker2, fs2 and logo partitions both the genuine and the forged run stop with 'nand_flash_write_file unkown parttition faild!' / 'update faild!' (cause not investigated, independent of the image); bld/bld2 were not selected for writing; (c) the web upload (boa/cgi-bin/main), cloud online and P2P entry points and mscore/msupdate were not driven, and no reboot into the forged firmware was performed; (d) Level 1 full-system QEMU (earlier pass, emulation_evidence/): aarch64 is unsupported by emu_boot_probe.py (UnsupportedArch); a vendor-rootfs boot on an Alpine 6.12 virt kernel reaches the console and serves static pages with boa but mscore dies in hardware init, so the update chain cannot be driven there. OTP secure-boot state of production units unknown."
+  },
+  "notes": "Static analysis verdict NO_VERIFY confirmed against the real firmware. Container: 0x800 index area, 0x50-byte records (offset@0 size@4 ver@8 flag@0x10 date@0x14 name[8]@0x18 crc32@0x4c), plaintext build date/version at 0x230, six partitions bld/ker/fs/cmd/jpg/bld2, all CRC32 values reproduce with zlib.crc32. Device updater /opt/app/bin/update (91184 bytes, sha256 4adb623643bcc1a221f28a4fbccd0c6f04f266d47bef954905b54d7f9eac0771): UPFW_verify@0x406b18 = unkeyed CRC32 per partition vs header value; NEEDED libc only; md5@0x4035e0 has no caller in the full .text (12454 instructions); UPFW_verify called only from UPFW_creat_download_img@0x40629c, UPFW_creat_online_img@0x4068e8, UPFW_run_update@0x4079d8. Refinements to analysis_batch_03/runs/B03-25/report.md: (1) the cmd partition is byte-identical to /opt/app/bin/update followed by 976 bytes of 0xFF (92160 bytes total), not merely 'same-origin'; (2) UPFW_version_check@0x4076ac reads the version triple from the fs record dword @+8 (0x4e090013 -> 9.0.19) and the platform byte from the bld/bld2 record dwords, so the version/platform gates also rely on unsigned header fields (mscore's demotion_limit/factory_date use of 0x230/0x250 confirmed by strings only); (3) 'update -a' (UPFW_analysis_img@0x407338) extracts all partitions to /dev/shm/*.bin with system(\"chmod 777 %s\") without calling UPFW_verify; (4) the image path is a positional argument copied into a 128-byte buffer with strcpy (default /dev/shm/updateFM.bin) and the updater always exits with status 0 (main@0x40be00); (5) emulated partition selection: ker -> /dev/mmcblk1p5 (ker2) when bootcmd names ker1, fs -> /dev/mmcblk1p7 (fs2), jpg -> /dev/mmcblk1p3. CVSS: no cve_note existed for this ID; vector computed for the authenticated web-upload path (boa implements HTTP Basic/Digest authorization and the CGI uses session ids). All other addresses, string offsets and line numbers of the original report (CGI main strings line 2589 '/dev/shm/updateFM.bin' and line 2634 'chmod 777 %s', mscore line 11225 'msupdate %d') were re-verified and match."
+}

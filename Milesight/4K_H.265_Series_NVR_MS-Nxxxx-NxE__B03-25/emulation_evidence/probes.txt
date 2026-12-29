@@ -1,0 +1,169 @@
+HTTP/1.1 200 OK
+Cache-Control:no-cache
+Date: Mon, 28 Dec 2026 15:16:28 GMT
+Server: webserver
+Accept-Ranges: bytes
+Connection: close
+Content-Length: 8828
+Last-Modified: Fri, 30 Jan 2026 09:56:45 GMT
+Content-Type: text/html
+P3P:CP=CURa ADMa DEVa PSAo PSDo OUR BUS UNI PUR INT DEM STA PRE COM NAV OTC NOI DSP COR
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+        <title>Login</title>
+        <link href="/css/oem.css" rel="stylesheet" type="text/css">
+        <link href="/css/controllers.css" rel="stylesheet" type="text/css">
+        <link href="/css/home.css" rel="stylesheet" type="text/css">
+        <link rel="icon" href="/image/icon/favicon.ico" type="image/x-icon" />
+        <link rel="Bookmark" href="/image/icon/favicon.ico" type="image/x-icon" />
+        <link rel="shortcut icon" href="/image/icon/favicon.ico" type="image/x-icon" />
+        <script type="text/javascript" src="../js/jquery/jquery.min.js"></script>
+        <script type="text/javascript" src="../js/jquery/jquery.cookie.js"></script>
+        <script type="text/javascript" src="../js/jquery/json2.js"></script>
+        <script type="text/javascript" src="../js/jquery/md5.js"></script>
+        <script type="text/javascript" src="../js/jquery/cryptico.min.js"></script>
+        <script type="text/javascript" src="../js/jquery/cryptco.min.js"></script>
+        <script>
+            var hash = "";
+            $.ajax({
+                url:"/hushstring",
+                type:"get",
+                contentType:"application/json",
+                async:false,
+                success:function(version){
+                    hash = hushstring;
+                }
+            });
+        </script>
+        <script>document.write("<script type='text/javascript' src='/js/home.js?ver="+hash+"'></s"+"cript>");</script>
+        <script>document.write("<script type='text/javascript' src='/js/controls/myrequest.js?ver="+hash+"'></s"+"cript>");</script>
+        <script>document.write("<script type='text/javascript' src='/js/language.js?ver="+hash+"'></s"+"cript>");</script>
+    </head> 
+    <body onkeydown="checkActiveLogin(event);">
+        <div class="background">
+            <div id="language" class="language">
+                <span class="languagelabel">
+                    <label name="labLanguage" style="font-size:16px;"></label>
+                </span>
+                <span class="languageselect">
+                    <select id="selLanguage" class="selLang" onchange="changeLanguage(this.value);">
+                    </select>
+                </span>
+            </div>
+            <div class="login-main">
+                <div id="particles-js"></div>
+                <from class="login-main-content">
+                    <div class='logo'></div>
+                    <div class='device-type'>
+                        Network Video Recorder
+                    </div>
+                    <div class="login-line">
+                        <span class="first-span">
+                            <img src="/image/login/admin.png">
+                        </span>
+                        <span class="second-span">
+                            <input name="UserName" id="UserName" type="text" maxlength="32" 
+                            onkeydown="onKeydownLimitInput(this, event, 1);" 
+                            oninput="onInputLimit(this, event)">
+                        </span>                     
+                    </div>
+                    <div class="login-line">
+                        <span class="first-span">
+                            <img style="margin-top:-1px;" src="/image/login/key.png">
+                        </span>
+                        <span class="second-span">
+                            <input name="Password" id="Password" type="Password" maxlength="32" 
+                            onkeydown="onKeydownLimitInput(this, event, 1);" 
+                            oninput="onInputLimit(this, event)">
+                        </span>
+                    </div>
+                    <div class="forget">
+                        <span>
+                            <label id="labelForgetPsw" style="cursor: pointer;" onclick="doForget();"></label>
+                        </span>
+                    </div>
+                    <div class="login-btn">
+                        <input type="button" id="inputLogin" onclick="doLogin();" name="btnLogin">
+                    </div>
+                </from>
+            </div>
+            <div id="footer">
+                <div id="divDownloadPlugin" style="display:none; justify-content:center; align-items:center">
+                    <span style="margin-top: 5px; cursor:pointer;" onclick="downloadPlugin();">
+                        <img src="/image/login/download.png">
+                    </span>
+                    <span>
+                        <label id="labDownloadPlugin" style="cursor:pointer;" onclick="downloadPlugin();"></label>
+                    </span>
+                </div>
+                <!-- <label name="labCopyRight"></label> -->
+            </div>
+        </div>
+        <div id="activeMask" class="activeMask">
+            <div id="activeDiv" class="activeDiv">
+                <div class="activeTitle">
+                    <label id="activeTitle" name="labActive" style="font-size:18px;"></label>
+                </div>
+                <div class="msgContent">
+                    <div class="activeLineStyle" style="margin-top:10px;">
+                        <span class="activeLineFirst">
+                            <label name="labUserName"></label>
+                        </span>
+                        <span>
+                            <input type="text" readonly="readonly" unselectable="on" value="admin" disabled="flase" class="adminStyle">
+                        </span>
+                    </div>
+                    <div class="activeLineStyle">
+                        <span class="activeLineFirst">
+                            <label name="labPassword"></label>
+                        </span>
+                        <span style="display:inline-block; height:20px;">
+                            <input id="activePwd" name="activePwd" type="Password" maxlength="32" class="pwdStyle" style="display:block;"
+                             onkeydown="onKeydownLimitInput(this, event, 1);" 
+                            oninput="onInputLimit(this, event)">
+                        </span>
+                    </div>
+                    <div class="activeLineStyle">
+                        <span class="activeLineFirst">
+                            <label id="labConfirm"></label>
+                        </span>
+                        <span style="display:inline-block; height:20px;">
+                            <input id="activePwd2" name="activePwd2" type="Password" maxlength="32" class="pwdStyle" style="display:block;"
+                             onkeydown="onKeydownLimitInput(this, event, 1);" 
+                            oninput="onInputLimit(this, event)">
+                        </span>
+                    </div>
+                    <div class="activeLineStyle">
+                        <span class="activeLineFirst">
+                            <label name="labLanguage2"></label>
+                        </span>
+                        <span style="display:inline-block;">
+                            <select id="activeSelLanguage" style="margin-left:30px;height:26px;width:304px;" onchange="changeLanguageEx(this.value);"></select>
+                        </span>
+                    </div>
+                    <div class="activeError" id="activeError">
+                        <label id="errorTips" name="errorTips" style="color:gray;"></label>
+                    </div>
+                    <div class="activeLineStyle" id="activeButton">
+                        <span class="activeFirstSpan">
+                            <input type="button" onclick="goActive();" class="newButton" name="bNext" style="margin-top:20px;margin-left:116px;min-width:162px;height:32px;font-size:16px;">
+                        </span>
+                    </div>
+                    <div class="activeLineStyle" id="resetButton" style="display:none;">
+                        <span class="activeFirstSpan" style="margin-left: 46px;overflow: hidden;height: auto;width: 160px;margin-right: 24px;">
+                            <input type="button" onclick="goActive();" class="newButton" name="bSave" style="min-width:160px;height:30px;font-size:15px;">
+                        </span>
+                        <span class="activeSecondSpan" style="overflow: hidden;height: auto;">
+                            <input type="button" onclick="closeActive();" class="newButton" name="bCancel" style="min-width:160px;height:30px;font-size:15px;">
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="SQDiv"></div>
+        </div>
+    </body>
+</html>

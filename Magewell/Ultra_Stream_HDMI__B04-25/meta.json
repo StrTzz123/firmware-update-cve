@@ -1,0 +1,49 @@
+{
+  "id": "B04-25",
+  "vendor": "Magewell",
+  "product": "Ultra Stream HDMI",
+  "title": "Magewell Ultra Stream HDMI — Online firmware update over plain HTTP, gated only by an MD5 from the same channel (no signature verification)",
+  "cwe": "CWE-494 (primary), CWE-347, CWE-319",
+  "cvss31": "7.1 CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "partially_confirmed",
+    "arch": "armel (ARM EABI5 soft-float; Hi3516A vendor SoC, emulated on qemu-system-arm -M virt with the Debian armmp 6.1 kernel + vendor Rev E ramdisk)",
+    "command": "bash poc/emu/lab.sh <work> <rev_e_dir> <out>   # = unshare -Urn; fake server 127.0.0.1:80; qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -kernel vmlinuz-6.1.0-50-armmp -initrd run.cpio -netdev user,ipv6=off,hostfwd=tcp:127.0.0.1:<p>-10.0.2.15:80 -device virtio-net-device,netdev=n0",
+    "observed": "30 s after sbox started, with no user action, the device sent GET /upgrade/Class/Firmware/Streamer10.json over plain HTTP to upgrade.magewell.net, upgrade.magewell.com and test1.magewell.cc (all answered by the fake server inside the namespace); sbox logged 'curl_multi_perform - eth0 - http://upgrade.magewell.net responsed' and 'on_http_req_completed: i_status - 1, i_index - 2'. GET /usapi?method=online-update-check from the device loopback returned {\"result\": 0}, from the LAN side {\"result\": -17}.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "partially_confirmed: the automatic plain-HTTP manifest fetch and the trust in the server reply were reproduced; the download -> popen(md5sum) -> check_firmware_file -> flash stage was not reached in the VM (no flash: device ProductID/version read 0, the device ends with 'check_completed - 202 the newest version'; with a matching forged policy sbox crashed with a NULL read in this lab). The md5sum gate is confirmed statically (0x11d904-0x11dac8).",
+    "user_mode": {
+      "level": "user_mode",
+      "status": "confirmed",
+      "arch": "armel",
+      "command": "qemu-arm -L <rev_e_rootfs> ./fwcheck <file.mwf>   # harness poc/qemu_user/fwcheck.c linked against the vendor libmw_firmware.so.0.4.161",
+      "observed": "vendor package: mw_fw_create=0, mw_fw_get_info=0; forged package (vendor Rev E + etc/rcS.d/S99zzpoc in the ramdisk, only CRC32s recomputed): mw_fw_create=0, mw_fw_get_info=0 -> accepted; one byte flipped inside itb.normal (CRC not fixed): 21; header CRC32 bit flipped: 21.",
+      "screenshots": [
+        "image/4_emulation.png"
+      ]
+    },
+    "evidence": [
+      "emulation_evidence/glm_run2_console.log",
+      "emulation_evidence/glm_run2_fakeserver.log",
+      "emulation_evidence/glm_run2_qemu-cmd.txt",
+      "emulation_evidence/glm_run1_console.log",
+      "emulation_evidence/glm_run1_fakeserver.log",
+      "emulation_evidence/glm_fwcheck.log",
+      "emulation_evidence/glm_run2_manifest_served.json",
+      "emulation_evidence/glm_run2_probe_lan_online-check.raw"
+    ]
+  },
+  "notes": "Re-verified on the real image. sbox is byte-identical in rev C/D/E (sha256 a69df2c2aaf6f75f13e2aed262b928cba895dc0fcc3f9be896377cebb4565d0c); confirmed server list VA 0x3635e4, manifest paths 0x3648b0/0x3648cc, 'md5sum %s' 0x363164, snprintf/popen/mw_strstr at 0x11d904/0x11d924/0x11d958, _login_check loopback pass 0xfd9c8-0xfd9e0, no RSA_*/EVP_*verify/PEM_read imports. Corrections to the original report: its string addresses are virtual addresses (file offset + 0x10000); the 'JSON key md5 @ 0x35d40c' is the protobuf descriptor sboxnmd.nmd_box_upgrade.md5, the manifest key is MD5 at VA 0x364d20; check_firmware_file (0x12a6a8) compares the 16-bit ProductID, not the hardware version; do-update takes mode=online and is-factory. Added: MRFS header field +4 = zlib.crc32 over bytes 8..0x16f (verified on C/D/E); download_internal sets CURLOPT_SSL_VERIFYPEER/SSL_VERIFYHOST = 0; manifest schema {UpdatePolicy:[{Req:{Class,ProductID,FirmwareID,HardwareVersion,FirmwareVersion},Mode}],Res:[{Property,SizeByte,BuildDate,FirmwareVersion,Package,MD5,ChangeLog}]}; the update check runs automatically ~30 s after sbox starts. Not verified: end-to-end install on hardware, whether an install can happen without the user's click. Lab-only observation: sbox NULL-deref crash on a matching forged policy in the flash-less VM (not claimed as a finding)."
+}

@@ -1,0 +1,36 @@
+{
+  "id": "B06-11",
+  "vendor": "Kiloview",
+  "product": "N40",
+  "title": "Keyless firmware \"signature\" (public-salt MD5 chain) and hard-coded API token let an unauthenticated attacker forge an update image that is executed as root",
+  "cwe": "CWE-347 (Improper Verification of Cryptographic Signature); CWE-798 (Use of Hard-coded Credentials); CWE-94 (Improper Control of Generation of Code)",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "firmware": {
+    "file": "firmware-N40-kiloview-3.10.0012.0315-20261109.bin",
+    "version": "3.10.0012.0315",
+    "sha256": "62897d75fbed21e685565f5c382f82a3dc7efcac876d62f67d5eef81b5887468",
+    "url": "https://firmware.kiloview.com/d/Kiloview/N40/firmware-N40-kiloview-3.10.0012.0315-20261109.bin"
+  },
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3_emulation.png",
+    "image/4_emulation.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf (ARMv7 Cortex-A9, Xilinx Zynq-7000; qemu-system-arm -M xilinx-zynq-a9 -m 1G, QEMU 10.2.1; vendor kernel Linux 5.4.0-xilinx-v2020.1)",
+    "command": "bash poc/e2e_boot.sh <emu_dir> disk.img 45165 420 web_boot_console.log   # vendor kernel+DTB+initramfs (plus a 6-line /emu-init GPIO shim) and an emulated eMMC (p1 boot / p2 rootfs / p3 data / p4 update) built from the firmware; then: bash poc/e2e_web_poc.sh 127.0.0.1:45165 EMU-N40-000001 c_forged.bin ; and boot again: bash poc/e2e_boot.sh <emu_dir> disk.img 45166 240 update_boot_console.log . Level 2: qemu-arm -L <initramfs> <initramfs>/usr/bin/kilofirm --match=wukong --sign < payload",
+    "observed": "Vendor rootfs boots to openresty/1.21.4.1; GET /api/v1/firmware/get -> softwareVersion 3.10.0012.0315. POST /api/v1/firmware/upgrade without token -> {\"result\":\"error\",\"msg\":\"Invalid token\"}; GET /api/v1/users/get with Klnk-Auth-Token=md5(serial+'vVYra34TX91jCT4Hknh1ttGuXvuDI25G'+nonce) -> {\"result\":\"ok\"}; admin/admin login -> token; upload of c_forged.bin with the Klnk token (no credentials) -> {\"result\":\"ok\"} and the guest reboots by itself. Next boot, unmodified vendor /init: 'Found 1 regular file(s) to process in /media/sd-mmcblk0p4' -> '[1/1] Processing: c_forged.bin' -> '[FORGED-UPDATE.SH] attacker-supplied update.sh is running as root (uid=0)' -> 'process-firmware c_forged.bin returned 3' -> 'do_update rc=3: reboot required' -> 'reboot: Restarting system'. With a_wrong_sign.bin, b_header_injection.bin and c_forged.bin placed on p4: control rejected ('failed with exit code 1'), '[HEADER-INJECTION] header line executed by process-firmware as uid=0, before any signature check', then the forged update.sh as root. process-firmware logs persisted on the emulated p3: 'sign check: expect 0000.., got d0435a5c..' FAILED for the controls; 'sign check: expect d0435a5c.., got d0435a5c..', 'decrypt and extract OK', 'found update.sh, running it', 'update.sh executed successfully, update DONE', 'REBOOT_REQ=yes -> exit 3' for the forged image. qemu-user: vendor kilofirm --sign over the original payload = 3f78da1b58276b0c7d0440f5b8ae07fb (= header SIGN); over the forged payload = d0435a5cfceb41cee4373b6a41347b94 (= forged header SIGN); --cha decrypts the forged payload to the attacker's tar.",
+    "screenshots": [
+      "image/3_emulation.png",
+      "image/4_emulation.png",
+      "image/5_emulation.png"
+    ],
+    "reason": "Full chain reproduced in QEMU with the vendor's unmodified kernel, initramfs (/init, process-firmware, kilofirm), rootfs and web server; only a 6-line GPIO shim (/emu-init) and the emulated eMMC were added. Not exercised: FPGA bitstream load and NAND flashcp (absent in QEMU); the marker update.sh writes nothing. Not verified: how a remote attacker learns the serial number (only that it is the device hostname N40-<serial>). The generic rootfs harness emu_boot_probe.py did not bring up this web server (BootFail) in the earlier draft."
+  },
+  "notes": "Re-verified against the real firmware (read-only, sha256 62897d75...7468) with independent scripts: 370-byte/15-line header; md5(payload)==CHECKSUM; 256-byte periodic XOR keystream (periodic zero-padding region at payload offset 0x7F66ED3); decrypted tar = rootfs.tar.gz (120916663 B), rootfs.checksum, boot.tar.gz (12622521 B), boot.checksum, update.sh (47315 B) with matching MD5s; initramfs kiloview-initramfs contains init (453 lines), usr/bin/process-firmware (228 lines, sha of file re-compared), usr/bin/kilofirm (10200 B ELF32 ARM EABI5 PIE, libc only, salt at 0x1800, MD5 IV via movw/movt at 0x8d6-0x8f8, T-table at .data 0x12058). SIGN = iterated MD5 chain d='KiloViewFirmWare'; d=MD5(d||chunk) over 0x20000-byte chunks (1020) reproduces 3f78da1b58276b0c7d0440f5b8ae07fb offline and with the vendor binary. All quoted line numbers confirmed (process-firmware 56, 90-91, 94-95, 97, 175-177, 185, 192-196; init 80-146, 121, 304-373, 354-358; update.sh 273-318, 315, 1201, 1238; api_firmware.lua 219-244; upgradeProc.lua 14-25; api_utils.lua 9, 35-60; api_users.lua 107-134; access.lua 30-35; users_config.lua 39; etc.). CORRECTIONS vs analysis_batch_06 report: (1) --sign is now reproduced exactly (earlier: not reproduced); (2) process-firmware does NOT compare PRODUCT/OEM/ALLOW_OEM (only emptiness, line 97) - that regex gate is web-side upgradeProc.lua:24; (3) '18382 files' = all tar entries (16048 regular + 23 hard links + 973 symlinks + 1338 dirs); (4) live API paths are /api/v1/<module>/<method> or /api/<module>/<method>.json (nginx.conf rendered from nginx.conf.default by /etc/init.d/webserver:210-216); plain /api/firmware/upgrade returns the web UI index; (5) the suspected unauthenticated path was tested: plain upload is refused ('Invalid token'), but the hard-coded Klnk-Auth-Token scheme (api_utils.lua:9,53) grants a session without credentials -> PR:N, 9.8. CORRECTIONS vs the interrupted earlier draft of this report: PR:L/8.8 -> PR:N/9.8; web statements (session required, default admin/admin) are now dynamically verified; its harness-based emulation (vendor do_update() called from an added init) is superseded by a full boot of the unmodified vendor /init and rootfs; screenshots re-rendered from fresh runs (6 -> 5 images). Not traced: callers of the plaintext-HTTP download routine download_bin_file (sysctrl_base.lua:455-476). The firmware file was not modified; no real device or network was touched (QEMU user networking with restrict=on, port forwarded to 127.0.0.1 only); _work/ removed after the run. Tooling note: 'ssh -o BatchMode=yes Tsinghua' is not usable from inside the audit server itself (this job runs on the server: SSH_CONNECTION server address = this host; the name resolves to a fake-IP gateway that closes the connection), so all work was done directly on the server filesystem where report_dir lives."
+}

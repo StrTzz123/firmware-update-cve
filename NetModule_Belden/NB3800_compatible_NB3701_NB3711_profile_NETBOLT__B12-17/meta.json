@@ -1,0 +1,28 @@
+{
+  "id": "B12-17",
+  "vendor": "NetModule (Belden)",
+  "product": "NB3800 (compatible: NB3701/NB3711, profile NETBOLT)",
+  "title": "Factory-default passwordless SSH (UID 0) chained with the swupdate -f signature bypass allows unauthenticated installation of unsigned firmware",
+  "cwe": "CWE-1392 (Use of Default Credentials); chain: CWE-347 (Improper Verification of Cryptographic Signature), CWE-306 (Missing Authentication for Critical Function)",
+  "cvss31": "9.8 CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "status": "confirmed",
+  "screenshots": [
+    "image/1.png",
+    "image/2.png",
+    "image/3.png",
+    "image/4.png",
+    "image/5_emulation.png"
+  ],
+  "emulation": {
+    "level": "full_system",
+    "status": "confirmed",
+    "arch": "armhf",
+    "command": "export PATH=$HOME/.local/go/bin:$HOME/.conda/envs/iotverify/bin:$PATH; cd ~/IotAgentQemu; ~/.conda/envs/iotverify/bin/python <report_dir>/poc/emu_driver.py --rootfs <unpacked_rootfs> --work /tmp/b1217_emu --serve <report_dir>/poc  (spawns /usr/bin/qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512 -nographic -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <harness initramfs> -append 'console=ttyAMA0 rdinit=/init' -netdev user,...,hostfwd=tcp:127.0.0.1:33721-192.168.0.1:22); guest: /etc/init.d/dropbear start (poc/emu_guest_setup.sh); host: ssh -v -T -p 33721 admin@127.0.0.1 'id'; ssh -tt -p 33721 root@127.0.0.1 'chroot /tmp/jail /usr/bin/swupdate [-f] -v /tmp/final.img'",
+    "observed": "Vendor init script starts 'dropbear -p 22 -T 10 -B' on 0.0.0.0:22. ssh -v: 'Authenticated to 127.0.0.1 ([127.0.0.1]:33721) using \"none\".' -> uid=0(admin) gid=0(root). Control (same binary, same /etc/shadow, no -B): 'Permission denied (publickey,password).' for empty and wrong passwords. swupdate -v on unsigned image: 'ERROR: Image is not signed!' rc=10. swupdate -f -v: 'Will force things' / 'Forcing installation of an unsigned image.' / 'Model 3800 matched' / 'Stored backup (58 kB)' / 'root1 will become the new root partition' / 'Erasing second root partition' -> 'ERROR: Cannot erase new root partition' rc=5. Tampered signed image on the default path: 'image validation against signature failed (at finish)' rc=2.",
+    "screenshots": [
+      "image/5_emulation.png"
+    ],
+    "reason": "Both links of the chain were reproduced in full-system emulation with the unmodified vendor binaries. The final MTD write was not exercised because the emulated guest has no NetModule flash partitions. Accommodations: tmpfs on /etc/dropbear (host keys) and /etc/default (placeholder system-info, the system-info.ko module cannot load on the 6.1 emulation kernel), /var/lock created, /dev remounted rw + devpts for a PTY; swupdate ran in a chroot (/tmp/jail) whose plain-directory /proc provides a synthetic /proc/sysinfo (nbhw=14, release 5.0.0.100, family/profile NETBOLT, model 3800, root0 active) and the real /logic/release-info from the LOGIC payload. The harness readiness probe reported BootFail only because lighttpd could not start (missing /var/log/lighttpd); the web UI path was not exercised."
+  },
+  "notes": "Verified against the real image (SHA-256 1f70baaae449d42ed9b70ceb6c1dd4bd823968b4b7f6bcc6bfd57f13194c7063): TLV table re-parsed, rootfs unpacked (2,683 files), config/script evidence read from the extracted files, swupdate disassembled with llvm-objdump (Thumb), dynamic results captured from QEMU. Corrections to analysis_batch_12/runs/B12-17/report.md: (1) the cli.php 'factory state' comment is on line 208 (if on 207), not 207; (2) tag semantics per swupdate's name table: 0x102=FAMILY, 0x104=PROFILE, 0x5=UBOOT VERSION, 0x7=LOGIC VERSION, 0x4000=SPL IMAGE, 0x5000=UBOOT IMAGE (the report called 0x5000 the SPL payload); (3) the report's open point on dropbear -B is now confirmed dynamically, and the mechanism is stronger: with -B and an empty hash dropbear accepts the SSH 'none' method, so no password is transmitted; (4) a tampered signed image exits with code 2 at finishValidation, not 11 as updateSoftware:220-221 suggests; (5) the forced path also requires a HEADER CRC tag (0xFFF) and a family tag at the end gate; (6) the HEADER CRC is a zlib-style CRC-32 (0x4036c) but its covered byte range could not be reproduced offline (PoC uses the value swupdate reported: 0xbf1966f8). No analysis_recheck report exists for B12-17. Scratch (_work) removed; no QEMU process left."
+}

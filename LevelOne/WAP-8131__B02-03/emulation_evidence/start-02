@@ -1,0 +1,8 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+exec </dev/console >/dev/console 2>&1
+echo 'LAB: supplying virtual LAN UCI file for virtio eth0'
+[ -e /etc/config/network ] || cp /lab/network /etc/config/network
+echo "LAB: handing PID 1 to firmware /init"
+/bin/sh /lab/watch </dev/null >/dev/console 2>&1 &
+exec /init

@@ -1,0 +1,118 @@
+$ poc/emu/run_matrix.sh _work/rootfs _work/l2/voip_harness _work/fw/920U/fw920U.rom _work/poc
+################ [fw920U.rom] romtool.py inspect
+file      : fw920U.rom  size=38769436  sha256=9d1bd22667cae8cb55998029cf3469f4786695d0642704045190342c2945c9ad
+length    : head[0:4]=0127c98e -> expected_len=38769436  real=38769436  OK
+addsum16  : 0x0000 (must be 0x0000)  OK
+md5       : stored=6e1a063fcf331780c8cef58e2248bb93  computed=6e1a063fcf331780c8cef58e2248bb93  OK
+gate      : PASS (length + checksum + MD5 all valid)
+################ [fw920U.rom] run_gate.sh rootfs voip_harness fw920U.rom    # qemu-arm -L rootfs voip_harness /mnt/rom.bin
+I/R_CHECK: (879) hl_common_file_check /mnt/rom.bin 1
+hl_common_file_calcAddValue ,read /mnt/rom.bin  FileLen 19384718 !
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 796 bytes should be 4096!!!
+hl_common_file_calcAddValue ,read /mnt/rom.bin  796 tail!
+hl_common_file_calcAddValue , /mnt/rom.bin off_set 19384718 FileLen 19384718 !
+FileLen 19384718, acc 0x0
+FileLen 0x24f931c 0x6e 0x1a,head_len 1024
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 796 bytes should be 1024!!!
+I/R_CHECK: (993) File  Digest check OK
+
+UpgradeImpl_CheckRomFile ret=0x00000000
+exit status: 0
+
+################ [tampered.rom] romtool.py inspect
+file      : tampered.rom  size=38769436  sha256=a5eef2c15b0d6ce528d7012e4b2169938b511f07b15efdaacd7a93026e311e26
+length    : head[0:4]=0127c98e -> expected_len=38769436  real=38769436  OK
+addsum16  : 0x0100 (must be 0x0000)  MISMATCH
+md5       : stored=6e1a063fcf331780c8cef58e2248bb93  computed=a8abfa19cf4bcee54f531865eabd6bec  MISMATCH
+gate      : FAIL
+################ [tampered.rom] run_gate.sh rootfs voip_harness tampered.rom    # qemu-arm -L rootfs voip_harness /mnt/rom.bin
+I/R_CHECK: (879) hl_common_file_check /mnt/rom.bin 1
+hl_common_file_calcAddValue ,read /mnt/rom.bin  FileLen 19384718 !
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 796 bytes should be 4096!!!
+hl_common_file_calcAddValue ,read /mnt/rom.bin  796 tail!
+hl_common_file_calcAddValue , /mnt/rom.bin off_set 19384718 FileLen 19384718 !
+FileLen 19384718, acc 0x100
+FileLen 0x24f931c 0x6e 0x1a,head_len 1024
+E/R_CHECK: (935) File 0x0 AddSum err
+
+E/UPGRADE: (3422) [Upgrade.c] ROM file Check Fail!
+
+UpgradeImpl_CheckRomFile ret=0xfffffffe
+exit status: 1
+
+################ [tampered_sumfix.rom] romtool.py inspect
+file      : tampered_sumfix.rom  size=38769436  sha256=cf2c5b386d28cda582b553dabcd7d2733a5f40569f7cf46e971b8dbaafcfcf1a
+length    : head[0:4]=0127c98e -> expected_len=38769436  real=38769436  OK
+addsum16  : 0x0000 (must be 0x0000)  OK
+md5       : stored=6e1a063fcf331780c8cef58e2248bb93  computed=a8abfa19cf4bcee54f531865eabd6bec  MISMATCH
+gate      : FAIL
+################ [tampered_sumfix.rom] run_gate.sh rootfs voip_harness tampered_sumfix.rom    # qemu-arm -L rootfs voip_harness /mnt/rom.bin
+I/R_CHECK: (879) hl_common_file_check /mnt/rom.bin 1
+hl_common_file_calcAddValue ,read /mnt/rom.bin  FileLen 19384718 !
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 796 bytes should be 4096!!!
+hl_common_file_calcAddValue ,read /mnt/rom.bin  796 tail!
+hl_common_file_calcAddValue , /mnt/rom.bin off_set 19384718 FileLen 19384718 !
+FileLen 19384718, acc 0x0
+FileLen 0x24f931c 0x6e 0x1a,head_len 1024
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 796 bytes should be 1024!!!
+E/R_CHECK: (979) File Digest check Fail! Old MD5 Digest is
+
+E/R_CHECK: (981) 6e 
+E/R_CHECK: (981) 1a 
+E/R_CHECK: (981) 6 
+E/R_CHECK: (981) 3f 
+E/R_CHECK: (981) cf 
+E/R_CHECK: (981) 33 
+E/R_CHECK: (981) 17 
+E/R_CHECK: (981) 80 
+E/R_CHECK: (981) c8 
+E/R_CHECK: (981) ce 
+E/R_CHECK: (981) f5 
+E/R_CHECK: (981) 8e 
+E/R_CHECK: (981) 22 
+E/R_CHECK: (981) 48 
+E/R_CHECK: (981) bb 
+E/R_CHECK: (981) 93 
+E/R_CHECK: (985) File  New Digest is
+
+E/R_CHECK: (987) a8 
+E/R_CHECK: (987) ab 
+E/R_CHECK: (987) fa 
+E/R_CHECK: (987) 19 
+E/R_CHECK: (987) cf 
+E/R_CHECK: (987) 4b 
+E/R_CHECK: (987) ce 
+E/R_CHECK: (987) e5 
+E/R_CHECK: (987) 4f 
+E/R_CHECK: (987) 53 
+E/R_CHECK: (987) 18 
+E/R_CHECK: (987) 65 
+E/R_CHECK: (987) ea 
+E/R_CHECK: (987) bd 
+E/R_CHECK: (987) 6b 
+E/R_CHECK: (987) ec 
+E/UPGRADE: (3422) [Upgrade.c] ROM file Check Fail!
+
+UpgradeImpl_CheckRomFile ret=0xfffffffe
+exit status: 1
+
+################ [forged.rom] romtool.py inspect
+file      : forged.rom  size=41207136  sha256=b4123ac3f39e680dd32e608dc637ae5ea7383cf6525c61bedabc6b221a37a0d2
+length    : head[0:4]=013a62b0 -> expected_len=41207136  real=41207136  OK
+addsum16  : 0x0000 (must be 0x0000)  OK
+md5       : stored=5be5af0d3f9e17cafd0eac5fe9191838  computed=5be5af0d3f9e17cafd0eac5fe9191838  OK
+gate      : PASS (length + checksum + MD5 all valid)
+################ [forged.rom] run_gate.sh rootfs voip_harness forged.rom    # qemu-arm -L rootfs voip_harness /mnt/rom.bin
+I/R_CHECK: (879) hl_common_file_check /mnt/rom.bin 1
+hl_common_file_calcAddValue ,read /mnt/rom.bin  FileLen 20603568 !
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 1376 bytes should be 4096!!!
+hl_common_file_calcAddValue ,read /mnt/rom.bin  1376 tail!
+hl_common_file_calcAddValue , /mnt/rom.bin off_set 20603568 FileLen 20603568 !
+FileLen 20603568, acc 0x0
+FileLen 0x274c560 0x5b 0xe5,head_len 1024
+E/HPRUtils: (1939) read_file, /mnt/rom.bin read 352 bytes should be 1024!!!
+I/R_CHECK: (993) File  Digest check OK
+
+UpgradeImpl_CheckRomFile ret=0x00000000
+exit status: 0
+

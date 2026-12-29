@@ -1,0 +1,555 @@
+[lab] observer started
+Linux (none) 4.19.0-21-4kc-malta #1 SMP Debian 4.19.249-2 (2022-06-30) mips GNU/Linux
+rd_start=0xffffffff8f0a0000 rd_size=16010606 console=ttyS0,115200 rdinit=/lab/init rootfstype=ramfs loglevel=7 panic=-1
+rootfs on / type rootfs (rw)
+proc on /proc type proc (rw,nosuid,nodev,noexec,noatime)
+sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,noatime)
+cgroup on /sys/fs/cgroup type cgroup (rw,nosuid,nodev,noexec,relatime,cpuset,cpu,cpuacct,blkio,memory,devices,freezer,net_cls,perf_event,net_prio,pids,rdma)
+tmpfs on /dev type tmpfs (rw,nosuid,noatime,size=512k,mode=755)
+devpts on /dev/pts type devpts (rw,nosuid,noexec,noatime,mode=600,ptmxmode=000)
+tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noatime)
+[lab] load Malta PCnet drivers
+pcnet32 49152 0 - Live 0xc006d000
+mii 20480 1 pcnet32, Live 0xc0053000
+[lab] board data for virtual NIC in guest tmpfs
+-rw-------    1 root     root         65536 Dec 28 21:03 [0;0m/dev/mtdblock5[m
+MAC1=52:54:00:10:24:01
+MAC2=00:00:00:00:00:00
+=== initial ===
+17.41 7.38
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1436 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1608 S    /bin/sh /lab/observe
+  139 root       944 S    /sbin/ubusd
+  164 root       828 S    /sbin/askfirst /bin/login
+  353 root      1664 S    /bin/sh /etc/rc.common /etc/rc.d/S10boot boot
+  379 root      2172 S    /bin/sh /sbin/wifi detect
+  382 root      2172 S    /bin/sh /sbin/wifi detect
+  398 root      1600 S    sleep 3
+  400 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          BROADCAST MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          LOOPBACK  MTU:65536  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:0 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:0 (0.0 B)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+--- NETSTAT-initial ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+--- END-initial ---
+=== stock ===
+47.60 28.92
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1500 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1608 S    /bin/sh /lab/observe
+  139 root       956 S    /sbin/ubusd
+  164 root       828 S    /sbin/askfirst /bin/login
+  532 root      1160 S    /sbin/logd -S 64
+  541 root      1620 S    /sbin/rpcd
+  546 root      4076 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  549 root      4372 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  568 root      1592 S    /sbin/netifd
+  643 root      1672 S    /bin/sh /etc/rc.common /etc/rc.d/S98configinit boot
+  790 root      1620 S    checkmac_agent 192.168.0.255
+  791 root      1604 S    telnetd -l /bin/sh
+  793 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          inet6 addr: fe80::5054:ff:fe10:2401/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:7 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:826 (826.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:24 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:24 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:1968 (1.9 KiB)  TX bytes:1968 (1.9 KiB)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+--- NETSTAT-stock ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 :::23                   :::*                    LISTEN      791/telnetd
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           790/checkmac_agent
+--- END-stock ---
+--- board MAC reported at startup ---
+Error: open file /dev/mtdblock5 failed!
+MAC1=FF:FF:FF:FF:FF:FF
+Error: open file /dev/mtdblock5 failed!
+MAC2=FF:FF:FF:FF:FF:FF
+ls: /var/run/lighttpd.pid: No such file or directory
+ls: /var/www: No such file or directory
+ls: /dev/mtdblock*: No such file or directory
+[lab] check Malta NIC addressing
+[lab] assigning lab eth0 192.168.188.253/24
+=== ready ===
+50.85 31.92
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1500 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1612 S    /bin/sh /lab/observe
+  139 root       956 S    /sbin/ubusd
+  164 root       828 S    /sbin/askfirst /bin/login
+  532 root      1160 S    /sbin/logd -S 64
+  541 root      1620 S    /sbin/rpcd
+  546 root      4076 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  549 root      4372 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  568 root      1592 S    /sbin/netifd
+  643 root      1672 S    /bin/sh /etc/rc.common /etc/rc.d/S98configinit boot
+  790 root      1620 S    checkmac_agent 192.168.0.255
+  791 root      1604 S    telnetd -l /bin/sh
+  805 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          inet addr:192.168.188.253  Bcast:192.168.188.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe10:2401/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:0 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:7 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:0 (0.0 B)  TX bytes:826 (826.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:24 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:24 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:1968 (1.9 KiB)  TX bytes:1968 (1.9 KiB)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+192.168.188.0   0.0.0.0         255.255.255.0   U     0      0        0 eth0
+--- NETSTAT-ready ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 :::23                   :::*                    LISTEN      791/telnetd
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           790/checkmac_agent
+--- END-ready ---
+[lab] PROBE_NOW
+=== final ===
+72.03 52.89
+--- PS ---
+  PID USER       VSZ STAT COMMAND
+    1 root      1500 S    /sbin/procd
+    2 root         0 SW   [kthreadd]
+    3 root         0 IW<  [rcu_gp]
+    4 root         0 IW<  [rcu_par_gp]
+    5 root         0 IW   [kworker/0:0-eve]
+    6 root         0 IW<  [kworker/0:0H-ev]
+    7 root         0 IW   [kworker/u2:0-ev]
+    8 root         0 IW<  [mm_percpu_wq]
+    9 root         0 SW   [ksoftirqd/0]
+   10 root         0 IW   [rcu_sched]
+   11 root         0 IW   [rcu_bh]
+   12 root         0 SW   [migration/0]
+   13 root         0 IW   [kworker/0:1-eve]
+   14 root         0 SW   [cpuhp/0]
+   15 root         0 SW   [kdevtmpfs]
+   16 root         0 IW<  [netns]
+   17 root         0 SW   [kauditd]
+   18 root         0 SW   [khungtaskd]
+   19 root         0 SW   [oom_reaper]
+   20 root         0 IW<  [writeback]
+   21 root         0 SW   [kcompactd0]
+   22 root         0 SWN  [ksmd]
+   23 root         0 IW<  [crypto]
+   24 root         0 IW<  [kintegrityd]
+   25 root         0 IW<  [kblockd]
+   26 root         0 IW<  [ata_sff]
+   27 root         0 IW<  [devfreq_wq]
+   28 root         0 SW   [watchdogd]
+   29 root         0 IW<  [kworker/0:1H-ev]
+   30 root         0 SW   [kswapd0]
+   45 root         0 IW<  [kthrotld]
+   46 root         0 IW<  [ipv6_addrconf]
+   47 root         0 IW   [kworker/u2:1]
+   49 root         0 IW   [kworker/u2:2-ev]
+   57 root         0 IW<  [kstrp]
+   60 root      1612 S    /bin/sh /lab/observe
+  139 root       956 S    /sbin/ubusd
+  164 root       828 S    /sbin/askfirst /bin/login
+  532 root      1160 S    /sbin/logd -S 64
+  541 root      1620 S    /sbin/rpcd
+  546 root      4076 S    hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+  549 root      4372 S    wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+  568 root      1592 S    /sbin/netifd
+  643 root      1672 S    /bin/sh /etc/rc.common /etc/rc.d/S98configinit boot
+  790 root      1620 S    checkmac_agent 192.168.0.255
+  791 root      1604 S    telnetd -l /bin/sh
+  811 root      1608 R    ps w
+--- IFCONFIG ---
+eth0      Link encap:Ethernet  HWaddr 52:54:00:10:24:01  
+          inet addr:192.168.188.253  Bcast:192.168.188.255  Mask:255.255.255.0
+          inet6 addr: fe80::5054:ff:fe10:2401/64 Scope:Link
+          UP BROADCAST RUNNING MULTICAST  MTU:1500  Metric:1
+          RX packets:3 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:10 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:184 (184.0 B)  TX bytes:964 (964.0 B)
+          Interrupt:10 Base address:0x1060 
+
+lo        Link encap:Local Loopback  
+          inet addr:127.0.0.1  Mask:255.0.0.0
+          inet6 addr: ::1/128 Scope:Host
+          UP LOOPBACK RUNNING  MTU:65536  Metric:1
+          RX packets:24 errors:0 dropped:0 overruns:0 frame:0
+          TX packets:24 errors:0 dropped:0 overruns:0 carrier:0
+          collisions:0 txqueuelen:1000 
+          RX bytes:1968 (1.9 KiB)  TX bytes:1968 (1.9 KiB)
+
+Kernel IP routing table
+Destination     Gateway         Genmask         Flags Metric Ref    Use Iface
+192.168.188.0   0.0.0.0         255.255.255.0   U     0      0        0 eth0
+--- NETSTAT-final ---
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name    
+tcp        0      0 :::23                   :::*                    LISTEN      791/telnetd
+udp        0      0 0.0.0.0:9000            0.0.0.0:*                           790/checkmac_agent
+--- END-final ---
+--- LOGREAD ---
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    0.000000] Linux version 4.19.0-21-4kc-malta (debian-kernel@lists.debian.org) (gcc version 8.3.0 (Debian 8.3.0-6)) #1 SMP Debian 4.19.249-2 (2022-06-30)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] bootconsole [uart8250] enabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] CPU0 revision is: 00019300 (MIPS 24Kc)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] FPU revision is: 00739300
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] MIPS: machine is mti,malta
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Software DMA cache coherency enabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Determined physical RAM map:
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000]  memory: 0ffff000 @ 00000000 (usable)
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000] Kernel relocated by 0x(ptrval)
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000]  .text @ 0x(ptrval)
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000]  .data @ 0x(ptrval)
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000]  .bss  @ 0x(ptrval)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Initial ramdisk at: 0x8f0a0000 (16010606 bytes)
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000] Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000] Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Zone ranges:
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000]   Normal   [mem 0x0000000001000000-0x000000000fffefff]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Movable zone start for each node
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Early memory node ranges
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000]   node   0: [mem 0x0000000000000000-0x000000000fffefff]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffefff]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000] On node 0 totalpages: 65535
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000]   DMA zone: 36 pages used for memmap
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000]   DMA zone: 0 pages reserved
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000]   Normal zone: 540 pages used for memmap
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000]   Normal zone: 61439 pages, LIFO batch:15
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] percpu: Embedded 17 pages/cpu s40272 r8192 d21168 u69632
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000] pcpu-alloc: s40272 r8192 d21168 u69632 alloc=17*4096
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.000000] pcpu-alloc: [0] 0 
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 64959
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    0.000000] Kernel command line: rd_start=0xffffffff8f0a0000 rd_size=16010606 console=ttyS0,115200 rdinit=/lab/init rootfstype=ramfs loglevel=7 panic=-1
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Dentry cache hash table entries: 32768 (order: 5, 131072 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Inode-cache hash table entries: 16384 (order: 4, 65536 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Writing ErrCtl register=00000000
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Readback ErrCtl register=00000000
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] Memory: 231168K/262140K available (7436K kernel code, 547K rwdata, 1616K rodata, 1844K init, 273K bss, 30972K reserved, 0K cma-reserved)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] ftrace: allocating 22823 entries in 45 pages
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] rcu: Hierarchical RCU implementation.
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] NR_IRQS: 256
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    0.000000] CPU frequency 319.99 MHz
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000000] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11945838301 ns
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.000215] sched_clock: 32 bits at 159MHz, resolution 6ns, wraps every 13422289916ns
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.008705] Console: colour dummy device 80x25
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.011704] Calibrating delay loop... 1032.19 BogoMIPS (lpj=2064384)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.035655] pid_max: default: 32768 minimum: 301
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.037329] Security Framework initialized
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.037640] Yama: disabled by default; enable with sysctl kernel.yama.*
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.040751] AppArmor: AppArmor initialized
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.041490] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.041722] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.088766] Performance counters: No available PMU.
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.090116] rcu: Hierarchical SRCU implementation.
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.096066] smp: Bringing up secondary CPUs ...
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.096322] smp: Brought up 1 node, 1 CPU
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.107387] devtmpfs: initialized
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.121564] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.122051] futex hash table entries: 256 (order: 2, 16384 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.130965] NET: Registered protocol family 16
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.133511] audit: initializing netlink subsys (disabled)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    0.146399] audit: type=2000 audit(1798491827.112:1): state=initialized audit_enabled=0 res=1
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.147551] FPU Affinity set after 8256 emulations
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.182721] vgaarb: loaded
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    0.184391] SCSI subsystem initialized
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.185585] libata version 3.00 loaded.
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.187742] PCI host bridge to bus 0000:00
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.188487] pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.188794] pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.189084] pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.189361] pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.190942] pci 0000:00:00.0: [11ab:4620] type 00 class 0x060000
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.192245] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x00000fff pref]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.192314] pci 0000:00:00.0: reg 0x14: [mem 0x01000000-0x01000fff pref]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.192359] pci 0000:00:00.0: reg 0x18: [mem 0x1c000000-0x1c000fff]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.192376] pci 0000:00:00.0: reg 0x1c: [mem 0x1f000000-0x1f000fff]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.192391] pci 0000:00:00.0: reg 0x20: [mem 0x1be00000-0x1be00fff]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.192417] pci 0000:00:00.0: reg 0x24: [io  0x14000000-0x14000fff]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.194990] pci 0000:00:0a.0: [8086:7110] type 00 class 0x060100
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.195750] pci 0000:00:0a.1: [8086:7111] type 00 class 0x010180
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.195938] pci 0000:00:0a.1: reg 0x20: [io  0x0000-0x000f]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.196017] pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.196279] pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.196502] pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.196733] pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.197314] pci 0000:00:0a.2: [8086:7112] type 00 class 0x0c0300
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.197409] pci 0000:00:0a.2: reg 0x20: [io  0x0000-0x001f]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.197654] pci 0000:00:0a.3: [8086:7113] type 00 class 0x068000
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.198604] pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.198899] pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.199725] pci 0000:00:12.0: [1022:2000] type 00 class 0x020000
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.199782] pci 0000:00:12.0: reg 0x10: [io  0x0000-0x001f]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.199816] pci 0000:00:12.0: reg 0x14: [mem 0x00000000-0x0000001f]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.199895] pci 0000:00:12.0: reg 0x30: [mem 0x00000000-0x0007ffff pref]
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.200657] pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.201927] pci 0000:00:12.0: BAR 6: assigned [mem 0x10000000-0x1007ffff pref]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.202384] pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.202654] pci 0000:00:12.0: BAR 0: assigned [io  0x1060-0x107f]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.202851] pci 0000:00:12.0: BAR 1: assigned [mem 0x10080000-0x1008001f]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.203085] pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.218246] clocksource: Switched to clocksource MIPS
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    0.311258] VFS: Disk quotas dquot_6.6.0
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.311715] VFS: Dquot-cache hash table entries: 1024 (order 0, 4096 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.316418] AppArmor: AppArmor Filesystem Enabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.335417] NET: Registered protocol family 2
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.336736] IP idents hash table entries: 4096 (order: 3, 32768 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.344581] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.344970] TCP established hash table entries: 2048 (order: 1, 8192 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.345333] TCP bind hash table entries: 2048 (order: 2, 16384 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.345632] TCP: Hash tables configured (established 2048 bind 2048)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.350582] UDP hash table entries: 256 (order: 1, 8192 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.351116] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.353072] NET: Registered protocol family 1
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.353562] NET: Registered protocol family 44
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.354923] pci 0000:00:0a.2: enabling device (0000 -> 0001)
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    0.356111] PCI: CLS 0 bytes, default 16
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    0.362231] Unpacking initramfs...
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    1.560243] Freeing initrd memory: 15632K
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    1.567821] Initialise system trusted keyrings
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    1.570099] Key type blacklist registered
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    1.571071] workingset: timestamp_bits=14 max_order=16 bucket_order=2
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    1.579685] zbud: loaded
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    3.390215] Key type asymmetric registered
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    3.390446] Asymmetric key parser 'x509' registered
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.390952] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 252)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.391841] io scheduler noop registered
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.392036] io scheduler deadline registered
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.392644] io scheduler cfq registered (default)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.392833] io scheduler mq-deadline registered
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.398982] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.407129] console [ttyS0] disabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.429671] serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.433258] console [ttyS0] enabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.433926] bootconsole [uart8250] disabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.455010] serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.472134] serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.477031] mousedev: PS/2 mouse device common for all mice
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.482287] rtc_cmos 70.rtc: registered as rtc0
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.483237] rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.487720] ledtrig-cpu: registered to indicate activity on CPUs
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.490444] NET: Registered protocol family 10
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.510670] Segment Routing with IPv6
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.511317] mip6: Mobile IPv6
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.511577] NET: Registered protocol family 17
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.512246] mpls_gso: MPLS GSO support
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.514113] registered taskstats version 1
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    3.514359] Loading compiled-in X.509 certificates
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    3.679216] Loaded X.509 cert 'Debian Secure Boot CA: 6ccece7e4c6c0d1f6149f3dd27dfcc5cbb419ea1'
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    3.680125] Loaded X.509 cert 'Debian Secure Boot Signer 2021 - linux: 4b6ef5abca669825178e052c84667ccbc0531f8c'
+Mon Dec 28 21:04:10 2026 kern.err kernel: [    3.680457] Problem parsing in-kernel X.509 certificate list
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.681866] zswap: loaded using pool lzo/zbud
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.683318] AppArmor: AppArmor sha1 policy hashing enabled
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.690281] rtc_cmos 70.rtc: setting system clock to 2026-12-28 21:03:52 UTC (1798491832)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.766050] Freeing unused kernel memory: 1844K
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [    3.766284] This architecture does not have kernel memory protection.
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    3.766567] Run /lab/init as init process
+Mon Dec 28 21:04:10 2026 user.info kernel: [    3.929068] init: Console is alive
+Mon Dec 28 21:04:10 2026 user.info kernel: [    4.941258] init: - preinit -
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    5.358415] random: mktemp: uninitialized urandom read (6 bytes read)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    5.376788] random: mktemp: uninitialized urandom read (6 bytes read)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    5.399914] random: mktemp: uninitialized urandom read (6 bytes read)
+Mon Dec 28 21:04:10 2026 kern.debug kernel: [    7.026026] spurious 8259A interrupt: IRQ7.
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    7.075913] random: procd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    7.148101] pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    7.148843] pcnet32 0000:00:12.0: enabling device (0000 -> 0003)
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    7.151039] pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:10:24:01 assigned IRQ 10
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    7.157460] pcnet32: eth0: registered as PCnet/PCI II 79C970A
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    7.158759] pcnet32: 1 cards_found
+Mon Dec 28 21:04:10 2026 user.notice kernel: [    7.728362] mount_root: mounting /dev/root
+Mon Dec 28 21:04:10 2026 kern.info kernel: [    7.905353] pcnet32 0000:00:12.0 eth0: link up
+Mon Dec 28 21:04:10 2026 user.info kernel: [    7.946634] procd: - early -
+Mon Dec 28 21:04:10 2026 user.info kernel: [    8.613060] procd: - ubus -
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    9.616213] random: ubusd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    9.627644] random: ubusd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [    9.628308] random: ubusd: uninitialized urandom read (4 bytes read)
+Mon Dec 28 21:04:10 2026 user.info kernel: [    9.646931] procd: - init -
+Mon Dec 28 21:04:10 2026 kern.info kernel: [   16.317066] do_page_fault(): sending SIGSEGV to insmod for invalid read access from 00000000
+Mon Dec 28 21:04:10 2026 kern.info kernel: [   16.317447] epc = 555909b7 in kmodloader[5558f000+3000]
+Mon Dec 28 21:04:10 2026 kern.info kernel: [   16.317896] ra  = 55590997 in kmodloader[5558f000+3000]
+Mon Dec 28 21:04:10 2026 kern.warn kernel: [   20.023847] urandom_read_iter: 4 callbacks suppressed
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [   20.024091] random: uci: uninitialized urandom read (6 bytes read)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [   20.572877] random: dd: uninitialized urandom read (1 bytes read)
+Mon Dec 28 21:04:10 2026 kern.notice kernel: [   20.672936] random: dd: uninitialized urandom read (2 bytes read)
+Mon Dec 28 21:04:11 2026 user.emerg syslog: Successfully initialized wpa_supplicant
+Mon Dec 28 21:04:11 2026 user.emerg syslog: /etc/rc.common: /etc/rc.d/S16qca-ssdk: line 150: syntax error: unexpected "}"
+Mon Dec 28 21:04:13 2026 user.emerg syslog: grep: /proc/device-tree/model: No such file or directory
+Mon Dec 28 21:04:13 2026 daemon.notice netifd: Interface 'loopback' is enabled
+Mon Dec 28 21:04:13 2026 daemon.notice netifd: Interface 'loopback' is setting up now
+Mon Dec 28 21:04:13 2026 daemon.notice netifd: Interface 'loopback' is now up
+Mon Dec 28 21:04:13 2026 daemon.notice netifd: Network device 'lo' link is up
+Mon Dec 28 21:04:13 2026 daemon.notice netifd: Interface 'loopback' has link connectivity 
+Mon Dec 28 21:04:13 2026 user.emerg syslog: killall: iface-mgr: no process killed
+Mon Dec 28 21:04:14 2026 user.emerg syslog: rm: can't remove '/var/run/son.conf': No such file or directory
+Mon Dec 28 21:04:15 2026 user.emerg syslog: Set to default Configuration 
+Mon Dec 28 21:04:16 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 21:04:16 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 21:04:16 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 21:04:16 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 21:04:16 2026 user.emerg syslog: tar: removing leading '/' from member names
+Mon Dec 28 21:04:17 2026 user.emerg syslog: chpasswd: password for 'root' changed
+Mon Dec 28 21:04:17 2026 user.err syslog: password for 'root' changed
+Mon Dec 28 21:04:18 2026 user.emerg syslog: Cannot parse config file: No such file or directory
+Mon Dec 28 21:04:18 2026 user.emerg syslog: /etc/rc.common: /var/macaddr.conf: line 1: Error:: not found
+Mon Dec 28 21:04:18 2026 user.emerg syslog: /etc/rc.common: /var/macaddr.conf: line 3: Error:: not found
+Mon Dec 28 21:04:18 2026 user.emerg syslog: add bridge failed: Package not installed
+Mon Dec 28 21:04:18 2026 user.emerg syslog: interface eth0.1 does not exist!
+Mon Dec 28 21:04:18 2026 user.emerg syslog: interface eth0.2 does not exist!
+Mon Dec 28 21:04:18 2026 user.emerg syslog: set forward delay failed: No such device
+Mon Dec 28 21:04:18 2026 kern.info kernel: [   29.672972] pcnet32 0000:00:12.0 eth0: link up
+Mon Dec 28 21:04:18 2026 daemon.notice netifd: Network device 'eth0' link is up
+Mon Dec 28 21:04:18 2026 user.emerg syslog: ifconfig: SIOCSIFADDR: No such device
+Mon Dec 28 21:04:19 2026 user.emerg syslog: ifconfig: SIOCSIFADDR: No such device
+Mon Dec 28 21:04:19 2026 user.emerg syslog: killall: telnetd: no process killed
+--- lighttpd ---
+[lab] FINISHED

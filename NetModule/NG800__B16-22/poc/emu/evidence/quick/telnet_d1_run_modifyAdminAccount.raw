@@ -1,0 +1,34 @@
+ÿýÿýÿûÿû
+
+netbird login: root
+________________________________________________________________________________
+
+
+                             NBXXX (c) 2004-2026, NetModule AG
+
+________________________________________________________________________________
+
+
+BusyBox v1.35.0 () built-in shell (ash)
+
+/root $ 
+/root $ e() { "$@"; echo "__END_$((6*7))_$?__"; }
+/root $ e cat /etc/config/factory-config.cfg | grep -n -E '^(admin\.hash|admin\.
+password)='
+12708:admin.password=
+12710:admin.hash=
+/root $ e sh /usr/local/sbin/www-scripts/userAccounts/modifyAdminAccount
+__END_42_0__
+~ $ e grep -n -E '^(root|admin):' /etc/shadow
+1:root:$5$/NuEI1rST2FYmlSd$CeXX6dYBwiMT043vCD2pWQXC4S2UhL1/yadNCV.F5.9:14096:0:99999:7:::
+26:admin:$5$/NuEI1rST2FYmlSd$CeXX6dYBwiMT043vCD2pWQXC4S2UhL1/yadNCV.F5.9:14096:0:99999:7:::
+__END_42_0__
+~ $ e ls -la /etc/factory-state
+ls: /etc/factory-state: No such file or directory
+__END_42_1__
+~ $ e sh -c 'S=$(head -n 1 /etc/shadow | cut -d"$" -f 3); echo "salt=$S"; cryptp
+w -m sha256 -S "$S" admin01'
+salt=/NuEI1rST2FYmlSd
+$5$/NuEI1rST2FYmlSd$CeXX6dYBwiMT043vCD2pWQXC4S2UhL1/yadNCV.F5.9
+__END_42_0__
+~ $ exit

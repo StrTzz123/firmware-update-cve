@@ -1,0 +1,342 @@
+HTTP/1.1 200 OK
+Vary: Accept-Encoding
+Content-Type: text/html
+Accept-Ranges: bytes
+ETag: "917950156"
+Last-Modified: Wed, 26 Apr 2023 06:47:52 GMT
+Content-Length: 13595
+Connection: close
+Date: Mon, 28 Dec 2026 11:46:16 GMT
+Server: lighttpd/1.4.50
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title></title>
+    <link type="text/css" href="../../css/style.css" rel="stylesheet" />
+    <link type="text/css" href="/public/css/element.css" rel="stylesheet" async />
+    <script type="text/javascript" src="/public/js/jquery-1.7.2.min.js"></script>
+    <script type="text/javascript" src="/public/lang/b28n.js"></script>
+    <script>
+        var lang = "";
+		var d_name="";
+		$.ajax({
+			type: "POST",
+			dataType: 'json',
+			url: "/cgi-bin/sysinfo",
+			processData: false,
+			data: "opcode=1",
+			async: false,
+			success:function(data)
+			{
+				if(data.LANG == ""){
+					lang = "en";
+				}else{
+					lang = data.LANG;
+				}
+				version = data.FIRMVERSION;
+				d_name = data.NAME;
+				Butterlate.setTextDomain(lang,"acmanage");
+		        Butterlate.setTextDomain(lang,"check_input");
+			},
+			timeout: 20000
+		});
+    </script>
+    <script type="text/javascript" src="/public/js/vue.js"></script>
+    <script type="text/javascript" src="/public/js/cookie.js" ></script>
+    <script type="text/javascript" src="/public/js/element.js" ></script>
+    <script type="text/javascript" src="/public/js/common.js"></script>
+</head>
+<style>
+    input::-webkit-input-placeholder { /* WebKit browsers */ color: #838383;} 
+    input:-moz-placeholder { /* Mozilla Firefox 4 to 18 */ color: #838383; } 
+    input::-moz-placeholder { /* Mozilla Firefox 19+ */ color: #838383; } 
+    input:-ms-input-placeholder { /* Internet Explorer 10+ */ color: #838383;}
+    /*body { color: #838383;background: url(../../images/login_bg.jpg) no-repeat; background-size: cover;}*/
+    body { color: #838383;}
+    .login_main { width: 100%; height: 100%; }
+    .login_nav{width: 100%;height: 40px;background: linear-gradient(to right, #1cd096, #56c5d4);}
+    .lang_choose{margin-right: 13%; margin-top: 10px;}
+    .login_box { width: 342px; height: 175px;margin: 0 auto; text-align: center;}
+    .login { height: 40px; margin-bottom: 10px; border-radius: 3px; outline: none; text-indent: 13%; border: none;}
+    .login_input {width: 340px; background: #fff; border: 1px solid #dedede;}
+    .login_btn { width: 340px; background: #38acac; margin-top: 20px; text-indent: 0px;color: #ffffff;}
+    .login_btn:hover { background:#29b7aa; }
+    .login_bottom{overflow: hidden;position: absolute;top: 15px;left: 86%;width: 40px;display:none\9}
+    .login_text {width: 340px;margin: 0 auto;margin-bottom: 30px;}
+    .icon_user {position: absolute;left: 5%; top: 12px; background: url(../../images/users.png) no-repeat; width: 16px; height: 16px;}
+    .icon_pwd {position: absolute;left: 5%; top: 12px; background: url(../../images/pswd.png) no-repeat; width: 16px; height: 16px;}
+    .version_box { margin-top: 5%; font-size: 12px; line-height: 40px; text-align: center}
+    .white_font { color:#838383;}
+	.curve_foot{ position:fixed;bottom: 0;left: 0;width: 100%;height: 500px;z-index: -1;background:linear-gradient(#ffffff,rgba(190, 240, 240, 0.6));}
+	.el-input__inner{height: 25px;line-height: 25px; background-color: #4BC8C8;border: 1px solid #4BC8C8; color:#fff}
+	.el-select .el-input__inner:focus{border-color: #4BC8C8 !important;}
+	.el-select .el-input.is-focus .el-input__inner{border-color: #4BC8C8 !important;}
+	.el-icon-arrow-up:before {content: "\e78f";}
+	.el-select .el-input .el-select__caret{color:#83D8DA;font-size: 18px;}
+	.el-input__icon{line-height: 26px;}
+	.el-select:hover .el-input__inner{border-color: #4BC8C8 !important;}
+</style>
+<body>
+    <div class="login_main" id="window_main" v-loading.fullscreen.lock="loading" :element-loading-text="_('main_title_login')+_('ac_middle')" element-loading-background="rgba(255, 255, 255, 0.1)">
+    	<div class="login_nav">
+			<div id="login_nav" class="flt">
+				<img :src="logoSrc" />
+			</div>
+    		<div class="frt lang_choose">
+				<!-- <el-select v-model="lang_val" style="width: 120px" @change="change_lang">
+					<el-option key="zh" label="简体中文" value="zh"></el-option>
+					<el-option key="en" label="English" value="en"></el-option>
+				</el-select> -->
+    		</div>
+    	</div>
+        <div id="center_box" style="margin-top:7%;">
+            <div class="login_text">
+				<img :src="logoIconSrc" />
+        	</div>
+            <div class="login_box">
+                <div style=" position: relative;">
+                    <i class="icon_user"></i>
+                    <input type="text" id="username" v-model="login_uname" class="black_font login login_input" autofocus="autofocus" maxlength="20" @focus="focusUserName" @blur="blurUserName"/>
+                </div>
+                <div style="position: relative;">
+                    <i class="icon_pwd"></i>
+                    <input type="password" id="login_pwd" v-model="login_pwd" @keyup="enterShow($event)" maxlength="20" class="black_font login login_input"  @focus="focusPwd" @blur="blurPwd"/>
+                    <div class="login_bottom">
+                        <span style="float: right;margin-right: 15px;cursor: pointer" @click="showpwd">
+                            <img src="../../images/an.png" alt="" id="hsimg">
+                        </span>
+                    </div>
+                </div>
+                <input type="button" id="loginBtn" class="login login_btn my_cursor" @click="login_s" />
+            </div>
+            <div class="login_text">
+            	<span class="white_font" id="forget_pwd"></span>
+            	<el-popover
+				    placement="right-start"
+				    width="200"
+				    trigger="hover">
+				    <div class="font_s_12">
+				    	<p v-text="_('login_note1')"></p>
+				    	<p class="m_t_5">
+				    		<!--<img src="../../images/warning.png" alt="" class="v_align_m"/>-->
+				    		<span class="red_font v_align_m" v-text="_('system_swup_notice')"></span>
+				    		<span class="red_font v_align_m" v-text="_('login_note2')"></span>
+				    	</p>
+				    </div>
+				    <img slot="reference" style="margin-left: 10px;" src="../../images/wen1.png" alt="" class="v_align_m my_cursor"/>
+				</el-popover>
+			</div>
+			<div v-if="d_name!=undefined" v-show="d_name!=''" class="mode_txt_box white_font align_c"  style=" margin-top: 40px;" >
+				<img class="" src="../../images/location.png" style="vertical-align:middle" height="22">
+				<span style="padding-left: 10px;" v-text="d_name"></span>
+			</div>
+            <div class="version_box">
+                <p class="white_font" id="ver_txt"></p>
+            </div>
+        </div>
+    </div>
+    <canvas id="curve" class="curve_foot"></canvas>
+    <script type="text/javascript">
+		document.getElementById("username").placeholder = _("wan_error_input_username");
+		document.getElementById("login_pwd").placeholder = _("system_input_userpwd");
+		document.getElementById("loginBtn").value= _("main_title_login");
+		document.getElementById("ver_txt").innerHTML = _("login_swver") +"&nbsp;&nbsp;"+ version;
+		document.getElementById("forget_pwd").innerHTML= _("forget_pwd");
+    </script>
+</body>
+<script>
+	var main_content;
+    var Main = {
+        data:function() {
+            return {
+            	isclick: true,
+            	lang_val: lang,
+            	login_uname: "",
+				login_pwd: "",
+				d_name:d_name,
+            	loading: false,
+				logoSrc:'',
+				logoIconSrc:''
+			};
+        },
+        beforeMount:function() {
+			if(this.lang_val=='zh'){
+				this.logoSrc = '/public/images/login_logo.png';
+				this.logoIconSrc = '/public/images/login_icon.png';
+			}else{
+				this.logoSrc = '/public/images/login_logo_en.png';
+				this.logoIconSrc = '/public/images/login_icon_en.png';
+			}
+		},
+        methods: {
+        	showpwd:function(){
+				if(this.isclick){
+			        document.getElementById("login_pwd").type = "text";
+			        document.getElementById("hsimg").src = "../../images/ming.png";
+					this.isclick=false;
+				}else if(!this.isclick){
+			        document.getElementById("login_pwd").type = "password";
+			        document.getElementById("hsimg").src = "../../images/an.png";
+					this.isclick=true;
+				}
+			},
+        	enterShow:function(event){
+        		if(event.keyCode == 13){
+                	this.login_s();
+             	}
+        	},
+        	login_s:function(){
+			    if(this.login_uname == ""){
+					showMessage(false,_("wan_error_input_username"),"error",1500);
+			        return false;
+			    }else if(this.login_pwd ==　""){
+					showMessage(false,_("system_input_userpwd"),"error",1500);
+			        return false;
+			    }else {
+			    	
+				}
+				$.cookie("thisLang",lang,{path:'/'});
+				main_content.loading = true;
+			    var param_data = 'opcode=1&username='+encodeURIComponent(this.login_uname)+'&password='+encodeURIComponent(this.login_pwd);
+			    setdata('login',param_data,this.LoginCallback);
+        	},
+        	LoginCallback:function(r){
+				var _this = this;
+			    if(Number(r.result) == 1){
+					if(Number(r.check_mac)==1){
+						$.cookie("username",_this.login_uname,{path:'/'});
+						setCookie("stork",r.token,{path: "/"});
+						window.location.href = "/desktop/views/home/main_status.html";
+						
+					}else{
+						_this.$confirm(_("mac_error_tip"),_("confirm_tip_title"), {
+							confirmButtonText: _("btn_sure"),
+							cancelButtonText: _("btn_cancel"),
+							type: 'warning'
+						}).then(function(){
+							window.location.href = '/desktop/views/system/mac_error.html';
+						}).catch(function(){
+							main_content.loading = false;
+						});
+					}
+			    }else{
+					main_content.loading = false;
+					showMessage(false,_("login_pwd_username_err"),"error",1500);
+			    }
+			},
+			change_lang:function(language){
+			    if(lang == language)
+			    {
+			        return;
+				}
+				function callback(data){
+					window.location = window.location;
+				}
+				var urldata='opcode=19&default_language='+language;
+				setdata('sysinfo',urldata,callback);
+			},
+			focusUserName:function(){
+				$("#username").css("background", "#f5f7fa");
+			},
+			blurUserName:function(){
+				$("#username").css("background", "#fff");
+			},
+			focusPwd:function(){
+				$("#login_pwd").css("background", "#f5f7fa");
+			},
+			blurPwd:function(){
+				$("#login_pwd").css("background", "#fff");
+			}
+		},
+		mounted:function(){
+            this.$nextTick(function () {
+            	//isLogins();
+            	setTimeout(function(){
+            		$('#username').val("");
+            		$('#username').focus();
+            	},500);
+				cookie('stork', '', { expires: -1, path: "/" });
+			})
+			
+        }
+    };
+	
+    window.onload = function (){
+		var Ctor = Vue.extend(Main);
+		main_content = new Ctor().$mount('#window_main');
+	};
+	
+	//波形图
+	var lastTime = 0;
+	var prefixes = 'webkit moz ms o'.split(' ');
+	var requestAnimationFrame = window.requestAnimationFrame;
+	var prefix;
+	for( var i = 0; i < prefixes.length; i++ ) {
+	    if (requestAnimationFrame) {
+	      break;
+	    }
+	    prefix = prefixes[i];
+	    requestAnimationFrame = requestAnimationFrame || window[ prefix + 'RequestAnimationFrame' ];
+	}
+	if (!requestAnimationFrame) {
+	    requestAnimationFrame = function( callback, element ) {
+	      var currTime = new Date().getTime();
+	      
+	      var timeToCall = Math.max( 0, 16 - ( currTime - lastTime ) ); 
+	      var id = window.setTimeout( function() {
+	        callback( currTime + timeToCall );
+	      }, timeToCall );
+	      lastTime = currTime + timeToCall;
+	      
+	      return id;
+	    };
+	}
+	window.requestAnimationFrame = requestAnimationFrame;
+	window.requestAniFrame = (function () {
+	    return window.requestAnimationFrame
+	        window.webkitRequestAnimationFrame ||
+	        window.mozRequestAnimationFrame ||
+	        window.oRequestAnimationFrame ||
+	        window.msRequestAnimationFrame ||
+	        function (callback) {
+	            return window.setTimeout(callback, 1000/60);
+	        };
+	})();
+    var setCanvasSize = function () {
+        canvas.width = canvas.parentNode.offsetWidth;
+        canvas.height = canvas.parentNode.offsetHeight;
+    }
+   var canvas = document.querySelector('#curve');
+   var ctx = canvas.getContext('2d');
+    setCanvasSize();
+    var boHeight = canvas.height / 24;
+    var posHeight = canvas.height / 0.9;
+    var step = 0;
+    var colors = ['rgba(76, 186, 186, 0.1)','rgba(76, 186, 186, 0.2)', 'rgba(76, 186, 186, 0.3)', 'rgba(76, 186, 186, 0.4)','rgba(76, 186, 186, 0.5)'];
+    var paint = function () {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      step += 0.14;
+      colors.forEach(function(item, index) {
+        ctx.fillStyle = item;
+        var angle = (step + index * 50) * Math.PI / 220;
+        var deltaHeight = Math.sin(angle) * boHeight*16;
+        var deltaHeightRight = Math.cos(angle) * boHeight*16;
+        ctx.beginPath();
+        ctx.moveTo(0, posHeight + deltaHeight);
+        ctx.bezierCurveTo(canvas.width / 2, posHeight + deltaHeight - boHeight, canvas.width / 2, posHeight + deltaHeightRight - boHeight, canvas.width, posHeight + deltaHeightRight);
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.lineTo(0, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+      })
+      window.requestAniFrame(paint);
+    }
+
+    paint();
+    window.onresize = setCanvasSize;
+</script>
+</html>

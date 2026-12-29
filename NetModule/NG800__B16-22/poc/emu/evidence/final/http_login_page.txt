@@ -1,0 +1,313 @@
+HTTP/1.1 200 OK
+Set-Cookie: PHPSESSID=ad698d2b1daa36ae91682ef19db40e60; path=/
+Set-Cookie: PHPSESSID=deleted; expires=Thu, 01-Jan-1970 00:00:01 GMT; Max-Age=0; path=/
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: no-store, no-cache, must-revalidate
+Pragma: no-cache
+Content-type: text/html; charset=ISO-8859-1
+content-security-policy: default-src 'self' 'unsafe-inline'; img-src 'self' data:
+referrer-policy: no-referrer-when-downgrade
+Accept-Ranges: bytes
+Content-Length: 15790
+Date: Mon, 28 Dec 2026 13:38:36 GMT
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<html>
+<head>
+<script type="text/javascript">
+    var show = 0;
+
+    function toggleDiv() {
+        if (show == 0) {
+             show = 1;
+             $("divEula").className = "show";
+             $("divAdvert").className = "hide";
+             $("license-text").scrollTop = 0;
+        } else {
+             show = 0;
+             $("divEula").className = "hide";
+             $("divAdvert").className = "show";
+        }
+    }
+
+    function resetFormErrors() {
+        $("passwd1").setCustomValidity("");
+        $("passwd2").setCustomValidity("");
+        $("eula").setCustomValidity("");
+    } 
+
+    function validateSetupForm() {
+        let result = true;
+        let passwd1 = $("passwd1");
+        let passwd2 = $("passwd2");
+        let eula = $("eula");
+        let form = $("admin_password_setup_form");
+
+        if (passwd1.value !== passwd2.value) {
+            passwd2.setCustomValidity("Passwords do not match");
+            result = false;
+        }
+
+        const regex = /[&|"'`$\x00-\x1F\x7F-\xFF]/;
+        if (regex.exec(passwd1.value) !== null) {
+            passwd1.setCustomValidity("Password must only contain english letters, numbers and well known special characters (ASCII characters). Forbidden special characters: &$'\"`|");
+            result = false;
+        }
+
+        let numeric = 0;
+        let not_numeric = 0;
+        for (let i = 0; i < passwd1.value.length; i++) {
+            let c = passwd1.value[i];
+            if (isNaN(c)) {
+                not_numeric++;
+            } else {
+                numeric++;
+            }
+        }
+        if (numeric < 2 || not_numeric < 2) {
+            passwd1.setCustomValidity("Passwords must contain at least two numbers and two characters that are not a number");
+            result = false;
+        }
+
+        if (!eula.checked) {
+            eula.setCustomValidity("Please confirm to proceed");
+            result = false;
+        }
+
+        if (typeof form.reportValidity === "function") {
+            // IE 11 supports setCustomValidity, but not reportValidity
+            form.reportValidity();
+        }
+        return result;
+    }
+
+    window.addEventListener('load', function () {
+        let txtname3 = document.querySelector('input[name="txtname3"]');
+        if (txtname3 === null) {
+            console.error('Cannot find login token. Therefor do not start connection supervisor');
+            return;
+        }
+        let login_token = txtname3.value;
+        let login_connection_supervisor = new ConnectionSupervisor('login-token', login_token, false);
+        login_connection_supervisor.startPeriodicalPing();
+        login_connection_supervisor.stopPeriodicalPingsOnFormSubmission();
+    });
+</script>
+		<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+		<meta name="description" content="NBXXX Web Manager"/>
+		<meta name="keywords" content="Wireless Router"/>
+		<meta name="author" content="NetModule" />
+		<meta name="publisher" content="NetModule" />
+		<meta name="copyright" content="NetModule AG, Switzerland" />
+		<meta name="rating" content="general" />
+		<meta name="distribution" content="global" />
+		<meta name="Content-Language" content="en" />
+		<meta http-equiv="expires" content="0" />
+		<meta http-equiv="Pragma" content="no-cache">
+		<meta http-equiv="Cache-Control" content="no-cache">
+		
+		<title>NBXXX Web Manager [netbird]</title>
+
+		<link href="/admin/css/styles.css?&rd=" charset="iso-8859-1" rel="stylesheet" rev="stylesheet" type="text/css" media="screen" />
+
+		<script language="javascript" type="text/javascript" src="utils.js?sw=&rd="></script>
+		<script language="javascript" type="text/javascript" src="prototype-1.6.1.js?sw=&rd="></script>
+		<script language="javascript" type="text/javascript" src="operations.js?sw=&rd="></script>
+		<script language="javascript" type="text/javascript" src="input-utils.js?sw=&rd="></script>
+		<script language="javascript" type="text/javascript" src="connection-supervisor.js?sw=&rd="></script>
+		<script language="javascript">
+		function init() {
+				el = document.getElementsByClassName('clear');
+				for (i = 0; i < el.length; i++) {
+						el[i].value = "";
+				}
+				if (typeof start == 'function') {
+						start();
+				}
+
+				var nodes = document.querySelectorAll("input[type=submit]");
+				for (i = 0; i < nodes.length; i++) {
+						node = nodes[i];
+						if ((" " + node.className + " ").indexOf(" msgsubmit ") >= 0) {
+								node.addEventListener("click", function(ev) {
+										var inp = document.createElement("input");
+
+										inp.style.visibility = "hidden";
+										inp.id = ev.currentTarget.name;
+										inp.name = ev.currentTarget.name;
+										inp.value = ev.currentTarget.value;
+										inp.className = "msgmeta";
+
+										var inputs = ev.currentTarget.form.querySelectorAll("input");
+										for (var j=0; j<inputs.length; j++) {
+												if (inputs[j].className == "msgmeta") {
+														ev.currentTarget.form.removeChild(inputs[j]);
+												}
+										}
+										ev.currentTarget.form.appendChild(inp);
+								});
+						}
+				}
+
+				/* document.getElementsByClassName() is not available for very old browsers, but this 
+				 * is just a nice-to-have anyway.
+				 */
+				nodes = document.getElementsByClassName('blockUI');
+				for(i=0; i<nodes.length; i++) {
+						node.addEventListener(
+								"click", 
+								msg_block("Processing request", 
+								"<p>Please stand by while your request is processed</p>")
+						);
+				}
+		}
+
+		window.addEventListener("load", init);
+
+
+				</script>
+	</head>
+
+	<body id="body">
+		<div id="msgoverlay">
+				<div id="msgbox"></div>
+		</div>
+
+
+<!-- header area -->
+<div id="headerarea">
+  <div id="hdr_left">
+     <a href="https://www.netmodule.com"><p id="logo">&nbsp; <br> &nbsp; <br> &nbsp; <br></p></a>
+  </div>
+  <div id="hdr_right">
+    <div id="menu">
+    </div>
+  </div>
+</div>
+
+<!-- content area -->
+<div id="contentarea">
+  <div id="content">
+    <div id="cnt_left">
+      <div id="section">
+      </div>
+      <div id="navigation">
+      </div>
+    </div>
+    <div id="cnt_right">
+      <div id="cnt_right_top">
+
+<!-- page area -->
+    <h1>Admin Password Setup</h1>
+    <p>Please set a password for the admin account.<br>
+       It shall have a minimum length of 10 characters and contain at least 2 numbers and 2 letters.<br><br>
+    <form id="admin_password_setup_form" name="auth" method="POST" onsubmit="return validateSetupForm();" action="/admin/login.php">
+    <input type="hidden" name="txtname3" value="21377239660100F99157D51AAC8859BA">
+        <table>
+            <tr>
+                <td class="c2_left">
+                    Username:
+                </td>
+                <td class="c2_right">
+                    admin
+                </td>
+            </tr>
+            <tr>
+                <td class="c2_left">
+                    Enter new password:
+                </td>
+                <td class="c2_right">
+                <input name="passwd1" id="passwd1" type="password" autocomplete="new-password" required minlength="10" maxlength="128" />
+                </td>
+            </tr>
+            <tr>
+                <td class="c2_left">
+                    Confirm new password:
+                </td>
+                <td class="c2_right">
+                    <input name="passwd2" id="passwd2" type="password" autocomplete="new-password" required />
+                </td>
+            </tr>
+        </table>
+        <input type="checkbox" value="agreed" name="eula" id="eula"> I agree to the <a href="#terms" onClick="toggleDiv();">terms and conditions</a><br>
+        <br>
+        <p>
+            <input onclick="resetFormErrors()" name="btnAuthSetup" type="submit" value="Apply"/>
+        </p>
+    </form>
+
+    <div id="divEula" class="hide">
+      <br>
+      <textarea name="license-text" id="license-text" cols="85" rows="20" style="resize: none; font-size: 8pt;" readonly>END USER LICENSE AGREEMENT
+
+THIS END USER LICENSE AGREEMENT IS A LEGAL AGREEMENT BETWEEN YOU (EITHER AN INDIVIDUAL OR A SINGLE BUSINESS ENTITY) AND NetModule AG, Switzerland FOR ANY SOFTWARE, TOGETHER WITH ANY OTHER ASSOCIATED FIRMWARE, MEDIA, PRINTED MATERIALS AND ONLINE OR ELECTRONIC DOCUMENTATION AVAILABLE FOR DOWNLOAD OR PROVIDED WITH OR INSTALLED ON A PRODUCT.
+
+YOU AGREE TO BE BOUND BY THE TERMS OF THIS EULA BY ACCEPTING THIS EULA, INSTALLING THE SOFTWARE NOT OTHERWISE PRE-INSTALLED ON A PRODUCT OR OTHERWISE USING A PRODUCT THAT INCLUDES PRE-INSTALLED SOFTWARE. IF YOU DO NOT AGREE TO THE TERMS OF THIS EULA, DO NOT OPEN THE BOX CONTAINING THE PRODUCT, INSTALL THE SOFTWARE OR USE THE PRODUCT CONTAINING THE SOFTWARE. INSTEAD, YOU MAY RETURN THE PRODUCT TO THE RESELLER WHERE YOU PURCHASED IT FOR A REFUND IN ACCORDANCE WITH THE RESELLER'S APPLICABLE RETURN POLICY.
+
+1. License Grant.
+Subject to the terms and conditions of this EULA, NetModule grants you a limited, non-exclusive, non-transferable, personal license to install, run and use one copy of the software on the product solely in connection with your authorized use of the product. You may make and use a reasonable number of copies of any documentation provided with the software; provided, that such copies will only be used for internal business purposes and are not to be republished or redistributed (either in hard copy or electronic form) to any third party. You may make a reasonable number of copies of the software for backup and archival purposes.
+
+2. Limitation on Use.
+You shall not, and shall not attempt to, and, if you are a corporation, you will prevent your employees and contractors from attempting to, (a) modify, translate, reverse engineer, decompile, disassemble, create derivative works based on, license, or distribute the products, including, without limitation, the firmware or the accompanying documentation; (b) rent or lease any rights in the products, including, without limitation, the firmware or software or accompanying documentation in any form to any person; (c) except as provided in section 5, transfer assign or sublicense right to any other person or entity, or (d) remove any proprietary notice, labels, or marks on the products, including, without limitation, the firmware, software, documentation, and containers.
+
+3. Proprietary Rights
+NetModule retains all right, title and interest in and to the intellectual property rights, including, without limitation, any and all patent, trade secret, copyright, trademark rights, relating to the products. You shall have no rights with respect to the products other than the limited license expressly set forth in this Agreement. All rights, title, interest, and all copyrights to the firmware, software, documentation, and any copy made by you remain with NetModule. You acknowledge that no title to the intellectual property in the firmware and software is transferred to you and you will not acquire any rights to the firmware and software except for the license as expressly set forth herein.
+
+4. Transfer.
+If you are a NetModule contracted and authorized reseller or distributor of products, you may transfer (not rent or lease unless specifically agreed to in writing by NetModule) the software to one end user on a permanent basis.
+
+5. Limited Warranty
+To the maximum extent permitted by applicable law, the software is provided "as is" and NetModule and its suppliers disclaim all warranties, either express or implied, including, but not limited to, implied warranties of merchantability, fitness for a particular purpose, or non-infringement. In no event NetModule shall be liable for any special, incidental, indirect, or consequential damages whatsoever (including, without limitation, damages for loss of business profits, business interruption, loss of business information, or any other pecuniary loss) arising out of the use of or inability to use the software, even if NetModule has been advised of the possibility of such damages.
+
+6. Open Source Software
+NetModule's products may include software modules that are licensed (or sublicensed) to the user under the GNU General Public License, Version 2, of June 1991 ("GPL") or GNU Lesser General Public License, Version 2.1, of February 1999 ("LGPL") or other open source software licenses which, among other rights, permit the user to use, copy, modify and redistribute modules, or portions thereof, and may also require attribution disclosures and access to the source code ("Open Source Software"). The GPL requires that for any Open Source Software covered under the GPL, which is distributed to someone in an executable binary format, that the source code also be made available to those users. For any Open Source Software covered under the GPL, the source code is made available on request by writing an e-mail to router@support.netmodule.com. If any Open Source Software licenses require that NetModule provide rights to use, copy or modify a Open Source Software program that are broader than the rights granted in this agreement, then such rights shall take precedence over the rights and restrictions herein. NetModule will provide, for a charge reflecting our standard distribution costs, the complete machine-readable copy of the modified software modules. To obtain a complete machine-readable copy, please send your request to router@support.netmodule.com. In order to receive the modified software modules, you must also include the following information: (a) Name, (b) Address, (c) Telephone number, (d) E-mail Address, (e) Product purchased, (f) Product Serial Number. All open source software modules are licensed free of charge. There is no warranty for these modules, to the extent permitted by applicable law. The copyright holders provide these software modules "AS-IS" without warranty of any kind, either expressed or implied. In no event will the copyright holder of the Open Source Software be liable to you for damages, including any special, incidental or consequential damages arising out of the use or inability to use the software modules, even if such holder has been advised of the possibility of such damages. A full copy of this license, including additional open source software license disclosures and third party license disclosures applicable to certain NetModule products, may be obtained from the menu item 'Legal Notice' of this software's WebGUI.
+
+Appendix: GPL and LGPL License Texts
+---
+</textarea>
+    </div>
+    <div id="divAdvert" class="show" style="padding-top: 180px;">
+      <table class="plain">
+        <tr class="plain">
+          <td class="plain" style="width: 220px;">
+          </td>
+          <td class="plain" style="text-align: right; width: 300px; padding-top: 17px;">
+            <h1>NetModule Insights</h1>
+            <font style="font-size: 9pt;">
+              Subscribe to our mailing and get the latest news about software releases and much more
+            </font>
+          </td>
+          <td class="plain" style="width: 116px; padding-left: 10px;">
+          <a target="_blank" href="https://www.netmodule.com/netmodule-home/mailing-signup.html"><img src="img/mailing.png"></a>
+          </td>
+        </tr>
+      </table>
+    </div>
+<!-- footer area -->
+</div> <!-- id="cnt_right_top" -->
+<br class="clearer">
+</div>
+<br class="clearer">
+</div>
+</div>
+
+<div id="footerarea">
+  <div id="footer_left">
+    <p>
+        NBXXX NetModule Router<br>
+        Hostname netbird<br>
+        Software Version <br>
+        &copy; 2004-, NetModule&nbsp;AG    </p>
+  </div>
+  <div id="footer_right">
+    <div id="cnt_right_statusbar">
+    <div id="log_messages">
+      <a name="messages"></a>
+<p class="nb_notice">2026-12-28 14:37&nbsp;&nbsp; Software has been installed successfully </p>
+    </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+

@@ -1,0 +1,94 @@
+B13-08 - web front-end attempt in the emulated device (verbatim from the lab serial channel, run4, 2026-12-28 23:12-23:13 CST)
+The PoC first tried the real browser path (HTTPS login with admin/password, then the multipart upload).
+The vendor CGI authenticates the login but then dies inside libumi.so (no Octeon UMI hardware on Malta),
+so no session cookie is returned and the upload cannot be driven over HTTP in this emulator.
+The upgrade PoC therefore starts at firmware.upgrade() (poc/emu/poc_firmware_upgrade.sh).
+
+--- login request sent with the firmware's own OpenSSL 0.9.8 s_client (HTTPS 127.0.0.1:443) ---
+cat -A /tmp/dbg.req | head -3
+> openssl s_client -connect 127.0.0.1:443 -quiet < /tmp/dbg.req > /tmp/dbg.resp 
+2>/tmp/dbg.err
+> echo "rc=$?"; wc -c /tmp/dbg.resp; tail -2 /tmp/dbg.err
+> grep -n -i -E 'TeamF1Login|cookie|<title>|INVALID|statusMessage|login' /tmp/db
+g.resp | cut -c1-200 | head -14
+> tail -5 /var/log/messages 2>/dev/null | cut -c1-200
+> 
+> __LAB_EOF__
+lab# 
+[vm.py] $ export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/pfrm2.0/bin
+export LD_LIBRARY_PATH=/pfrm2.0/lib
+H=192.168.0.1
+BODY='thispage=index.htm&USERDBUsers.UserName=admin&USERDBUsers.Password=password&USERDBDomains.Domainname=geardomain&button.login.USERDBUsers.router_status=Login&Login.userAgent=Mozilla'
+printf 'POST /scgi-bin/platform.cgi HTTP/1.1\r\nHost: %s\r\nReferer: https://%s/scgi-bin/platform.cgi\r\nUser-Agent: Mozilla/5.0 (lab)\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s' $H $H ${#BODY} "$BODY" > /tmp/dbg.req
+cat -A /tmp/dbg.req | head -3
+openssl s_client -connect 127.0.0.1:443 -quiet < /tmp/dbg.req > /tmp/dbg.resp 2>/tmp/dbg.err
+echo "rc=$?"; wc -c /tmp/dbg.resp; tail -2 /tmp/dbg.err
+grep -n -i -E 'TeamF1Login|cookie|<title>|INVALID|statusMessage|login' /tmp/dbg.resp | cut -c1-200 | head -14
+tail -5 /var/log/messages 2>/dev/null | cut -c1-200
+
+sh /lab/cmd.sh
+cat: invalid option -- A
+BusyBox v1.17.4 (2014-10-06 18:25:09 IST) multi-call binary.
+
+Usage: cat [FILE]...
+
+Concatenate FILEs and print them to stdout
+
+echo "@@1 rc=$?"
+rc=0
+104 /tmp/dbg.resp
+depth=0 /CN=Netgear VPN Firewall /OU=Netgear Prosafe/O=Netgear Inc./C=US
+verify return:1
+Jan 30 12:00:21 [FVS336GV3] daemon.info init: starting pid 717, tty '/dev/console': '/sbin/getty 115200 ttyS0'
+Jan 30 12:00:53 [FVS336GV3] user.err httpd: @[httpdInitCgi:581]: pReq->pPathName=/pfrm2.0/var/www/platform.cgi 
+Jan 30 12:00:53 [FVS336GV3] user.err httpd: @[httpdInitCgi:582]: executing = /pfrm2.0/var/www/platform.cgi 
+Jan 30 12:00:55 [FVS336GV3] user.info cgi:  [SSL_ERROR]:[ sslvpnLuaLib.c : sslLogin : 2013 ]: SSL_DEBUG : pUserName  = admin, pUserPasswd = password, pDomainName = geardomain, pRemoteAddr = 127.0.0.1,
+Jan 30 12:00:55 [FVS336GV3] user.info cgi:  [SSL_ERROR]:[ sslvpnLuaLib.c : externDBUserLogin : 1280 ]: SSL_INFO : Login Successful for geardomain user admin(Admin) from host 127.0.0.1 
+
+--- syslog and kernel log right after the request ---
+od -c /tmp/dbg.resp | head -8; echo ---; tail -8 /var/log/messages | cut -c1-230; echo ---; dmesg | tail -6 | cut -c1-200
+od -c /tmp/dbg.resp | head -8; echo ---; tail -8 /var/log/messages | cut -c
+1-230; echo ---; dmesg | tail -6 | cut -c1-200
+sh: od: not found
+---
+Jan 30 12:00:07 [FVS336GV3] user.err httpd:  @[:httpdCreateCommonEnv:104]: from env : getenv(LD_LIBRARY_PATH) = /pfrm2.0/lib
+Jan 30 12:00:21 [FVS336GV3] daemon.info init: starting pid 717, tty '/dev/console': '/sbin/getty 115200 ttyS0'
+Jan 30 12:00:53 [FVS336GV3] user.err httpd: @[httpdInitCgi:581]: pReq->pPathName=/pfrm2.0/var/www/platform.cgi 
+Jan 30 12:00:53 [FVS336GV3] user.err httpd: @[httpdInitCgi:582]: executing = /pfrm2.0/var/www/platform.cgi 
+Jan 30 12:00:55 [FVS336GV3] user.info cgi:  [SSL_ERROR]:[ sslvpnLuaLib.c : sslLogin : 2013 ]: SSL_DEBUG : pUserName  = admin, pUserPasswd = password, pDomainName = geardomain, pRemoteAddr = 127.0.0.1, pServerAddr = 127.0.0.1, pUse
+Jan 30 12:00:55 [FVS336GV3] user.info cgi:  [SSL_ERROR]:[ sslvpnLuaLib.c : externDBUserLogin : 1280 ]: SSL_INFO : Login Successful for geardomain user admin(Admin) from host 127.0.0.1 
+---
+[   32.914615] random: ifDevUpdateMac: uninitialized urandom read (256 bytes read)
+[   70.814675] do_page_fault(): sending SIGSEGV to cgi for invalid read access from 000000000000002c
+[   70.814706] epc = 00000000778d18e0 in libmips64-octeonmips64-octeon-linux-gnu-umi.so[778d0000+3000]
+[   70.815033] ra  = 00000000778d18d4 in libmips64-octeonmips64-octeon-linux-gnu-umi.so[778d0000+3000]
+[   87.484960] random: crng init done
+[   87.485034] random: 4 urandom warning(s) missed due to ratelimiting
+lab# echo "@@2 rc=$?"
+@@2 rc=0
+lab# 
+[vm.py] rc=0
+
+[vm.py] $ ls -la /tmp/ | head -30; ls -la /var/sslvpn/var/ 2>/dev/null | head -20
+ls -la /tmp/ | head -30; ls -la /var/sslvpn/var/ 2>/dev/null | head -20
+drwxrwxrwt    3 root     root           260 Jan 30 12:00 .
+drwxr-xr-x   20 root     root             0 Jan 30 12:00 ..
+-rw-r--r--    1 root     root           222 Jan 30 12:00 dbg.err
+-rw-r--r--    1 root     root           411 Jan 30 12:00 dbg.req
+-rw-r--r--    1 root     root           104 Jan 30 12:00 dbg.resp
+-rwxrwxrwx    1 root     root           561 Jan  1  1970 dhScript.sh
+-rw-r--r--    1 root     root             0 Jan 30 12:00 dummy.file
+-rw-------    1 root     root           306 Jan 30 12:00 envAtHttpdCgi
+-rw-r--r--    1 root     root          2048 Dec 28  2026 logging.db
+-rw-r--r--    1 root     root             0 Jan 30 12:00 statusvlan
+-rw-r--r--    1 root     root        688128 Jan 30 12:00 system.db
+-rw-r--r--    1 root     root        100704 Jan 30 12:00 teamf1.cfg.ascii
+drwxr-xr-x    2 root     root            40 Jan 30 12:00 upload
+drwxr-xr-x    7 root     root           160 Jan 30 12:00 .
+drwxr-xr-x    5 root     root           100 Jan 30 12:00 ..
+drwxr-xr-x    2 root     root            80 Jan 30 12:00 cert
+drwxr-xr-x    2 root     root           120 Jan 30 12:00 conf
+lrwxrwxrwx    1 root     root            36 Jan 30 12:00 httpdKeepAlive.sh -> /pfrm2.0/sslvpn/var.default/httpd.sh
+drwxr-xr-x    3 root     root            60 Jan 30 12:00 locks
+drwxr-xr-x    2 root     root           100 Jan 30 12:00 logs
+drwxr-xr-x    2 root     root           100 Jan 30 12:00 msg

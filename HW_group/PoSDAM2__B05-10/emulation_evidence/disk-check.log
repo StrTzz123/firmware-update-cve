@@ -1,0 +1,28 @@
+2026-12-29T00:45:06+08:00
+
+$ wipefs --no-act sample.fw 
+[exit 0]
+
+$ dumpe2fs -h sample.fw 
+dumpe2fs 1.47.2 (1-Jan-2025)
+dumpe2fs: Bad magic number in super-block while trying to open sample.fw
+Couldn't find valid filesystem superblock.
+[exit 19]
+
+$ python out/check_disk.py sample.fw 
+bytes: 1033594 remainder after full 512-byte sectors: 378
+MBR signature: False GPT header at LBA 1: False
+libblkid safeprobe counts (0 = found, 1 = none, -2 = ambiguous, -1 = error): {1: 2018}
+[exit 0]
+
+$ ubireader_display_info sample.fw 
+guess_start_offset Fatal: Could not determine start offset.
+[exit 1]
+
+$ uefi-firmware-parser --test sample.fw 
+sample.fw: unknown
+[exit 0]
+
+$ sha256sum -c out/sample.sha256 
+sample.fw: OK
+[exit 0]

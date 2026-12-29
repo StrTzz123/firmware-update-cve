@@ -1,0 +1,16 @@
+$ head -c 1572864 _work/sdcard.img > _work/bootloader.bin   # first 1.5 MiB: SPL + U-Boot + u-boot.dtb
+$ python3 -I poc/emu/ivt.py    # i.MX HAB IVT header at image offset 0x8000
+IVT tag=0xD1 len=0x0020 ver=0x41 entry=0x00920000 dcd=0x00000000 boot_data=0x0091FFE0 self=0x0091FFC0 csf=0x009467C0
+boot_data: start=0x0091FFC0 size=0x28860 plugin=0 flags=0
+csf pointer -> image offset 0x2E800; first 16 bytes there: 00000000000000000000000000000000
+0x400 bytes at the CSF location are all zero: True
+HAB SRK table magic d9280243 present in the bootloader area: False
+$ strings -a _work/bootloader.bin | grep -c -e "Verified OK" -e "error: configuration hash mismatch"   # FIT-signature strings (0 = absent)
+0
+$ strings -a _work/bootloader.bin | grep -E "^(U-Boot 20[0-9]{2}[.][0-9]+ [(]|boot_fit=|mmcroot=|mmcargs=)"
+boot_fit=no
+mmcroot=/dev/mmcblk1p2 rootwait rw
+mmcargs=setenv bootargs ${jh_clk} console=${console} root=${mmcroot}
+U-Boot 2020.04 (Nov 18 2026 - 11:29:47 +0200)
+$ strings -a _work/bootloader.bin | grep -E "^mmcboot="
+mmcboot=echo Booting from mmc ...; run mmcargs; if test ${boot_fit} = yes || test ${boot_fit} = try; then bootm ${loadaddr}; else if run loadfdt; then booti ${loadaddr} - ${fdt_addr}; else echo WARN: Cannot load the DT; fi; fi;
