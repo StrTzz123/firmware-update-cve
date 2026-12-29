@@ -41,7 +41,7 @@ jumps directly to `0x14f4e6`, past the ldf header checks and past `load_calc_crc
 
 `load_package_proc_stage1` @`0x1567bc` then stores the upload as `/backup/apps/upgrade/package.tar.gz`
 and `load_package_proc_stage2` @`0x1568e0` only compares the XML manifests (product id, `ver` and
-`rely` seen in the disassembly; the first analysis also lists oem/DMSMin — version policy on two
+`rely` seen in the IDA Hex-Rays pseudocode; the first analysis also lists oem/DMSMin — version policy on two
 attacker-controlled files) before extracting the named container with
 `gunzip -c … | tar -xOf - %s > /backup/apps/package.ldf`.
 
