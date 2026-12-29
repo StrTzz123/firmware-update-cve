@@ -1,12 +1,12 @@
 # Firmware Update Verification Security Advisories (`firmware-update-cve`)
 
-This repository archives **170 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
+This repository archives **168 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
 
-- **Total Audited Reports**: **170**
-- **Verification Status**: `confirmed`: **147** | `partially_confirmed`: **11** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
+- **Total Audited Reports**: **168**
+- **Verification Status**: `confirmed`: **146** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
 - **Peer-Review Quality Grades (original audit, `kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
 
-## `confirmed` (147)
+## `confirmed` (146)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -147,7 +147,6 @@ This repository archives **170 audited firmware update verification security rep
 | `B13-27` | Upvel | UR-825AC | `CWE-494, CWE-295` | `7.5` | `full_system/confirmed` | [Upvel/UR-825AC__B13-27](Upvel/UR-825AC__B13-27/README.md) |
 | `B15-07` | USRobotics | USR3513 Courier 4G LTE Cat 1 Cellular Gateway (firmware 0153, Intel Quark X1000 / Yocto) | `CWE-494, CWE-1392` | `8.8` | `full_system/confirmed` | [USRobotics/USR3513_Courier_4G_LTE_Cat_1_Cellular_Gateway_FW_0153_Intel___B15-07](USRobotics/USR3513_Courier_4G_LTE_Cat_1_Cellular_Gateway_FW_0153_Intel___B15-07/README.md) |
 | `B02-08` | Victron | Cerbo GX (Venus OS v2.94) | `CWE-347, CWE-345` | `6.8` | `full_system/confirmed` | [Victron/Cerbo_GX_Venus_OS_v2.94__B02-08](Victron/Cerbo_GX_Venus_OS_v2.94__B02-08/README.md) |
-| `B09-03` | WatchGuard | Dimension 2.3.2 | `CWE-347, CWE-345` | `7.2` | `full_system/confirmed` | [WatchGuard/Dimension_2.3.2__B09-03](WatchGuard/Dimension_2.3.2__B09-03/README.md) |
 | `B10-10` | Westermo | WeOS 5.8.2 (package images: Coronet, Dagger; release also lists Redfox/Lynx/Viper/Wolverine) | `CWE-347, CWE-295` | `7.5` | `full_system/confirmed` | [Westermo/WeOS_5.8.2_Redfox_Lynx_Viper_Wolverine__B10-10](Westermo/WeOS_5.8.2_Redfox_Lynx_Viper_Wolverine__B10-10/README.md) |
 | `B12-30` | WTI | AFS v3.03 (wti3352_afs, ARM) | `CWE-494, CWE-295` | `7.5` | `full_system/confirmed` | [WTI/AFS_v3.03_wti3352_afs_ARM__B12-30](WTI/AFS_v3.03_wti3352_afs_ARM__B12-30/README.md) |
 | `B09-01` | WTI | Console Server (TSM) v8.13 | `CWE-347, CWE-295` | `8.1` | `full_system/confirmed` | [WTI/Console_Server_TSM_v8.13__B09-01](WTI/Console_Server_TSM_v8.13__B09-01/README.md) |
@@ -158,7 +157,7 @@ This repository archives **170 audited firmware update verification security rep
 | `B03-20` | Yeastar | TA410/TA810 (FXO VoIP gateway, firmware 41.19.12.23) | `CWE-321, CWE-347` | `7.5` | `user_mode/partially_confirmed` | [Yeastar/TA410_TA810__B03-20](Yeastar/TA410_TA810__B03-20/README.md) |
 | `B03-08` | Zyxel | GS1900-10HP (firmware V2.90(AAZI.4)C0, model code AAZI; Realtek switch SDK, Linux 2.6.19, MIPS32 big-endian, uClibc 0.9.28) | `CWE-347, CWE-354` | `7.2` | `user_mode/confirmed` | [Zyxel/GS1900-10HP__B03-08](Zyxel/GS1900-10HP__B03-08/README.md) |
 
-## `partially_confirmed` (11)
+## `partially_confirmed` (10)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -167,7 +166,6 @@ This repository archives **170 audited firmware update verification security rep
 | `B08-18` | Dinstar | DAG1000-4/8S | `CWE-347` | `7.2` | `full_system/partially_confirmed` | [Dinstar/DAG1000-4_8S__B08-18](Dinstar/DAG1000-4_8S__B08-18/README.md) |
 | `B15-17` | Fanvil | X4U Pro | `CWE-494` | `7.2` | `full_system/partially_confirmed` | [Fanvil/X4U_Pro__B15-17](Fanvil/X4U_Pro__B15-17/README.md) |
 | `B15-01` | Fermax | Marine SIP Panel 3919 (firmware 2.12.44.5.8; Fanvil OEM platform, SigmaStar SSD20x, ARMv7 hard-float uClibc) | `CWE-494, CWE-306` | `8.1` | `full_system/partially_confirmed` | [Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01](Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/README.md) |
-| `B07-01` | KEBA | KeContact P30 (a-/b-/c-/e-series) | `CWE-306` | `4.3` | `user_mode/partially_confirmed` | [KEBA/KeContact_P30_a-_b-_c-_e-series__B07-01](KEBA/KeContact_P30_a-_b-_c-_e-series__B07-01/README.md) |
 | `B14-22` | LevelOne | WAB-5010 | `CWE-798, CWE-306` | `5.4` | `full_system/partially_confirmed` | [LevelOne/WAB-5010__B14-22](LevelOne/WAB-5010__B14-22/README.md) |
 | `B10-12` | Samsung | BD-H5900 Blu-ray Disc Player (B-HM60BSPWWB-1016.3, MTK MT8560) | `CWE-347, CWE-345` | `6.6` | `user_mode/partially_confirmed` | [Samsung/BD-H5900_Blu-ray_Disc_Player__B10-12](Samsung/BD-H5900_Blu-ray_Disc_Player__B10-12/README.md) |
 | `B16-29` | SNR | SNR-VG-2000-16S | `CWE-494` | `7.2` | `full_system/partially_confirmed` | [SNR/SNR-VG-2000-16S__B16-29](SNR/SNR-VG-2000-16S__B16-29/README.md) |
