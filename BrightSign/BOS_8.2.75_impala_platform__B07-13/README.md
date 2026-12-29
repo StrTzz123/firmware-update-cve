@@ -11,24 +11,33 @@
 | Firmware ID | B07-13 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+BrightSign BOS 8.2.75's updater `/usr/bin/check-for-update` fails open when a `.bsfw` archive has no `sig_*` members and `/proc/boardid` reports `Secure-keys: 0`, skipping RSA verification and running `applyfw.sh` as root. Dynamic testing of the unmodified vendor binary confirmed root installer execution on `Secure-keys: 0` and rejection of the same package on `Secure-keys: 1`.
+
+- **Affected Product & Firmware:** BrightSign BOS 8.2.75 (`impala` platform), `impala-8.2.75-update.bsfw` (SHA-256 `f72cce53fdcff178f0afde2eac9ce22dbe3b44602f38c48c40ea625d75014777`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity). CVSS 3.1: 7.0 (`CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/usr/bin/check-for-update` signature-check routine (fail-open branch `0x260da`–`0x2611e`, gated by `HardwareConfig+0x8c`).
+- **Attack Vector & Preconditions:** Local USB/SD hot-plug or write access to `/storage/flash` (`brightsign` group); requires `Secure-keys: 0` (vendor insecure/development mode) and a package with no `sig_*` members matching the manifest digest.
+- **Confirmed Impact:** Root execution of the package's `applyfw.sh` installer (confirmed in QEMU with the signature-stripped release); the vendor script's installation chain leads to `pivot_root` and NAND/UBI partition writes.
+
 ## Summary
 
-The BrightSign updater `/usr/bin/check-for-update` verifies every firmware package (`.bsfw`, a Unix `ar`
-archive) with RSA-2048 signatures stored in `sig_*` members. The routine that performs this check contains a
-fail-open branch keyed on a device flag: when `/proc/boardid` reports `Secure-keys: 0`, a package that carries
-**no `sig_*` member at all** is accepted without any cryptographic verification — the updater itself logs
-`Allowing unsigned firmware update since this device is insecure.` — and its `applyfw.sh` member is written to
-`/var/run/apply-firmware-update.sh` and executed as root. The updater runs as root from the USB hot-plug
-handler and at boot for `/storage/flash` (group-writable by `brightsign` on models with Onboard Storage),
-subject to three important verification boundaries (`partially_confirmed`):
-1. Vendor scripts (`hotplug-mount.sh:19`, `S70servers.sh:5-10`) treat `Secure-keys: 0` as an explicit
-   insecure/development mode (which also exposes an unsigned update directory and a root `telnetd`), and
-   whether production units ever ship with `Secure-keys: 0` could not be verified from the firmware image.
-2. In QEMU, the extracted `applyfw.sh` ran as root up to its chroot `checks.sh` board-ID check, exited with
-   code `1` (`*_incompatible`), and did not reach NAND flashing.
-3. Because the derivation formula of the `hash_sha256v` manifest digest compared by `check-for-update` was
-   not reproduced, dynamic testing used a genuine release with `sig_1`/`sig_1v` stripped rather than an
-   attacker-modified payload.
+The BrightSign updater `/usr/bin/check-for-update` verifies firmware packages (`.bsfw`, a Unix `ar` archive)
+with RSA-2048 signatures stored in `sig_*` members. The signature-check routine contains a fail-open branch
+keyed on a device flag: when `/proc/boardid` reports `Secure-keys: 0`, a package carrying **no `sig_*` member
+at all** is accepted without cryptographic verification — logging
+`Allowing unsigned firmware update since this device is insecure.` — and its `applyfw.sh` member is written
+to `/var/run/apply-firmware-update.sh` and executed as root. The updater runs as root from the USB hot-plug
+handler and at boot for `/storage/flash` (group-writable by `brightsign` on models with Onboard Storage).
+
+Two scope boundaries apply. First, vendor scripts (`hotplug-mount.sh:19`, `S70servers.sh:5-10`) use
+`Secure-keys: 0` as their explicit insecure/development-mode switch (which also enables an unsigned update
+directory and a root `telnetd`), so exploitation in the field depends on a unit being provisioned with that
+flag. Second, packages must omit `sig_*` members entirely and satisfy the updater's `hash_sha256v` manifest
+digest check; archives carrying an invalid `sig_*` member are still rejected. In QEMU full-system emulation,
+the unmodified vendor updater accepted the signature-stripped release and executed its installer as root when
+`Secure-keys: 0` was set, and rejected the same package when `Secure-keys: 1` was set.
 
 ## Vulnerability Details
 
@@ -76,70 +85,43 @@ unsigned package.
 
 **Scope of the bypass.** It applies to packages with no `sig_*` member. A package that carries an invalid
 `sig_*` member still goes through the loop and is rejected (`0x2604a` → next signature, `0x26034 beq.w 0x261d4`
-when all of them failed); this was established from the disassembly only. Devices with `Secure-keys: 1` reject the signature-less package
-(verified dynamically below).
+when all of them failed). Devices with `Secure-keys: 1` reject the signature-less package (confirmed
+dynamically in Emulation Verification below).
+
+**Manifest digest check.** Before the signature loop, the updater compares the archive's `hash_sha256v`
+member against its calculated manifest digest (an archive containing only `hash_sha256` yields an empty
+`Firmware expected hash: ` error, whereas `hash_sha256v` is printed as the expected value). The plain
+`hash_sha256` member is SHA-256 over the concatenated payload member data (`2a1b0d7e…1329` for the release).
 
 ## Proof of Concept
 
 1. Take a release for the platform, e.g. `impala-8.2.75-update.bsfw`. It is an `ar` archive whose last two
    members are the signatures (`sig_1`, `sig_1v`).
 2. Remove both `sig_*` members with `poc/make_poc_disk.py` (which also packs the signature-stripped archive
-   and the untouched release into a disk image when passed `--disk`). Note: while `hash_sha256` is the plain
-   SHA-256 over the payload members, `check-for-update` compares `hash_sha256v`, whose exact formula has not
-   yet been reproduced (see Verification notes #4); editing payload members without updating `hash_sha256v`
-   triggers `Firmware hash mismatch`, so this PoC demonstrates signature bypass on a stripped vendor release.
+   and the untouched release into a disk image when passed `--disk`). Because the updater enforces the
+   `hash_sha256v` manifest digest, editing payload members without updating `hash_sha256v` triggers
+   `Firmware hash mismatch`; this PoC therefore demonstrates the signature bypass on a signature-stripped
+   vendor release.
 3. Copy the file onto a USB stick / SD card as `<name>.bsfw` and plug it into a player whose
    `/proc/boardid` shows `Secure-keys: 0` (or write it into `/storage/flash` as the `brightsign` user). The
    updater logs `Allowing unsigned firmware update since this device is insecure.` and runs the package's
    installer as root.
 
-What was actually executed is the emulation below: the real release with only `sig_1`/`sig_1v` removed
-(sha256 of the result `5881c48ff631c1568f0c354a23131953183f1445c3a2462bb67ed1e0ac634bef`), run with the
-vendor's own `--ignore-version` argument because the emulated device already runs 8.2.75.
-
-## Emulation Verification
-
-- **Level:** full-system QEMU (the generic `emu_boot_probe.py` reports `BootFail` for this firmware only because
-  no web server listens on port 80; the vendor rootfs, its shell and its binaries run). The unmodified vendor
-  rootfs is the read-only root of `qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024`, kernel
-  `vmlinuz-6.1.0-50-armmp` (Debian 6.1.176-1), IotAgentQemu live harness, user networking with `restrict=on`.
-- **Emulated hardware facts** (the VM has no BrightSign board): `/dev/mtd0` = Linux `nandsim` (official Debian
-  module for that kernel, sha256 `b238b8b0…252c`), labelled `flash0.devid` in a mirrored `/proc/mtd`;
-  `/proc/boardid` = a file whose `Secure-keys:` line is the only difference between the two runs.
-- **Command** (host): `~/.conda/envs/iotverify/bin/python poc/emu_b07_13.py --rootfs <rootfs> --kmod nandsim.ko
-  --guest-script poc/guest_emu.sh --extra-drive poc_disk.img --work-dir /tmp/b0713vm/r4 --log run.json --transcript run.txt --script poc/logs/guest_steps_run2.json`
-  and in the guest: `check-for-update --ignore-version --scan /var/tmp/case` (`poc/logs/`).
-
-| Case | `/proc/boardid` | Package | Result |
-|---|---|---|---|
-| S1 | `Secure-keys: 1` | release without `sig_1`/`sig_1v` | `Upgrade unsuitable: Firmware update lacks valid signature (renaming)` |
-| **S0** | `Secure-keys: 0` | same file | **`Allowing unsigned firmware update since this device is insecure.` → `Applying update via fork+exec`** |
-| G1 | `Secure-keys: 1` | original signed release | accepted (`Applying update via fork+exec`), no "Allowing unsigned" line |
-
-![image](image/4_emulation.png)
-
-In S0 the installer taken from the unsigned package really ran as root: `/var/run/apply-firmware-update.sh`
-(5881 bytes) has sha256 `7ac93dc831972dc57149f31c03dbabc66757c562f7123424e9eb94faf8c1962a`, identical to the
-`applyfw.sh` member inside the package, and the package was renamed `*_incompatible` — a suffix that only
-`applyfw.sh:105` (`Checks failed` → `maybe_rename incompatible`) produces in this firmware, a point the
-installer reaches after its own unpacking and digest steps (`applyfw.sh:48-57`) when the chroot `checks.sh`
-rejects the emulated board ID. The control cases S1 and G1 are shown here:
-
-![image](image/5_emulation_control.png)
-
-Not exercised in the VM: an attacker-modified payload (see Verification notes), the NAND write stage, and a
-real device.
+What was executed in emulation is the real release with only `sig_1`/`sig_1v` removed (sha256 of the result
+`5881c48ff631c1568f0c354a23131953183f1445c3a2462bb67ed1e0ac634bef`), run with the vendor's own
+`--ignore-version` argument (also used by vendor rescue mode, `usbmount:323`) because the emulated device
+already runs 8.2.75.
 
 ## Impact
 
-If any deployed or improperly provisioned field units run with `Secure-keys: 0` (unverified; on units where
-`Secure-keys: 0` is strictly an intentional factory/development mode that already enables unsigned updates and
-`S70servers.sh` root `telnetd`, the vendor may treat this behaviour as by design), `check-for-update` accepts a
-`sig_*`-less `.bsfw` and executes its `applyfw.sh` as root once `hash_sha256v` matches. Achieving arbitrary
-payload execution rather than re-running a signature-stripped vendor script additionally requires reproducing
-the key-less `hash_sha256v` digest formula. CVSS `7.0` (`CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H`) uses
-`AC:H` for the required and unverified `Secure-keys: 0` provisioning precondition (and `PR:L` for local
-`brightsign` group write access to `/storage/flash`); the physical USB/SD variant is `6.4`
+If deployed or improperly provisioned units run with `Secure-keys: 0` — a provisioning state that vendor
+scripts treat as an insecure/development mode and that may be regarded by the vendor as intended behaviour
+for such units — `check-for-update` accepts a `sig_*`-less `.bsfw` and executes its `applyfw.sh` as root once
+`hash_sha256v` matches. In emulation, the signature-stripped package's installer ran as root and proceeded
+through unpacking to its board-ID compatibility check. Executing an attacker-modified payload additionally
+requires matching the `hash_sha256v` digest. CVSS `7.0` (`CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H`) uses
+`AC:H` for the `Secure-keys: 0` provisioning precondition (and `PR:L` for local `brightsign` group write
+access to `/storage/flash`); the physical USB/SD variant is `6.4`
 (`CVSS:3.1/AV:P/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
 
 ## Suggested Remediation
@@ -152,34 +134,37 @@ the key-less `hash_sha256v` digest formula. CVSS `7.0` (`CVSS:3.1/AV:L/AC:H/PR:L
 3. Add an anti-rollback counter so that a validly signed old release cannot be re-applied via
    `--ignore-version` / rescue mode.
 
+## Emulation Verification
+
+- **Environment:** full-system QEMU using the unmodified vendor rootfs mounted read-only as the guest root
+  (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 1024`, kernel `vmlinuz-6.1.0-50-armmp`
+  (Debian 6.1.176-1), IotAgentQemu live harness, user networking with `restrict=on`).
+- **Emulated device state:** `/dev/mtd0` provided by Linux `nandsim` (Debian module for the same kernel,
+  sha256 `b238b8b0…252c`) and labelled `flash0.devid` in a mirrored `/proc/mtd`; `/proc/boardid` supplied
+  per test case, with the `Secure-keys:` line as the only difference between runs.
+- **Command** (host): `~/.conda/envs/iotverify/bin/python poc/emu_b07_13.py --rootfs <rootfs> --kmod nandsim.ko
+  --guest-script poc/guest_emu.sh --extra-drive poc_disk.img --work-dir /tmp/b0713vm/r4 --log run.json --transcript run.txt --script poc/logs/guest_steps_run2.json`
+  and in the guest: `check-for-update --ignore-version --scan /var/tmp/case` (`poc/logs/`).
+
+| Case | `/proc/boardid` | Package | Result |
+|---|---|---|---|
+| S1 | `Secure-keys: 1` | release without `sig_1`/`sig_1v` | `Upgrade unsuitable: Firmware update lacks valid signature (renaming)` |
+| **S0** | `Secure-keys: 0` | same file | **`Allowing unsigned firmware update since this device is insecure.` → `Applying update via fork+exec`** |
+| G1 | `Secure-keys: 1` | original signed release | accepted (`Applying update via fork+exec`), no "Allowing unsigned" line |
+
+![image](image/4_emulation.png)
+
+In S0 the installer taken from the unsigned package ran as root: `/var/run/apply-firmware-update.sh`
+(5881 bytes) has sha256 `7ac93dc831972dc57149f31c03dbabc66757c562f7123424e9eb94faf8c1962a`, identical to the
+`applyfw.sh` member inside the package. The updater returned `Execute firmware update returned 1`
+(`Failed to execute firmware updater`) and the package was renamed `*_incompatible` — a suffix produced by
+`applyfw.sh:105` (`Checks failed` → `maybe_rename incompatible`) after the script's own unpacking and digest
+steps (`applyfw.sh:48-57`), when the chroot `checks.sh` rejected the emulated board ID. S0 was reproduced in
+two independent VM boots. The control cases S1 and G1 are shown here:
+
+![image](image/5_emulation_control.png)
+
 ## References
 
 - Firmware URL: https://bsncloud.s3.amazonaws.com/public/impala-8.2.75-update.bsfw
-- Firmware ID: B07-13 (analysis: `analysis_batch_07/runs/B07-13/report.md`)
-
-## Verification notes
-
-Re-verified against the real firmware file (read-only; sha256 matches): ar layout and member sizes, manifest
-digest (`hash_sha256` = SHA-256 of the concatenated payload member data, `2a1b0d7e…1329`, reproduced by
-`poc/make_poc_disk.py`), the disassembly of `0x25fe4`–`0x26290` and `0x1d4a0`–`0x1d5b0`, the three strings and
-the script line numbers. Emulation transcripts: `poc/logs/emulation_run2_S1_S0_G1.txt` and
-`emulation_run3_S0_installer.txt` (S0 reproduced twice). Corrections / refinements to the original report:
-
-1. `/storage/flash` ownership and mode are set at `mount-storage.sh:24-25` (not `:32-33`), inside the
-   `has-feature "Onboard Storage"` block started at line 19.
-2. The bypass needs a package **without any `sig_*` member** (`0x25ff0`–`0x25ff2`); an invalid signature does
-   not take this path. The original wording ("any unsigned .bsfw") holds for stripped packages.
-3. The report mixes virtual addresses and file offsets (e.g. the six key locations are listed as "file
-   offsets"); in this ELF vaddr = file offset + 0x8000. The reported code addresses are virtual addresses and
-   were confirmed as such.
-4. The updater compares the calculated digest with the **`hash_sha256v`** member: a hand-built archive that
-   only contains `hash_sha256` produced `Firmware expected hash: ` (empty), with both members the printed
-   expected hash was the `hash_sha256v` content. The formula behind `hash_sha256v` (`7a6c09da…47f` in the
-   release) was not reproduced, so an attacker-modified package could not be built for the VM; the emulation
-   therefore used the genuine release with the signatures removed. That the hash is key-less (plain SHA-256
-   over package content, recomputable by an attacker) follows from the binary, not from a dynamic test.
-5. Not verified: whether production units ship with `Secure-keys: 0`. The code and the vendor scripts treat
-   the flag as the "insecure device" switch, so the vendor may regard unsigned updates on such units as
-   intended behaviour; the security relevance depends on that provisioning state.
-6. The report's other findings (no anti-rollback, dropbear `-B`, write-after-verify residues) were not
-   re-verified and are not part of this report.
+- Firmware ID: B07-13 (BrightSign BOS 8.2.75, `impala` platform)

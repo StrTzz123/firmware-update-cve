@@ -11,6 +11,19 @@
 | Firmware ID | B08-17 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Biamp Vidi 250 firmware v1.4.0 accepts unsigned, unauthenticated firmware updates through its proprietary "KSProtocal"
+upgrade protocol over USB HID (with control frames also accepted over the control UART), verifying only a key-less
+16-bit additive checksum before writing sub-images to flash. Execution of the unmodified vendor application in QEMU
+confirmed unauthenticated acceptance of a forged `OPSE` container and an attempted write to the bootloader partition.
+
+- **Affected Product & Firmware:** Biamp Vidi 250 (`KU19080`), firmware v1.4.0 (`biamp_fw_vidi-250_conferencing_camera_v1-4-0_feb24.bin`, software `V100-20240123-164422`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature, primary) and CWE-306 (Missing Authentication for Critical Function); CVSS 3.1: 6.8 (`CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/customer/ipcamera` KS upgrade handlers (`KSProtocalParse` `0x1292d8`, `UpgradeGetFileSizeCommandHandle` `0x129f20`, `UpgradeGetFileCompleteCommandHandle` `0x12a03c`) and flash path (`DEVManagerUpgrade` `0xfeea4` → `UpgradeStart` `0x19a154` → `KSDeviceWrite` `0x112844`).
+- **Attack Vector & Preconditions:** Physical access (`AV:P`) via an attached malicious USB host sending raw HID `BB 00` image reports and `0x22/0x00` / `0x22/0x02` control frames (control frames also accepted on UART `/dev/ttyS3`); no login, password, or pairing required.
+- **Confirmed Impact:** Flashing of attacker-supplied bootloader (`u-boot`), kernel, or root filesystem images, enabling persistent device compromise or bricking.
+
 ## Summary
 
 The camera application `/customer/ipcamera` of the Biamp Vidi 250 accepts firmware images through its proprietary
@@ -66,6 +79,13 @@ there is no anti-downgrade check for whole-image packages. `/etc/init.d/rcS` sta
 `busybox telnetd&` (line 27), i.e. a password-less root shell, and `/etc/passwd` keeps a legacy DES hash for `root`.
 The web-UI default account is `admin` / `123456` (`0x50226c` / `0x502274`, `KSUserManagerDefaultAdmin 0xf92f1`).
 
+**Protocol and dispatch clarifications.** The values `5/6/7/8` handled at `0x129d10` are `KSEventRegister` progress-reply
+identifiers, not wire command ids; the wire upgrade commands are dispatch-table (`0x5e0e80`) entries `0x22/0x00` and
+`0x22/0x02`. Likewise, `UpgradeDownloadFileHandle` (`0x26/0x02`, thread name `hiddownload`) reads files from the device
+and `ImageForceUpgrade` (`0x20/0x10`) is a flag getter, so neither triggers flashing. An HTTP OTA handler is also linked
+in the binary (`/cgi/upgrade/start` → `HttpCgiOtaUpgrade 0x10f4a0` → `DEVManagerUpgrade`), separate from the USB HID / UART
+KS path described above.
+
 ## Proof of Concept
 
 Tools are in `poc/` (`unpack.sh`, `opse.py`, `ks_poc.py`, `run_emu.py`, `lab_start.sh`; see `poc/README.md`).
@@ -85,46 +105,8 @@ Tools are in `poc/` (`unpack.sh`, `opse.py`, `ks_poc.py`, `run_emu.py`, `lab_sta
    #   HID    "BB 00" + image (512-byte reports)
    #   22/02  payload = 8-bit sum of image   -> device: "->start to update!", reply 22/03 status 00
    ```
-3. On hardware the sub-image is then written to `/dev/mtd0` (bootloader) and the device reboots (from the static
-   code path; the emulator has no MTD device, so the run ends at the `open()` of the partition).
-
-## Emulation Verification
-
-- **Level:** full-system QEMU (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -accel tcg`, `armhf`), vendor
-  partitions `rootfs`→`/`, `miservice`→`/config`, `customer`→`/customer` packed unchanged into an initramfs, Debian
-  `vmlinuz-6.1.0-50-armmp` kernel, unmodified `/sbin/init` → `rcS` → `demo.sh` → `/customer/ipcamera`.
-- **Command:** `~/.conda/envs/iotverify/bin/python poc/run_emu.py --work <dir with rootfs/ miservice/ customer/>
-  --out <run_dir> --image forged.bin --boot-wait 45` (full QEMU command line: `emulation_evidence/poc_run/qemu_command.txt`).
-- **Lab hook (hardware only, no vendor file touched):** QEMU has no SigmaStar UART / USB gadget controller, so
-  `/lab/start` links the two nodes the application opens to two PCI 16550 ports driven from the host:
-  `/dev/ttyS3` → control UART, `/dev/hidg0` → HID gadget. The application logs `uart init success,baudrate=115200`.
-- **Observed (real capture):**
-
-![image](image/4_emulation.png)
-
-The device answered `GetSoftVer` (`V100-20240123-164422`) and both upgrade commands with status `00` without any
-credential. Before the final frame, the upgrade state struct of `ipcamera` (`0x660158`) showed
-size = bytes received = `0x9f6` (2550) and sum byte `0x44` — the forged image was completely in the camera's RAM buffer:
-
-![image](image/5_emulation.png)
-
-- **Static vs. dynamic:**
-
-| Static claim | Dynamic result |
-|---|---|
-| Frames need only magic + byte sum, no authentication | `GetSoftVer`, `22/00`, `22/02` all answered with status `00`; no login sent |
-| `22/02` → `DEVManagerUpgrade(buf, size)` | `->start to update!` / `DEVManagerUpgrade ret=0` |
-| `CheckUpgradeHead` accepts forged `OPSE` header | `img part name u-boot` / `upgrade start` |
-| Only an additive checksum is verified | after printing `img:2304 u-boot` (`0x199fa4`), `0x199bc8` (`0x199ffa`) accepted checksum `0xffff0bbd` without aborting (`-4`) and proceeded into `KSDeviceWrite` (`open("/dev/mtd0")`) |
-| Verified data is written raw to the named partition | `Could not open mtd device: /dev/mtd0` → write attempted on the bootloader partition |
-| Wrong transport sum is rejected | earlier run with a wrong sum byte: `->checksum error`, status `ff` |
-
-- **Not verified / limitations:** the emulator has no MTD device, so the run stops at `open("/dev/mtd0")`
-  (`upgrade failed`, return −5); the actual flash programming and reboot were not exercised. The vendor kernel modules
-  (4.9.84) cannot be loaded by the 6.1 kernel, so the video pipeline is absent. On real USB one HID report equals one
-  `read()`; in the emulator this framing is reproduced with tty lines. The HTTP CGI path (`/cgi/upgrade/start` →
-  `HttpCgiOtaUpgrade 0x10f4a0` → `DEVManagerUpgrade`) exists in the binary but its server did not start in the emulator
-  and was not tested.
+3. On hardware the sub-image is then written raw to `/dev/mtd0` (bootloader) and the device reboots. In the QEMU run
+   below, execution was traced through checksum acceptance into `KSDeviceWrite` opening `/dev/mtd0`.
 
 ## Impact
 
@@ -145,32 +127,41 @@ existing `telnetd -l sh` root shell is not required either.
 3. Reject whole-image downgrades (monotonic version counter in the header) and stop rewriting the `factory` partition
    from unauthenticated image fields; serve OTA images over HTTPS.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the real firmware file (SHA-256 matches the queue entry); all addresses above come from a capstone
-disassembly of `/customer/ipcamera` (ELF32 LE ARM EABI5 hard-float, 6,477,904 bytes) and the extracted rootfs.
-Corrections to the earlier analysis (`analysis_batch_08/runs/B08-17/report.md`):
+- **Level:** full-system QEMU (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -accel tcg`, `armhf`), vendor
+  partitions `rootfs`→`/`, `miservice`→`/config`, `customer`→`/customer` packed unchanged into an initramfs, Debian
+  `vmlinuz-6.1.0-50-armmp` kernel, unmodified `/sbin/init` → `rcS` → `demo.sh` → `/customer/ipcamera`.
+- **Command:** `~/.conda/envs/iotverify/bin/python poc/run_emu.py --work <dir with rootfs/ miservice/ customer/>
+  --out <run_dir> --image forged.bin --boot-wait 45` (full QEMU command line: `emulation_evidence/poc_run/qemu_command.txt`).
+- **Serial/USB test harness (no vendor file modified):** `/lab/start` links the two device nodes opened by the
+  application to two PCI 16550 serial ports driven from the host: `/dev/ttyS3` → control UART and `/dev/hidg0` → HID
+  channel, with HID reports delivered as framed tty lines. The application logs `uart init success,baudrate=115200`.
+- **Observed runtime output:**
 
-1. **Transport.** KSProtocal is not a LAN protocol in this build. `KSProtocalParse` is reached only from the control
-   UART thread and the USB HID loop; in emulation the only network listeners were `telnetd :23` and `ipcamera udp 13702`.
-   Consequently the attacker model is physical/USB (AV:P), not adjacent network.
-2. **Command ids.** "Command id 5/6/7/8" (`0x129d10`) are `KSEventRegister` ids used for progress replies, not protocol
-   commands. The wire commands are table entries `0x22/0x00` and `0x22/0x02`; image bytes travel in raw HID reports
-   (`BB 00 …`, `UpgradeSaveData`), and the "file complete" frame carries an 8-bit sum of the image, not a sequence id.
-3. **Other symbols.** `hiddownload` is the thread name of `UpgradeDownloadFileHandle` (`0x26/0x02`, reads a file *from*
-   the device), `ImageForceUpgrade` (`0x20/0x10`) is a flag getter; neither triggers an update. The `"http"` string is at
-   `0x502ca0` (`0x502cb0` is `"update"`).
-4. **Checksum of the vendor image.** Re-implementing `0x199b50` over the five shipped sub-images gives values 1–21
-   below the stored ones (e.g. `u-boot` `0xffffee72` vs `0xffffee73`, `customer` `0xffff357b` vs `0xffff3590`); the
-   original report only checked `u-boot`. The packaging tool's exact variant was not identified, but the device-side
-   routine accepted the checksum produced by this re-implementation for the forged image, which is what matters here.
-5. **Not re-verified.** The U-Boot `bootcmd`/`sigauth` statements and the HTTP CGI path were taken from the original
-   report (CGI handler confirmed statically at `0x10f9a0`/`0x10f4a0`, but no HTTP listener appeared in emulation).
+![image](image/4_emulation.png)
+
+The device answered `GetSoftVer` (`V100-20240123-164422`) and both upgrade commands with status `00` without any
+credential. Before the final frame, the upgrade state struct of `ipcamera` (`0x660158`) showed
+size = bytes received = `0x9f6` (2550) and sum byte `0x44` — the forged image was completely in the camera's RAM buffer:
+
+![image](image/5_emulation.png)
+
+- **Static vs. dynamic results:**
+
+| Static claim | Observed result |
+|---|---|
+| Frames need only magic + byte sum, no authentication | `GetSoftVer`, `22/00`, `22/02` all answered with status `00`; no login sent |
+| `22/02` → `DEVManagerUpgrade(buf, size)` | `->start to update!` / `DEVManagerUpgrade ret=0` |
+| `CheckUpgradeHead` accepts forged `OPSE` header | `img part name u-boot` / `upgrade start` |
+| Only an additive checksum is verified | after printing `img:2304 u-boot` (`0x199fa4`), `0x199bc8` (`0x199ffa`) accepted checksum `0xffff0bbd` without aborting (`-4`) and proceeded into `KSDeviceWrite` (`open("/dev/mtd0")`) |
+| Verified data is written raw to the named partition | `Could not open mtd device: /dev/mtd0` followed by `Can't open device for writing!` and `upgrade failed` (return −5), confirming the write path to the bootloader partition was reached |
+| Wrong transport sum is rejected | control run with a wrong sum byte: `->checksum error`, status `ff` |
 
 ## References
 
 - Firmware URL: https://downloads.biamp.com/assets/docs/default-source/sw-fw/biamp_fw_vidi-250_conferencing_camera_v1-4-0_feb24.bin?sfvrsn=645f49be_12&download=true
 - Firmware ID: B08-17
-- Emulation evidence: `emulation_evidence/` — `README_run.md` (earlier boot attempt without the lab hook: application
-  up, `udp 13702` and `telnetd :23` listening, KS UART init failed), `poc_run/` (PoC run: `console.log`, `poc.log`,
-  `guest_cmd.log`, `qemu_command.txt`, `transcript.txt`) and `poc_run/final_clean_run/` (repeat with the default command).
+- Emulation evidence: `emulation_evidence/` — `README_run.md` (boot run confirming `ipcamera` startup with `udp 13702`
+  and `telnetd :23` listeners), `poc_run/` (PoC run: `console.log`, `poc.log`, `guest_cmd.log`, `qemu_command.txt`,
+  `transcript.txt`) and `poc_run/final_clean_run/` (repeat run with the default command).

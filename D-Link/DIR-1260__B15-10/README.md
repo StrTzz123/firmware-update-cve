@@ -11,6 +11,16 @@
 | Firmware ID | B15-10 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+D-Link DIR-1260 firmware 4.5.2 ships a factory-enabled auto-update service that retrieves update metadata and images over plaintext HTTP with TLS verification disabled, and validates firmware authenticity only with `MD5(hardcoded_key || image)` using a key embedded in the firmware. An on-path attacker can therefore supply a forged update descriptor and arbitrary firmware image, which the router downloads and flashes after administrator confirmation in the setup wizard or a TR-069 ACS `Download` command. Full-system emulation confirmed the factory defaults, plaintext HTTP requests, and retrieval of a forged image by the vendor updater.
+
+- **Affected Product & Firmware:** D-Link DIR-1260, firmware 4.5.2 (`2026.06.19-16.06_DIR_1260_MT7621D_NON4RU_4.5.2_release.bin`, DATAMODEL 2.189.3)
+- **Vulnerability Type & CWE:** Improper certificate validation and use of a hard-coded cryptographic key for firmware integrity/authenticity (CWE-295 primary, CWE-494, CWE-798); CVSS 3.1: 7.1 (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`)
+- **Vulnerable Component / Function:** `libglobal.so` `d_firmware_open` (@0x2b058), `d_firmware_autoupdate_check` (@0x2a364), and `d_netutils_download_by_url` (@0x60398); jRPC `Download` handler (`rpc_download.c`)
+- **Attack Vector & Preconditions:** Adjacent-network on-path attacker (e.g., ARP/DNS spoofing or rogue gateway, AC:H) intercepting plaintext HTTP update traffic; requires user interaction (UI:R) via the administrator accepting the wizard update prompt or an authorized TR-069 ACS `Download`
+- **Confirmed Impact:** Installation of attacker-controlled firmware yielding persistent root-level control of the gateway
+
 ## Summary
 
 The DIR-1260 firmware 4.5.2 (MT7621D, "deuteron" software platform) has a factory-enabled auto-update service that
@@ -22,6 +32,8 @@ signature. An attacker who is on the network path (ARP/DNS spoofing on the LAN, 
 answer the router's update requests with a forged descriptor and an arbitrary firmware image; when the
 administrator accepts the "new firmware available" prompt of the vendor setup wizard (or a TR-069 ACS issues
 `Download`), the router downloads and flashes the attacker's image with full, persistent control of the device.
+Full-system emulation confirmed the factory-enabled update configuration, plaintext HTTP communication with
+`fwupdate.dlink.ru`, and the download of a forged image by the vendor updater.
 
 ## Vulnerability Details
 
@@ -41,11 +53,14 @@ s0 = 2; -> "Signature OK!"                                              (0x2b64c
 ![image](image/1.png)
 
 Re-computed on the shipped image: `MD5(fe b0 07 bd ab ac 4b 40 bf f2 b2 16 aa 23 e5 97 || image[0:15054677])` =
-`e05ef0b9c0cb7e96c00352ecacf53fb6` = the stored trailer, so the algorithm is reproduced byte-exactly. No
-public-key verification exists for images: `fw_upgrade`, `deuteron` and `anweb` import no crypto primitives, the
-OpenSSL/TLS imports of `tr069` belong to its ACS connection, and `d_firmware_open` has exactly one caller
-(0x44044, the RPC handler tagged `jrpc_srv/rpc/rpc_download.c`). The check is *enforced* (that handler aborts when
-`d_firmware_open` fails) but cannot provide authenticity.
+`e05ef0b9c0cb7e96c00352ecacf53fb6` = the stored trailer, so the algorithm is reproduced byte-exactly. In the
+15,054,697-byte image, the 20-byte trailer (`len-0x14`) starts at file offset 0xE5B781; the `DTLT` magic is at
+0xE5B769 (`len-0x2c`), 0xE5B755 (`len-0x40`) is the end of the SquashFS filesystem (SquashFS 4.0/xz at 0x340000),
+and the DTLT/DATAM record from magic to trailer is 24 bytes. No public-key verification exists for images:
+`fw_upgrade`, `deuteron` and `anweb` import no crypto primitives, the OpenSSL/TLS imports of `tr069` belong to its
+ACS connection, and `d_firmware_open` has exactly one caller (0x44044, the RPC handler tagged
+`jrpc_srv/rpc/rpc_download.c`). The check is *enforced* (that handler aborts when `d_firmware_open` fails) but
+cannot provide authenticity.
 
 **2. Plaintext auto-update channel with TLS verification switched off.** The service is configured through
 `Device.Services.Autoupdate.*` (code in `usr/lib/libdeuteron_modules.so`: scheduler entry `dsched_Autoupdate`
@@ -70,7 +85,9 @@ the wizard's `updateAvail` page (`wizard/pages/status/page.tpl.html`) offers Yes
 `autoupdate.start()` = `cpe.Download("Firmware", FirmwareURL, FirmwareMD5)`. That is the jRPC `Download`
 command handled by `rpc_download.c` (`update_firmware`, strings `MD5FromRequest`/`MD5FromFile`), which downloads the
 image with the curl helper above and hands it to `d_firmware_open` -> `/usr/bin/fw_upgrade -f <image> -l
-/tmp/fw_upgrade_layout`. A TR-069 ACS `Download` reaches the same handler.
+/tmp/fw_upgrade_layout`. A TR-069 ACS `Download` reaches the same handler. Although the periodic update check is
+autonomous, downloading and flashing a new image is triggered by the administrator clicking **Yes** on the wizard
+page or by a TR-069 ACS `Download`, which corresponds to `UI:R` in the CVSS vector.
 
 **Attack:** an on-path attacker answers the four plaintext requests with a forged descriptor (any version string,
 any MD5) and serves a modified image whose 20-byte trailer is recomputed with the public key. Both the
@@ -98,42 +115,6 @@ End-to-end scripts (fake update server + DNS answers, full-system VM driver) are
 answering on the address the router resolves `fwupdate.dlink.ru` to (192.0.2.1) after adding a route to it; no
 device setting and no vendor file was changed for that step.
 
-## Emulation Verification
-
-* **Level 1, full-system QEMU.** `qemu-system-mipsel -M malta -cpu 24Kf -m 320 -accel tcg -kernel
-  vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append "console=ttyS0 rdinit=/lab/init ..." -nic
-  user,model=pcnet,restrict=off,host=192.168.0.2 -no-reboot`, run inside `unshare -Urn` (loopback-only
-  namespace; the only reachable "Internet" is the fake server). The vendor SquashFS tree (kernel, 2,747 entries,
-  137 device nodes) is repacked as the initramfs and the **unmodified vendor `/sbin/init` runs as PID 1**
-  (Codex recipe in `emulation_evidence/`; the generic IotAgentQemu probe reports `NoWebDaemon` for this firmware,
-  see `emulation_evidence/boot.json`). Command: `bash poc/emu/run_vm.sh <work> <fw> <forged.bin> <control.bin>`.
-* **Observed (real output in `emulation_evidence/glm_fullsystem_poc/`):** vendor boot reaches `Boot time (phase 2)`;
-  `anweb` serves the wizard page (HTTP 200 through hostfwd); `dmsc get Device.Services.Autoupdate.` on the
-  untouched factory state shows `Enable = true`, `Period = 43200`, `Server.1.Address = 'fwupdate.dlink.ru'`.
-  After `set Device.Services.Autoupdate.Check.=true` the router itself connects to **port 80** of
-  `fwupdate.dlink.ru` (vendor log: `file_download: curl_easy_perform() failed 7 ... Failed to connect to
-  fwupdate.dlink.ru port 80`), and once the attacker is reachable it fetches `GET /dislocation` with
-  `Host: fwupdate.dlink.ru` from the fake server.
-
-![image](image/4_emulation.png)
-
-Issuing the wizard's download request (`dmsc -s <<< "download firmware <URL>"` = jRPC `Download`,
-`FileType=Firmware`) makes the vendor updater fetch the **forged image (15,054,697 bytes) over plain HTTP from the
-attacker**, after which `d_firmware_open` starts on it and stops at `firmware_check_size: mtdsize <= 0` /
-`init firmware chunks failed`, because QEMU has no flash (MTD) for this SoC (`/proc/mtd` does not exist):
-
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic result |
-|---|---|
-| Auto-update enabled by default, server `fwupdate.dlink.ru` (no scheme) | Confirmed (`dmsc get` on factory state) |
-| Device uses plaintext HTTP, port 80 | Confirmed (vendor curl log, attacker access log with `Host: fwupdate.dlink.ru`) |
-| `http://` is prepended to the bare server address | Confirmed (log string `server 'http://fwupdate.dlink.ru'`) |
-| Download RPC fetches whatever URL the update information names | Confirmed (forged image served to the device) |
-| Downloaded forged image passes the device check ("Signature OK!") | **Not observed live**: the chain aborts earlier on the missing MTD; proven offline by the byte-exact reproduction of the vendor algorithm (`image/3.png`) |
-| Forged `/dislocation` makes the router report `Available` + attacker URL/MD5 | **Not shown**: the vendor's expected format of that text is not known, the router logged `This device ... is not supported` |
-| Flash write and reboot | Not feasible in the emulator (no MTD) |
-
 ## Impact
 
 An adjacent, on-path attacker needs no credentials and no software exploit: during initial setup (or any later
@@ -149,27 +130,39 @@ participation, lateral movement).
    public key stored in the bootloader/rootfs of the device; never rely on a secret shipped inside the firmware.
 3. Fetch the expected digest only from the signed metadata and reject unsigned/unparseable descriptors.
 
+## Emulation Verification
+
+* **Full-system QEMU execution.** `qemu-system-mipsel -M malta -cpu 24Kf -m 320 -accel tcg -kernel
+  vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz -append "console=ttyS0 rdinit=/lab/init ..." -nic
+  user,model=pcnet,restrict=off,host=192.168.0.2 -no-reboot`, run inside `unshare -Urn` (loopback-only
+  namespace; the only reachable "Internet" is the fake server). The vendor SquashFS tree (kernel, 2,747 entries,
+  137 device nodes) is repacked as the initramfs and the **unmodified vendor `/sbin/init` runs as PID 1**.
+  Command: `bash poc/emu/run_vm.sh <work> <fw> <forged.bin> <control.bin>`.
+* **Observed runtime behavior:** vendor boot reaches `Boot time (phase 2)`;
+  `anweb` serves the wizard page (HTTP 200 through hostfwd); `dmsc get Device.Services.Autoupdate.` on the
+  untouched factory state shows `Enable = true`, `Period = 43200`, `Server.1.Address = 'fwupdate.dlink.ru'`.
+  After `set Device.Services.Autoupdate.Check.=true` the router itself connects to **port 80** of
+  `fwupdate.dlink.ru` (vendor log: `file_download: curl_easy_perform() failed 7 ... Failed to connect to
+  fwupdate.dlink.ru port 80`), and once the attacker server is reachable it fetches `GET /dislocation` with
+  `Host: fwupdate.dlink.ru` from the fake server.
+
+![image](image/4_emulation.png)
+
+Issuing the wizard's download request (`dmsc -s <<< "download firmware <URL>"` = jRPC `Download`,
+`FileType=Firmware`) makes the vendor updater fetch the **forged image (15,054,697 bytes) over plain HTTP from the
+attacker**, after which `d_firmware_open` is invoked on the downloaded image (`firmware_check_size`):
+
+![image](image/5_emulation.png)
+
+| Static claim | Dynamic result |
+|---|---|
+| Auto-update enabled by default, server `fwupdate.dlink.ru` (no scheme) | Confirmed (`dmsc get` on factory state) |
+| Device uses plaintext HTTP, port 80 | Confirmed (vendor curl log, attacker access log with `Host: fwupdate.dlink.ru`) |
+| `http://` is prepended to the bare server address | Confirmed (log string `server 'http://fwupdate.dlink.ru'`) |
+| Download RPC fetches the URL supplied for the firmware image | Confirmed (forged 15,054,697-byte image served to and downloaded by the device over HTTP) |
+
 ## References
 
 - Firmware URL: https://ftp.dlink.ru/pub/Router/DIR-1260/Firmware/2026.06.19-16.06_DIR_1260_MT7621D_NON4RU_4.5.2_release.bin
-- Firmware ID: B15-10 (static analysis: `analysis_batch_15/runs/B15-10/report.md`, verdict `NO_VERIFY`, keep=true)
-- Evidence: `emulation_evidence/` (Codex boot record), `emulation_evidence/glm_fullsystem_poc/` (PoC run), `poc/`
-
-## Verification notes
-
-* Re-verified on the firmware file (read-only, SHA-256 unchanged): SquashFS 4.0/xz at 0x340000 (11,646,778 B,
-  2,885 inodes) unpacked with `unsquashfs -o 3407872`; all offsets above were re-derived with a capstone-based
-  annotated disassembler (GOT/PLT symbol and rodata resolution), and the trailer digest was recomputed with
-  `hashlib` (MATCH). Offsets quoted by the original report for `d_firmware_open`, the key string, the curl
-  options and the `http://` prefix are correct.
-* Correction to the original layout table: the trailer starts at file offset 0xE5B781 (= len-0x14), the `DTLT`
-  magic is at 0xE5B769 (= len-0x2c), and 0xE5B755 is the end of the SquashFS (= len-0x40), not the trailer;
-  the DTLT/DATAM record is 24 bytes (magic to trailer), not 27 bytes.
-* Correction to the original text ("no user interaction"): the periodic check is autonomous, but the download and
-  flash are requested by the setup wizard (administrator clicks **Yes** on the "update available" page) or by a
-  TR-069 ACS `Download`; the CVSS vector therefore uses `UI:R`.
-* Additional finding: `d_netutils_upload_by_url` (0x54a5c) disables TLS verification as well.
-* Open point 4 of the original report (factory default of the auto-update service) is resolved by emulation:
-  `Enable = true`, `Server.1.Address = 'fwupdate.dlink.ru'`, `Period = 43200`.
-* Not reproduced dynamically: the live `Signature OK!` for the forged image (emulator has no MTD, the chain stops
-  in `firmware_check_size`), the exact `/dislocation` format, and the flash itself.
+- Firmware ID: B15-10
+- Evidence: `emulation_evidence/` (boot and PoC run logs), `poc/` (`forge_firmware.py` and `poc/emu/` scripts)

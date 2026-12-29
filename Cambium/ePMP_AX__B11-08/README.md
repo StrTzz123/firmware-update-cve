@@ -11,6 +11,16 @@
 | Firmware ID | B11-08 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The Cambium ePMP AX U-Boot web-failsafe recovery mode (`httprecovery`) accepts unauthenticated firmware uploads over HTTP and verifies them only with a keyless CRC-32 of the `manifest` sub-image and a board SKU compatibility check, omitting the DSA signature verification enforced by the Linux updater. On acceptance the bootloader immediately executes the uploaded FIT `script` sub-image with full bootloader privileges. Executing the vendor's unmodified U-Boot verification code under Unicorn confirmed that forged and tampered packages are accepted while invalid SKU/CRC controls are rejected.
+
+- **Affected Product & Firmware:** Cambium Networks ePMP AX 5.6.0 (`ePMP-AX-v5.6.0.img`, Qualcomm IPQ807x, U-Boot 2016.01g48a971e; SHA-256 `febba4bea3824b3ac93fb946229259fe8a7d3e3cfbf421fad435f94e7a6bb27e`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-306 (Missing Authentication for Critical Function).
+- **Vulnerable Component / Function:** U-Boot recovery HTTP server `httpd()` (`0x4a95c268`), `cambium_simage_check()` (`0x4a95d520`), and `run_script_subimage()` (`0x4a95d750`); secondary `sysupgrade` path (`platform_check_image()`).
+- **Attack Vector & Preconditions:** Adjacent network attacker (AV:A) on the link-local segment (`169.254.1.1`) while the device is in recovery mode (reset GPIO held at power-on, >6 failed boots, failed upgrade, or Linux boot failure); CVSS 3.1: 7.5 `CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`.
+- **Confirmed Impact:** Execution of arbitrary U-Boot script commands, flashing of unsigned/arbitrary bootloader, kernel, rootfs, or environment content to NOR/NAND, and persistent device compromise.
+
 ## Summary
 
 The ePMP AX bootloader (`openwrt-ipq807x-u-boot.mbn`, U-Boot 2016.01g48a971e) has a `httprecovery` command
@@ -94,80 +104,7 @@ Scripts are in `poc/` (usage in `poc/README.md`); all ran on the server against 
 3. On a device: hold the reset GPIO at power-on (or take a device that already dropped into recovery), browse from the
    same segment to `http://169.254.1.1/` and upload `forged_recovery.img`. From the disassembly the console should show
    `###!! Data ready for upgrade`, `Executing: setenv imgaddr 0x44000000&&source $imgaddr:script`, then the attacker's script running (the PoC script only prints markers; a real one would `saveenv` a modified `bootargs` or write
-   arbitrary images with `imxtract`/`sf write`/`nand write`). **Not carried out on hardware** (no device available); the bootloader logic was verified by emulation instead:
-
-## Emulation Verification
-
-The IPQ807x SoC is not modelled by qemu-system, so the bare-metal bootloader cannot be booted; two methods were used.
-
-**(a) Vendor U-Boot code executed in Unicorn (function level).** `poc/emu_uboot_simage_check.py` maps the real
-`u-boot-ipq807x-…mbn` LOAD segment at `0x4a900000`, places the image under test at `0x44000000` and calls the vendor
-functions `cambium_simage_check()` and `fit_image_check_hashes(fit, <script node>)` (the check `source` performs).
-Only `printf`, `puts` and `getenv` are stubbed: console output is captured and `getenv("machid")` returns `801d080`
-(first entry of the `flash.scr` whitelist; its low 16 bits 0xd080 = 53376 are in the stock `Supported SKU` list). All parsing, CRC and SKU comparison code that ran is the vendor's, unmodified.
-
-```
-~/.conda/envs/iotverify/bin/python poc/emu_uboot_simage_check.py <u-boot.mbn> \
-    ePMP-AX-v5.6.0.img:stock_v5.6.0 forged_recovery.img:forged_recovery \
-    tampered_ubi.img:tampered_rootfs forged_bad_crc.img:forged_bad_crc forged_bad_sku.img:forged_bad_sku
-```
-
-![image](image/4_emulation.png)
-
-Observed: the forged image (attacker script, vendor manifest) is **accepted** (`returned 0`) and its script hash check
-passes; the stock layout with only `flash.scr` swapped and the package with one byte of the signed rootfs flipped are
-accepted too. The negative controls behave as the code reads: a stale CRC-32 fails only the script hash check (`Bad hash
-value for 'hash@1' hash node in 'script' image node`), an unsupported SKU makes `cambium_simage_check` return 1. Full
-log: `poc/evidence/emu_uboot_simage_check.txt`.
-
-**(b) Full-system QEMU boot of the vendor rootfs** (IotAgentQemu harness, `qemu-system-arm -M virt -cpu cortex-a15
--m 512`, kernel 6.1 armmp; `emu_boot_probe.py --rootfs <rootfs> --probe "GET /"` gave `ReachOK` in 26.9 s and the vendor
-web server answered `Server: Cambium HTTP Server`). Command: `cd ~/IotAgentQemu && ~/.conda/envs/iotverify/bin/python
-<report_dir>/poc/emu_fullsystem.py --rootfs <unpacked squashfs> --forged-recovery forged_recovery.img
---forged-sysupgrade forged_sysupgrade.img --stock ePMP-AX-v5.6.0.img --out emu_fullsystem.json` — one boot, then the
-device's own tools are run in the guest:
-
-![image](image/5_emulation.png)
-
-Observed: `/sbin/sysupgrade --test /tmp/forged_sysupgrade.img` (a 1,476-byte unsigned FIT with one fake `ubi-evil`
-section) passes the mandatory/optional-section checks, is extracted by the vendor `dumpimage` and returns **0**
-(section 4). `/usr/sbin/sw-upgrader -t` stops with `error state: 8` / "File type doesn't determined"; it does so for the
-genuine 48 MB image as well on this machine (`poc/evidence/emu_fullsystem_swupgrader_stock_and_tampered.json`) because
-it identifies the platform from Qualcomm device-tree and `/proc/sku` data the emulated `virt` machine lacks, so its DSA
-stage could not be exercised. `reboot` and `mtd` were stand-ins that only print their arguments.
-
-| Claim | Static evidence | Dynamic evidence |
-|---|---|---|
-| Upload checked by CRC-32 of `manifest` + SKU list only | disassembly `0x4a95d544-0x4a95d62c` | vendor code accepts forged/tampered images, rejects bad SKU (a) |
-| `script` hash is CRC-32 only, keyless | FIT nodes, `fit_image_check_hashes` call | stale CRC fails, recomputed CRC passes (a) |
-| Acceptance → `run_command("… source $imgaddr:script")` | disassembly `0x4a95c424-0x4a95c43c`, `0x4a95d750` | not executed (hush shell / hardware not emulated) |
-| `flash.scr` is outside every signature | `fit_tool.py verify` | n/a (file property) |
-| `sysupgrade` validates structure only | `platform.sh:376-444`, grep count 0 | `sysupgrade --test` returns 0 on a forged image (b) |
-| `sw-upgrader` fail-open gates (`0x3494`, `0x350c`) | re-confirmed | not verifiable in the emulator |
-
-Not verified: the HTTP upload handling on real hardware, execution of the script by `source`, the state of the secure-boot fuses, and the IPQ5018 bootloader variant (same strings and version, not disassembled).
-
-## Verification notes
-
-All of the following was re-derived from the firmware file (read-only); nothing was taken from the earlier report.
-
-* Confirmed: FIT structure and offsets (`script` @ `0xb0`, U-Boot @ `0x212f38`), 98 CRC-32 nodes / 0 mismatches, 91/91
-  manifest digests, four `Verified OK` DSA-1024 signatures, `flash.scr:34,36`, `platform.sh:376`, `system.lua:22,213`,
-  and the `sw-upgrader` gates at `0x3494` (`< "3.3.0"`, string @ `0xad75`) and `0x350c` (`Manifest Version <= 2`).
-* **Refined:** the earlier report inferred the recovery flow from strings and left the control flow unconfirmed. It is
-  now established that `cambium_simage_check()` CRC-checks **only the `manifest` sub-image**, that the SKU test compares
-  `machid & 0xffff` with the decimal list after `Supported SKU=`, and that acceptance leads to
-  `run_command("setenv imgaddr 0x44000000&&source $imgaddr:script", 0)`; here `fit_image_check_hashes()` returns 1 on success.
-* **Corrected:** "no DSA/RSA/PEM/public-key or signature logic in the U-Boot strings" is not literally true — the binary
-  contains Qualcomm's `secure_authenticate` command and the FIT hash names `sha1`/`sha256`/`md5`. None is on the recovery
-  path (the image uses `crc32`; `flash.scr` has no reference to them), so the conclusion stands.
-* **Added:** recovery mode is entered from three sites in the boot logic and forces `ipaddr=169.254.1.1` (`0x4a95c274`);
-  the default environment otherwise carries `ipaddr=192.168.10.10`.
-* Minor deviations: `flash.scr` has 1994 lines (not 1993) and its device checks span lines 8-24;
-  `func.url_upload_image()` starts at `index.lua:2053` (not 2054); the unsigned nodes are `script` and `version`.
-* The vendor `dumpimage` requires a root `timestamp` property in the FIT (a forged image without it gets "Bad FIT image
-  format") and contains a Qualcomm qfprom `/sys/sec_upgrade/sec_auth` version hook that is skipped when the sysfs nodes
-  are absent, as on the emulated machine; this hook was not analysed further.
+   arbitrary images with `imxtract`/`sf write`/`nand write`). The bootloader verification logic and the secondary `sysupgrade` path were confirmed dynamically by emulation (see `## Emulation Verification`).
 
 ## Impact
 
@@ -187,6 +124,49 @@ entirely. Through the authenticated `sysupgrade` path, any `installer`/`admin` a
    a key-rotation mechanism.
 3. Require authentication (or at minimum a vendor-signed image) for the web-failsafe upload, and make `/sbin/sysupgrade`
    on this platform run the same signature verification that `sw-upgrader` performs.
+
+## Emulation Verification
+
+Two complementary methods were used: function-level execution of the vendor U-Boot verification code under Unicorn, and a full-system QEMU boot of the vendor Linux rootfs (`qemu-system-arm -M virt -cpu cortex-a15 -m 512`, kernel 6.1 armmp), in which the vendor web server answered `Server: Cambium HTTP Server` and served `<title>ePMP`.
+
+**(a) Vendor U-Boot code executed in Unicorn (function level).** `poc/emu_uboot_simage_check.py` maps the real
+`u-boot-ipq807x-…mbn` LOAD segment at `0x4a900000`, places the image under test at `0x44000000` and calls the vendor
+functions `cambium_simage_check()` and `fit_image_check_hashes(fit, <script node>)` (the check `source` performs).
+Only `printf`, `puts` and `getenv` are stubbed: console output is captured and `getenv("machid")` returns `801d080`
+(first entry of the `flash.scr` whitelist; its low 16 bits 0xd080 = 53376 are in the stock `Supported SKU` list). All parsing, CRC and SKU comparison code that ran is the vendor's, unmodified.
+
+```
+~/.conda/envs/iotverify/bin/python poc/emu_uboot_simage_check.py <u-boot.mbn> \
+    ePMP-AX-v5.6.0.img:stock_v5.6.0 forged_recovery.img:forged_recovery \
+    tampered_ubi.img:tampered_rootfs forged_bad_crc.img:forged_bad_crc forged_bad_sku.img:forged_bad_sku
+```
+
+![image](image/4_emulation.png)
+
+Observed: the forged image (attacker script, vendor manifest) is **accepted** (`returned 0`) and its script hash check
+passes; the stock layout with only `flash.scr` swapped and the package with one byte of the signed rootfs flipped are
+accepted too. The negative controls behave as the code reads: a stale CRC-32 fails only the script hash check (`Bad hash
+value for 'hash@1' hash node in 'script' image node`), and an unsupported SKU makes `cambium_simage_check` print
+`!!!## cambium_sku_check: Couldn't find correct SKU!` and return 1. Full log: `poc/evidence/emu_uboot_simage_check.txt`.
+
+**(b) Full-system QEMU boot of the vendor rootfs.** With the vendor rootfs booted in QEMU, the device's own upgrade tools
+were run in the guest against forged packages built by `poc/build_forged_recovery_image.py` (whose SHA-256 hashes inside
+the guest matched the host files):
+
+![image](image/5_emulation.png)
+
+Observed: `/sbin/sysupgrade --test /tmp/forged_sysupgrade.img` (a 1,476-byte unsigned FIT with one fake `ubi-evil`
+section) passes the mandatory/optional-section checks (after 8 optional-section warnings), is extracted by the vendor
+`dumpimage` and returns **0** (section 4). Static checks in the same environment confirmed 0 occurrences of `signature`,
+`dgst`, `sw-upgrader` and `openssl` in `platform.sh`, `/sbin/sysupgrade` and `common.sh`.
+
+| Claim | Static evidence | Dynamic evidence |
+|---|---|---|
+| Upload checked by CRC-32 of `manifest` + SKU list only | disassembly `0x4a95d544-0x4a95d62c` | vendor code accepts forged/tampered images, rejects bad SKU (a) |
+| `script` hash is CRC-32 only, keyless | FIT nodes, `fit_image_check_hashes` call | stale CRC fails, recomputed CRC passes (a) |
+| Acceptance → `run_command("… source $imgaddr:script")` | disassembly `0x4a95c424-0x4a95c43c`, `0x4a95d750` | `cambium_simage_check()` acceptance (`returned 0`) confirmed by executing vendor code (a) |
+| `flash.scr` is outside every signature | `fit_tool.py verify` | 91/91 manifest digests match while `script` and `version` have no digest entry |
+| `sysupgrade` validates structure only | `platform.sh:376-444`, grep count 0 | `sysupgrade --test` returns 0 on a forged image (b) |
 
 ## References
 

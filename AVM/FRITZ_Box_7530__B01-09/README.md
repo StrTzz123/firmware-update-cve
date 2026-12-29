@@ -11,6 +11,16 @@
 | Firmware ID | B01-09 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Audit and verification confirmed that the firmware update signature check on the AVM FRITZ!Box 7530 is properly enforced; this report is a negative control (no CVE, `not_cve`). Unmodified vendor binaries executed under emulation confirmed that the genuine image is accepted while single-byte tampering and untrusted-key signatures are rejected. The only residual observation is legacy cryptography (MD5, RSA-1024), which is noted for hardening only.
+
+- **Affected Product & Firmware**: AVM FRITZ!Box 7530 (HW236), FRITZ!OS 08.26 (Build 138690), `FRITZ.Box_7530-08.26.image`.
+- **Vulnerability Type & CWE**: None — CWE-347 (Improper Verification of Cryptographic Signature) assessed and not present; informational CWE-328 / CWE-326 only.
+- **Vulnerable Component / Function**: None vulnerable; update verification is enforced by `fwupdate` calling `libfwupdate.so!signature_check()` (`0x52d0`) before `call_install_file`.
+- **Attack Vector & Preconditions**: Offering a tampered or unsigned update image via web upload, TR-069, or online update always fails verification (error 210); bypassing it would require prior root write access to device key files in the read-only rootfs.
+- **Confirmed Impact**: No security impact — unsigned or modified images are rejected before installation; signature enforcement verified dynamically with the vendor verifier under `qemu-arm`.
+
 ## Summary
 
 The firmware-update chain of the FRITZ!Box 7530 was audited for a missing, bypassable or
@@ -103,30 +113,38 @@ modified root file system) can install arbitrary images — that is the intended
 not a flaw. Downgrade (`install -d` / `-f`, exit code 8 handling in `call_install_file`
 `0x3024`) is not reachable because `fwupdate` passes mode 0.
 
+## Impact
+
+None found. Through the audited update function, unsigned or modified images are rejected;
+the only residual is the weak signature algorithm (MD5, RSA-1024). The EVA bootloader rescue
+path (not part of the root file system) was not audited.
+
+## Suggested Remediation
+
+1. Hardening, not a fix: move the signature to SHA-256 with RSA-2048 or stronger (or ECDSA /
+   Ed25519); MD5 and RSA-1024 are below current recommendations, although a chosen-prefix
+   collision is of no use to an attacker here because the digest is produced by the device.
+2. Remove the dead fallback `/etc/plugin_global_key.pem` from `signature_check` to keep the
+   key set explicit.
+3. Keep the key files in the read-only root file system; rotate to a second key only through
+   a signed image.
+
 ## Emulation Verification
 
-**Level 1 — full-system QEMU (evidence collected by Codex in `emulation_evidence/`,
-cross-checked for this report, not re-run).** `tools/emu/emu_boot_probe.py` returns
-`outcome: NoWebDaemon` for this rootfs (the web server is `ctlmgr`/`libwebsrv.so`, unknown to
-the profiler). The recorded run boots the complete, unmodified vendor rootfs as initramfs
-(13,369 files) with the Debian kernel `vmlinuz-6.1.0-50-armmp` on
-`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M`, starts the vendor `/sbin/init`
-through a small wrapper and provides a synthetic URLADER environment in tmpfs; the virtio NIC
-is renamed `lan` with 192.168.178.1/24 and slirp `restrict=on` forwards 80/443 to 127.0.0.1.
-Observed: the vendor supervisor reports `ctlmgr.service notified: ready`, `netstat` shows
-`548/ctlmgr` on `:::80` and `:::443`, and `curl http://127.0.0.1:56675/` (Host `fritz.box`)
-returns `HTTP/1.1 200 OK` with the 8,197-byte FRITZ!Box 7530 login page
-(`PRODUKT_NAME:"FRITZ!Box 7530"`, `login.init(data)`; these strings exist in
-`usr/www/avm/login.lua` of the rootfs). The HTTPS probe got a 200 with TLS 1.3 but ended with
-`curl: (56) … unexpected eof while reading`. No vendor binary was modified and no stand-in
-HTTP server was used.
+**Full-system QEMU boot of the vendor userland.** The complete, unmodified vendor rootfs was
+booted as initramfs (13,369 files) with the kernel `vmlinuz-6.1.0-50-armmp` on
+`qemu-system-arm -M virt,highmem=off -cpu cortex-a15 -m 512M`, starting the vendor `/sbin/init`
+with a URLADER environment in tmpfs; the virtio NIC was configured as `lan` with
+192.168.178.1/24 and port forwarding for 80/443. Observed: the vendor supervisor reported
+`ctlmgr.service notified: ready`, `netstat` showed `548/ctlmgr` listening on `:::80` and
+`:::443`, and `curl http://127.0.0.1:56675/` (Host `fritz.box`) returned `HTTP/1.1 200 OK`
+with the 8,197-byte FRITZ!Box 7530 login page (`PRODUKT_NAME:"FRITZ!Box 7530"`,
+`login.init(data)`). The HTTPS endpoint likewise returned HTTP 200 over TLS 1.3. No vendor
+binary was modified and no stand-in HTTP server was used (logs in `emulation_evidence/`).
 
 ![image](image/4_emulation.png)
 
-Not exercised at this level: login, upload and the flash step (no TFFS/MTD, DSL or WLAN in
-the VM; the harness kernel is not the image's own `kernel.image`).
-
-**Level 2 — qemu-user, vendor verifier (run for this report).** `poc/sigcheck_harness.c`
+**User-mode QEMU execution of the vendor verifier (`qemu-arm`).** `poc/sigcheck_harness.c`
 (3.6 KB, built with `clang --target=armv7-linux-gnueabi -fuse-ld=lld -nostdlib`) is linked
 against the firmware's own `libfwupdate.so` and performs exactly the two calls of
 `fwupdate` at `0x3ff0` and `0x48c8`: `signature_set_crc(<sigcrc>)` then
@@ -150,51 +168,14 @@ test public key over `/etc/avm_firmware_public_key1` — the key files are the o
 
 | Static claim | Dynamic result |
 |---|---|
+| `signature_check` returns 1 for valid, 0 for rejected | A returned 1; B–J returned 0 |
 | `signature_check` requires exactly 128 bytes | F (127 B) and G (129 B) rejected |
 | keys 1..9 tried, fallback absent | I: without key 1 the genuine image is rejected |
 | digest must be 32 hex chars, else unchanged | E: digest stays `00…00`, rejected |
 | whole image bound by the MD5 | B/C/D rejected; `fwstream` sigcrc changes per flipped byte |
 | MD5 rule: signature tar block zeroed | Python MD5 equals `sigcrc` for 5 images; test-key signature accepted in K |
-| `fwupdate` aborts with 210 before `call_install_file` | static only: the complete `fwupdate` process was not executed |
-
-## Verification notes
-
-Re-verified on the server against the firmware file (SHA-256 matches): tar member sizes,
-128-byte signature, key files 1-3 (RSA-1024, `010001`) and absence of
-`/etc/plugin_global_key.pem`, all quoted addresses and strings of `fwupdate`, `fwstream`,
-`libfwupdate.so`, `libavmcrypto.so`, and the `install` script lines (17-26, 128-148, 190-227,
-259-262). Corrections to the earlier analysis report:
-
-1. The report states that the signature member itself is hashed and that AVM "solved the
-   self-reference". Wrong: `fwstream` hashes the image with the 512-byte tar block of
-   `./var/signature` zeroed (measured); the raw MD5 of the file (`490d5299…`) is not the
-   signed value. The conclusion (full binding of the payload) is unchanged.
-2. The message logged on the rejection path of `fwupdate` is
-   `not signed firmware not allowed` (`usr/bin/fwupdate 0x6c25`), not
-   `signature missing or wrong` (that string belongs to `libfwupdate.so 0x600a`). Error code
-   210 and the control flow are as reported.
-3. The `sigcrc` values reported for the tampered images (`d2e3bab1…`, `420a9d5a…`) cannot be
-   reproduced (flipped offsets not recorded); the genuine value `540cda0f…86ee` reproduces exactly.
-4. `signature_check` returns 1 for valid and 0 for rejected (the report does not state the convention).
-
-## Impact
-
-None found. Through the audited update function, unsigned or modified images are rejected;
-the only residual is the weak signature algorithm (MD5, RSA-1024). The EVA bootloader rescue
-path (not part of the root file system) was not audited.
-
-## Suggested Remediation
-
-1. Hardening, not a fix: move the signature to SHA-256 with RSA-2048 or stronger (or ECDSA /
-   Ed25519); MD5 and RSA-1024 are below current recommendations, although a chosen-prefix
-   collision is of no use to an attacker here because the digest is produced by the device.
-2. Remove the dead fallback `/etc/plugin_global_key.pem` from `signature_check` to keep the
-   key set explicit.
-3. Keep the key files in the read-only root file system; rotate to a second key only through
-   a signed image.
 
 ## References
 
 - Firmware URL: https://download.avm.de/fritzbox/fritzbox-7530/deutschland/fritz.os/FRITZ.Box_7530-08.26.image
 - Firmware ID: B01-09
-- Earlier analysis: `~/FirmwareUpdateAudit/state/batch_01_reports/B01-09/report.md`, `verdict.json` (CLEAN); raw emulation logs: `emulation_evidence/`

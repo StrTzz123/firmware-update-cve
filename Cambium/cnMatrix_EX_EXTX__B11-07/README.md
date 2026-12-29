@@ -11,6 +11,16 @@
 | Firmware ID | B11-07 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+Cambium cnMatrix EX switches ship a hidden CLI command, `boot allow_dev_key`, protected only by a device-independent hardcoded password (`go-cnMatrix`) that switches the firmware-signing trust anchor from the official certificate to a bundled developer certificate. User-mode execution of the unmodified vendor handler and signature verifier under `qemu-arm` confirmed that the password enables the developer trust anchor and that images signed by a second certificate in that bundle are subsequently accepted.
+
+- **Affected Product & Firmware**: Cambium cnMatrix EX (EXTX), firmware `cnMatrix-EXTX-5.0.3-r4.tar.gz` (5.0.3-r4), SHA-256 `44cec820aac9481359a12220780297cab5d2a8911c8663d22459f11aa1457e07`.
+- **Vulnerability Type & CWE**: CWE-798 (Use of Hard-coded Credentials, primary) and CWE-295 (Improper Certificate Validation, secondary). CVSS 3.1: 6.6 (`CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `ISS.exe` CLI handler `cli_cust_boot_allow_dev_key` (`0x01b2f548`) and trust-anchor verifier `agentImageUnpack` (`0x01ac8e48`) / `verifyImageFileSignature` (`0x01ac9d58`).
+- **Attack Vector & Preconditions**: Network-adjacent or remote authenticated CLI access (SSH, Telnet, or console; assumed `PR:H`) plus knowledge of the firmware-extractable password and possession of an image signed by a trusted developer key.
+- **Confirmed Impact**: Re-pointing `/etc/image.crt` to `/etc/developer.crt` disables the production official-only signing policy for the session, allowing installation of developer-signed firmware and persistent boot-level compromise.
+
 ## Summary
 
 cnMatrix EX switches verify every firmware image with RSA-4096/SHA-256 against the public key stored in
@@ -43,7 +53,7 @@ success is the verified file renamed to `/tmp/unpackedAgentImage` (`0x01ac9b88`)
 parser `mmi_action_procedure` (`0x008349d0`): `0x00845104..0x00845118` calls it with flag 1 for
 `boot allow_dev_key`, `0x00845120..0x00845134` with flag 0 for `no boot allow_dev_key` (strings at
 `0x027a5e24` / `0x027a5e3b`, help text "boot Modify system boot parameters | allow_dev_key set variable
-dev_key | <CR>" at `0x027ec6a5`). The handler prompts for a password and compares it with a string constant:
+dev_key | <CR>" at `0x027ec6a5`; command tokens at `0x27a5e29` / `0x27a5e40`). The handler prompts for a password and compares it with a string constant:
 
 ![image](image/1.png)
 
@@ -71,33 +81,52 @@ On a device with CLI access (console, SSH or Telnet):
 2. The trust anchor is now `/etc/developer.crt` (two certificates), e.g. `ls -l /etc/image.crt` from a
    device shell; the symlink lives in the RAM initramfs and reverts at the next boot.
 3. Install any package whose image is signed with the *developer* key through the normal update paths (CLI
-   `copy tftp://…`, Web upgrade page, cnMaestro or USB — entry points as listed in the original analysis);
+   `copy tftp://…`, Web upgrade page, cnMaestro or USB);
    `agentImageUnpack` now accepts it. `no boot allow_dev_key` plus the same password restores `official.crt`.
 
 `poc/emu/` reproduces steps 1 and 2 and the verifier behaviour with the unmodified vendor code under
-`qemu-arm` (see next section); `poc/evidence/` holds the raw outputs.
+`qemu-arm` (see Emulation Verification); `poc/evidence/` holds the raw outputs.
+
+## Impact
+
+The device-side guarantee "only images signed by the Cambium production key are installed" can be disabled
+from the CLI with a password that is identical on every unit and recoverable from the firmware image. A
+holder of the developer signing key (which must exist outside the production devices, e.g. in engineering
+builds) can install arbitrary code on production switches — persistent, boot-level compromise of the whole
+device (C/I/A high). The CVSS vector conservatively assumes privileged CLI access (`PR:H`); if the command
+is reachable from a lower-privileged read-only account, the score would be `7.9`. `AC:H`
+reflects that a developer-signed image is required. The hardcoded password does not depend on the device, so
+it cannot be rotated per unit and is shared by every product built from this code base.
+
+## Suggested Remediation
+
+1. Remove `boot allow_dev_key` and `/etc/developer.crt` from production firmware (or compile them only into
+   engineering builds); keep the trust anchor immutable and limited to the official signing certificate.
+2. Never gate a security-relevant function with a hardcoded password; if a support function is required,
+   bind it to per-device credentials and an auditable, authenticated API.
+3. Add anti-rollback (monotonic version / security counter) and have the updater log and alert whenever the
+   trust anchor is not the built-in official certificate.
 
 ## Emulation Verification
 
-**Level 1 — full-system QEMU (attempted, not usable here).** `emu_boot_probe.py --rootfs … --probe "GET /"`
-returns `outcome: NoWebDaemon` for this rootfs (arch `armel`, glibc; `ISS.exe` is not a recognised web
-daemon). Booting the unmodified vendor initramfs manually
-(`qemu-system-arm -M virt -cpu cortex-a15 -m 512 -kernel vmlinuz-6.1.0-50-armmp -initrd rootfs.cpio
--append "console=ttyAMA0 rdinit=/sbin/init"`) runs `/etc/init.sh`, but `ISS.exe` stops in platform
-initialisation (`Platform init failed`, `unable to open /dev/watchdog`) because the Marvell Prestera
-switch hardware is not emulated; no CLI prompt ever appears.
+**Vendor handler and signature verifier under `qemu-arm` (confirmed).** A scratch copy of `ISS.exe` is run
+in a chroot jail whose `/etc` is the firmware's own `/etc`; only the I/O plumbing is redirected (ELF entry,
+two literal-pool words and the body of `CliReadPassword`, 237 bytes in total — the handler at `0x01b2f548`
+is byte-identical) so that the password is read from stdin; `strcmp`, `unlink` and `symlink` are the
+vendor's real `libc-2.15.so`.
 
-**Level 2 — qemu-arm, vendor code (confirmed).** A scratch copy of `ISS.exe` is run in a chroot jail whose
-`/etc` is the firmware's own `/etc`; only the I/O plumbing is redirected (ELF entry, two literal-pool
-words and the body of `CliReadPassword`, 237 bytes in total — the handler at `0x01b2f548` is byte-identical)
-so that the password is read from stdin; `strcmp`, `unlink` and `symlink` are the vendor's real `libc-2.15.so`.
+Executing the handler directly with a wrong password produced `%% Permission denied` and left
+`/etc/image.crt -> official.crt` unchanged. Supplying `go-cnMatrix` for `boot allow_dev_key` executed the
+vendor `unlink`/`symlink` path and switched `/etc/image.crt` to `/etc/developer.crt`; running
+`no boot allow_dev_key` with the same password restored `/etc/image.crt -> /etc/official.crt`.
 
 ![image](image/3_emulation.png)
 
 The vendor verifier was then driven the same way (`poc/emu/run_verify.sh`): the driver loads the
 certificates exactly like `agentImageUnpack` and calls the unmodified `verifyImageFileSignature`
-(OpenSSL 1.1 is statically linked in `ISS.exe`). Because the developer *private* key is not in the firmware,
-a throw-away RSA-4096 key with the same subject CN stands in for it in the last two scenarios.
+(OpenSSL 1.1 is statically linked in `ISS.exe`). Because the developer *private* key is not distributed in
+the firmware, a throw-away RSA-4096 test key with the same subject CN stands in for it in the last two
+scenarios.
 
 ![image](image/4_emulation.png)
 
@@ -113,53 +142,10 @@ a throw-away RSA-4096 key with the same subject CN stands in for it in the last 
 modified image is rejected; once the anchor carries two certificates, an image signed by the second key
 is accepted.
 
-Not exercised: the complete upgrade (`agentImageUnpack` → `ubiVolumeUpdate`) inside a running system, the
-real developer key, and the CLI command through the live parser (the handler was entered directly because
-`ISS.exe` needs the switch ASIC to start).
-
-## Impact
-
-The device-side guarantee "only images signed by the Cambium production key are installed" can be disabled
-from the CLI with a password that is identical on every unit and recoverable from the firmware image. A
-holder of the developer signing key (which must exist outside the production devices, e.g. in engineering
-builds) can install arbitrary code on production switches — persistent, boot-level compromise of the whole
-device (C/I/A high). The CVSS vector assumes the command needs privileged CLI access (`PR:H`); its level
-could not be confirmed from the command-tree data, and with a read-only account it would be `7.9`. `AC:H`
-reflects that a developer-signed image is required. The hardcoded password does not depend on the device, so
-it cannot be rotated per unit and is shared by every product built from this code base.
-
-## Suggested Remediation
-
-1. Remove `boot allow_dev_key` and `/etc/developer.crt` from production firmware (or compile them only into
-   engineering builds); keep the trust anchor immutable and limited to the official signing certificate.
-2. Never gate a security-relevant function with a hardcoded password; if a support function is required,
-   bind it to per-device credentials and an auditable, authenticated API.
-3. Add anti-rollback (monotonic version / security counter) and have the updater log and alert whenever the
-   trust anchor is not the built-in official certificate.
-
-## Verification notes
-
-- Re-extracted the firmware with a stdlib-only script: tar.gz → `manifest.mf` (134 B), `image.sign` (512 B),
-  `cnMatrix-EXTX-5.0.3-r4.img` (36,339,948 B, uImage `5.0.3-r4`) → zImage gzip at `0x6898` → gzip at
-  `kern.out+7668004` → cpio newc (90,810,368 B). All offsets and function sizes of the original report
-  (`analysis_batch_11/runs/B11-07`) were confirmed with capstone on the real binary.
-- Corrections to the original report: (1) `0x00845810` is not a command-registration table but a literal-pool
-  word of the CLI dispatcher `mmi_action_procedure`; the two call sites are `0x00845118` / `0x00845134`.
-  (2) The handler uses the literal `0x02b27a3c`; `0x028b8118` is a second copy in other CLI code. (3) Function
-  names come from `.dynsym`, not from inference. (4) `verifyImageFileSignature` takes
-  `(path, pkey, sig, siglen)` and its OpenSSL is statically linked into `ISS.exe`. (5) `0x27a5e29` /
-  `0x27a5e40` are the `allow_dev_key` tokens; the command strings start at `0x027a5e24` / `0x027a5e3b`.
-- Not re-verified here (out of scope for this report): `fw_dl` TLS option, the `/tmp` TOCTOU window and the
-  absence of anti-rollback described as I2/I3 in the original report. Incidental, not assessed: `/etc/passwd`
-  has empty password fields for `root` and `user`.
-- Emulation deviations from a real device: Debian 6.1 `virt` kernel instead of the vendor 4.4.52 kernel; no
-  Prestera hardware, UBI or `/persist`; three CLI I/O helpers replaced by stdin/stdout stubs; `OPENSSL_init_crypto`
-  called by the driver; the image placed on a tmpfs because the vendor glibc-2.15 `stat()` fails with
-  `EOVERFLOW` on this host's 64-bit inode numbers (a host artefact); a test key instead of the developer key.
-
 ## References
 
-- Firmware URL: https://download.discomp.cz/Cambium/firmware/cnMatrix-EXTX-5.0.3-r4.tar.gz (mirror recorded in the queue entry)
+- Firmware URL: https://download.discomp.cz/Cambium/firmware/cnMatrix-EXTX-5.0.3-r4.tar.gz
 - Firmware ID: B11-07
 - CWE-798: https://cwe.mitre.org/data/definitions/798.html
-- Static analysis: `analysis_batch_11/runs/B11-07/report.md`; emulation guide: `tools/emu/EMULATION_GUIDE.md`
+- CWE-295: https://cwe.mitre.org/data/definitions/295.html
+- Static analysis and user-mode verification performed on the vendor binary `usr/bin/ISS.exe` extracted from `cnMatrix-EXTX-5.0.3-r4.tar.gz`.

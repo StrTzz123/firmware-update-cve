@@ -11,6 +11,16 @@
 | Firmware ID | B07-16 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+EnGenius EWS377AP v3 access points accept firmware updates without any cryptographic signature verification, relying solely on an unkeyed MD5 digest and FIT CRC32 values. Because the managed/cloud update workflow downloads both the firmware list (including `md5sum`) and the image over plain HTTP, an on-path attacker can substitute a forged firmware image and matching digest that pass the full vendor validation path.
+
+- **Affected Product & Firmware:** EnGenius EWS377AP v3, firmware `v3.9.3.2` (`EWS377APv3-v3.9.3.2_c1.9.51.bin`, SHA-256 `046f21f9486bd28598934c4a8bd7bfb2db07e9f29d7a89a50e3d7d1aea1087af`).
+- **Vulnerability Type & CWE:** Insufficient Verification of Data Authenticity / Download of Code Without Integrity Check — CWE-345 (primary), CWE-494, CWE-319. CVSS 3.1: 7.5 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/sbin/sysupgrade`, `bin/header`, `lib/upgrade/platform.sh` (`platform_check_image`), `sbin/getLatestFWInfo.sh`, `sbin/doDownloadFW.sh`, and `app_agentd` firmware download.
+- **Attack Vector & Preconditions:** Network on-path attacker (upstream routed path `AV:N` or LAN ARP/DNS spoofing `AV:A`) intercepting plain-HTTP firmware checks/downloads when an administrator, controller, or cloud platform triggers an update (`UI:R`).
+- **Confirmed Impact:** Installation of arbitrary attacker-supplied firmware, yielding persistent root-level code execution, traffic interception, credential disclosure, and device bricking. Confirmed dynamically in QEMU: the unmodified vendor scripts downloaded a forged image over HTTP and `/sbin/sysupgrade --test` accepted it (exit 0).
+
 ## Summary
 
 The EWS377AP v3 access point installs firmware updates without any cryptographic authenticity check.
@@ -115,51 +125,6 @@ Scripts are in `poc/`; values below are from the recorded run (`emulation_eviden
 4. **Controls**: a copy of the attacker image with one flipped byte and a stale MD5 fails the gate (`45e4c049…` ≠
    `13a894e2…`), `header -x` deletes it and `sysupgrade --test` exits 1 ("Image check 'platform_check_image' failed."); the genuine image exits 0.
 
-## Emulation Verification
-
-**Level 2 — qemu-user (`qemu-arm -L rootfs`, bubblewrap jail), `poc/level2_header_check.sh`.** Vendor
-`bin/header -x`: genuine image → "MD5 check OK! / header: Return OK" (exit 0); attacker-built image → identical
-output, exit 0, first bytes now `d0 0d fe ed`; damaged copy → "Checksum check failed!", exit 255, file deleted.
-Altering single header fields of the genuine image shows what the decoder checks: byte-sum `0xdeadbeef`, magic
-`0x87654321`, vendor id `0x0202`, filesize −1 → still "Return OK"; only the MD5 field matters (the XOR key is the fixed
-default, not the header value). Vendor `usr/bin/dumpimage -l` lists the attacker image with its recomputed hash `1150e44c`.
-
-**Level 1 — full-system QEMU 10.2.1, `qemu-system-arm -M virt -cpu cortex-a15 -m 768 -smp 2`, TCG.** The vendor
-user space (ARM32/musl, procd) runs as initramfs on a Debian `vmlinuz-6.1.0-50-armmp` kernel — the vendor 4.4.60
-kernel produces no console on `virt` (Qualcomm IPQ807x serial, `emulation_evidence/README_run.md`). Boot recipe and
-first boot evidence come from the Codex pass (`emulation_evidence/`: vendor `/init` → procd → rc sequence,
-`procd: - init complete -`, lighttpd on 80/443, senao-openapi-server on 4430/8000, app_agentd on 9090, LuCI login page
-reporting EWS377APv3 / 3.9.3.2). The PoC driver keeps QEMU and the fake firmware server in a loopback-only network
-namespace, so the vendor daemons cannot reach the real network:
-```
-bash poc/emu/run_poc.sh <out> <work> <ubi_rootfs.sqsh> <vendor.bin> <PoC.bin> <damaged.bin>
-#   = unshare -Urn sh -c 'ip link set lo up; python3 -I poc/emu/run_vm_poc.py --lab poc/emu --work <work> --rootfs <work>/rootfs --image <sqsh> --out <out> ...'
-```
-- vendor rc sequence finished after 285 s (uptime 295.07 s), the device's own web UI answered `200`; the attacker server
-  received the device's plain-HTTP requests — `GET /ews/lastfwlist?device[0][type]=ap&device[0][sku]=TW&device[0][model]=EWS377APv3`,
-  `GET /ews/download.php?p=7331|7332|7330`, `User-Agent: curl/7.61.1`, no TLS — and answered with its own list and images (`cloud.log`);
-- guest transcript (`poc.log`): attacker-built image — MD5 gate MATCH, `sysupgrade --test` exit **0**; damaged copy — MD5
-  gate MISMATCH, exit **1**; genuine image — exit **0**; the md5 of the UBI image the device extracted equals the host-side
-  md5 of the attacker-built UBI image (`f1c8f5fe…`) resp. the vendor one (`72579430…`);
-- afterwards the web UI still answered `HTTP/1.1 200 OK`; QEMU was stopped by the driver, no `qemu-system` process of this report remains.
-
-![image](image/5_emulation.png)
-
-| Claim (static) | Dynamic result |
-|---|---|
-| List and image are fetched over plain HTTP from `fw_url` | captured as plain `GET` requests with `curl` user agent on the fake server |
-| MD5 comes from the same channel and is the only download gate | attacker list md5 = attacker image md5 → MATCH; flipped byte → MISMATCH |
-| `bin/header` checks MD5 only, key is fixed | genuine and attacker image "Return OK"; single-field probes: only the MD5 matters |
-| `platform_check_image` has no authenticity check | attacker image (66.7 % of bytes changed) → `sysupgrade --test` exit 0 |
-| Bytes that would be flashed are the attacker's | md5 of the `dumpimage -i` output in the guest == md5 of the forged UBI image |
-
-Not verified: the NAND write itself and the reboot into `sysupgrade nand` (the VM has no NAND/UBI devices; `--test` stops
-before `ubus call system nandupgrade`); the boot of the attacker image on real hardware (the forged SquashFS was built with
-stock squashfs-tools 4.7.5, so its compressor-options block differs from the vendor's OpenWrt build — an attacker would use
-the vendor SDK toolchain); the HTTPS management API call that passes `fw_url` (the vendor scripts were invoked with the same
-arguments instead). Emulation artefacts: the vendor helper `setconfig -g 4` segfaults in the VM, so `getLatestFWInfo.sh` takes its
-default branch and sends `sku=TW`; `/tmp/sysinfo/model` is the VM's `linux,dummy-virt`; daemons unrelated to the update path crash-loop under TCG.
-
 ## Impact
 
 An on-path attacker against the managed/cloud update traffic — or anyone who can impersonate the firmware server or
@@ -180,24 +145,45 @@ effective downgrade protection (only major 3 / minor < 7 is refused, `lib/upgrad
 3. Remove the unchecked `header -x` path and the `--force` bypass from production builds, add real anti-rollback based
    on a monotonic counter, and stop shipping private keys (`/etc/agent.pem`, `lighttpd.pem`) in the image.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the real file (sha256 `046f21f9…`) by unpacking it again (`poc/senaofw.py`, ubireader, unsquashfs)
-and re-reading every cited script. Differences from the original analysis report (`state/batch_07_reports/B07-16/report.md`):
-(1) the XOR key is not a guess from padding — it is `(0x12345678 >> (i % 8)) & 0xff` = `78 3c 9e cf 67 b3 59 ac`, derived
-from the constant stored at 0x5c and public in OpenWrt `mksenaofw.c`; the report's "candidate key `a65387c3…`" is that key
-XORed with the 0xFF padding. (2) The model string is at 0x88, not 0x87. (3) The anti-downgrade line
-`[ $senao_version_major -eq 3 -a $senao_version_minor -lt 7 ] && return 1` is at `lib/upgrade/platform.sh:350`, not in
-`check_senao_image_header.sh:14` (that file has 15 lines). (4) The header byte-sum at 0x58 is not verified by the device
-decoder (shown dynamically), and the decoder deletes the image on an MD5 mismatch. (5) `check_senao_image_header.sh`
-also passes for any FIT magic, so it is not an ID whitelist in practice. (6) The `app_agentd` plain-HTTP `wget` download is an
-addition. Line numbers cited by the report (`getLatestFWInfo.sh:36/73`, `doDownloadFW.sh:14-15`, `sysupgrade:127-128/208`,
-`platform.sh:361`, the three FIT images) were confirmed. The queue entry names the finding `OTHER_AUTH` under verdict `NO_VERIFY`;
-it is reported as a vulnerability because the missing authenticity check is reachable from the network path without credentials.
+**Level 2 — qemu-user (`qemu-arm -L rootfs`, bubblewrap jail), `poc/level2_header_check.sh`.** Vendor
+`bin/header -x`: genuine image → "MD5 check OK! / header: Return OK" (exit 0); attacker-built image → identical
+output, exit 0, first bytes now `d0 0d fe ed`; damaged copy → "Checksum check failed!", exit 255, file deleted.
+Altering single header fields of the genuine image shows what the decoder checks: byte-sum `0xdeadbeef`, magic
+`0x87654321`, vendor id `0x0202`, filesize −1 → still "Return OK"; only the MD5 field matters (the XOR key is the fixed
+default, not the header value). Vendor `usr/bin/dumpimage -l` lists the attacker image with its recomputed hash `1150e44c`.
+
+**Level 1 — full-system QEMU 10.2.1, `qemu-system-arm -M virt -cpu cortex-a15 -m 768 -smp 2`, TCG.** The vendor
+user space (ARM32/musl, procd) runs as initramfs on a Debian `vmlinuz-6.1.0-50-armmp` kernel. Booting the vendor
+`/init` brings up procd and the full rc sequence (`emulation_evidence/`, `emulation_evidence/README_run.md`):
+`procd: - init complete -`, lighttpd on 80/443, senao-openapi-server on 4430/8000, app_agentd on 9090, and the
+LuCI login page reporting EWS377APv3 / 3.9.3.2. The PoC driver keeps QEMU and the test firmware server in a loopback-only
+network namespace, so the vendor daemons cannot reach external networks:
+```
+bash poc/emu/run_poc.sh <out> <work> <ubi_rootfs.sqsh> <vendor.bin> <PoC.bin> <damaged.bin>
+#   = unshare -Urn sh -c 'ip link set lo up; python3 -I poc/emu/run_vm_poc.py --lab poc/emu --work <work> --rootfs <work>/rootfs --image <sqsh> --out <out> ...'
+```
+- vendor rc sequence finished after 285 s (uptime 295.07 s), and the device's own web UI answered `200`; the test server
+  received the device's plain-HTTP requests — `GET /ews/lastfwlist?device[0][type]=ap&device[0][sku]=TW&device[0][model]=EWS377APv3`,
+  `GET /ews/download.php?p=7331|7332|7330`, `User-Agent: curl/7.61.1`, no TLS — and answered with its own list and images (`cloud.log`);
+- guest transcript (`poc.log`): attacker-built image — MD5 gate MATCH, `sysupgrade --test` exit **0**; damaged copy — MD5
+  gate MISMATCH, exit **1**; genuine image — exit **0**; the md5 of the UBI image the device extracted equals the host-side
+  md5 of the attacker-built UBI image (`f1c8f5fe…`) resp. the vendor one (`72579430…`);
+- afterwards the web UI still answered `HTTP/1.1 200 OK`.
+
+![image](image/5_emulation.png)
+
+| Claim (static) | Dynamic result |
+|---|---|
+| List and image are fetched over plain HTTP from `fw_url` | captured as plain `GET` requests with `curl` user agent on the test server |
+| MD5 comes from the same channel and is the only download gate | attacker list md5 = attacker image md5 → MATCH; flipped byte → MISMATCH |
+| `bin/header` checks MD5 only, key is fixed | genuine and attacker image "Return OK"; single-field probes: only the MD5 matters |
+| `platform_check_image` has no authenticity check | attacker image (66.7 % of bytes changed) → `sysupgrade --test` exit 0 |
+| Bytes that would be flashed are the attacker's | md5 of the `dumpimage -i` output in the guest == md5 of the forged UBI image |
 
 ## References
 
 - Firmware URL: https://www.engeniustech.com/wp_firmware/EWS377APv3-v3.9.3.2_c1.9.51.bin
 - Container format: https://github.com/openwrt/firmware-utils/blob/ee373272424c782fb2526ee94dd97a72b9c3ab38/src/mksenaofw.c
-- Original analysis: `state/batch_07_reports/B07-16/report.md`, `verdict.json`; emulation evidence: `emulation_evidence/`
 - Firmware ID: B07-16

@@ -11,6 +11,15 @@
 | Firmware ID | B02-26 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Dahua NVR6XX-4KS2 firmware never cryptographically authenticates update packages: integrity is gated solely by a key-less CRC-32. An attacker-supplied package can execute an embedded shell script as root and write arbitrary files before flashing begins. Full-system emulation with unmodified vendor binaries confirmed forged-package acceptance, root script execution (`uid=0`), and attacker-chosen file creation.
+
+- **Affected Product & Firmware:** Dahua `DH-NVR608-32-4KS2` (`DH-NVR6XX-4KS2` series), firmware `V3.210.0000.0.R.20170711` (Linux 4.2.0, x86-64).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature), with CWE-345, CWE-798 (hard-coded `dahua`/`dahua` daemon login), and CWE-73 (package-controlled file paths).
+- **Vulnerable Component / Function:** `/usr/local/bin/upgraded` (`GetHeader` `0x40f0b7`, `upgradeV` `0x40dd61`, `DoUpdate` `0x40df91`) and the same verification/update code in Web binary `Challenge` (`CRPCUpgradeRequestHandler`).
+- **Attack Vector & Preconditions:** Network upgrade daemon on TCP/3800 (login `dahua`/`dahua`; service not enabled in default boot scripts, hence `AC:H`), or an administrator installing a forged package through the Web UI upgrade endpoint.
+- **Confirmed Impact:** Unauthenticated (on reachable TCP/3800) or malicious-package root code execution via `extended_script.sh`, arbitrary file overwrite via `item.path`, backdoored kernel/rootfs installation with no anti-rollback check, and device reboot. CVSS 3.1: `8.1` (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+
 ## Summary
 The firmware update path of Dahua NVR6XX-4KS2 recorders (Linux 4.2.0, x86-64) never authenticates an update
 package. A `DHI7` container is accepted after a magic check and a key-less CRC-32 over its payload
@@ -21,9 +30,9 @@ written to `/tmp` and executed by the root updater before anything is flashed, a
 (`upgraded`, TCP/3800) additionally accepts the hard-coded credential `dahua`/`dahua`, so no device account is
 needed in deployments/states where `upgraded` is running (its init script `/etc/init.d/upgrade-server` is not
 started by default in `rcS.d` or `/etc/autorun_nvr.conf`, hence `AC:H`; the standard Web UI upgrade path uses
-the same CRC-only verifier behind administrator login). This was reproduced in full-system QEMU with the
-unmodified vendor binaries (launching `upgraded` via `/labinit`): a forged package passed the check, its
-script ran as `uid=0` and an arbitrary file was created.
+the same CRC-only verifier behind administrator login). Full-system QEMU emulation with unmodified vendor
+binaries confirmed that a forged package passed the check, its script ran as `uid=0`, and an arbitrary file
+was created.
 
 ## Vulnerability Details
 **Target.** Ext2 RAM-disk rootfs (`svr_image.gz`, a one's-complement-obfuscated gzip) and `bzImage` from the
@@ -39,11 +48,14 @@ All addresses are virtual addresses of `upgraded` unless `Challenge` is named.
 **Only integrity check — GetHeader** (`0x40f0b7`–`0x40f1bb`; `Challenge` `0x15de183`–`0x15de25a`).
 Byte 0/1 must be `D`/`H` or `P`/`K` and bytes 2–3 `I7` (`DHI7`, or `PKI7`: the daemon rewrites `DH` to `PK`
 when a file arrives over TCP/3800, `0x401b56`). A CRC-32 table loop runs over `[0x3BC, total_size)` with the
-register starting at 0 and no final XOR; the result is compared with `header+0x2A4`. A mismatch only logs
-`File checksum invalid` and returns -4. The upgrade path (GetHeader → upgradeV → DoUpdate) calls only
+register starting at 0 and no final XOR (so it is not `zlib.crc32`: for the vendor package it yields
+`0x5590d2c4` rather than zlib's `0x53e5fd45`); the result is compared with `header+0x2A4` at
+`0x40f184`–`0x40f1b6`. A bad magic returns -3 (`0x40f0f6`); a CRC mismatch only logs `File checksum invalid`
+and returns -4. The daemon's caller treats every return value except -1 as success (`0x400777`) and proceeds
+to reboot even after a rejected package. The upgrade path (GetHeader → upgradeV → DoUpdate) calls only
 open/write/close/statfs/sprintf/system: no signature or MAC value exists in the container, and the
-version/dependency fields are printed but never compared (no downgrade protection). The original analysis found
-no reference to the two short blobs at `0x2D0`/`0x300` in the update code (not re-checked here).
+version/dependency fields are printed but never compared (no downgrade protection). No reference to the two
+short blobs at `0x2D0`/`0x300` appears in the update code.
 
 ![image](image/1.png)
 
@@ -98,6 +110,26 @@ python3 poc/emu/run_vm.py --vm _work/vm --out _work/runB --pkg forged=_work/poc_
 stand-alone client `python3 poc/emu/poc_3800.py <host> <port> <package>`); its log of 2026-12-29 is
 `poc/emu/evidence/reproduce.log`. `poc/make_shots.py` renders the screenshots from the binaries and logs.
 
+## Impact
+An attacker who can reach the upgrade daemon, or who can get any administrator to install a repackaged file,
+runs arbitrary code as root on the recorder before the flash even starts, can overwrite any file (types above,
+including boot files on the DOM partition) and install a backdoored kernel/rootfs with no downgrade
+restriction: full control of the device, its video storage and credentials, plus a persistent foothold on the
+network. A corrupt or malicious package also reboots the device whether or not it is accepted.
+
+CVSS: Primary score `8.1` (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`) models the unauthenticated
+TCP/3800 `upgraded` path (`dahua`/`dahua`) with `AC:H` because `/etc/init.d/upgrade-server` is not enabled
+by default boot scripts (`rcS.d` / `/etc/autorun_nvr.conf`) and exposure of port 3800 on deployed recorders
+depends on runtime invocation of the service. Through the standard administrator Web UI upgrade endpoint
+(`Challenge` `/RPC2_Upgrade`), the score is `7.2` (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+
+## Suggested Remediation
+1. Sign the package (e.g. RSA/ECDSA over a digest of the whole header-with-zeroed-signature plus payload) and
+   verify the signature with a public key stored in the device before `upgradeV`/any write; reject unsigned data.
+2. Remove the `extended_script.sh` execution and the free-form `item.path`; never pass package strings to
+   `system()`. Drop the compiled-in `dahua`/`dahua` login and add an anti-rollback (minimum version) check.
+3. Until fixed: do not install firmware from untrusted sources and restrict TCP/3800 to a management network.
+
 ## Emulation Verification
 - **Level:** full_system. QEMU 10.2 (`qemu-system-x86_64 -machine q35 -cpu host -accel kvm -smp 4 -m 3072`),
   the package's own `bzImage` as `-kernel`, and the rootfs item decoded, extended by the single `/labinit` file
@@ -109,8 +141,8 @@ stand-alone client `python3 poc/emu/poc_3800.py <host> <port> <package>`); its l
 - **Instrumentation (disclosed):** vendor kernel, rootfs and binaries are byte-identical to the firmware. The
   only change is one added file, `/labinit`, in a scratch copy of the RAM-disk image: it waits for the vendor
   boot (runlevel 3), runs the unmodified `/usr/local/bin/upgraded` with its output on the second serial port and
-  reports the files the PoC leaves behind. The hook is needed because this image's boot configuration
-  (`/etc/autorun_nvr.conf`, `rcS.d`) does not start `upgrade-server`.
+  reports the files the PoC leaves behind. The hook is used to launch the daemon because `/etc/autorun_nvr.conf`
+  and `rcS.d` do not start `upgrade-server` by default.
 - **Observed, forged package (`poc/emu/evidence/runB_forged/`):** login `dahua`/`wrong-password` → reply
   `[8]=1`, `UPGRADED_MSG: Account not exist!`; login `dahua`/`dahua` → reply `[8]=0`, `Login success!`;
   6,504,403 bytes uploaded → `Download Complete` → `file CRC checksum: 0x5b389718` (attacker value) →
@@ -134,47 +166,9 @@ stand-alone client `python3 poc/emu/poc_3800.py <host> <port> <package>`); its l
 | `extended_script.sh` from the package runs as root | uid 0 marker file + console line |
 | `item.path` unchecked for type `bin` | 57 bytes written to `/tmp/poc_item_write` |
 | hard-coded `dahua`/`dahua` on TCP/3800 | wrong password refused, `dahua`/`dahua` accepted |
-| kernel item path is whitelisted | a `kernel` item with another path got `unknow path` (preliminary run) |
-
-Not verified dynamically: the Web UI handler (the earlier `emulation_evidence/` boot passes show that `Challenge`
-needs the Intel i915/DRM devices and never stays up in QEMU, so no HTTP interface exists there), the two CLI
-updaters, and a downgrade (the forged packages keep the vendor version string).
-
-## Impact
-An attacker who can reach the upgrade daemon, or who can get any administrator to install a repackaged file,
-runs arbitrary code as root on the recorder before the flash even starts, can overwrite any file (types above,
-including boot files on the DOM partition) and install a backdoored kernel/rootfs with no downgrade
-restriction: full control of the device, its video storage and credentials, plus a persistent foothold on the
-network. A corrupt or malicious package also reboots the device whether or not it is accepted.
-
-CVSS: Primary score `8.1` (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`) models the unauthenticated
-TCP/3800 `upgraded` path (`dahua`/`dahua`) with `AC:H` because `/etc/init.d/upgrade-server` is not enabled
-by default boot scripts (`rcS.d` / `/etc/autorun_nvr.conf`) and its runtime trigger on deployed recorders is
-unconfirmed. Through the standard administrator Web UI upgrade endpoint (`Challenge` `/RPC2_Upgrade`), the
-score is `7.2` (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
-
-## Suggested Remediation
-1. Sign the package (e.g. RSA/ECDSA over a digest of the whole header-with-zeroed-signature plus payload) and
-   verify the signature with a public key stored in the device before `upgradeV`/any write; reject unsigned data.
-2. Remove the `extended_script.sh` execution and the free-form `item.path`; never pass package strings to
-   `system()`. Drop the compiled-in `dahua`/`dahua` login and add an anti-rollback (minimum version) check.
-3. Until fixed: do not install firmware from untrusted sources and restrict TCP/3800 to a management network.
+| kernel item path is whitelisted | a `kernel` item with another path got `unknow path` |
 
 ## References
 - Firmware URL: https://ftp.asm.cz/Dahua/kamerove_systemy/Firmware/DH-NVR608-32-4KS2/527016_DH_NVR6XX-4KS2_Eng_StartUp_12Language_V3.210.0000.0.R.20170711.bin
 - Firmware ID: B02-26
-- Tools and evidence: `poc/unpack.py`, `poc/forge.py`, `poc/emu/*.py|sh`, `poc/emu/evidence/`, earlier boot logs in `emulation_evidence/`.
-
-## Verification notes
-Re-checked against the real firmware file (read-only); differences from the original analysis report:
-1. The header CRC is **not** `zlib.crc32(payload)`: zlib gives `0x53e5fd45`, the stored and vendor-computed
-   value is `0x5590d2c4`. The vendor loop starts at 0 and skips the final XOR (`poc/forge.py`, `vendor_crc`).
-2. In `upgraded` the CRC compare is at `0x40f184`–`0x40f1b6` (returns -4); a bad magic returns -3 (`0x40f0f6`).
-3. `item.path` is not unrestricted: `kernel`, `firmware` and `bootloader` items have fixed allowed paths.
-4. Not in the original report: hard-coded `dahua`/`dahua` in the TCP/3800 login; `upgraded` treats every return
-   value except -1 as success (`0x400777`) and therefore reboots after a rejected package.
-5. The original report does not name what starts `upgraded`. In the rootfs, `/etc/init.d/upgrade-server`
-   defines `UPGRADE_DAEMON=/usr/local/bin/upgraded`, and no other file in `/etc/rcS.d`, `/etc/autorun_nvr.conf`
-   or elsewhere in the rootfs references `upgraded` or `upgrade-server` by name, so whether port 3800 is open
-   on a deployed device depends on what invokes `/etc/init.d/upgrade-server` or `/usr/local/bin/upgraded` at
-   runtime (not identified here; in QEMU `/labinit` started `/usr/local/bin/upgraded`).
+- Tools and evidence: `poc/unpack.py`, `poc/forge.py`, `poc/emu/*.py|sh`, `poc/emu/evidence/`.

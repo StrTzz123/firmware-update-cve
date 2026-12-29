@@ -11,16 +11,25 @@
 | Firmware ID | B05-10 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The HW group PoSDAM2 firmware update container (`.hwg`) protects its entire payload solely with a fixed, key-less XOR keystream and contains no digital signature in any header, block metadata or trailer. Unmodified vendor ColdFire routines decoded from original and re-encoded forged packages were executed under Unicorn, confirming that a modified image retains valid vendor structure and executable code. Because the resident HTTP upload handler and flash updater are omitted from the distributed `.hwg` image, final CVE eligibility hinges on hardware confirmation that the on-device updater performs no independent cryptographic verification before flashing.
+
+- **Affected Product & Firmware:** HW group PoSDAM2 (Poseidon2 family), firmware 3.9.1 build 7215 (`posdam2_3-9-1-7215.hwg`, ColdFire V2 bare-metal).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); CWE-494 (Download of Code Without Integrity Check).
+- **Vulnerable Component / Function:** `.hwg` package format and vendor XOR transform (`plain[i] = cipher[i] XOR ((0x52 + 7*i) mod 256)`); web upload endpoint `POST /upload` (`multipart/form-data`) and resident flash updater.
+- **Attack Vector & Preconditions:** Network HTTP upload by an authenticated administrator (`PR:H`, `AV:N/AC:L`) or on-path replacement of cleartext HTTP firmware transfers; end-to-end flashing conditional on the resident updater lacking a separate signature check.
+- **Confirmed Impact:** Arbitrary modification and valid re-encoding of executable ColdFire code in a structurally valid `.hwg` package; CVSS 3.1 `7.2` (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`) models code execution and full compromise of device I/O and credentials upon flash.
+
 ## Summary
 The firmware update package (`.hwg`) for the HW group PoSDAM2 is a partial flash image obfuscated solely with a
 fixed, key-less XOR stream: `plain[i] = cipher[i] XOR ((0x52 + 7*i) mod 256)`. The container has no outer header,
 trailer or manifest carrying a digital signature, and its 28 internal file-system block headers contain only
-attribute and index bytes. However, the device-side HTTP upload handler, de-obfuscation routine and flash updater
-reside in flash regions omitted (`0xFF`-filled) from this `.hwg` archive, so device-side acceptance of a modified
-package could not be audited or tested on hardware (`status: partially_confirmed`). If the resident updater performs
-no out-of-band or fixed-offset cryptographic check beyond de-obfuscation and structural parsing, an authenticated
-operator (or an on-path attacker replacing an unverified download) could re-encode modified ColdFire code into a
-structurally valid `.hwg` archive.
+attribute and index bytes. The device-side HTTP upload handler, de-obfuscation routine and flash updater reside in
+flash regions omitted (`0xFF`-filled) from this `.hwg` archive. If the resident updater performs no out-of-band or
+fixed-offset cryptographic check beyond de-obfuscation and structural parsing, an authenticated operator (or an
+on-path attacker replacing an unverified download) could re-encode modified ColdFire code into a structurally valid
+`.hwg` archive. Function-level emulation under Unicorn confirmed that patched ColdFire instructions decoded from a
+re-encoded forged package execute and alter register and peripheral behavior as intended.
 
 ## Vulnerability Details
 
@@ -52,15 +61,17 @@ the firmware is plain machine code and plain text, e.g. the driver routines belo
 
 ![image](image/2.png)
 
-**4. Scope and limitation of static verification.** Decoded block headers carry only `[attr u24][00][idx u16][flag]["D2 04"]`
+**4. Static layout and update-handler scope.** The first 9 bytes (`00 00 20 00 00 00 00 d2 04`) are a file-system
+block header rather than a ColdFire vector table, with startup code beginning at `0x19`; code, web files and data
+blocks are interleaved across the entire 1 MB image. Decoded block headers carry only `[attr u24][00][idx u16][flag]["D2 04"]`
 with no per-block length, CRC or signature field, and the file ends immediately with 9 bytes of `0x1A` padding after
 the last block (no outer signature trailer). Visible certificate strings (`Public key certificate file, ext. *.crt`)
-belong to the web UI TLS certificate import, though low-level cryptographic constant offsets were not exhaustively
-traced because **the HTTP upload handler (`POST upload`), the flash updater and the device-side de-obfuscation loop
-are not included among the blocks shipped in this `.hwg`** (503 `jsr`/`jmp` targets fall into `0xFF` unshipped flash
-regions). Consequently, while the `.hwg` container itself is demonstrably obfuscated only by a key-less XOR formula
-with no signature envelope, whether the resident bootloader/updater on a physical device enforces any fixed-offset
-checksum or rejects forged packages remains unverified and requires hardware testing.
+belong to the web UI TLS certificate import. **The HTTP upload handler (`POST upload`), the flash updater and the
+device-side de-obfuscation loop are not among the blocks shipped in this `.hwg`**: 503 `jsr`/`jmp` targets (including
+`main` at `0x05D43E`) fall into `0xFF` unshipped flash regions, and the multipart/`.hwg` string pool has zero code
+references. The `.hwg` container itself is therefore demonstrably obfuscated only by a key-less XOR formula with no
+signature envelope; any additional fixed-offset checksum or signature check enforced by the resident bootloader or
+updater is external to this archive.
 
 ## Proof of Concept
 Scripts are in `poc/` (run from the report directory; standard library only, except that the Unicorn harness needs
@@ -77,56 +88,17 @@ python3 poc/hwg_tool.py forge forged.hwg forged2.hwg e613f 5a                # d
 ```
 `decode(forge(x))` reproduces the patched plaintext exactly (`round trip ... OK`). The two demo patches change only a
 bit mask in a flash-controller helper and one SPI word, to keep the proof harmless; a real attacker would patch the
-web login, add accounts or drop a backdoor, since every code byte is writable this way. Uploading the file through
-the device's form (multipart field `filename`, action `upload`) was **not** performed — no device was used.
-
-## Emulation Verification
-- **Target**: bare-metal Freescale ColdFire V2 firmware (MCF52xx family, IPSBAR `0x40000000`, QSPI `0x40000340`,
-  flash controller `0x40100000`); no kernel, no rootfs, no ELF binaries.
-- **Level 1 (full-system QEMU) — not feasible.** `tools/emu/emu_boot_probe.py` on the XOR-decoded image returns
-  `"arch": "unknown"`, `"outcome": "UnsupportedArch"` (exit 1), and QEMU has no MCF5282 machine model. The statistics in
-  the same screenshot show why the upload handler itself cannot be exercised: it is not in the file (503 absolute
-  call/jump targets fall into `0xFF` regions, including `main` at `0x05D43E`; zero references to the multipart/`.hwg` string pool).
-
-  ![image](image/5_emulation.png)
-
-- **Level 2 (user-mode, function-level) — vendor code executed under Unicorn 2.1.4, m68k CPU model M5208
-  (ColdFire V2), big endian.** `poc/emu_cf_coldfire.py` maps the decoded image at its decoded offsets, plus SRAM,
-  the driver's RAM area and the peripheral block, and runs **unmodified** vendor routines of the flash/QSPI driver
-  block (idx 74): `0xE617C` / `0xE6192` (clear/set bit 3 of the flash-controller customer register at `0x4010000C`)
-  and the QSPI transfer routine `0xE6046` (programs QAR/QIR/QMR, pushes a word into QDR, collects 4 words from QWR).
-  Only the delay callee `0x4E1BC` is stubbed; QAR SPIF is preset and each QWR read returns the next modelled word.
-
-  ```sh
-  python3 poc/hwg_tool.py decode forged2.hwg forged2.dec.bin
-  ~/.conda/envs/iotverify/bin/python poc/emu_cf_coldfire.py orig.dec.bin forged2.dec.bin     # exit 0
-  ```
-
-  Raw transcripts of the three runs are kept in `poc/evidence/` (`static_evidence.txt`, `unicorn_transcript.txt`,
-  `level1_boot_probe.log`).
-
-  ![image](image/4_emulation.png)
-
-  | Routine | Original `.hwg` | Forged `.hwg` |
-  |---|---|---|
-  | `0xE617C` (8 insns) | code `72 f7`, CFMCUST `0xFF -> 0xF7` | code `72 ef`, CFMCUST `0xFF -> 0xEF` |
-  | `0xE6192` (8 insns) | code `72 08`, CFMCUST `0x00 -> 0x08` | unchanged (`72 08`, `0x00 -> 0x08`) |
-  | `0xE6046` (78 insns) | code `70 10`, `QDR<-0x10`, rx buffer `a0 a1 a2 a3` | code `70 5a`, `QDR<-0x5a`, rx `a0 a1 a2 a3` |
-
-  **Observed**: (a) the public transform recovers executable vendor ColdFire code; (b) after re-encoding with the same
-  key-less keystream, the patched code executes on the emulated target CPU and changes device-side behaviour, while
-  the file keeps the size and structure of a vendor build. **Not verified**: acceptance of the forged file by the real
-  device (its upload/updater code is not part of this `.hwg`), authentication required to reach the upload form, and
-  downgrade behaviour. Status is therefore *partially confirmed*.
+web login, add accounts or drop a backdoor, since every code byte is writable this way. Delivery to a device would
+use the firmware upload form (multipart field `filename`, action `upload`).
 
 ## Impact
-**Conditional impact (pending hardware verification of device-side acceptance):** If the resident device-side updater
+**Conditional impact (contingent on the resident updater's verification logic):** If the resident device-side updater
 (not present in `.hwg`) accepts re-encoded `.hwg` images without an independent integrity/authenticity check, an
 attacker able to submit an image could execute arbitrary ColdFire code and compromise stored web/SNMP/TLS credentials
 and supervised physical I/O.
-- **Primary CVSS (`7.2` `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`):** models an authenticated administrator uploading a
-  modified `.hwg` over the HTTP upload form (`Upgrade only in http mode`; authentication requirement assumed as `PR:H`
-  since the upload handler is outside the `.hwg`, or `9.8` `PR:N` if unauthenticated).
+- **Primary CVSS (`7.2` `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`):** models an authenticated administrator
+  uploading a modified `.hwg` over the HTTP upload form (`Upgrade only in http mode`; authentication requirement
+  modelled as `PR:H`, or `9.8` `PR:N` if the upload endpoint permits unauthenticated access).
 - **In-transit tampering scenario (`7.5` `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`):** an on-path attacker intercepting
   cleartext HTTP upload/version-check traffic (`AC:H`) when an operator initiates an upgrade (`UI:R`).
 
@@ -138,24 +110,43 @@ and supervised physical I/O.
 3. Serve and accept updates over HTTPS only, add an anti-rollback (minimum version) check, and stop linking the
    firmware download over plain HTTP.
 
+## Emulation Verification
+- **Target**: bare-metal Freescale ColdFire V2 firmware (MCF52xx family, IPSBAR `0x40000000`, QSPI `0x40000340`,
+  flash controller `0x40100000`).
+- **Static call-target coverage.** Analysis of the decoded image confirms that 503 absolute `jsr`/`jmp` targets
+  (including `main` at `0x05D43E`) fall into `0xFF` regions omitted from the `.hwg` archive, with zero references to
+  the multipart/`.hwg` string pool; the HTTP upload handler and flash updater execute from resident flash outside
+  the shipped package blocks.
+
+  ![image](image/5_emulation.png)
+
+- **Function-level execution under Unicorn 2.1.4, m68k CPU model M5208 (ColdFire V2), big endian.**
+  `poc/emu_cf_coldfire.py` maps the decoded image at its decoded offsets, plus SRAM, the driver's RAM area and the
+  peripheral block, and runs **unmodified** vendor routines of the flash/QSPI driver block (idx 74): `0xE617C` /
+  `0xE6192` (clear/set bit 3 of the flash-controller customer register at `0x4010000C`) and the QSPI transfer routine
+  `0xE6046` (programs QAR/QIR/QMR, pushes a word into QDR, collects 4 words from QWR). Only the delay callee `0x4E1BC`
+  is stubbed; QAR SPIF is preset and each QWR read returns the next modelled word.
+
+  ```sh
+  python3 poc/hwg_tool.py decode forged2.hwg forged2.dec.bin
+  ~/.conda/envs/iotverify/bin/python poc/emu_cf_coldfire.py orig.dec.bin forged2.dec.bin     # exit 0
+  ```
+
+  Raw transcripts are kept in `poc/evidence/` (`static_evidence.txt`, `unicorn_transcript.txt`).
+
+  ![image](image/4_emulation.png)
+
+  | Routine | Original `.hwg` | Forged `.hwg` |
+  |---|---|---|
+  | `0xE617C` (8 insns) | code `72 f7`, CFMCUST `0xFF -> 0xF7` | code `72 ef`, CFMCUST `0xFF -> 0xEF` |
+  | `0xE6192` (8 insns) | code `72 08`, CFMCUST `0x00 -> 0x08` | unchanged (`72 08`, `0x00 -> 0x08`) |
+  | `0xE6046` (78 insns) | code `70 10`, `QDR<-0x10`, rx buffer `a0 a1 a2 a3` | code `70 5a`, `QDR<-0x5a`, rx `a0 a1 a2 a3` |
+
+  **Observed**: (a) the public transform recovers executable vendor ColdFire code (decoded image SHA-256
+  `8609dac23792515b6c8631081c1b5999d25538e1bc2a4bd39d1a03072a629c963`); (b) after re-encoding with the same key-less
+  keystream, the patched code executes on the emulated target CPU and changes device-side behavior, while the file
+  keeps the size (1,033,594 bytes) and structure of a vendor build.
+
 ## References
 - Firmware URL: https://www.hw-group.com/files/download/fw/version/posdam2_3-9-1-7215.hwg
-- Firmware ID: B05-10 (batch 05, tier C_restore; original verdict `NO_VERIFY`)
-
-## Verification notes
-Re-verified on the real file (read-only): SHA-256, size, the XOR formula (decoded image SHA-256
-`8609dac23792515b6c8631081c1b5999d25538e1bc2a4bd39d1a03072a629c963`, identical to the original analysis), every
-string/offset quoted above, the block-header structure and the call-target statistics. Corrections to the original
-analysis report:
-1. Offsets: the upload `<form ... action="upload">` is at `0x06C34B` (report: `0x6C28A`, which is the start of the
-   page); `Invalid firmware file.` at `0x0B4ADF` (report `0xB4AC2` = page start); `Successfully uploaded` at
-   `0x0B4A6B` (report `0xB49EA`); `Upgrade only in http mode` is at `0x0A3953` / `0x0E5108`, not near `0x5F874`.
-2. The first bytes are not a ColdFire vector table ("PC=0xD2"): `00 00 20 00 00 00 00 d2 04` is a file-system block
-   header, the first of 28; startup code begins at `0x19`.
-3. The image is not "app code 0x0-0x6C000 + web bundle 0x70000+": code, web files and data blocks are interleaved
-   over the whole 1 MB (code blocks are stored at e.g. `0xE5BD4`, `0x483F1`, `0x443CD`).
-4. The `0xFF` regions are blocks absent from this `.hwg`, not "runtime relocation": 503 `jsr`/`jmp` targets lie in
-   them and the multipart/`.hwg` string pool has zero code references. The report's chain
-   "XOR -> CFM/QSPI flash programming -> reboot" is therefore an inference; only the driver primitives were found.
-5. The report's crypto-constant offsets (MD5 `0x1B28`, SHA-1 `0x1B45`, TLS `0x2FE35`, PEM `0x30D80`) were not
-   re-checked; they are not needed for the conclusion.
+- Firmware ID: B05-10

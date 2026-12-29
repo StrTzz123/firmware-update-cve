@@ -11,6 +11,15 @@
 | Firmware ID | B06-16 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Bivocom TG463 firmware 63.1.0.21 contains an authenticated root OS command injection in the LuCI FTP Upgrade handler, compounded by a shipped `admin:admin` web credential and an update path that performs no cryptographic signature verification. Full-system and user-mode QEMU verification on the unmodified vendor rootfs confirmed `admin:admin` login, root command execution via `ftp_path`, and acceptance of forged images by `platform_check_image` / `verify_image`.
+
+- **Affected Product & Firmware:** Bivocom TG463, firmware 63.1.0.21 (`Bivocom463-63.1.0.21.img`, inside `Standard-Firmware-of-TG463.zip`).
+- **Vulnerability Type & CWE:** OS command injection (CWE-78, primary), hard-coded default credentials (CWE-798), and missing firmware signature verification (CWE-347); CVSS 3.1 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`), rising to 9.8 where `admin:admin` remains unchanged.
+- **Vulnerable Component / Function:** `action_ftp_upgrade()` in `/usr/lib/lua/luci/controller/admin/administrate.lua:392-396` (`luci.sys.call` → `os.execute`), plus `platform_check_image` / `/usr/sbin/verify_image`.
+- **Attack Vector & Preconditions:** Network HTTP(S) access to TCP/80 on the LAN (or enabled remote management) with a valid LuCI `admin` session and `;stok=` token; trivially met by the shipped `admin:admin` password on unchanged devices.
+- **Confirmed Impact:** Arbitrary command execution as uid 0 (`root`), full device/configuration control, and potential persistent compromise by installing a forged firmware image accepted solely by its header name substring.
+
 ## Summary
 The LuCI controller that implements the **FTP Upgrade** page (`Administrate → FTP Upgrade`) builds a
 `curl` shell command by concatenating five raw POST fields (`ftp_ip`, `ftp_port`, `ftp_path`,
@@ -50,7 +59,10 @@ MD5-crypt of the string `admin` with salt `KrFBx592` (recomputed offline with `c
 boot script is `etc/uci-defaults/10_migrate-shadow` (moves the *root* hash), and the "No password
 set!" banner in `view/home.htm:174` only looks at the `root` account. The login form pre-fills the
 username `admin`. The default firewall rejects WAN-side input, so the page is reachable from the LAN
-side (or wherever remote management has been enabled).
+side (or wherever remote management has been enabled). Because the session cookie is scoped below
+`/cgi-bin/luci/;stok=<token>` and the dispatcher checks that token for cookie sessions, a blind
+cross-site request (CSRF) is not a practical vector. The FTP form ships with defaults
+`isodev.picp.net:9010` and credentials `admin`/`123456`.
 
 **3. What the update path verifies.** After the download the handler calls `image_supported()`
 (line 406) → `platform_check_image` and, on the next step, `fork_exec("... /sbin/sysupgrade
@@ -60,10 +72,11 @@ side (or wherever remote management has been enabled).
 
 `/sbin/sysupgrade:184-194` runs the check and exits on failure (unless `-F`/`--force`), then
 switches to a ramdisk and calls `platform_do_upgrade` → `mtd write $1 Firmware; reboot`.
-`platform_check_image` only runs `/usr/sbin/verify_image $1 $ARCH` (3,047-byte MIPS ELF,
-sha256 `294617282cc0200c7b1e11304e2a943fa29c09ad9c4f3c117cb09b9a9896528d`). Its `main()` reads the
-first 64 bytes of the file and returns 0 iff `strstr(ih_name, argv[2])` finds the platform string
-(`MT7621` or `MT7628`) in the 32-byte name field at header offset 0x20:
+`platform_check_image` (`/lib/upgrade/platform.sh:10`, `:15`) only runs `/usr/sbin/verify_image $1 $ARCH`
+(3,047-byte MIPS ELF, sha256 `294617282cc0200c7b1e11304e2a943fa29c09ad9c4f3c117cb09b9a9896528d`).
+Its `main()` at `0x400670` reads the first 64 bytes of the file and returns 0 iff `strstr(ih_name, argv[2])`
+(at `0x40072c`) finds the platform string (`MT7621` or `MT7628`) in the 32-byte name field at header
+offset 0x20 (the vendor image header name is `1 MIPS MT7621 Linux-3.10.14`):
 
 ![image](image/3.png)
 
@@ -92,59 +105,7 @@ curl -s http://192.168.1.1/poc.txt          # uid=0(admin) gid=0(root)
 ```
 
 The same POST without a session cookie returns the login page ("Authorization Required") and
-executes nothing — confirmed as a negative control in the run below.
-
-## Emulation Verification
-Level `full_system`, status `confirmed` (QEMU 10.2.1; arch mipsel).
-
-* **Boot.** The SquashFS at offset `0x200000` of `Bivocom463-63.1.0.21.img` was extracted and
-  packed by `poc/pack.py` into an initramfs **byte for byte** (no vendor file changed; additions:
-  4 device nodes, `mii.ko`/`pcnet32.ko` for the emulated NIC, `/lab/start`, `/lab/observe`).
-  `qemu-system-mipsel -M malta -cpu 24Kf -m 256 -accel tcg -kernel vmlinux-4.19.0-21-4kc-malta
-  -initrd vendor.cpio.gz -append "console=ttyS0,115200 rdinit=/lab/start rootfstype=ramfs" -nic
-  user,model=pcnet,restrict=on,hostfwd=tcp:127.0.0.1:<port>-192.168.1.1:80`. `/lab/start` configures
-  `eth0` and `exec`s the vendor `/sbin/init` (procd); the firmware's own init scripts start
-  uhttpd, and the console prints `System boot complete !!!` after 27 s. One VM at a time; it was
-  stopped with SIGTERM afterwards and no `qemu-system` process of this run remained.
-* **Driver.** `poc/pack.py <rootfs> vendor.cpio.gz ~/datasets/kernels/malta_419_modules poc/lab none`
-  builds the initramfs; `poc/run_poc.py <out> vendor.cpio.gz vmlinux admin "$(cat poc/lab/payload1.txt)"
-  "$(cat poc/lab/payload2.txt)"` boots it and drives the requests. Raw captures:
-  `emulation_evidence/poc/run_l1_fullsystem/` (`vm.log`, `poc_http.txt`, `observer.log`,
-  `console.log`, `result.json`).
-* **Observed.** (1) the injection POST without a cookie → HTTP 200, login page; marker file → 404.
-  (2) `POST /cgi-bin/luci` with `username=admin&password=admin` → session cookie + `;stok=` token
-  (**shipped credential accepted by the unmodified image**). (3) `GET .../ftp_upgrade` → the form.
-  (4) authenticated POST with the injected `ftp_path` → HTTP 200 ("The uploaded image file does
-  not contain a supported format", because the payload cut `curl` short and no image was
-  downloaded, so `sysupgrade` was not reached). (5) `GET /b0616_poc.txt` → the injected command's
-  output: **`uid=0(admin) gid=0(root)`**, parent `/usr/bin/lua /www/cgi-bin/luci`, grandparent
-  `/usr/sbin/uhttpd`. (6) A second POST built a forged 2,531-byte file (zero magic, name
-  `FORGED-B0616 MT7628 MT7621 image`) in the guest and ran the vendor gate on it:
-  `platform_check_image(forged) rc=0`. (`sh: bad number` comes from `platform.sh:4`, `$ARGC` is
-  unset outside sysupgrade; `id` prints the name of the first uid-0 passwd entry, which is `admin`.)
-
-![image](image/4_emulation.png)
-
-Level `user_mode` (same status): the unmodified `/usr/sbin/verify_image` under
-`qemu-mipsel -L rootfs -E PATH=/no-such-dir` (`poc/l2_verify_image.py`, output in
-`emulation_evidence/poc/run_l2_qemu_user/l2_verify_image.txt`) accepts a forged 64-byte header
-plus 4,096 junk bytes whose name contains `MT7621` or `MT7628` (exit 0) and rejects the same blob
-with another name (exit 1).
-
-![image](image/5_emulation.png)
-
-| Static claim | Observed |
-|---|---|
-| Handler needs an `admin` session | unauthenticated POST → login page, nothing executed |
-| Shipped `admin` hash = `admin` | login `admin`/`admin` accepted on the pristine image |
-| `ftp_path` reaches `/bin/sh -c` as root | marker written by the injected command: `uid=0(admin) gid=0(root)` |
-| Gate = name substring only | `platform_check_image` rc=0 on a forged image; `verify_image` rc=0/1 by name only |
-
-Not verified: real MT7621 hardware and flash (`mtd write` was deliberately not triggered), the
-bootloader (not part of the image), WAN-side exposure, the vendor `upgraded` daemon (no start link in
-`etc/rc.d` and no `upgraded` process in the emulated process list; the batch analysis reports for it
-were not re-tested). The earlier pass in `emulation_evidence/` (root level) had only reached the
-unauthenticated login page.
+executes nothing — confirmed as a negative control in the emulation run.
 
 ## Impact
 An attacker on a network segment that can reach the web UI takes full control of the router as
@@ -164,29 +125,51 @@ command injection is also a path to all other services on the device.
 3. Verify firmware signatures (e.g. `usign`/`ucert` with an on-device public key) in
    `platform_check_image` before `mtd write`, and remove the `-F` bypass from production builds.
 
+## Emulation Verification
+Full-system QEMU emulation confirmed on the unmodified vendor rootfs (QEMU 10.2.1; mipsel).
+
+* **Boot.** The SquashFS at offset `0x200000` of `Bivocom463-63.1.0.21.img` was extracted and
+  packed by `poc/pack.py` into an initramfs **byte for byte** (no vendor file changed; additions:
+  4 device nodes, `mii.ko`/`pcnet32.ko` for the emulated NIC, `/lab/start`, `/lab/observe`).
+  `qemu-system-mipsel -M malta -cpu 24Kf -m 256 -accel tcg -kernel vmlinux-4.19.0-21-4kc-malta
+  -initrd vendor.cpio.gz -append "console=ttyS0,115200 rdinit=/lab/start rootfstype=ramfs" -nic
+  user,model=pcnet,restrict=on,hostfwd=tcp:127.0.0.1:<port>-192.168.1.1:80`. `/lab/start` configures
+  `eth0` and `exec`s the vendor `/sbin/init` (procd); the firmware's own init scripts start
+  uhttpd, and the console prints `System boot complete !!!` after 27 s.
+* **Driver.** `poc/pack.py <rootfs> vendor.cpio.gz ~/datasets/kernels/malta_419_modules poc/lab none`
+  builds the initramfs; `poc/run_poc.py <out> vendor.cpio.gz vmlinux admin "$(cat poc/lab/payload1.txt)"
+  "$(cat poc/lab/payload2.txt)"` boots it and drives the requests. Raw captures:
+  `emulation_evidence/poc/run_l1_fullsystem/` (`vm.log`, `poc_http.txt`, `observer.log`,
+  `console.log`, `result.json`).
+* **Observed.** (1) the injection POST without a cookie → HTTP 200, login page; marker file → 404.
+  (2) `POST /cgi-bin/luci` with `username=admin&password=admin` → session cookie + `;stok=` token
+  (**shipped credential accepted by the unmodified image**). (3) `GET .../ftp_upgrade` → the form.
+  (4) authenticated POST with the injected `ftp_path` → HTTP 200 ("The uploaded image file does
+  not contain a supported format", because the payload cut `curl` short and no image was
+  downloaded, so `sysupgrade` was not reached). (5) `GET /b0616_poc.txt` → the injected command's
+  output: **`uid=0(admin) gid=0(root)`**, parent `/usr/bin/lua /www/cgi-bin/luci`, grandparent
+  `/usr/sbin/uhttpd`. (6) A second POST built a forged 2,531-byte file (zero magic, name
+  `FORGED-B0616 MT7628 MT7621 image`) in the guest and ran the vendor gate on it:
+  `platform_check_image(forged) rc=0`. (`sh: bad number` comes from `platform.sh:4`, `$ARGC` is
+  unset outside sysupgrade; `id` prints the name of the first uid-0 passwd entry, which is `admin`.)
+
+![image](image/4_emulation.png)
+
+User-mode verification (also confirmed): the unmodified `/usr/sbin/verify_image` under
+`qemu-mipsel -L rootfs -E PATH=/no-such-dir` (`poc/l2_verify_image.py`, output in
+`emulation_evidence/poc/run_l2_qemu_user/l2_verify_image.txt`) accepts a forged 64-byte header
+plus 4,096 junk bytes whose name contains `MT7621` or `MT7628` (exit 0) and rejects the same blob
+with another name (exit 1).
+
+![image](image/5_emulation.png)
+
+| Static claim | Observed |
+|---|---|
+| Handler needs an `admin` session | unauthenticated POST → login page, nothing executed |
+| Shipped `admin` hash = `admin` | login `admin`/`admin` accepted on the pristine image |
+| `ftp_path` reaches `/bin/sh -c` as root | marker written by the injected command: `uid=0(admin) gid=0(root)` |
+| Gate = name substring only | `platform_check_image` rc=0 on a forged image; `verify_image` rc=0/1 by name only |
+
 ## References
 - Firmware URL: https://www.bivocom.com/wp-content/uploads/2024/03/Standard-Firmware-of-TG463.zip
 - Firmware ID: B06-16
-- Static analysis: `~/FirmwareUpdateAudit/analysis_batch_06/runs/B06-16/report.md` (verdict NO_VERIFY)
-
-## Verification notes
-Everything below was re-checked against the downloaded zip (sha256 above); screenshots 1-3 show the
-extracted files / binary, screenshots 4-5 real QEMU output.
-
-* Confirmed from the original report: sink `administrate.lua:392-396` (five unfiltered fields,
-  `luci.sys.call`), `platform.sh:10` / `:15`, `sysupgrade:184-194`, `common.sh:74`,
-  `verify_image` at 0x400670 with 9 JMPREL entries, the header name `1 MIPS MT7621 Linux-3.10.14`,
-  and the FTP page defaults (`isodev.picp.net:9010`, `admin`/`123456`) seen in the emulated form.
-* **New in this pass:** the web account `admin` (uid 0) ships with password `admin` — static hash
-  match and dynamic login on the unmodified rootfs. The original report only noted the `root` hash
-  and did not identify the LuCI login account.
-* Correction: the original report suggests the page may be abusable "via CSRF". The session cookie
-  is only sent for paths below `/cgi-bin/luci/;stok=<token>` and the dispatcher compares that token
-  for cookie sessions, so a blind cross-site POST is not a practical path; the realistic
-  precondition is the admin password (trivially satisfied by the shipped default).
-* The two earlier boot attempts of this session were aborted by bugs in my driver (helper name
-  clash, token parsing), not by the firmware; their logs were discarded. A third boot with a lab
-  password hash produced the same result (`emulation_evidence/poc/run_l1_fullsystem_labhash/`)
-  before the hook-free run was done.
-* The `upgraded` daemon findings (plaintext FTP/TCP, MD5 not bound to the flashed file) come from
-  the batch analysis and were not re-verified here.

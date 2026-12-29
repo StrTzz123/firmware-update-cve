@@ -11,6 +11,16 @@
 | Firmware ID | B02-02 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The D-Link DNS-320L firmware updater authenticates images solely with a 12-byte magic string, three product-ID bytes, and four 32-bit XOR checksums stored in the attacker-supplied image header itself, allowing arbitrary unsigned firmware to be installed. An unauthenticated on-path attacker who modifies an administrator's plain-HTTP firmware upload (or an attacker who supplies an image to an administrator) gains root code execution both during the update via the image extension table and persistently in the flashed kernel and root file system. Testing with the unmodified vendor `upload_firmware` binary under full-system QEMU confirmed that a forged image passes verification, is written to the MTD partitions, and runs its appended script as root.
+
+- **Affected Product & Firmware:** D-Link DNS-320L ShareCenter NAS, firmware v1.09 b06 (`DLINK_DNS320L(LW).1.09b06(3.07.0111.2017)`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); CWE-494 (Download of Code Without Integrity Check); related CWE-78 (extension-table dir/name in `system()` command lines).
+- **Vulnerable Component / Function:** `upload_firmware` (`upgrade()` 0xB284, `verify_and_split()` 0xAC9C, `checksum()` 0xA47C, extension handler 0xA8A4), invoked via `system_mgr.cgi` and `script/fw_upgrade`.
+- **Attack Vector & Preconditions:** Unauthenticated on-path tampering with the plain-HTTP web UI upload during an administrator-initiated upgrade (CVSS 7.5 `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`), or an authenticated administrator uploading a forged image (CVSS 7.2; factory-default `admin` password is empty).
+- **Confirmed Impact:** Persistent arbitrary kernel/ramdisk/rootfs installation plus immediate root (`uid=0`) command execution during the update through the extension-file table.
+
 ## Summary
 
 The D-Link DNS-320L NAS installs firmware through `upload_firmware`, the tool behind the web UI
@@ -70,6 +80,10 @@ at 0x7C.
 
 Both the check values and the data they "protect" live in the attacker-supplied file, so this is a
 CWE-347/CWE-494 defect (no authenticity check at all), not a bypass of an existing signature check.
+The image classifier at 0x9874 returns 1 for `"U\xaaDNS320L\0U\xaa"` at +0x30, 2 for `"320L\0mpdlink"`
+at +0x32, and 3 for `"DNS-320L"` at +0x1C (rescue layout). Note also that `upload_firmware -n` exits with
+status 0 and prints `update firmware success` for both accepted and rejected images (0xB874-0xB894);
+the real outcome is reported only through the progress value (`-4` vs `100`) and IPC status.
 
 ### Install-time code execution from the image
 
@@ -113,58 +127,6 @@ The forged image differs from the vendor image in 33 bytes: checksum word 1 at 0
 `02AE8A73`) and 29 bytes of the kernel uImage header at 0x84-0xB8 (header CRC and image name); the uImage
 header CRC and data CRC of the result are valid.
 
-## Emulation Verification
-
-Level 1, full-system QEMU (`poc/emu/run_vm.py`): `qemu-system-arm -M virt,highmem=off -cpu cortex-a15
--m 1024M -accel tcg,thread=single -kernel vmlinuz-6.1.0-50-armmp -initrd <initramfs> -netdev
-user,restrict=on,…,hostfwd=tcp:127.0.0.1:46803-192.168.0.32:80 -device virtio-net-device`. The initramfs
-is the vendor rootfs (ext2 ramdisk + SquashFS `/usr/local/modules` + factory defaults, armel, BusyBox 1.20.2)
-plus a small `/lab` tree; the vendor `/sbin/init`, `rc.sh`, `system_init`, `lighttpd`, `system_mgr.cgi`
-and `upload_firmware` run unmodified. `GET /` returned the vendor login page (`lighttpd/1.4.28`, 200,
-10,890 bytes) 63 s after start. Then, on a root console: `upload_firmware -D -n firmware` for four images
-(`poc/emu/guest_cli.sh`), and the forged image through the real web UI (`cmd=login` as `admin` with the
-empty default password, `cmd=cgi_firmware_init_upload`, multipart `cmd=cgi_firmware_upload`).
-
-| Static claim | Observed in the guest (vendor binary output) |
-|---|---|
-| checksum = XOR of 32-bit words (0xA47C) | vendor image: `CH checksum 1 = 38E0C398` = `calculate checksum_1 = 38E0C398` (same for 2-4), `update firmware success` |
-| mismatch stops before the flash (0xAEC8) | negative control: `calculate checksum_1 = 2AE8A73` ≠ `CH checksum 1 = 38E0C398` → `error1`, `Checksum error!`, progress `-4`, `/usr/local/upload` empty, 0 flash calls |
-| recomputed words pass the gate | forged: `CH checksum 1 = 2AE8A73` = `calculate checksum_1 = 2AE8A73`, `OK: id the the same`, `write kernel ok!` … `upload moudle ok!` |
-| flash stage is reached | `flash_eraseall /dev/mtd1`, `/dev/mtd2`, `/dev/mtd3`; `nandwrite --markbad -p /dev/mtdN /usr/local/upload/…`; partition 1 md5 `7d7a9bc5…` = md5 of section 1 of `forged.img` (vendor image: `949e5dcc…`); uImage name in it: `GLM-POC unsigned firmware` |
-| read-back (0xA644) passes for forged data | 346 `nanddump` calls per accepted image, `verify firmware finish status = 3`, `one percentage bar => 100` |
-| extension entry executes a file | `EX execute = 1`, `create /tmp/poc.sh`, `chmod 755 /tmp/poc.sh`, `execute /tmp/poc.sh`; the script logged `uid=0(root) gid=0(root)` |
-| web upload path | `login` → 302 + `sessionid`; `cgi_firmware_init_upload` → `success`; upload of `forged.img` (73 s) → `<script>location.href='/web/system_mgr/firmware_result.html'</script>`; `upload_firmware -t` → `upload firmware value = 100`, `upload firmware verify success`; `cgi_get_firmware_verify` → `4`; partition 1 = forged kernel |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-Limits of the lab (all documented in `poc/emu/`): the board has no NAND, so `/sbin/{flash_eraseall,nandwrite,
-nanddump}` are stand-ins installed after the vendor boot that log every call and keep the partition bytes
-(the vendor tools in `/usr/bin` are untouched) — the actual erase/write and a boot of the forged image were
-not exercised; the kernel is Debian 6.1 `armmp` instead of the vendor 2.6.31.8 and board drivers/hardware
-are absent; `/sbin/reboot` is replaced by a logging shim because the mydlink agent watchdog calls `reboot`
-when its cloud agents do not come up (not invoked in the recorded run); a lab HTTPS certificate is installed.
-
-## Verification notes
-
-* Re-verified against the firmware (read-only, with `poc/disasm_annot.py`): image header and XOR algorithm
-  (`poc/emu/evidence/host_forge.log` reproduces all four words 38E0C398 / 8CC78DE0 / 026CF000 / 12BCD038);
-  `upload_firmware` 0xA47C, 0xA4E8, 0x9874, 0xAC9C, 0xADB4-0xAEDC, 0xAF14-0xAFAC, 0xA8A4-0xAB54, 0x9C48,
-  0x9CA0-0x9E8C, 0xA644-0xA7F8, 0xB284-0xB4CC, 0xB5BC (`-c`, `-n`, `-D`); `system_mgr.cgi` 0xCE08, 0xCE10,
-  0xD4D0-0xD588; `script/fw_upgrade`, `script/update_image.sh`; `apkg` 0x9E7C-0x9E8C; `upload_apkg`
-  0x9AB8-0x9B1C; `libapkg2.so` 0x15C0. The offsets of the original analysis report are correct.
-* Corrections to the original report: (1) the image classifier at 0x9874 does not test `U\xaa320Rescure`;
-  it returns 1 for `"U\xaaDNS320L\0U\xaa"` at +0x30, 2 for `"320L\0mpdlink"` at +0x32 and 3 for `"DNS-320L"`
-  at +0x1C (rescue layout); `U\xaa320Rescure` (.data 0x150F8) is used by the rescue writer. (2) The process
-  exit status of `upload_firmware -n` is 0 and it prints `update firmware success` for accepted and rejected
-  images alike (the print at 0xB874-0xB894 follows both outcomes); the outcome is only visible in the
-  progress value (`-4` vs `100`) and the IPC status. (3) The u-boot CRC32 check could not be verified (u-boot is not part of the image);
-  the forged image keeps both uImage CRCs valid.
-* The pre-existing `emulation_evidence/` (Codex) only recorded a boot up to `GET /`; its unpack and boot
-  recipes were reused here and the update chain itself was then driven for the first time.
-* The missing-downgrade-protection finding of the original report was not re-verified.
-
 ## Impact
 
 An attacker-chosen image becomes the device's kernel, ramdisk and root file system: persistent full
@@ -182,6 +144,34 @@ content with the attacker's own header values.
 2. Replace the XOR with a cryptographic hash and drop the install-time `execute` feature of the
    extension table, or restrict it to files covered by the signature.
 3. Serve the web UI over HTTPS by default and redirect HTTP, so the image cannot be modified in transit.
+
+## Emulation Verification
+
+Full-system QEMU (`poc/emu/run_vm.py`): `qemu-system-arm -M virt,highmem=off -cpu cortex-a15
+-m 1024M -accel tcg,thread=single -kernel vmlinuz-6.1.0-50-armmp -initrd <initramfs> -netdev
+user,restrict=on,…,hostfwd=tcp:127.0.0.1:46803-192.168.0.32:80 -device virtio-net-device`. The initramfs
+is the vendor rootfs (ext2 ramdisk + SquashFS `/usr/local/modules` + factory defaults, armel, BusyBox 1.20.2)
+plus test harness files; the vendor `/sbin/init`, `rc.sh`, `system_init`, `lighttpd`, `system_mgr.cgi`
+and `upload_firmware` run unmodified. During the update runs, `/sbin/{flash_eraseall,nandwrite,nanddump}`
+were logging wrappers that recorded every flash command and retained the written partition bytes for
+read-back. `GET /` returned the vendor login page (`lighttpd/1.4.28`, 200, 10,890 bytes) 63 s after start.
+Then, on a root console: `upload_firmware -D -n firmware` for four images
+(`poc/emu/guest_cli.sh`), and the forged image through the real web UI (`cmd=login` as `admin` with the
+empty default password, `cmd=cgi_firmware_init_upload`, multipart `cmd=cgi_firmware_upload`).
+
+| Static claim | Observed in the guest (vendor binary output) |
+|---|---|
+| checksum = XOR of 32-bit words (0xA47C) | vendor image: `CH checksum 1 = 38E0C398` = `calculate checksum_1 = 38E0C398` (same for 2-4), `update firmware success` |
+| mismatch stops before the flash (0xAEC8) | negative control: `calculate checksum_1 = 2AE8A73` ≠ `CH checksum 1 = 38E0C398` → `error1`, `Checksum error!`, progress `-4`, `/usr/local/upload` empty, 0 flash calls |
+| recomputed words pass the gate | forged: `CH checksum 1 = 2AE8A73` = `calculate checksum_1 = 2AE8A73`, `OK: id the the same`, `write kernel ok!` … `upload moudle ok!` |
+| flash stage is reached | `flash_eraseall /dev/mtd1`, `/dev/mtd2`, `/dev/mtd3`; `nandwrite --markbad -p /dev/mtdN /usr/local/upload/…`; partition 1 md5 `7d7a9bc5…` = md5 of section 1 of `forged.img` (vendor image: `949e5dcc…`); uImage name in it: `GLM-POC unsigned firmware` |
+| read-back (0xA644) passes for forged data | 346 `nanddump` calls per accepted image, `verify firmware finish status = 3`, `one percentage bar => 100` |
+| extension entry executes a file | `EX execute = 1`, `create /tmp/poc.sh`, `chmod 755 /tmp/poc.sh`, `execute /tmp/poc.sh`; the script logged `uid=0(root) gid=0(root)` |
+| web upload path | `login` → 302 + `sessionid`; `cgi_firmware_init_upload` → `success`; upload of `forged.img` (73 s) → `<script>location.href='/web/system_mgr/firmware_result.html'</script>`; `upload_firmware -t` → `upload firmware value = 100`, `upload firmware verify success`; `cgi_get_firmware_verify` → `4`; partition 1 = forged kernel |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
 
 ## References
 

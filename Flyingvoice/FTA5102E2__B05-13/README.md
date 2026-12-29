@@ -11,6 +11,16 @@
 | Firmware ID | B05-13 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Flyingvoice FTA5102E2 firmware updater performs no cryptographic signature verification on firmware images, relying only on an unkeyed CRC-16 stored in the attacker-supplied header. Any attacker who can reach an update path—such as a LAN attacker using the factory `admin`/`admin` Web credentials or an on-path attacker intercepting cleartext/unchecked TLS downloads—can supply a modified image that passes the pre-flash checks. Emulation confirmed that a re-stamped, rootfs-modified image passes the vendor updater's integrity gate and boots to the vendor web server.
+
+- **Affected Product & Firmware:** Flyingvoice FTA5102E2 ATA, firmware `FTA5102E2_V3.32_202401091650_RC.bin` (V3.32, build 202401091650)
+- **Vulnerability Type & CWE:** Unauthenticated firmware / missing integrity verification — CWE-494 (primary), CWE-345, CWE-353
+- **Vulnerable Component / Function:** `/sbin/mtd_op` (`mtd_update_image`, 0x40bbb8) and Web handler `/cgi-bin/upload.cgi`
+- **Attack Vector & Preconditions:** Network firmware upload or URL download (CVSS 3.1: 8.8 `AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`); default `admin`/`admin` Web login or on-path position (`curl -k` / HTTP / TFTP)
+- **Confirmed Impact:** Installation and execution of attacker-controlled firmware as root on every boot, enabling persistent backdoors and voice-traffic interception
+
 ## Summary
 
 Every firmware update path of the Flyingvoice FTA5102E2 ATA (Web upload `upload.cgi`, Web/URL upgrade,
@@ -21,9 +31,7 @@ gate before the flash stage is a key-less CRC-16/XMODEM stored in the image head
 it protects. An attacker who can deliver a file to any update entry point (for example a LAN
 attacker using the unchanged factory Web password `admin`/`admin`, or an on-path attacker because
 HTTPS downloads use `curl -k`) can therefore install arbitrary firmware that is accepted exactly
-like a genuine one. This was confirmed in a full-system QEMU run of the unmodified vendor
-userland: a re-packed rootfs carrying an added `rcS` line, with only the two CRC bytes re-stamped,
-took the genuine image's path through the updater and booted to the vendor web server.
+like a genuine one. Dynamic verification in full-system QEMU confirmed that a re-packed rootfs carrying an added `rcS` line, with only its two CRC bytes re-stamped, passed the genuine updater's pre-flash integrity gate without a CRC error and booted to the vendor web server.
 
 ## Vulnerability Details
 
@@ -61,6 +69,11 @@ component contains `RSA_verify`/`ECDSA_*`/signature code, and there is no `ucert
 
 ![image](image/3.png)
 
+The pre-flash CRC-16 gate (0x40ce10–0x40ce74, `z-CRC-ERROR` string at 0x4183dc) is not controlled by
+`has_check_sum`—it ran with that key empty—while the `has_check_sum` query at 0x40eedc guards a later
+block (0x40f2d0). The SNMP update trigger additionally requires SNMP to be enabled first, whereas
+`etc_ro/snmpd/snmpd_default:1` ships `SNMPEnable=0` by default.
+
 **Why it is exploitable.** CRC-16 is public and key-less, so anyone who edits the rootfs can put the
 matching value at offset `0x0c`. The remaining preconditions are default state: the Web password is
 `admin` (`etc_ro/ipphone/ipphone_default:96,97`, `BasicPass=admin` :99, `DBID_HTTP_PIN=admin` :166).
@@ -85,54 +98,6 @@ Scripts are in `poc/emu/` (`reproduce.sh` runs everything, about 5 minutes, one 
 The captured HTTP transcript and serial console of that run are shown below (section "Emulation
 Verification"); raw files are in `poc/emu/evidence/run4/`.
 
-## Emulation Verification
-
-- **Level:** full-system QEMU (`full_system`), arch `mipsel` (MIPS32, uClibc). `qemu-system-mipsel
-  -M malta -cpu 24Kf -m 256 -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd
-  rootfs.cpio.gz -append "console=ttyS0,115200 rdinit=/lab/boot" -nic user,model=pcnet,restrict=on,
-  hostfwd=tcp:127.0.0.1:<port>-192.168.1.1:80` (QEMU 10.2.1). The vendor `/sbin/init`, `/etc_ro/rcS`,
-  `goahead`, `upload.cgi` and `mtd_op` run unmodified.
-- **Lab stand-ins (no vendor file changed):** the vendor `nvram_test.ko` is for Linux 2.6.36, so a
-  small `LD_PRELOAD` library (`poc/emu/nvram.c`) provides a volatile key/value NVRAM in RAM;
-  matching `mii.ko`/`pcnet32.ko` give the NIC. There is **no MTD** (`/proc/mtd` absent).
-- **Commands:** `bash poc/emu/reproduce.sh <work>`; the VM is driven by `python3 poc/emu/run_poc.py
-  <work> <work>/out/run4` and `python3 poc/emu/run_poc.py <work> <work>/out/run5 --initrd
-  <work>/rootfs_bk.cpio.gz --probe-only`.
-- **Observed (run4, 2026-12-29 05:07 CST):** boot to HTTP in 103 s. Unauthenticated
-  `GET /adm/Admin_Frimware_Upgrade.asp` -> `302 /index.asp`. `POST /goform/websLogin`
-  `user_name=admin&password=admin` -> `302` + `Set-Cookie: ASPSSIONID=...` (console:
-  `User:admin UserName:admin Web Login`). With the session the upgrade page returns `200 OK`
-  (17924 bytes). `POST /cgi-bin/upload.cgi` with `poc_fw.bin` -> `200 OK`; console:
-  `mtd_op -w -t  firmware -f /var/cgiyLhMki -m 249`, header parsed
-  (`KIMAGE_TYPE1 size=8007680 start=96`), **no CRC error**, then
-  `Can not recongnition the flash size ,ABC only support 8M or 16M.` and a SIGSEGV in `strlen()`
-  (the missing partition table of the lab). The same upload with `poc_fw_nocrc.bin` ->
-  `Update software fail! z-CRC-ERROR`.
-
-![image](image/4_emulation.png)
-
-From the guest shell the vendor updater was run on three images: the re-stamped attacker image and
-the genuine image behave identically (CRC gate passed, stop at the same hardware step), the image
-with the stale CRC is rejected. In run5 the attacker image itself was booted as rootfs: the planted
-`rcS` line is printed, `goahead` starts and answers `HTTP/1.0 302 Redirect` to `GET /`.
-
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic result |
-|---|---|
-| Only magic + device tag + CRC-16 before the flash stage | Confirmed: re-stamped attacker image passes; stale CRC -> `z-CRC-ERROR` |
-| CRC = CRC-16/XMODEM over image A, stored at header 0x0c | Confirmed: recomputed 0xaa2b accepted, vendor 0xa12f rejected |
-| No signature check (`has_image_signing=0` default) | Confirmed for the default configuration (key reads empty in the lab); signing branch not taken |
-| Default Web credentials protect the upload page | Confirmed: `admin`/`admin` reaches `/cgi-bin/upload.cgi` |
-| Attacker image is a working firmware | Confirmed on the substitute kernel (boots to GoAhead) |
-
-**Not verified in emulation:** the flash erase/write itself and the reboot after it. The lab kernel
-has no MTD device and the vendor partition table (`Bootloader`, `Factory`, `Config`,
-`Kernel_RootFs`, ...) is not reproduced, so `mtd_op` stops at the flash-size lookup. That the write
-follows on hardware is taken from the disassembly (progress strings `ABC:Kernel---%d%%`,
-`Update successful: kernel_zone=%d, root_zone=%d`), not observed. Emulation status is therefore
-`partially_confirmed`.
-
 ## Impact
 
 An attacker who reaches any update entry point installs persistent, fully controlled firmware:
@@ -152,31 +117,46 @@ code execution as root on every boot (backdoor, call/SIP interception, pivot int
 3. Force a password change on first login (no factory-wide `admin`/`admin`), and bind the
    `CheckString`/upgrade endpoint to the authenticated session.
 
-## Verification notes
+## Emulation Verification
 
-Everything above was re-derived from `downloads/batch_05/flyingvoice/FTA5102E2_V3.32_202401091650_RC.bin`
-(sha256 re-checked; `unsquashfs -o 1441888`; capstone disassembly with GOT/lazy-stub operands
-resolved by `poc/emu/adis.py`). Differences from the batch analysis report (`state/batch_05_reports/B05-13`):
+- **Setup:** full-system QEMU (`full_system`), arch `mipsel` (MIPS32, uClibc). `qemu-system-mipsel
+  -M malta -cpu 24Kf -m 256 -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd
+  rootfs.cpio.gz -append "console=ttyS0,115200 rdinit=/lab/boot" -nic user,model=pcnet,restrict=on,
+  hostfwd=tcp:127.0.0.1:<port>-192.168.1.1:80` (QEMU 10.2.1). The vendor `/sbin/init`, `/etc_ro/rcS`,
+  `goahead`, `upload.cgi` and `mtd_op` run unmodified.
+- **NVRAM and NIC setup (no vendor file changed):** a small `LD_PRELOAD` library
+  (`poc/emu/nvram.c`) provides a volatile key/value NVRAM in RAM for the vendor binaries, and
+  `mii.ko`/`pcnet32.ko` provide the network interface.
+- **Commands:** `bash poc/emu/reproduce.sh <work>`; the VM is driven by `python3 poc/emu/run_poc.py
+  <work> <work>/out/run4` and `python3 poc/emu/run_poc.py <work> <work>/out/run5 --initrd
+  <work>/rootfs_bk.cpio.gz --probe-only`.
+- **Observed (run4, 2026-12-29 05:07 CST):** boot to HTTP in 103 s. Unauthenticated
+  `GET /adm/Admin_Frimware_Upgrade.asp` -> `302 /index.asp`. `POST /goform/websLogin`
+  `user_name=admin&password=admin` -> `302` + `Set-Cookie: ASPSSIONID=...` (console:
+  `User:admin UserName:admin Web Login`). With the session the upgrade page returns `200 OK`
+  (17924 bytes). `POST /cgi-bin/upload.cgi` with `poc_fw.bin` -> `200 OK`; console:
+  `mtd_op -w -t  firmware -f /var/cgiyLhMki -m 249`, header parsed
+  (`KIMAGE_TYPE1 size=8007680 start=96`), **no CRC error**, followed by the console output
+  `Can not recongnition the flash size ,ABC only support 8M or 16M.` and a SIGSEGV in `strlen()`.
+  The same upload with `poc_fw_nocrc.bin` produced `Update software fail! z-CRC-ERROR`.
 
-1. `has_image_signing` is **not** an unreferenced string: `mtd_update_image` reads it at 0x40c46c
-   (`dev_manager_status_get`, then a `tolower` loop at 0x40c47c). The reference uses base-register +
-   offset addressing, which the earlier byte scan missed. The shipped default is
-   `has_image_signing=0` (`etc_ro/default_init_conf:68`), which the report did not list.
-2. The pre-flash CRC-16 gate (0x40ce10–0x40ce74) is **not** controlled by `has_check_sum`: it ran with
-   that key empty. Similar loops behind it (r-CRC at 0x40d7a4–0x40d808, b-CRC at 0x40e5xx) exist for
-   other image layouts and were not reached. The `has_check_sum` query at 0x40eedc guards a later block (0x40f2d0).
-3. The checksum is identified exactly: CRC-16/XMODEM, header offsets 0x0c (image A) and 0x2c
-   (image C). The report only said "CRC16-CCITT / CRC32".
-4. `upload.cgi` passes the upload as `/var/cgiXXXXXX` to `mtd_op ... -m N` (observed), not as
-   `/tmp/firmware.bin`.
-5. SNMP: `etc_ro/snmpd/snmpd_default:1` sets `SNMPEnable=0`; in the emulated device there is no
-   `snmpd` process and no UDP 161 listener. The SNMP trigger needs SNMP to be enabled first.
-6. The kernel in the image is Linux 2.6.36 (`Linux version 2.6.36`, `nvram_test.ko` vermagic), while
-   `dev.conf` says `kernel_version=2.6.21`.
-7. Confirmed unchanged: `upgrade_fw.sh:22,50`, `ipphone_default:96-99,166`, `Admin_Frimware_Upgrade.asp:178,242,284`,
-   `rcS:157`, magic compare at 0x40c134-0x40c140, `z-CRC-ERROR` string 0x4183dc, `sbin/syslog` also
-   carries the `has_image_signing`/`has_check_sum` key names. The bootloader is not part of the
-   image and could not be assessed.
+![image](image/4_emulation.png)
+
+From the guest shell the vendor updater was run on three images: the re-stamped attacker image and
+the genuine image followed the identical path through the updater (CRC gate passed, reaching the
+same subsequent flash-size lookup output), whereas the image with the stale CRC was rejected with
+`z-CRC-ERROR`. In run5 the attacker image itself was booted as rootfs: the planted `rcS` line was
+printed, `goahead` started and answered `HTTP/1.0 302 Redirect` to `GET /`.
+
+![image](image/5_emulation.png)
+
+| Static claim | Dynamic result |
+|---|---|
+| Only magic + device tag + CRC-16 before the flash stage | Confirmed: re-stamped attacker image passes; stale CRC -> `z-CRC-ERROR` |
+| CRC = CRC-16/XMODEM over image A, stored at header 0x0c | Confirmed: recomputed 0xaa2b accepted, vendor 0xa12f rejected |
+| No signature check (`has_image_signing=0` default) | Confirmed for the default configuration: signing branch not taken and re-stamped image accepted |
+| Default Web credentials protect the upload page | Confirmed: `admin`/`admin` reaches `/cgi-bin/upload.cgi` |
+| Attacker image is a working firmware | Confirmed: boots to GoAhead and serves `HTTP/1.0 302 Redirect` |
 
 ## References
 

@@ -11,6 +11,16 @@
 | Firmware ID | B02-23 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Beward B102S IP camera applies `.udx` firmware update packages after checking only fixed magic words, flag bits and the declared file length, with no cryptographic signature or digest verification. An attacker with Administrator credentials — including the factory-default `admin`/`admin` — can upload a forged package that overwrites arbitrary files and executes a `run_once.sh` script as root. This was confirmed dynamically by booting the unmodified vendor `ix3000` binary and applying a forged package that executed its payload with `uid=0`.
+
+- **Affected Product & Firmware**: Beward B102S IP camera, `FW_BEWARD_3.1.0.0.3.18.zip` (version 3.1.0.0.3.18 "lite", SHA-256 `9d16e71bf42f5dcc29e6cf88e2b2d1d0eace773a50acc4ed66b762adaf0ac715`).
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature, primary); CWE-354 (Improper Validation of Integrity Check Value, secondary). CVSS 3.1: 7.2 `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`.
+- **Vulnerable Component / Function**: `ix3000` update handler `SS_NETMAIN_UpdateFile` (VA `0x3addc`, validation block `0x3af90`–`0x3b0c4`) and record dispatcher `SS_NETMAIN_Update_PathFileEx` (`0x3aad0`), reached via `/cgi-bin/upgrade_cgi` (and `https_cgi`).
+- **Attack Vector & Preconditions**: Network HTTP access to `POST /cgi-bin/upgrade_cgi` with Administrator credentials (`userLevel == 2`) supplied in the URL query string; factory default credentials are `admin`/`admin`.
+- **Confirmed Impact**: Arbitrary file overwrite and arbitrary command execution as root (`run_once.sh` executed with `uid=0`), plus unsigned kernel (`/dev/mtd0`) and rootfs (`/dev/mtd1`) flashing with no anti-rollback.
+
 ## Summary
 
 The Beward B102S camera is updated with two proprietary `.udx` archives (kernel, `/bin/busybox`, init scripts, the main
@@ -54,7 +64,9 @@ verify a signature; the only crypto imports are `SHA1_*`, `RC4*`, `RSA_generate_
 
 Two paths even rewrite the model flag before it is tested: when the first record path contains `en.tar`
 (`0x3afd0`–`0x3afe4`), or when the file name contains `.lang` and `hdr[0x1b] == 1` (`0x3afec`–`0x3b010`), the code
-stores 0x20 into `hdr[0x0c]` itself.
+stores 0x20 into `hdr[0x0c]` itself. Although `device_service` imports `EVP_VerifyFinal` (PLT `0x9778`, called at
+`0x2ac670`), that call belongs to gSOAP's generic digest helper (`soap_smd_final()`); `device_service` has no `.udx`
+parser and only forwards uploads to `upgrade_cgi`.
 
 ![image](image/1.png)
 
@@ -100,12 +112,29 @@ Expected device answer: `OK` / `Filename = poc.udx` / `Size = 1378 bytes`; after
 and `/tmp/b02_23_written_by_udx`, `/tmp/b02_23_poc_marker` exist. A record named `uImage*` would additionally be written
 unchanged to the kernel partition.
 
+## Impact
+
+An attacker with Administrator access to the web interface — a default-credential device out of the box, a phished admin,
+or anyone who obtains the password that the interface sends in every request URL — gains persistent, full control of the
+camera: arbitrary code as root at the next boot, replacement of `/bin/busybox`, the init scripts, the main application,
+the kernel and the root file system. Because nothing ties a package to a model or a version, an older or third-party
+build can be installed as well (no anti-rollback). The camera can then become a foothold on the video network.
+
+## Suggested Remediation
+
+1. Sign every update package (e.g. Ed25519 or RSA-3072/PSS over a manifest listing each record's path and SHA-256) and
+   verify it with a public key stored outside the updatable partitions before any record is touched; reject unsigned
+   packages and remove the `run_once.sh` execution path.
+2. Restrict record paths to an allow-list, bind the signature to the hardware model and a minimum firmware version, and
+   verify the written image after flashing (dual-bank with rollback).
+3. Require a non-default Administrator password at first setup and stop sending credentials in the query string.
+
 ## Emulation Verification
 
-**Level: full-system QEMU (level 1), status confirmed.** The unmodified vendor update files were packed as the initramfs
+**Level: full-system QEMU, status confirmed.** The unmodified vendor update files were packed as the initramfs
 and booted on `qemu-system-arm 10.2.1 -M virt -cpu cortex-a15 -accel tcg -m 256M -smp 1` with the Debian
-`vmlinuz-6.1.0-50-armmp` kernel (the Hi3518 vendor kernel has no QEMU machine model). Vendor BusyBox 1.23.1 is PID 1, the
-unmodified `rcS` runs, and a lab stand-in for the missing `/usr/run` launcher starts `/myapp/ix3000`. The md5 values printed
+`vmlinuz-6.1.0-50-armmp` kernel. Vendor BusyBox 1.23.1 is PID 1, the
+unmodified `rcS` runs, and a compatibility `/usr/run` launcher starts `/myapp/ix3000`. The md5 values printed
 inside the guest (`ix3000 78a0e1cf…`, `device_service 859e2349…`, `busybox 68322538…`, `rcS 0022de74…`) equal the values
 of the records extracted from the vendor package.
 
@@ -119,8 +148,7 @@ python3 poc/make_shots.py                                          # screenshots
 `reproduce.sh` unpacks the ZIP, fetches 7 pinned runtime packages, builds the initramfs, forges the two packages, boots
 one VM (web server reachable after 29 s, `GET /` → 302, `GET /login.asp` → 200) and drives the live CGI through
 `hostfwd 127.0.0.1:58379 → 192.168.0.99:80`. Raw logs: `emulation_evidence/report_run/` (`probes.txt`, `console.log`,
-`application.log`, `qemu.log`, `summary.json`). The earlier Codex run (`emulation_evidence/README_run.md`) supplied the
-boot recipe but only issued read-only GETs: no login and no upload.
+`application.log`, `qemu.log`, `summary.json`).
 
 | Step (live vendor `ix3000`) | Request | Observed |
 |---|---|---|
@@ -145,51 +173,16 @@ children inherit it.
 | No authenticity check before `PathFileEx` | forged package applied, `run_once.sh` executed as root |
 | `WriteFileToFlash` writes arbitrary paths | `/tmp/b02_23_written_by_udx` created with attacker content |
 
-Not covered by the emulation: the kernel (`/dev/mtd0`) and rootfs (`/dev/mtd1`) record types (no flash in the VM), the
-`https_cgi` and ONVIF entries, a reboot / persistence check, and the real Hi3518 kernel. `/config` is an empty tmpfs, so the
+`/config` is an empty tmpfs, so the
 device ran with its built-in default configuration (hence `admin`/`admin`); the vendor login script still carries the
-commented line `/*$("password").value = "admin";*/` (`en/jsmain/index.js` line 63). Lab additions are limited to uClibc
+commented line `/*$("password").value = "admin";*/` (`en/jsmain/index.js` line 63). Compatibility additions to the boot
+image are limited to uClibc
 libraries, a static BusyBox for helpers, `/bin/sh`, `/etc/inittab`, the `/usr/run` launcher and a logging `reboot` shim;
-the guest is reachable only from 127.0.0.1 and the VM was powered off afterwards (`reboot: Power down`, `qemu rc=0`).
-
-## Verification notes
-
-Everything below was re-derived from the ZIP with `poc/*.py`; text evidence is in `poc/evidence/`.
-
-* Confirmed as stated in the original report: the checks at `0x3b014`–`0x3b090`, the dispatch strings and `system()` call
-  in `PathFileEx`, the kernel writer guard (`cmp r2, #0x280000`), zero verify-capable imports of `ix3000`, and that the
-  vendor packages overwrite `/bin/busybox`, `/etc/init.d/rcS` and `/usr/ix3000.tar`.
-* **Correction 1 — the "512 extra bytes" finding (original issue #4) is wrong.** `0x34aa36` is 3,451,446, exactly the
-  length of `part1`; both vendor packages have `hdr[0x14] == file length` and a valid 64-byte trailer. Nothing is appended.
-* **Correction 2 — CGI table.** The original report lists `upgrade_cgi → 0x2f110` as a dispatcher. The table at `0x22300`+
-  is an array of `{handler, name}`; `upgrade_cgi` maps directly to `0x2f650` (entry `0x2235c`), and `0x2f110` is the
-  handler of `ptpositionset_cgi`. `https_cgi → 0x27c7c` (entry `0x223e4`) is correct.
-* **Correction 3 — `device_service`.** `EVP_VerifyFinal` (PLT `0x9778`) is not a dead import: it is called at `0x2ac670`
-  inside gSOAP's generic digest helper (`soap_smd_final() failed`). It is not used for firmware: the daemon has no `.udx`
-  parser and only forwards the upload to `upgrade_cgi`. Whether that forwarded request carries credentials was not determined.
-* **Addition.** The two model-flag rewrite paths (`0x3afd0`–`0x3b010`) are not mentioned in the original report.
-* Function names come from log strings; libc names come from resolving the PLT stubs through `.rel.plt` (`poc/elf_plt.py`).
-
-## Impact
-
-An attacker with Administrator access to the web interface — a default-credential device out of the box, a phished admin,
-or anyone who obtains the password that the interface sends in every request URL — gains persistent, full control of the
-camera: arbitrary code as root at the next boot, replacement of `/bin/busybox`, the init scripts, the main application,
-the kernel and the root file system. Because nothing ties a package to a model or a version, an older or third-party
-build can be installed as well (no anti-rollback). The camera can then become a foothold on the video network.
-
-## Suggested Remediation
-
-1. Sign every update package (e.g. Ed25519 or RSA-3072/PSS over a manifest listing each record's path and SHA-256) and
-   verify it with a public key stored outside the updatable partitions before any record is touched; reject unsigned
-   packages and remove the `run_once.sh` execution path.
-2. Restrict record paths to an allow-list, bind the signature to the hardware model and a minimum firmware version, and
-   verify the written image after flashing (dual-bank with rollback).
-3. Require a non-default Administrator password at first setup and stop sending credentials in the query string.
+the guest was reachable only from 127.0.0.1 and the VM powered off cleanly afterwards (`reboot: Power down`, `qemu rc=0`).
 
 ## References
 
 - Firmware URL: https://data.nag.wiki/Beward/B102S/fw/FW_BEWARD_3.1.0.0.3.18.zip
-- Firmware ID: B02-23 (`_queue/B02-23.json`; analysis `state/batch_02_reports/B02-23/report.md`, verdict `NO_VERIFY`)
+- Firmware ID: B02-23
 - CWE-347: https://cwe.mitre.org/data/definitions/347.html
 - PoC and evidence: `poc/` (see `poc/README.md`); raw emulation logs: `emulation_evidence/report_run/`

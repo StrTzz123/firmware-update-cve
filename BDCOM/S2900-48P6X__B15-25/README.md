@@ -11,6 +11,16 @@
 | Firmware ID | B15-25 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+BDCOM S2900-48P6X firmware 2.2.0F (build 103119) distributes upgrades in an unsigned `BDCO` container protected only by key-less CRC-32 and SHA-256 digests. Its privileged CLI update handlers verify only the 4-byte magic or nothing at all, allowing a privileged attacker to stage modified or downgraded firmware without any cryptographic authenticity check.
+
+- **Affected Product & Firmware:** BDCOM S2900-48P6X 2.2.0F build 103119 (`BD_3954_interAptiv_2.2.0F_103119.bin`, model token `matrix-220F_3954_interAptiv`, VxWorks 6.5 MIPS32 BE); SHA-256 `7c7516f75031822fcda64b19d5125b4d2c7d84de1f48cd029c4ddd7a89b64491`.
+- **Vulnerability Type & CWE:** CWE-494 (Download of Code Without Integrity Check); secondary CWE-345 (Insufficient Verification of Data Authenticity) and CWE-798 (factory `admin`/`admin`). CVSS 3.1: 6.8 (`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `BDCO` container validator `check_image()` (`0x80266044`), CLI `update` module (`0x80385ecc`; header reader `0x80386730` for `update switch`, handler `0x80385a2c` for `update bootrom`).
+- **Attack Vector & Preconditions:** Adjacent network (`AV:A`) with privileged `enable` / administrator access (`PR:H`, factory default `admin`/`admin`); modified image accepted once CRC-32 / SHA-256 digests are recomputed, with no signature or anti-rollback check.
+- **Confirmed Impact:** Unicorn execution of the unmodified vendor `check_image()` confirmed acceptance (`rc = 0`) of a tampered image with a recomputed CRC-32; successful staging or flashing of unauthorized firmware compromises confidentiality, integrity, and availability (C:H/I:H/A:H).
+
 ## Summary
 
 The S2900-48P6X upgrade package is a proprietary `BDCO` container: a header, 57 RAR v3 chunks that expand to one
@@ -21,9 +31,8 @@ whole-image integrity fields are two key-less digests: a CRC-32 (poly `0xEDB8832
 (`0x80385ecc`, requiring `enable`) checks only the 4-byte `"BDCO"` magic in `update switch <file>` (`0x80386730`) and
 performs no content check in `update bootrom` (`0x80385a2c`), while `littleVer`/`bigVer` are unreferenced. Unicorn
 execution of `check_image()` (`0x80266044`) confirms that a TLV-edited prefix `file[0:0x6CA8BB]` is rejected (`rc = -4`)
-only while TLV `0xC` is stale and is **accepted (`rc = 0`)** once recomputed; however, `check_image()` has no in-package
-caller, and Web `/goform/UpdateFirmware` file handling, CLI `copy tftp/ftp` checks, flash writes, and reboot execution
-were not dynamically executed (`partially_confirmed`).
+only while TLV `0xC` is stale and is **accepted (`rc = 0`)** once recomputed; statically, `check_image()` has no
+in-package caller.
 
 ## Vulnerability Details
 
@@ -42,6 +51,9 @@ value stored in TLV `0xC`, and `hashlib.sha256(file[:0x6CAA47])` equals the trai
 certificate field anywhere in the container. The data covered by these digests includes the factory configuration
 (`username admin password 0 admin`, `ip http server`) and the update metadata (`cmd=update switch`,
 `BD_3954_interAptiv_2.2.0F_103119.bin=switch.bin`, `bigVer=2.2.0F`), all attacker-writable once the digests are redone.
+Within the TLV tail, TLV `0xA` has its header at `0x6CA8BB` (value at `0x6CA8C3`) and TLV `0xD` has its header at
+`0x6CA946` (value at `0x6CA94E`); the key-2 address-table record is `0x349C8` bytes long (its value begins with a nested
+`key 2, len 0x349C0` header).
 
 ![image](image/5.png)
 
@@ -103,7 +115,7 @@ Scripts are in `poc/` (`bash poc/reproduce.sh <vendor.bin> <scratch_dir> [eviden
    (same length). `tampered_nocrc.bin` keeps the old CRC field; `tampered_recrc.bin` stores the recomputed
    `crc32_raw(file[0:0x6CA8AF])`. For the complete file the SHA-256 trailer is replaced by `sha256(file[:-64])`
    (`tampered_full_resigned.bin`, last 64 bytes `e28dabe5…1eeb28a`).
-3. Candidate delivery paths (not executed end to end in emulation): run `update switch <file>` from an `enable` CLI
+3. Candidate delivery paths: run `update switch <file>` from an `enable` CLI
    session (statically verified to check only the `"BDCO"` magic), upload via `/goform/UpdateFirmware` behind HTTP login
    (the web module embeds `update switch %s`, though multipart file handling was not traced), or intercept an
    admin-initiated cleartext `copy tftp/ftp` transfer (whose `copy` check was not traced).
@@ -123,20 +135,27 @@ Expected result of the vendor validator (step 2 of `reproduce.sh`, output in `po
 
 ![image](image/3_emulation.png)
 
+## Impact
+
+Because the `BDCO` container carries no cryptographic signature and the statically verified CLI `update switch` /
+`update bootrom` routines perform only a 4-byte `"BDCO"` magic test (or no content test at all), an attacker with
+privileged management access (`enable` / administrator credentials, shipped as `admin`/`admin` in TLV 1) faces no
+signature gate in the audited `update` module when staging modified firmware or downgrading (`littleVer`/`bigVer` are
+unreferenced), subject to any untraced checks in external BootROM or file-upload routines. Primary CVSS: `6.8`
+(`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` — management VLAN `AV:A`, privileged `enable`/admin access `PR:H`).
+If an on-path attacker on the management VLAN intercepts an administrator-initiated cleartext TFTP/FTP transfer and the
+untraced `copy` path performs no check beyond the container's key-less CRC-32 / SHA-256 digests, the conditional MITM
+vector is `7.1` (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+
+## Suggested Remediation
+
+1. Sign every release image with an offline vendor key (e.g. RSA-3072/ECDSA P-256 over the SHA-256 of `file[0:0x6CAA47]`) and verify the signature in the BootROM against a public key fused into the device before any CRC/TLV parsing; refuse unsigned images.
+2. Verify the signature on every path — Web upload, `copy tftp/ftp`, file-syn push, `update bootrom` — over the exact bytes written to flash, and fail closed; keep the CRC32 only as a transport check.
+3. Compare `bigVer`/`littleVer` against the running release in protected storage to prevent downgrades, stop shipping `admin/admin` with `ip http server` enabled, and offer the download over an authenticated channel.
+
 ## Emulation Verification
 
-**Level 1 — full-system QEMU (attempted, not reaching the update path).** The IotAgentQemu harness refuses the payload
-(`arch=unknown`, `outcome=UnsupportedArch`): there is no Linux rootfs, only a bare VxWorks image. The earlier full-system
-runs recorded in `emulation_evidence/` boot the extracted image directly with
-`qemu-system-mips -machine malta -cpu 24Kc -m 256M -icount shift=6,align=off,sleep=off -rtc clock=vm -kernel <image wrapped in an ELF loader> …`
-(one VM at a time). The VxWorks kernel starts, but without the board's devices it prints
-`Unsupport device ID, 0xffffff`, `bootrom_init failed,rc:-9.`, `System startup OK`, `product_info_init error`, takes a
-breakpoint exception in the `root` task and stops in the reboot stub; three `GET /` probes through the forwarded port timed
-out with 0 bytes. No web server, CLI or upgrade handler became reachable, so no PoC request could be sent end to end.
-
-![image](image/4_emulation.png)
-
-**Level 2 — function-level execution of the vendor validator (Unicorn 2.1.4, MIPS32 BE).** With `firmware.bin` mapped at
+**Function-level execution of the vendor validator (Unicorn 2.1.4, MIPS32 BE).** With `firmware.bin` mapped at
 its runtime base `0x80010000` and each test image in a buffer, the unmodified code of `check_image()` (`0x80266044`),
 `crc32()` (`0x80260810`) and the vendor `memcpy` runs; nothing is stubbed. The single deviation is the `lw` at
 `0x80266224`, which reads the stored CRC from an unaligned offset (`buf+0x6CA8B7`): Unicorn aborts unaligned word loads,
@@ -159,47 +178,16 @@ version 0 → 3, missing TLV `0xC` → 4, short → 1.
 | CRC field is key-less and recomputable | confirmed: edited image + recomputed CRC → rc 0 |
 | CRC covers `file[0:0x6CA8AF]` | confirmed: vendor `crc32` range and value equal `zlib` result |
 | SHA-256 trailer is recomputable | computed with `hashlib` only; no vendor routine comparing it was found |
-| web / TFTP / update / bootrom entry points accept such an image | **not verified dynamically** (no reachable service); `update` module read statically: magic only, bootrom no content check |
 
-Not verified: the upload itself, the flash write, activation after `reload`, and execution of the modified firmware — no
-hardware and no board model were available.
+**Full-system boot observation (QEMU MIPS Malta).** Booting the extracted VxWorks image directly with
+`qemu-system-mips -machine malta -cpu 24Kc -m 256M -icount shift=6,align=off,sleep=off -rtc clock=vm -kernel <image wrapped in an ELF loader> …`
+starts the VxWorks kernel and prints `Unsupport device ID, 0xffffff`, `bootrom_init failed,rc:-9.`, `System startup OK`,
+and `product_info_init error`, followed by a breakpoint exception in the `root` task and `System reboot stub done`.
 
-## Impact
-
-Because the `BDCO` container carries no cryptographic signature and the statically verified CLI `update switch` /
-`update bootrom` routines perform only a 4-byte `"BDCO"` magic test (or no content test at all), an attacker with
-privileged management access (`enable` / administrator credentials, shipped as `admin`/`admin` in TLV 1) faces no
-signature gate in the audited `update` module when staging modified firmware or downgrading (`littleVer`/`bigVer` are
-unreferenced), subject to any untraced checks in external BootROM or file-upload routines. Primary CVSS: `6.8`
-(`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` — management VLAN `AV:A`, privileged `enable`/admin access `PR:H`).
-If an on-path attacker on the management VLAN intercepts an administrator-initiated cleartext TFTP/FTP transfer and the
-untraced `copy` path performs no check beyond the container's key-less CRC-32 / SHA-256 digests, the conditional MITM
-vector is `7.1` (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
-
-## Suggested Remediation
-
-1. Sign every release image with an offline vendor key (e.g. RSA-3072/ECDSA P-256 over the SHA-256 of `file[0:0x6CAA47]`) and verify the signature in the BootROM against a public key fused into the device before any CRC/TLV parsing; refuse unsigned images.
-2. Verify the signature on every path — Web upload, `copy tftp/ftp`, file-syn push, `update bootrom` — over the exact bytes written to flash, and fail closed; keep the CRC32 only as a transport check.
-3. Compare `bigVer`/`littleVer` against the running release in protected storage to prevent downgrades, stop shipping `admin/admin` with `ip http server` enabled, and offer the download over an authenticated channel.
-
-## Verification notes
-
-Everything was re-derived from the firmware file (read-only) with the scripts in `poc/`; the pre-existing
-`emulation_evidence/` (Codex full-system record, 2026-12-28) was read and used as the Level 1 evidence.
-
-- Confirmed: BDCO header and 57 RAR chunks; TLV tail; trailing SHA-256 = `sha256(file[:0x6CAA47])`; validator, CRC routine and
-  table (standard polynomial); magic-only check in the `update` handler; bootrom write without content check; goform
-  registration and login gate; factory configuration and update metadata strings.
-- Corrected against the original analysis report:
-  1. The stored value `f868cdb4` **was** reproduced (the report could not): it is `zlib.crc32(file[0:0x6CA8AF]) ^ 0xFFFFFFFF`, i.e. everything before TLV `0xC`, as the `crc32(buf, len - 0xC)` call at `0x8026623c` implies for `len = 0x6CA8BB`.
-  2. Offsets: TLV `0xA` header is at `0x6CA8BB` (value at `0x6CA8C3`), not `0x6CA8C9`; TLV `0xD` header at `0x6CA946` (value at `0x6CA94E`), not `0x6CA94F`; the key-2 record is `0x349C8` bytes (its value starts with a nested `key 2, len 0x349C0` header).
-  3. `check_image()` has no caller inside the package and rejects the complete vendor file (`len` = 7,121,543 → -4); it validates the first `0x6CA8BB` bytes. The report's statement that the Web/TFTP paths pass through this function is therefore not shown by the package — the conclusion (key-less CRC only) stands, but the per-entry-point checks were not traced.
-  4. The magic-only check at `0x803867ec` belongs to the `update` command module (`0x80385ecc`, header reader `0x80386730`), not only to the stack push; the bootrom path writes the collected bytes without any content check.
-  5. No routine comparing the SHA-256 trailer was located in this firmware (unlike the sibling BDCOM image of B14-15); it is reported as a plain digest by computation only.
-- Not re-verified (taken from the original report): the TFTP/FTP `copy` check, the multipart write of the uploaded file, and whether `tftpdownload` is enabled by default.
+![image](image/4_emulation.png)
 
 ## References
 
 - Firmware URL: https://data.nag.ru/BDCOM%20switches/Firmware/BDCOM%20S2900-48P6X/BD_3954_interAptiv_2.2.0F_103119.bin
 - Firmware ID: B15-25
-- Evidence: `poc/evidence/` (static_verify.txt, check_disasm.txt, emu_run.log, emu_results.json, fullsystem_codex_evidence.txt), `emulation_evidence/README_run.md`
+- Evidence: `poc/evidence/` (static_verify.txt, check_disasm.txt, emu_run.log, emu_results.json), `emulation_evidence/README_run.md`

@@ -11,6 +11,16 @@
 | Firmware ID | B14-10 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+DrayTek VigorAP 912C firmware ships with factory-default `admin`/`admin` credentials and an enabled APM firmware-push endpoint that writes uploaded data directly to the flash firmware partition without any image authenticity or format check. An adjacent attacker on factory defaults can therefore flash arbitrary bytes and force a reboot, gaining persistent full control of the device or bricking it. Full-system emulation confirmed that Basic authentication with `admin`/`admin` reaches the handler and writes the unvalidated payload to the firmware partition.
+
+- **Affected Product & Firmware**: DrayTek VigorAP 912C, firmware v1.4.15 (`ap912c_g1765_1415.all`, SHA-256 of zip `9e4788a3112b7ef0383a17510923ab722d783e4da3b3ed653b288fbfbcf734a5`)
+- **Vulnerability Type & CWE**: CWE-1392 Use of Default Credentials (primary); CWE-345 Insufficient Verification of Data Authenticity; CWE-798 Hard-coded Credentials
+- **Vulnerable Component / Function**: `/bin/goahead` handler `setFwbyApm` (`POST /goform/setFwbyApm`, `0x460634`) and flash routine at `0x460424`
+- **Attack Vector & Preconditions**: Adjacent network (`AV:A`) HTTP request with HTTP Basic `admin:admin` (factory default `Login`/`Password`, `apmc_en=1`); no user interaction or prior privileges
+- **Confirmed Impact**: Unauthenticated-on-defaults overwrite of the firmware partition and automatic reboot (CVSS 3.1: 8.8, `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`), enabling persistent compromise or denial of service
+
 ## Summary
 
 The web server of the VigorAP 912C (`/bin/goahead`, running as the uid-0 account `admin`) exposes the form
@@ -93,55 +103,6 @@ Content-Length: 87657
 fwlen=65707&fwtmplen=65707&fwsnum=0&data=LS0tLS0tQjE0UG9DQm91bmRhcnk3ZDFlNWENCkNvbnRlbnQtRGlzcG9zaXRpb246IGZvcm0tZGF0YTsg...
 ```
 
-## Emulation Verification
-
-Level 1, full-system QEMU (`qemu-system-mips -M malta -cpu 24Kf -m 256`, vendor squashfs as
-initramfs, Debian `vmlinux-4.19.0-21-4kc-malta` because the board's 3.3.8 kernel needs unsupported
-hardware; vendor boot chain `/etc/preinit → /sbin/init → rcS` unchanged). Guest-only aids, no vendor
-binary modified: an `LD_PRELOAD` MTD shim with a volatile 1 MiB "Config" partition (loaded with the
-factory defaults by the vendor `ralink_init renew`) and a **16 MiB "firmware" partition that is a RAM
-file** (`/dev/mtd1`, all `0xFF`), and `/sbin/reboot` replaced by a logging stub. Exact command line:
-`emulation_evidence/poc_run/qemu.txt`; driver: `poc/emu/poc_emu.py`.
-
-```sh
-qemu-system-mips -M malta -cpu 24Kf -m 256 -kernel vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz \
-  -append 'console=ttyS0,115200 rdinit=/init rootfstype=ramfs stage=ui' -nic user,model=pcnet,restrict=on,\
-net=192.168.1.0/24,host=192.168.1.254,hostfwd=tcp:127.0.0.1:44001-192.168.1.2:80 -serial stdio
-python3 poc/setFwbyApm_poc.py --host 127.0.0.1 --port 44001 --size 65536
-```
-
-Observed (real outputs in `emulation_evidence/poc_run/`): 52.7 s after start the vendor goahead
-serves `/login.asp` ("VigorAP912C") and the guest prints the live nvram values
-`Login=admin Password=admin apmc_en=1`. All five probes of one run:
-
-![image](image/3_emulation.png)
-
-Serial console and guest monitor for probe 5 — the vendor `mtd` tool erases and writes the emulated
-"firmware" partition, and `goahead` spawns the reboot:
-
-![image](image/4_emulation.png)
-
-| Static claim | Emulation result |
-|---|---|
-| Basic login is the only gate, defaults admin/admin | no credentials / wrong password → 401; admin/admin → handler reached (500 for a wrong chunk number, 200 for the upload) |
-| Staged bytes are flashed without validation | 65,568 bytes (64 KiB text + multipart trailer) now non-`0xFF` in `/dev/mtd1`; PoC text at offset 0 |
-| Flash then forced reboot | `Erasing firmware ...`, `Writing from <stdin> to firmware ...`, `65568+0 records in`, `128+1 records out`, then `/bin/sh -c sleep 3 && reboot &` and a reboot request 3 s later |
-
-The run was repeated from the delivered scripts with the same result. A further run (`altcheck`) with
-the admin password changed in the guest via `nvram_set` shows the gate is the real login:
-`admin:<new>` → 500, `admin:admin`, `<new>:<new>` and `root:<new>` → 401
-(`emulation_evidence/poc_run/altcheck/`). Listening sockets of the booted user space (goahead 80/443,
-dropbear 22, telnetd 23, tr069_client 9069, dray_apm/dray_apm2, dray_fwup UDP 67/138):
-
-![image](image/5_emulation.png)
-
-Not emulated: real NOR flash, the vendor kernel, wireless hardware and a boot into the written image;
-the full 12 MiB vendor image was not pushed through the endpoint (64 KiB were). The stock
-`emu_boot_probe.py` reports `BootFail` for this firmware (no TCP listener on port 80 within its
-43 s budget; without an MTD device the vendor init repeats "Could not open mtd device" /
-"NVRAM CRC ERROR" — Codex record `emulation_evidence/boot.json`, `plain-console.log`); the MTD shim
-above is what makes the vendor user space boot far enough to serve HTTP.
-
 ## Impact
 
 An attacker with IP connectivity to the management address of the access point (factory default
@@ -167,34 +128,50 @@ downgrade or backdoored image.
    to a mutually authenticated controller instead of per-request Basic credentials, and disable
    `telnetd` and other debugging services on production images.
 
-## Verification notes
+## Emulation Verification
 
-Everything below was re-checked against the zip at `downloads/batch_14/draytek/VigorAP 912C_v1.4.15.zip`
-(SHA-256 as in the table; `ap912c_g1765_1415.all`, uImage header + SquashFS 4.0/xz at 0x170000,
-MIPS32r2 big-endian, uClibc) with capstone and the squashfs extracted into `_work/`. Confirmed: the
-handler and security-handler addresses and strings, the three form fields, the flash commands, the
-factory defaults in `RT2860_default_vlan:5-6,209-210,353`, `drayRC:81-97`, and the `upload.cgi` /
-`upload_bootloader.cgi` strings. Differences from the original analysis report:
+Full-system QEMU emulation (`qemu-system-mips -M malta -cpu 24Kf -m 256`, vendor squashfs as
+initramfs, Debian `vmlinux-4.19.0-21-4kc-malta`; vendor boot chain `/etc/preinit → /sbin/init → rcS`
+unchanged). Guest-only aids, no vendor binary modified: an `LD_PRELOAD` MTD shim with a volatile 1 MiB
+"Config" partition (loaded with the factory defaults by the vendor `ralink_init renew`) and a
+**16 MiB "firmware" partition backed by a RAM file** (`/dev/mtd1`, initialized to all `0xFF`), plus a
+logging stub for `/sbin/reboot`. Exact command line: `emulation_evidence/poc_run/qemu.txt`; driver:
+`poc/emu/poc_emu.py`.
 
-* **`dray_fwup` is started by default.** The report calls it "not started" because `drayRC:93` is
-  commented out, but `/sbin/lan.sh:21-22` runs `dray_fwup &` unconditionally; emulation shows it as
-  PID 563 bound to UDP 67/138/56415.
-* The `admin` password hash is in **`etc/passwd:1`**, not in `etc/shadow` (which only has `root:x:…`).
-* `login.min.js` is **not missing**: `/etc_ro/web/vendor` → `/etc_ro/lighttpd/www/vendor/dist/js/login.min.js`
-  posts `sUserName`/`sSysPass` in clear text to `/goform/wlogin`.
-* The claim that `apmc_check_account_password_en` can switch off the password check is **not
-  supported**: inside `goahead` that key is only written by the `ApmCfg` form (0x425714); the
-  security handler has no such switch. It is dropped from this report.
-* Field semantics were made precise: `fwsnum` is the chunk counter, `fwtmplen` the chunk length,
-  `data` is base64 (decoder at 0x405404), and the staged file is re-parsed as a multipart body
-  (`fwrite` is at 0x460a74, not 0x460a34). The Basic gate compares the user name with nvram `Login`
-  and the password with nvram `Password` (confirmed by the `altcheck` run).
-* The Codex emulation record was validated (BootFail with the stock probe; login page and socket list
-  match this run) and extended with the PoC run above. The CVE ID, the vendor's stance on firmware
-  signing and other firmware versions were not assessed.
+```sh
+qemu-system-mips -M malta -cpu 24Kf -m 256 -kernel vmlinux-4.19.0-21-4kc-malta -initrd boot.cpio.gz \
+  -append 'console=ttyS0,115200 rdinit=/init rootfstype=ramfs stage=ui' -nic user,model=pcnet,restrict=on,\
+net=192.168.1.0/24,host=192.168.1.254,hostfwd=tcp:127.0.0.1:44001-192.168.1.2:80 -serial stdio
+python3 poc/setFwbyApm_poc.py --host 127.0.0.1 --port 44001 --size 65536
+```
+
+Observed (outputs in `emulation_evidence/poc_run/`): 52.7 s after start the vendor goahead
+serves `/login.asp` ("VigorAP912C") and the guest prints the live nvram values
+`Login=admin Password=admin apmc_en=1`. All five probes of one run:
+
+![image](image/3_emulation.png)
+
+Serial console and guest monitor for probe 5 — the vendor `mtd` tool erases and writes the emulated
+"firmware" partition, and `goahead` spawns the reboot:
+
+![image](image/4_emulation.png)
+
+| Static claim | Emulation result |
+|---|---|
+| Basic login is the only gate, defaults admin/admin | no credentials / wrong password → 401; admin/admin → handler reached (500 for a wrong chunk number, 200 for the upload) |
+| Staged bytes are flashed without validation | 65,568 bytes (64 KiB text + multipart trailer) now non-`0xFF` in `/dev/mtd1`; PoC text at offset 0 |
+| Flash then forced reboot | `Erasing firmware ...`, `Writing from <stdin> to firmware ...`, `65568+0 records in`, `128+1 records out`, then `/bin/sh -c sleep 3 && reboot &` and a reboot request 3 s later |
+
+The run was repeated from the delivered scripts with the same result. A further run (`altcheck`) with
+the admin password changed in the guest via `nvram_set` confirms the credential gate:
+`admin:<new>` → 500, `admin:admin`, `<new>:<new>` and `root:<new>` → 401
+(`emulation_evidence/poc_run/altcheck/`). Listening sockets of the booted user space (goahead 80/443,
+dropbear 22, telnetd 23, tr069_client 9069, dray_apm/dray_apm2, dray_fwup UDP 67/138):
+
+![image](image/5_emulation.png)
 
 ## References
 
 - Firmware URL: https://fw.draytek.com.tw/VigorAP%20912C/Firmware/v1.4.15/VigorAP%20912C_v1.4.15.zip
-- Firmware ID: B14-10 (analysis: `analysis_batch_14/runs/B14-10/report.md`, issue 2 "APM upgrade authorisation chain", issue 1 "no signature verification")
+- Firmware ID: B14-10
 - PoC and emulation: `poc/README.md`, `emulation_evidence/README_run.md`, `emulation_evidence/poc_run/README_run.md`

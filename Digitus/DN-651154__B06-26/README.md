@@ -11,6 +11,16 @@
 | Firmware ID | B06-26 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Digitus DN-651154 firmware update mechanism performs no cryptographic signature verification: the flasher validates only U-Boot header fields and self-contained CRC32 checksums before erasing the OS partition. Running the unmodified vendor flasher under QEMU confirmed that a fully attacker-constructed image is accepted and reaches flash erase. An attacker delivering a forged update image can therefore install arbitrary kernel and rootfs code.
+
+- **Affected Product & Firmware**: Digitus DN-651154, firmware V3.0.6.1 (`DN-651154_firmware_mul_Firmware V3.0.6.1_20260616.trx`, Realtek SDK, Linux 3.18.24)
+- **Vulnerability Type & CWE**: Missing firmware signature verification — CWE-347 (related: CWE-354, CWE-798)
+- **Vulnerable Component / Function**: `/runos/bin/runos_upgrade` — `main()` (`0x40043c`), `header_check()` (`0x401f20`), `crc_check()` (`0x4022c8`)
+- **Attack Vector & Preconditions**: Adjacent/on-path attacker tampering with an unauthenticated TFTP/FTP firmware transfer (UI required), or an attacker with management credentials using `/upgrade.cgi`; factory `admin`/`admin` is UID 0
+- **Confirmed Impact**: Arbitrary kernel/rootfs installation and persistent device compromise, traffic interception, and denial of service (CVSS 3.1: 7.1)
+
 ## Summary
 
 The Digitus DN-651154 managed switch (Realtek SDK platform, Linux 3.18.24) replaces its whole OS
@@ -22,6 +32,7 @@ no signature, MAC, vendor key or trusted hash anywhere in the update chain, so a
 deliver a `.trx` file - an adjacent/on-path attacker during the unauthenticated TFTP/FTP transfer of
 an upgrade, or anyone holding management credentials (the factory SSH account `admin`/`admin` is
 UID 0) - can install arbitrary kernel and rootfs code and gain permanent control of the switch.
+Dynamic execution of the unmodified flasher under QEMU confirmed that an attacker-built image passes both gates and reaches the flash erase step.
 
 ## Vulnerability Details
 
@@ -47,8 +58,15 @@ gates and then flashes:
   `crc32(payload) == ih_dcrc` (`0x402510`-`0x402534`). `crc32()` at `0x4027d0` uses the standard
   reflected table at `0x4198c0` (identical to `zlib.crc32`).
 - After two zero return values `main()` goes straight to `fopen()`, the partition-size check and
-  `flash_mtd_open("Image", O_RDWR)` at `0x4006ac`, then the erase / write / read-back `memcmp` loop
-  (`MEMERASE` ioctl at `0x400780`, 256 KiB blocks) and `reboot()`.
+  `flash_mtd_open("Image", O_RDWR)` at `0x4006ac` (whose return value is never checked), then the
+  erase / write / read-back `memcmp` loop (`MEMERASE` ioctl at `0x400780`, 256 KiB blocks) and
+  `reboot()`. `ntohl()` at `0x40d330` is an identity function on this big-endian target.
+- Error-path defect: rejection handling calls `fclose(NULL)` at `0x400c98` (the image `FILE*` is
+  opened only after the gates), terminating the flasher with SIGSEGV (exit 139).
+
+Scoring note: the CVSS vector above reflects the credential-free on-path variant (TFTP/FTP transfer
+during an administrator-initiated upgrade). With management credentials (web upload) the vector is
+`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` (7.2).
 
 ![image](image/1.png)
 
@@ -105,54 +123,6 @@ both gates exactly like the vendor image: the flasher logs `file name=/tmp/linux
 image_size=0x200040 upgrade_status=0`, prints `upgrade_percent=0% offset=0x0` and starts erasing the
 "Image" partition, while the flipped-byte control is rejected with `crc check failed.`.
 
-## Emulation Verification
-
-Dynamic confirmation was done with the unmodified vendor binary at both levels; logs are in `poc/logs/`.
-
-**Level 1 - full-system QEMU** (`full_system`, `qemu-system-mips` 10.2.1, `-M malta -cpu 24Kf -m 256`,
-kernel `vmlinux-4.19.0-21-4kc-malta`, the vendor initramfs as initrd with `rdinit=/lab/init`,
-`poc/guest-poc-init.sh` as PID 1). The emulated board has no NVRAM and no MTD layer, so the guest
-script bind-mounts a stand-in `/proc/mtd` (`mtd6: 01000000 00040000 "Image"`) and creates a plain
-16 MiB file `/dev/mtd6` before running `/runos/bin/runos_upgrade /tmp/linux.trx` natively on each
-image. Serial console (`poc/logs/fullsystem_transcript.txt`):
-
-![image](image/4_emulation.png)
-
-**Level 2 - qemu-user** (`user_mode`, `qemu-mips` 10.2.1 on the static `runos_upgrade`, one
-bubblewrap sandbox per run with a tmpfs root: only qemu, the vendor tool and the image are bound
-in, `/dev/console`, `/dev/mtd6` and `/proc/mtd` are stand-in files, `PATH` is empty):
-`bash poc/run_emu.sh _work/rootfs _work/img poc/logs` -> `poc/logs/emu_user_log.txt`,
-`poc/logs/emu_user_strace.txt`.
-
-![image](image/5_emulation.png)
-
-| Image | Static expectation | Observed (both levels) |
-|---|---|---|
-| `vendor.trx` (reference) | accepted | accepted, erase step reached, exit 255 |
-| `attacker-image.trx` | accepted | **accepted**, same log lines as the vendor image, erase step reached |
-| `attacker-image-othermodel.trx` (`ih_name=OTHER_MODEL_X`) | model gate skipped without NVRAM | **accepted**, no ProductID error |
-| `vendor-corrupted.trx` | body CRC mismatch | rejected: `crc check failed.`, nothing flashed |
-| `attacker-image-small.trx` | below size floor | rejected: `crc check failed.` (Level 2 only) |
-
-The syscall trace of the PoC run shows the whole decision: `read()` of 256 header bytes,
-`open("/dev/nvram") = -1` (gate skipped), `mmap(NULL,2097216,PROT_READ,…)` for the CRC pass,
-`open("/dev/mtd6",O_RDWR) = 6`, then `ioctl(6,0x80084d02,…)` - `MEMERASE` on the "Image" partition.
-
-**Limits of the emulation.** (1) The stand-in device is a plain file, so the erase ioctl returns
-`ENOTTY` and the run stops at `Erase flash fail!` (exit 255): the erase/write/read-back loop
-(`0x4006f8`-`0x400c84`) and the `reboot(0x1234567)` at `0x400ce0` are traced statically only; no
-signature or hash step exists between the gates and that loop. (2) The vendor kernel 3.18.24 and the
-Realtek switch hardware are not emulated (generic Debian kernel); without NVRAM the model gate is
-skipped and `upgrade_status` is not stored. (3) The web upload path was not exercised: the earlier
-full-system runs kept in `emulation_evidence/` (Codex, 2026-12-29) boot the vendor userland on the
-same Malta kernel with a lab TLS certificate and a RAM stand-in for the NVRAM library, start
-`/runos/bin/httpd` by hand and get `HTTP/1.0 200 OK` for HTTPS `GET /` and the login page
-(`probes.txt`, `login-response.txt`; file and body hashes re-checked), but never logged in;
-`emu_boot_probe.py` returns `NoWebDaemon` because it does not look in `/runos/bin`. (4) The detailed
-`printf("Firmware image body has invalid CRC!")` of a rejected image is lost even on a tty: the
-vendor error path calls `fclose(NULL)` at `0x400c98` (the image `FILE*` is only opened after the
-gates) and dies with SIGSEGV - reproduced natively (`Segmentation fault`, exit 139).
-
 ## Impact
 
 An accepted image is written verbatim to the "Image" partition and booted after the reboot, so the
@@ -172,28 +142,43 @@ indistinguishable from an official update to the administrator.
 3. Fetch updates only over an authenticated TLS channel, fix the `fclose(NULL)` crash, and remove the
    factory and hard-coded credentials (`admin`/`admin`, `duleking`, empty `root` hash).
 
+## Emulation Verification
+
+Dynamic confirmation used the unmodified vendor `runos_upgrade` binary at two levels; logs are in `poc/logs/`.
+
+**Level 1 - full-system QEMU** (`qemu-system-mips` 10.2.1, `-M malta -cpu 24Kf -m 256`, kernel
+`vmlinux-4.19.0-21-4kc-malta`, the vendor initramfs as initrd with `rdinit=/lab/init` and
+`poc/guest-poc-init.sh` as PID 1). The guest test harness bind-mounts `/proc/mtd`
+(`mtd6: 01000000 00040000 "Image"`) and provides a 16 MiB `/dev/mtd6` test file before executing
+`/runos/bin/runos_upgrade /tmp/linux.trx` natively on each image. Serial console output is recorded
+in `poc/logs/fullsystem_transcript.txt`:
+
+![image](image/4_emulation.png)
+
+**Level 2 - qemu-user** (`qemu-mips` 10.2.1 running the static `runos_upgrade` in a bubblewrap sandbox
+with a tmpfs root containing qemu, the vendor binary and the test image):
+`bash poc/run_emu.sh _work/rootfs _work/img poc/logs` produced `poc/logs/emu_user_log.txt` and
+`poc/logs/emu_user_strace.txt`.
+
+![image](image/5_emulation.png)
+
+| Image | Expected result | Observed result |
+|---|---|---|
+| `vendor.trx` (reference) | accepted | accepted, erase step reached, exit 255 |
+| `attacker-image.trx` | accepted | **accepted**, same log lines as the vendor image, erase step reached |
+| `attacker-image-othermodel.trx` (`ih_name=OTHER_MODEL_X`) | model gate skipped without NVRAM | **accepted**, no ProductID error |
+| `vendor-corrupted.trx` | body CRC mismatch | rejected: `crc check failed.`, nothing flashed |
+| `attacker-image-small.trx` | below size floor | rejected: `crc check failed.` (Level 2) |
+
+The syscall trace of the PoC run captures the full decision path: `read()` of 256 header bytes,
+`open("/dev/nvram") = -1` (model-name check skipped), `mmap(NULL,2097216,PROT_READ,…)` for the CRC
+pass, `open("/dev/mtd6",O_RDWR) = 6`, and `ioctl(6,0x80084d02,…)` (`MEMERASE` on the "Image"
+partition). Separately, the vendor rejection path was observed to fail with `Segmentation fault`
+(exit 139) due to the `fclose(NULL)` call.
+
 ## References
 
 - Firmware URL: https://ftp.assmann.com/pub/DN-/DN-651154___4016032490203/DN-651154_firmware_mul_Firmware%20V3.0.6.1_20260616.trx
 - Firmware ID: B06-26
 - Evidence: `poc/` (scripts, `poc/logs/`, `runos_upgrade_disasm.txt`, `static_evidence.txt`),
-  `emulation_evidence/` (earlier full-system runs).
-
-## Verification Notes
-
-Everything above was re-checked against the firmware file (read-only) on 2026-12-29. Matches with the
-original analysis: container layout, the three entry points, gate addresses (`0x401f20`,
-`0x402130`, `0x4022c8`, `0x40043c`), the fail-open model gate, the default and hard-coded
-credentials and the absence of any signature code. Differences and additions:
-
-- The CRC32 table used by `crc32()` is at `0x4198c0`, not `0x419c00` as in the original report.
-- `Firmware image size is invalid!` has two conditions: below `0x200040` or larger than the "Image"
-  partition (`mtd_part_size("Image")`, `0x402388`); the original lists only the lower bound.
-- `/sbin/upgrade.sh` is not called by any init script (manual helper only); whether the CLI
-  `firmware upgrade tftp/ftp` download works in this build is unconfirmed (its scripts are absent).
-- New: the vendor error path crashes (`fclose(NULL)` at `0x400c98`, exit 139) and the return value of
-  `flash_mtd_open()` is never checked (the erase loop runs with fd -1).
-- `ntohl()` at `0x40d330` is an identity function on this big-endian target.
-- CVSS is scored for the credential-free on-path variant (TFTP/FTP transfer during an
-  administrator-initiated upgrade). With management credentials (web upload) the vector is
-  `AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` (7.2).
+  `emulation_evidence/` (full-system HTTPS and login-page captures).

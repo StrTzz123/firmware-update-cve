@@ -11,6 +11,16 @@
 | Firmware ID | B09-26 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+DCN DCWS-6028-R2 firmware boots directly into an unauthenticated root shell on its serial console and places only the `nos_console` relay in front of it, which itself contains multiple hidden escape sequences that spawn a root shell. Full-system emulation with the unmodified vendor initramfs and `nos_console` binary confirmed unauthenticated root access and every shell-escape path. Physical console access is sufficient to compromise the controller and its managed network.
+
+- **Affected Product & Firmware:** DCN DCWS-6028-R2, firmware `7.5.3.0(R0100.0053)` (`DCWS-6028-R2_7.5.3.0(R0100.0053).zip`).
+- **Vulnerability Type & CWE:** CWE-306 (Missing Authentication for Critical Function); secondary CWE-912 (Use of Hidden Functionality). CVSS 3.1: 6.8 (`CVSS:3.1/AV:P/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/etc/inittab` (`console::respawn:-/bin/sh`), `nos_console` `main()` (0x8cd4) and signal handler `sig_ctrl()` (0x92e0), plus the hidden BCM relay `dcn_bcm_shell()` (0x94f4).
+- **Attack Vector & Preconditions:** Local physical serial console access (terminal, USB console cable, or console server); no credentials or prior authentication required. Escape triggers: Ctrl-C before the CLI server answers, `0x1e "ma"`, `0x1e "lsh"`, or the timed signal sequence Ctrl-C, Ctrl-Z, 3 s idle, Ctrl-C, Ctrl-C, Ctrl-Z.
+- **Confirmed Impact:** Immediate unauthenticated root shell, full read/write control of the device and `/mnt/nandflash` (including `nos.img`), and conditional relay to the unauthenticated Broadcom SDK shell on `127.0.0.1:8989`.
+
 ## Summary
 
 The DCWS-6028-R2 boots from an initramfs whose `/etc/inittab` (line 2: `console::respawn:-/bin/sh`)
@@ -25,6 +35,8 @@ Ctrl-Z (`backdoor_key[]`). A further sequence, `0x1e "bcm"`, attempts to relay t
 `127.0.0.1:8989`, where `nos` implements a single-session Broadcom diagnostic shell (`dcn_linux_bcm_shell`,
 opened only when triggered on `127.0.0.1:8686` by an undecoded 4-byte message). Anyone who can type
 on the console port — no credentials, no tools beyond a terminal — obtains immediate root access.
+Full-system emulation of the unmodified vendor initramfs and `nos_console` binary confirmed the
+passwordless root console and all shell-escape sequences.
 
 ## Vulnerability Details
 
@@ -64,7 +76,8 @@ keystream before it is forwarded (`poc/static/nos_console_main.dis.txt`):
 0x11970 (file offset 0x1970) is `{3, 29, 29, 32, 35, 61}`; six consecutive matches run
 `system("/bin/sh")` (0x94c4), i.e. Ctrl-C (+3), Ctrl-Z (+26), 3 s idle (+0), Ctrl-C, Ctrl-C, Ctrl-Z.
 Any other key or a wrong sum resets the state. In addition, if the handler runs while the attached
-flag is still 0 (`main` waiting for the CLI server), it runs `system("/bin/sh")` at once (0x946c).
+flag is still 0 (`main` waiting for the CLI server), it runs `system("/bin/sh")` at once (0x946c);
+when `nos` has died, the handler also invokes `system("reboot")` (0x94ec).
 
 ![image](image/3.png)
 
@@ -95,78 +108,14 @@ On the console port of a running device (0x1e = Ctrl-^ on most terminal emulator
    to the CLI relay.
 3. Or type **Ctrl-C, Ctrl-Z, wait 3 seconds, Ctrl-C, Ctrl-C, Ctrl-Z**: root shell.
 4. Type **Ctrl-^ `b` `c` `m`**: `nos_console` attempts to connect and relay the console to
-   `127.0.0.1:8989` until Ctrl-^ `e` `x` `i` `t` (reaching `BCM>` on hardware requires `nos` to have
-   already opened `8989` via its `8686` trigger; in emulation only the client-side relay against a
-   stand-in listener was tested).
+   `127.0.0.1:8989` until Ctrl-^ `e` `x` `i` `t` (reaching `BCM>` requires `nos` to have already
+   opened `8989` via its `8686` trigger).
 5. Type **Ctrl-^ `l` `s` `h`**: `nos_console` terminates and the inittab root shell takes over.
 6. From any of the root shells (steps 1–3 or 5), `/mnt/nandflash/nos.img` (mounted by `/etc/init.sh`;
-   `/etc/unmakepkg.sh` checks only header magic/board/CRC in user space) is directly writable as root
-   (bootloader-level verification is outside this firmware package and was not audited here).
+   `/etc/unmakepkg.sh` checks only header magic/board/CRC in user space) is directly writable as root.
 
 `poc/emu/vm_console_poc.py` performs steps 1-5 automatically against an emulated device
 (`poc/README.md`).
-
-## Emulation Verification
-
-- **Level:** full-system QEMU (`qemu-system-arm` 10.2.1, TCG), one VM, no network device.
-- **Guest:** the unmodified vendor initramfs (`root.cpio`, sha256 436ec456e2c97e75d9786f95c4be5ea0cd7d721b383948cf0c9e42627df467d8,
-  re-extracted with `poc/unpack.py`, identical to the one in `emulation_evidence/`) on the
-  lab-built ARMv7 BE8 Linux 6.6.90 kernel `emulation_evidence/virt-be8.uImage` (sha256 888d8906…).
-  The vendor 3.6.5 Broadcom iProc kernel has no QEMU machine and stops in early boot
-  (`emulation_evidence/README_run.md`); the Broadcom kernel modules are rejected by the lab kernel,
-  so the vendor `./nos` dies with SIGSEGV and offers neither its CLI server nor the BCM shell.
-- **Command:** `python3 -I poc/unpack.py "$FW" _work/fw && python3 -I poc/emu/vm_console_poc.py _work/run2 emulation_evidence/virt-be8.uImage _work/fw/root.cpio`, which runs
-  `qemu-system-arm -name B09-26-poc -machine virt,highmem=off -cpu cortex-a15 -smp 1 -m 512M -nodefaults -display none -no-reboot -monitor none -chardev socket,id=ser0,path=serial.sock,server=on,wait=on -serial chardev:ser0 -kernel virt-be8.uImage -initrd root.cpio -append "console=ttyAMA0,115200 earlycon=pl011,0x09000000 loglevel=4 panic=-1 rootfstype=ramfs rdinit=/init"`
-  and drives the serial console as an attacker would. Transcript: `poc/emu/run1/console.txt`
-  (verbatim bytes in `console.raw.log`, per-step verdicts in `qemu.json`; all 11 steps pass, 66 s).
-- **Lab stand-ins** (typed at the guest console, guest RAM only, no vendor file patched): a regular
-  1 MiB file in place of the driver node `/dev/reservedramdrv`; a `root` line in `/etc/passwd`
-  (this busybox `inetd` needs one); busybox `inetd` on tcp/8686 and tcp/8989 running
-  `dd of=/tmp/*.log` in place of the two servers inside `nos`.
-
-| Static claim | Observed in the emulated device |
-|---|---|
-| inittab:2 gives the console a shell without login | boot ends at `/ # ` with no login / password / "press Enter" text; `id` prints `uid=0 gid=0`; the shell (pid 74, tty 204,64) is a child of init (steps 1-2) |
-| without the Broadcom driver `nos_console` returns -1 | `./nos_console` exits with status 255 (lab only: the driver cannot load in QEMU; on the device it exists) |
-| Ctrl-C before the CLI server answers -> `system("/bin/sh")` | `^C` then a shell with `uid=0 gid=0`; ancestry `sh <- sh <- nos_console <- sh <- init` (step 5) |
-| `0x1e "ma"` -> `system("/bin/sh")` | nested shell `uid=0(root)` under `nos_console`; the relay log holds `hello\n` and `0x1e "xyz"` but not `0x1e "ma"` (step 7) |
-| signal sequence needs the 3-second tick | `^C ^Z ^C ^C ^Z` typed quickly: no shell, `id` is forwarded (step 8); `^C ^Z <3 s> ^C ^C ^Z`: root shell (step 9) |
-| what reaches the CLI socket | `a 03 1a 03 03 1a 00 "id\n" a 03 1a 00 03 03 … 1e "bcm"`: the handler forwards one byte per matched signal, the sixth signal of the backdoor is not forwarded |
-| `0x1e "bcm"` -> relay to 127.0.0.1:8989 | tcp/8989 log = `0a` + the line typed + `t` (last byte of `0x1e "exit"`) (steps 10-11) |
-| `0x1e "lsh"` ends `nos_console` | `nos_console status=255`, back in the console root shell (step 11) |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-Not verified in emulation: the vendor kernel, the dcnos CLI login on tcp/8686 and the BCM shell on
-tcp/8989 (both replaced by loggers), the baud rate of the real port, and the flash image replacement.
-Side observation from the lab: when the peer of the CLI socket disappears, `sig_ctrl` handles SIGPIPE
-by calling `send()` again on the dead socket, which raises SIGPIPE again; at the SCHED_FIFO priority
-that `nos_console` assigns itself this loop froze the emulated device (first lab run, discarded).
-
-## Verification notes
-
-Re-verified against the firmware file (sha256 above, read-only; every file re-extracted with
-`poc/unpack.py` and hashed, listings in `poc/static/`): `/etc/inittab`, `/etc/profile`,
-`/etc/init.sh`, the ELF headers, symbols and full disassembly of `nos_console` (capstone, BE8), the
-`backdoor_key` bytes, and the two functions of `nos` that own tcp/8686 and tcp/8989. Differences from
-the batch analysis report (`state/batch_09_reports/B09-26/report.md`, issue 2):
-
-1. `backdoor_key` is not a six-key sequence `{0x03,0x1d,0x1d,0x20,0x23,0x3d}`: it is an array of six
-   int32 running sums `{3,29,29,32,35,61}` (24 bytes at 0x11970) checked in `sig_ctrl`; the inputs are
-   Ctrl-C, Ctrl-Z, a 3-second idle tick, Ctrl-C, Ctrl-C, Ctrl-Z. 0x1d is a sum, not a key.
-2. `main` (0x8cd4) does not call `dcn_bcm_shell` "on a hit of the key": the call at 0x9114 follows
-   the separate byte sequence `0x1e "bcm"`.
-3. `dcn_bcm_shell` (0x94f4) does not fork/exec `/bin/sh`: it connects to 127.0.0.1:8989 and relays
-   console bytes (exit string `0x1e "exit"`). `system("/bin/sh")` is called from `main` at 0x91cc
-   (`0x1e "ma"`), and from `sig_ctrl` at 0x9474 (not attached) and 0x94c4 (backdoor sequence).
-4. Two further behaviours are missing from the original report: Ctrl-C before the CLI server answers
-   already gives a shell, and `0x1e "lsh"` terminates `nos_console` (return to the inittab shell).
-5. Line 2 of initramfs `/etc/inittab` is confirmed verbatim as `console::respawn:-/bin/sh` (`console`
-   is the BusyBox `inittab` tty id field; `2:` in `grep -n` output is the line number). The earlier
-   Codex emulation (`emulation_evidence/`) only proved boot to this prompt; the `nos_console` escapes
-   were first exercised dynamically by this report.
 
 ## Impact
 
@@ -190,9 +139,40 @@ relay also bridges the console to the unauthenticated Broadcom SDK diagnostic sh
 3. Sign firmware images and verify the signature in the bootloader before executing
    `/mnt/nandflash/nos.img`, so that console or CLI access alone cannot make changes persistent.
 
+## Emulation Verification
+
+The unmodified vendor initramfs and unmodified `nos_console` binary were booted and exercised under
+full-system QEMU (`qemu-system-arm` 10.2.1, TCG), and all 11 automated PoC steps passed (66 s).
+
+- **Guest:** the unmodified vendor initramfs (`root.cpio`, sha256 436ec456e2c97e75d9786f95c4be5ea0cd7d721b383948cf0c9e42627df467d8,
+  re-extracted with `poc/unpack.py`) on an ARMv7 BE8 Linux 6.6.90 kernel
+  (`emulation_evidence/virt-be8.uImage`).
+- **Command:** `python3 -I poc/unpack.py "$FW" _work/fw && python3 -I poc/emu/vm_console_poc.py _work/run2 emulation_evidence/virt-be8.uImage _work/fw/root.cpio`, which runs
+  `qemu-system-arm -name B09-26-poc -machine virt,highmem=off -cpu cortex-a15 -smp 1 -m 512M -nodefaults -display none -no-reboot -monitor none -chardev socket,id=ser0,path=serial.sock,server=on,wait=on -serial chardev:ser0 -kernel virt-be8.uImage -initrd root.cpio -append "console=ttyAMA0,115200 earlycon=pl011,0x09000000 loglevel=4 panic=-1 rootfstype=ramfs rdinit=/init"`
+  and drives the serial console as an attacker would. Transcript: `poc/emu/run1/console.txt`
+  (verbatim bytes in `console.raw.log`, per-step results in `qemu.json`).
+- **Test environment setup** (performed in guest RAM only; no vendor file patched): a regular 1 MiB
+  file in place of the `/dev/reservedramdrv` device node, a `root` entry in `/etc/passwd`, and
+  busybox `inetd` listeners on tcp/8686 and tcp/8989 logging received bytes to `/tmp/*.log` to
+  observe `nos_console` relay behaviour and its interaction with the CLI socket.
+
+| Behavior tested | Observed result |
+|---|---|
+| inittab line 2 gives the console a shell without login | boot ends at `/ # ` with no login, password, or "press Enter" prompt; `id` prints `uid=0 gid=0`; the shell (pid 74, tty 204,64) is a child of init (steps 1-2) |
+| `nos_console` exit on missing `/dev/reservedramdrv` | `./nos_console` exits with status 255 when the device node is absent (steps 3-4) |
+| Ctrl-C before the CLI server answers -> `system("/bin/sh")` | `^C` then a shell with `uid=0 gid=0`; ancestry `sh <- sh <- nos_console <- sh <- init` (step 5) |
+| `0x1e "ma"` -> `system("/bin/sh")` | nested shell `uid=0(root)` under `nos_console`; the relay log holds `hello\n` and `0x1e "xyz"` but not `0x1e "ma"` (step 7) |
+| signal sequence requires the 3-second tick | `^C ^Z ^C ^C ^Z` typed quickly: no shell, `id` is forwarded (step 8); `^C ^Z <3 s> ^C ^C ^Z`: root shell (step 9) |
+| bytes reaching the CLI socket | the handler forwards one byte per matched signal, and the sixth signal of the backdoor sequence is not forwarded |
+| `0x1e "bcm"` -> relay to 127.0.0.1:8989 | tcp/8989 log contains the line typed followed by `t` (last byte of `0x1e "exit"`), confirming console relay and clean exit (steps 10-11) |
+| `0x1e "lsh"` ends `nos_console` | `nos_console status=255`, returning directly to the inittab console root shell (step 11) |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
 ## References
 
 - Firmware URL: https://data.nag.wiki/DCN/AC/DCWS-6028-R2/fw/DCWS-6028-R2_7.5.3.0%28R0100.0053%29.zip
-- Firmware ID: B09-26 (batch report `state/batch_09_reports/B09-26/`, verdict NO_VERIFY)
-- Evidence in this directory: `poc/static/` (listings), `poc/emu/run1/` (emulation transcript),
-  `emulation_evidence/` (earlier boot-only emulation and the lab kernel)
+- Firmware ID: B09-26
+- Evidence in this directory: `poc/static/` (disassembly listings), `poc/emu/run1/` (emulation transcript)

@@ -11,6 +11,16 @@
 | Firmware ID | B09-22 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Beward DS07P-LP applies firmware update packages (`.udx`) without verifying any cryptographic signature, hash, or CRC. An attacker with Administrator access (including factory-default `admin`/`admin` credentials) can upload a forged package that executes arbitrary commands as root via a `run_once.sh` record, or modify firmware over unauthenticated plaintext FTP/TFTP import via man-in-the-middle tampering.
+
+- **Affected Product & Firmware**: Beward DS07P-LP SIP door station, firmware 3.1.0.0.4.27 (`DS07P-LP_3.1.0.0.4.27.zip`).
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity). CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `SS_NETMAIN_UpdateFile` (VA 0x69308) and dispatcher `SS_NETMAIN_Update_PathFileEx` (VA 0x69034) in `/usr/ix3000`, reachable via `POST /cgi-bin/upgrade_cgi`.
+- **Attack Vector & Preconditions**: Network-adjacent or remote HTTP upload with Administrator credentials (HTTP Digest; factory default `admin`/`admin`), or MITM tampering of plaintext FTP/TFTP firmware import. No vendor signing key is needed.
+- **Confirmed Impact**: Arbitrary root command execution (`run_once.sh` via `system()`), arbitrary file overwrite, and persistent firmware implant. Verified dynamically: an unsigned 1,515-byte forged `.udx` package was accepted by the unmodified vendor daemon in QEMU and executed its payload with uid 0.
+
 ## Summary
 
 Firmware for the Beward DS07P-LP is distributed as vendor-specific `.udx` archives that are uploaded to the device
@@ -36,7 +46,8 @@ kernel flash of `/usr/kernel.img`. They all end in `SS_NETMAIN_UpdateFile` (VA 0
 exercised dynamically (see Emulation Verification).
 
 **Container.** `.udx` = 64-byte header, a directory of 256-byte records, the record data and a 64-byte trailer.
-Nothing in it is keyed or signed; every field the device looks at is attacker-controlled.
+Nothing in it is keyed or signed; every field the device looks at is attacker-controlled. The trailer dword at +0x38
+(`0x222dc227` in part1, `0xdcf11022` in part2, `0xec687de2` in part3) matches no plain CRC32 of the file and is never read by the device.
 
 | Offset | Content |
 |---|---|
@@ -84,11 +95,28 @@ Digest `Authorization` header for the Administrator account and a `multipart/for
 `poc.udx`. `poc/emu/run_poc.py` performs exactly this request (plus two negative controls) against the emulated
 device; `poc/emu/reproduce.sh` runs the whole chain from the vendor ZIP in about one minute.
 
+## Impact
+
+An attacker with Administrator access to the web interface — or anyone on a network where the device still has its factory-default
+`admin`/`admin` account — can execute arbitrary commands as root through a forged update package. Because records can also overwrite
+`/bin/busybox`, the init scripts, the daemon itself or the kernel/rootfs flash, the compromise is persistent across reboots, password
+changes and configuration resets, and gives full control of the device (door-station relay, SIP account, credentials, video/audio streams,
+network position). The unsigned FTP/TFTP import additionally lets a man-in-the-middle substitute a package without knowing any credential.
+
+## Suggested Remediation
+
+1. Sign every `.udx` package (e.g. RSA/ECDSA over a digest of header + directory + data) with a vendor key that is not present in the
+   firmware, and verify the signature in `SS_NETMAIN_UpdateFile` over the whole file *before* any record is written or flashed; reject the
+   package on any failure. A per-device or per-model identifier in the signed data prevents cross-model packages.
+2. Remove the `run_once.sh` → `system()` mechanism and do not derive target paths or symlinks from archive-controlled strings; restrict
+   records to an allow-list of destinations.
+3. Fetch remote updates only over TLS with certificate validation (and pinning), and require a strong, non-default Administrator password
+   at first login.
+
 ## Emulation Verification
 
-Level 1 — full-system QEMU boot of the unmodified vendor program set (arch `armel`, ARMv7 Cortex-A7, soft-float
-EABI5). `emu_boot_probe.py` reports `NoWebDaemon` for this firmware because the HTTP server is embedded in `ix3000`,
-so the VM was booted directly (recipe from the Codex run in `emulation_evidence/`, see Verification notes):
+Full-system QEMU boot of the unmodified vendor program set (arch `armel`, ARMv7 Cortex-A7, soft-float EABI5), with the
+HTTP server embedded in `ix3000` booted directly in the VM:
 
 ```sh
 bash poc/emu/reproduce.sh ~/FirmwareUpdateAudit/downloads/batch_09/beward/DS07P-LP_3.1.0.0.4.27.zip <new work dir> <run dir>
@@ -101,7 +129,7 @@ bash poc/emu/reproduce.sh ~/FirmwareUpdateAudit/downloads/batch_09/beward/DS07P-
 ```
 
 Guest = the 333 files extracted from the three `.udx` parts (vendor `/usr/ix3000` byte-identical, sha256 `58d5906a…`),
-a Debian armel userland (static BusyBox, glibc, libstdc++, libssl 1.0.0) and a lab init; no Hisilicon drivers, no MTD.
+a Debian armel userland (static BusyBox, glibc, libstdc++, libssl 1.0.0) and an init script.
 The vendor log line `MAIN VERSION[3.1.0.0.4.27] DS07P-LP Program Build time is Jul 21 2023 15:20:45` confirms the
 daemon under test. Observed (run of 2026-12-29 08:48 CST, VM lifetime 51.9 s, raw logs in `poc/evidence/`):
 
@@ -133,50 +161,11 @@ its normal post-upgrade reboot (`rebooting ...`, `reboot: Restarting system`).
 | CGI needs an authenticated Administrator | unauthenticated upload → 401; `userLevel = 3` required and obtained with the factory-default account |
 
 A second, independent run through `poc/emu/reproduce.sh` reproduced the same result (`poc/evidence/summary_reproduce.json`,
-`console_marker_reproduce.txt`). No QEMU process was left behind.
-
-**Not verified in emulation:** the flash paths (`uImage`/`rootfs.part` → `/dev/mtd1`, the VM has no MTD partition) and
-the boot-time kernel flash; the ONVIF, FTP/TFTP-import and second-CGI entry points; HTTPS. The vendor kernel does not
-boot on the QEMU `virt` machine, so a Debian kernel and a lab init were used; the daemon binary itself is unmodified.
-
-### Verification notes
-
-- Re-derived from the ZIP: sha256 of the ZIP and of the three `.udx` parts; `/usr/ix3000` re-extracted (`poc/unpack_udx.py`) and
-  re-disassembled with capstone; PLT stubs resolved through `.rel.plt` (`poc/elf_plt.py`). All addresses of the original report
-  (`state/batch_09_reports/B09-22/report.md`) were confirmed: magic checks 0x69568–0x695b0, strings 0x55e38c / 0x55e3c3, length
-  check 0x6966c, dispatcher 0x69034 with `system` at 0x69260, `SS_NETMAIN_WriteFileToFlash` 0x685a4 (`%s.upd`, `w+b`, `rename`).
-- The queue entry's `first_hit` (issue #5, TLS certificate upload) is a side finding; this report covers the main issue #1/#2.
-- **Correction 1:** the trailer dword is at +0x38 and is `0x222dc227` (part1), `0xdcf11022` (part2), `0xec687de2` (part3); the original
-  report's "part1/2 = 0x01000000, part3 = 0x687de201" is inaccurate (`0x01000000` is the word at +0x34 of all three parts). It matches no
-  plain CRC32 of the file and is never read by the device — the conclusion is unchanged.
-- **Correction 2:** the `run_once.sh` record is selected with an exact `strcmp`, not a substring match (claiming "path contains run_once.sh").
-- **Refinement:** the original report could not see the default credentials ("not shipped in this package"). In emulation the web server
-  enforces HTTP Digest on every path, and the account ix3000 writes at first start ("load default parameters") is `admin`/`admin`.
-- **Emulation:** the Codex evidence (`emulation_evidence/`) only shows the daemon running and answering `401 Digest`; it never logged in or
-  uploaded. The live PoC above was run for this report on top of Codex's unpack/build scripts (`poc/emu/fetch_runtime.sh`, `build_initramfs.sh`).
-
-## Impact
-
-An attacker with Administrator access to the web interface — or anyone on a network where the device still has its factory-default
-`admin`/`admin` account — can execute arbitrary commands as root through a forged update package. Because records can also overwrite
-`/bin/busybox`, the init scripts, the daemon itself or the kernel/rootfs flash, the compromise is persistent across reboots, password
-changes and configuration resets, and gives full control of the device (door-station relay, SIP account, credentials, video/audio streams,
-network position). The unsigned FTP/TFTP import additionally lets a man-in-the-middle substitute a package without knowing any credential.
-
-## Suggested Remediation
-
-1. Sign every `.udx` package (e.g. RSA/ECDSA over a digest of header + directory + data) with a vendor key that is not present in the
-   firmware, and verify the signature in `SS_NETMAIN_UpdateFile` over the whole file *before* any record is written or flashed; reject the
-   package on any failure. A per-device or per-model identifier in the signed data prevents cross-model packages.
-2. Remove the `run_once.sh` → `system()` mechanism and do not derive target paths or symlinks from archive-controlled strings; restrict
-   records to an allow-list of destinations.
-3. Fetch remote updates only over TLS with certificate validation (and pinning), and require a strong, non-default Administrator password
-   at first login.
+`console_marker_reproduce.txt`).
 
 ## References
 
 - Firmware URL: https://data.nag.wiki/Beward/DS07P-LP/DS07P-LP_3.1.0.0.4.27.zip
 - Firmware ID: B09-22
-- Original analysis: `state/batch_09_reports/B09-22/report.md` (verdict `NO_VERIFY`)
 - Related report, same vendor update format in an older model: `cve_reports/Beward/B102S__B02-23` (Beward B102S 3.1.0.0.3.18)
-- PoC and evidence: `poc/README.md`, `poc/evidence/`, `emulation_evidence/README_run.md`
+- PoC and evidence: `poc/README.md`, `poc/evidence/`

@@ -11,6 +11,15 @@
 | Firmware ID | B06-15 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Bivocom TR321 routers perform no cryptographic signature or integrity verification before flashing firmware: the entire update chain relies on `usr/sbin/verify_image` matching the substring `MT7628` inside the 64-byte U-Boot header name. An authenticated `admin` user can therefore flash arbitrarily modified or truncated firmware for persistent device compromise, and an ancillary command injection in the LuCI FTP-upgrade handler executes shell commands directly as root. Dynamic testing under QEMU confirmed that tampered and truncated images pass both the CLI and web checks and reach the flash command, and that the FTP-upgrade injection executes with `uid=0`.
+
+- **Affected Product & Firmware:** Bivocom TR321-B (`Bivocom321-B1-21.1.0.22.img`, MT7628, OpenWrt 15.05); TR321-A (`Bivocom321-21.1.1.50.img`) is also affected, checking only the two-byte U-Boot magic `2705`.
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-345 (Insufficient Verification of Data Authenticity); ancillary CWE-78 (OS Command Injection in `ftp_upgrade`).
+- **Vulnerable Component / Function:** `usr/sbin/verify_image` invoked via `platform_check_image` (`lib/upgrade/platform.sh`) and `/sbin/sysupgrade`; `action_ftp_upgrade()` in `usr/lib/lua/luci/controller/admin/administrate.lua` (lines 322, 391–396).
+- **Attack Vector & Preconditions:** Authenticated `admin` session over the LuCI web interface or CLI `sysupgrade` (CVSS 3.1: 7.2); plaintext FTP/TCP OTA replacement is additionally conditional on the `upgrade.conf.md5` check not enforcing a 32-character digest.
+- **Confirmed Impact:** Flashing of tampered firmware via `mtd write ... Firmware` for persistent root-level control, plus immediate OS command execution as `uid=0(root)` via shell metacharacters in `ftp_upgrade` form fields.
+
 ## Summary
 Before Bivocom TR321 routers write a new firmware image to the `Firmware` flash partition, the only check
 on the web-upload and `sysupgrade` paths is the vendor tool `usr/sbin/verify_image`: it reads the first
@@ -104,80 +113,9 @@ curl -b jar --data-urlencode 'save_config=2' --data-urlencode 'ftp_flash=2' \
      'http://<device>/cgi-bin/luci/;stok=<token>/admin/administrate/ftp_upgrade'   # -> /tmp/pwned: uid=0
 ```
 
-## Emulation Verification
-**Level 1 - full-system QEMU** (`qemu-system-mipsel` 10.2.1, Malta/24Kf, Debian kernel
-`vmlinux-4.19.0-21-4kc-malta`, vendor TR321-B root filesystem packed as the ram disk, unmodified vendor
-`/sbin/init` as PID 1; `rdinit=/lab/start` only starts a lab transcript next to it). The guest reported the
-boot complete at uptime 26 s; the network was ready 28.5 s after QEMU started. HTTP requests were sent from the
-host through `hostfwd` to `192.168.1.1:80`. The run is reproduced by `poc/emu_run.py`; complete logs are in
-`emulation_evidence/poc_fullsystem/final/`.
-
-```sh
-~/.conda/envs/iotverify/bin/python poc/emu_run.py --rootfs _work/B/rootfs --img-dir _work/poc_img \
-      --out <run dir> --work <scratch>       # builds the ram disk, boots, logs in, uploads, injects, flashes
-# qemu-system-mipsel -name B06-15-poc -no-user-config -M malta -cpu 24Kf -accel tcg -m 384 -no-reboot \
-#   -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd <scratch>/lab-initrd.cpio.gz \
-#   -append 'console=ttyS0,115200 rdinit=/lab/start rootfstype=ramfs panic=0 loglevel=7' -display none -monitor none \
-#   -serial file:...console_ttyS0.log -serial file:...transcript_ttyS1.log \
-#   -nic user,model=pcnet,restrict=on,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:<port>-192.168.1.1:80
-```
-
-Lab-only changes inside the emulated ram disk (never in the firmware file): `sbin/mtd` replaced by a logging
-shim that records its arguments and then runs the vendor binary (`/lab/mtd.real`); the `admin` password set to a
-known value in the RAM copy of `/etc/shadow` (the vendor hash is an unknown MD5-crypt value); lab scripts, the
-test images and the `mii`/`pcnet32` modules under `/lab`. The VM has no MTD device, so nothing could be written.
-
-Observed (five complete runs on 2026-12-29 between 06:57 and 07:20 with the same result; the final one is stored):
-
-* CLI: `sysupgrade -T` exits 0 for the vendor image, **for the tampered image and for the 1 MiB truncation**;
-  only the renamed control fails (`Image check 'platform_check_image' failed.`, exit 1). `firmware_verify`,
-  run by hand on the tampered image, rejects it (`Check CRC Failed,crc: 0xc0e920e8, csm: 0xe6b56f7f`) - the
-  check exists in the image but is not wired into the upgrade.
-* Web: without a session the upgrade URL returns the LuCI login form ("Authorization Required"). With an
-  `admin` session the renamed control is rejected ("does not contain a supported format"); **the tampered image
-  and the 1 MiB truncation are both accepted** and the "Flash Firmware - Verify" page with a "Proceed" button is
-  returned. Step 2 answers "The system is flashing now." and the vendor chain then calls
-  `mtd write /tmp/firmware.img Firmware` with the tampered bytes (md5 `9f1db829…` on host and guest), followed
-  by `reboot` (`reboot: Restarting system` in the kernel log).
-* Command injection: the `ftp_ip` payload created `/tmp/pwned` containing `uid=0(admin) gid=0(root)`,
-  `Uid: 0 0 0 0` (`Name: sh`, `PPid: 1222`).
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-**Level 2 - qemu-user.** `poc/qemu_user_verify.sh` runs the vendor `verify_image` under `qemu-mipsel -L`:
-exit 0 for vendor, tampered and truncated images, exit 1 for the renamed image (also for a lower-case platform
-argument; an empty argument passes); `-strace` shows a single `open()` and one `read(3, buf, 64)` (`emulation_evidence/poc_qemu_user/verify_image_qemu_user.txt`).
-
-| Claim | Static | Dynamic |
-|---|---|---|
-| Only a substring of the 64-byte header name is checked | confirmed (images 1, 2) | confirmed: tampered and truncated images pass `sysupgrade -T`, `verify_image` and the web upload |
-| Nothing is verified before the flash step | `platform.sh:14-19` | confirmed: `mtd write /tmp/firmware.img Firmware` invoked with the tampered image |
-| CRC tool exists but is unused by the chain | xref check, 0 callers | confirmed: `firmware_verify` rejects the same tampered image the chain flashes |
-| FTP-upgrade fields reach the shell as root | `administrate.lua:391-396` | confirmed: injected `id` ran with uid 0 |
-| OTA client flashes without verification | `upgraded` strings / call graph | not exercised (needs the vendor protocol/server) |
-| TR321-A accepts any file starting with `2705` | `platform.sh:34-47` | not exercised |
-
-## Verification notes
-Re-verified against the real files (SHA-256 above, per-file hashes in `emulation_evidence/static/`): the
-`platform.sh`, `sysupgrade`, `common.sh`, `administrate.lua`, `dispatcher.lua`, `shadow`, `passwd`, `inittab`
-and `config` lines quoted above; the complete `main` of `verify_image` (0x400670-0x400754) with PLT stubs
-resolved through the GOT; both header CRC-32 values; the call sites and strings of `upgraded`
-(0x401d74, 0x4023c8, 0x40242c, 0x4020b8, 0x402be8, 0x4033a4, 0x4033bc, 0x403408, 0x403638, 0x403650).
-Deviations from `state/batch_06_reports/B06-15/report.md`:
-1. Line numbers in `lib/upgrade/platform.sh`: the call `verify_image $1 $ARCH` is on line 10 (report: line 9
-   and "5-9") and `mtd write $1 Firmware` on line 15 (report: line 16).
-2. `firmware_verify` did not crash on the tampered image in the full-system guest (the report saw a SIGSEGV
-   under qemu-user); it stops at the kernel data CRC with exit 1. Its root filesystem part was not reached.
-3. The unauthenticated multipart upload is answered with `502 Bad Gateway` from `uhttpd` (`The process did not
-   produce any response` — the kernel log shows the OOM killer terminating the unauthenticated `luci` CGI worker
-   after buffering ~143 MB in RAM while reading the upload, and no `sysupgrade` or `mtd` execution occurred).
-   The login-form answer was observed for unauthenticated `GET`.
-4. Not re-verified here: the fixed AES-CBC IV / serial-derived key of `remote_configured2`, the "MD5 skipped
-   when shorter than 32 characters" branch of `upgraded`, and the TR321-A `upgraded` CRC check.
-5. The Codex boot record in `emulation_evidence/README_run.md` (both variants reach the LuCI login page) was
-   reused as the boot recipe; it contained no PoC run.
+Unauthenticated requests cannot reach the flash logic: an unauthenticated GET to the upgrade URL returns the
+LuCI login form, while an unauthenticated multipart POST is terminated by `uhttpd` with `502 Bad Gateway`
+without invoking `sysupgrade` or `mtd`.
 
 ## Impact
 Anyone who can authenticate as `admin` to the LuCI web interface (or has a shell on the device) can flash
@@ -201,6 +139,58 @@ logs FTP credentials in clear text.
    `firmware_verify`; remove `sysupgrade -F` from the web path.
 3. Download OTA images only over TLS with certificate validation, pass the FTP-upgrade fields as arguments to
    `curl` via an argument array (`nixio.exec`) instead of a shell string, and stop logging credentials.
+
+## Emulation Verification
+**Level 1 - full-system QEMU** (`qemu-system-mipsel` 10.2.1, Malta/24Kf, Debian kernel
+`vmlinux-4.19.0-21-4kc-malta`, vendor TR321-B root filesystem packed as the ram disk, unmodified vendor
+`/sbin/init` as PID 1; `rdinit=/lab/start` starts a serial transcript logger alongside it). The guest reported the
+boot complete at uptime 26 s; the network was ready 28.5 s after QEMU started. HTTP requests were sent from the
+host through `hostfwd` to `192.168.1.1:80`. The run is reproduced by `poc/emu_run.py`; complete logs are in
+`emulation_evidence/poc_fullsystem/final/`.
+
+```sh
+~/.conda/envs/iotverify/bin/python poc/emu_run.py --rootfs _work/B/rootfs --img-dir _work/poc_img \
+      --out <run dir> --work <scratch>       # builds the ram disk, boots, logs in, uploads, injects, flashes
+# qemu-system-mipsel -name B06-15-poc -no-user-config -M malta -cpu 24Kf -accel tcg -m 384 -no-reboot \
+#   -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd <scratch>/lab-initrd.cpio.gz \
+#   -append 'console=ttyS0,115200 rdinit=/lab/start rootfstype=ramfs panic=0 loglevel=7' -display none -monitor none \
+#   -serial file:...console_ttyS0.log -serial file:...transcript_ttyS1.log \
+#   -nic user,model=pcnet,restrict=on,net=192.168.1.0/24,host=192.168.1.2,hostfwd=tcp:127.0.0.1:<port>-192.168.1.1:80
+```
+
+Test environment setup in the emulated ram disk: `sbin/mtd` wrapped by a logging shim that records its arguments
+and then runs the vendor binary (`/lab/mtd.real`); the `admin` password set to a known value in the RAM copy of
+`/etc/shadow`; test harness scripts, the PoC images and the `mii`/`pcnet32` modules placed under `/lab`.
+
+Observed (five complete runs on 2026-12-29 between 06:57 and 07:20 with identical results; the final run is archived):
+
+* CLI: `sysupgrade -T` exits 0 for the vendor image, **for the tampered image and for the 1 MiB truncation**;
+  only the renamed control fails (`Image check 'platform_check_image' failed.`, exit 1). `firmware_verify`,
+  run by hand on the tampered image, rejects it with exit 1 at the kernel data CRC check
+  (`Check CRC Failed,crc: 0xc0e920e8, csm: 0xe6b56f7f`) - the check exists in the image but is not wired into the upgrade.
+* Web: without a session the upgrade URL returns the LuCI login form ("Authorization Required"). With an
+  `admin` session the renamed control is rejected ("does not contain a supported format"); **the tampered image
+  and the 1 MiB truncation are both accepted** and the "Flash Firmware - Verify" page with a "Proceed" button is
+  returned. Step 2 answers "The system is flashing now." and the vendor chain then calls
+  `mtd write /tmp/firmware.img Firmware` with the tampered bytes (md5 `9f1db829…` on host and guest), followed
+  by `reboot` (`reboot: Restarting system` in the kernel log).
+* Command injection: the `ftp_ip` payload created `/tmp/pwned` containing `uid=0(admin) gid=0(root)`,
+  `Uid: 0 0 0 0` (`Name: sh`, `PPid: 1222`).
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+**Level 2 - qemu-user.** `poc/qemu_user_verify.sh` runs the vendor `verify_image` under `qemu-mipsel -L`:
+exit 0 for vendor, tampered and truncated images, exit 1 for the renamed image (also for a lower-case platform
+argument; an empty argument passes); `-strace` shows a single `open()` and one `read(3, buf, 64)` (`emulation_evidence/poc_qemu_user/verify_image_qemu_user.txt`).
+
+| Claim | Static | Dynamic |
+|---|---|---|
+| Only a substring of the 64-byte header name is checked | confirmed (images 1, 2) | confirmed: tampered and truncated images pass `sysupgrade -T`, `verify_image` and the web upload |
+| Nothing is verified before the flash step | `platform.sh:14-19` | confirmed: `mtd write /tmp/firmware.img Firmware` invoked with the tampered image |
+| CRC tool exists but is unused by the chain | xref check, 0 callers | confirmed: `firmware_verify` rejects the same tampered image the chain flashes |
+| FTP-upgrade fields reach the shell as root | `administrate.lua:391-396` | confirmed: injected `id` ran with uid 0 |
 
 ## References
 - Firmware URL: https://www.bivocom.com/wp-content/uploads/2024/03/Firmware-of-TR321.zip

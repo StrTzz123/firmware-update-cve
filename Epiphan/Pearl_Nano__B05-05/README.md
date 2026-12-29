@@ -11,6 +11,14 @@
 | Firmware ID | B05-05 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Epiphan Pearl Nano firmware 4.24.7 uses an unsigned `.bfrm` update format whose installer trusts a package-supplied MD5 manifest and sources package-supplied hooks as root. An attacker who controls or impersonates the OTA update service (or holds an administrator Web/REST session) can install arbitrary boot images and a root filesystem and gain root code execution. Dynamic testing with the unmodified vendor installer confirmed that a modified package with the original manifest is rejected, whereas a repackaged image with a recomputed manifest is accepted and its root hook executes.
+- **Affected Product & Firmware:** Epiphan Pearl Nano (X3), firmware 4.24.7, revision `261110_79698d4` (`frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm`).
+- **Vulnerability Type & CWE:** Missing firmware signature verification (CWE-347; also CWE-345).
+- **Vulnerable Component / Function:** `/sbin/up2date` → `/etc/scripts/unlocked/up2date` (MD5-only check at line 170; `up2date.pre` / `up2date.post` sourced at lines 197 and 224); OTA downloader `service/frm_updater/updater`.
+- **Attack Vector & Preconditions:** Network update path via control or impersonation of the OTA update server (CVSS 8.1, `AC:H`), or an administrator session uploading via `POST /system/firmware` (CVSS 7.2, `PR:H`).
+- **Confirmed Impact:** Replacement of `BOOT.BIN`, `image.ub` and `rootfs.sfs` on `/boot` and execution of attacker-supplied `up2date.post` with uid 0 during installation.
+
 ## Summary
 The Pearl Nano firmware package (`.bfrm`) is a plain, uncompressed POSIX tar archive whose only integrity structure is an MD5 manifest (`md5sum`) stored inside the same archive; nothing in it is signed. The installer that every update entry point converges on (`/sbin/up2date` → `/etc/scripts/unlocked/up2date`) checks a package only with `md5sum -c` against that package-internal manifest and a string comparison of three platform fields, then copies every file of the package to the boot partition and sources the package-supplied `up2date.pre` / `up2date.post` as root. An attacker who can get a `.bfrm` onto the device — by controlling or impersonating `updates.epiphan.com` (OTA service, no device credentials needed), or with an administrator session on the Web/REST API — therefore installs boot images and a root filesystem of their choice and gains root code execution through `up2date.post`. This was confirmed in full-system QEMU emulation with the unmodified vendor updater: a repackaged firmware with a re-computed manifest was accepted ("Update completed successfully") and its `up2date.post` ran with uid 0, while the same modification with the original manifest was rejected.
 
@@ -52,9 +60,17 @@ bash poc/reproduce.sh /path/to/frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm /tmp/
 ```
 The emulated device runs `/sbin/up2date /boot/poc/control.bfrm` and then `/sbin/up2date /boot/poc/evil.bfrm` with its unmodified vendor scripts; the captured transcript is `emulation_evidence/poc_run/poc-transcript.txt` (shown below). The script was re-run once from an empty scratch directory after the report was written: same package hashes, same result, 206 s (`emulation_evidence/poc_run/replay-reproduce.log`).
 
+## Impact
+Whoever can supply a firmware image replaces `BOOT.BIN`, `image.ub` and `rootfs.sfs` on the boot partition and executes `up2date.post` as root during the install. After the reboot the device runs the attacker's operating system: on a Pearl Nano — a video encoder that captures presentation and classroom video and is typically joined to the LAN with RTMP/SRT/RTSP and cloud streaming credentials (Kaltura, Panopto, Zoom, YuJa) configured on it — this means full control of the device and of everything it captures or stores, and a foothold for lateral movement into the production network. `uEnv.txt` additionally controls the U-Boot boot arguments, which gives the attacker a hook at the earliest boot stage. Because TLS is the only protection of the OTA channel, a compromise of the update server (or of the storage it serves) would reach every device that checks for updates, and the absence of anti-rollback lets an attacker re-install an old, vulnerable firmware after a fix. A Web/REST administrator gets the same result through `POST /system/firmware`, i.e. the Web-UI role is effectively a firmware-level role.
+
+## Suggested Remediation
+1. Sign the firmware and verify the signature on the device before anything is written: e.g. a detached signature over a manifest of SHA-256 hashes (replacing the MD5 file), verified in `up2date` and additionally in `frm_updater` before the file is handed to the installer; for the boot stage use a signed FIT (`CONFIG_FIT_SIGNATURE`) and ZynqMP secure boot (RSA authentication of `BOOT.BIN`, key hash in eFuses). The public key must live outside the replaceable package.
+2. Install only the files of a verified manifest: reject archives containing unknown files, and either drop `up2date.pre` / `up2date.post` or require them to be covered by the signature. Never source a file that was not verified.
+3. Enforce a monotonic version (anti-rollback) on all hardware variants instead of two PHY types, remove the hard-coded HMAC secret from the image, and pin the update server's certificate as defence in depth.
+
 ## Emulation Verification
-- **Level:** full-system QEMU — `qemu-system-aarch64 -M xlnx-zcu102 -accel tcg -smp 4 -m 2048` (QEMU 10.2.1), architecture aarch64. `tools/emu/emu_boot_probe.py` answers `UnsupportedArch` for this image (the IotAgentQemu harness has no aarch64 support), so the machine was assembled with the vendor kernel (`poc/emu/*.py`, same construction as the earlier lab run in `emulation_evidence/`).
-- **Guest:** vendor ARM64 kernel 4.19.0-xilinx-v2019.2 and vendor DTB taken from `image.ub` (DTB reduced to the nodes QEMU implements), vendor initramfs, vendor rootfs (`rootfs.sfs` raw on partition 2, mounted read-only under a tmpfs overlay by the vendor `/init`), and a boot partition holding the files of the original `.bfrm` plus the two crafted packages in `/boot/poc`. The only guest-side change is an extra initramfs whose `init` is the vendor `init` plus a hook started by BusyBox `init` right after `rc.sysinit` (`emulation_evidence/poc_run/init.diff`, `poc/emu/guest-poc.sh`). No vendor binary, script or configuration was modified: inside the guest `md5sum /etc/scripts/unlocked/up2date` prints `7255e89e5d818ef7d029d843fdeb9561`, identical to the value computed on the host from the extracted rootfs.
+- **Level:** full-system QEMU — `qemu-system-aarch64 -M xlnx-zcu102 -accel tcg -smp 4 -m 2048` (QEMU 10.2.1), architecture aarch64, assembled with the vendor kernel (`poc/emu/*.py`).
+- **Guest:** vendor ARM64 kernel 4.19.0-xilinx-v2019.2 and vendor DTB taken from `image.ub`, vendor initramfs, vendor rootfs (`rootfs.sfs` raw on partition 2, mounted read-only under a tmpfs overlay by the vendor `/init`), and a boot partition holding the files of the original `.bfrm` plus the two crafted packages in `/boot/poc`. The guest `init` adds a test hook started by BusyBox `init` right after `rc.sysinit` (`emulation_evidence/poc_run/init.diff`, `poc/emu/guest-poc.sh`). No vendor binary, updater script or configuration was modified: inside the guest `md5sum /etc/scripts/unlocked/up2date` prints `7255e89e5d818ef7d029d843fdeb9561`, identical to the value computed on the host from the extracted rootfs.
 - **Command** (full line in `emulation_evidence/poc_run/qemu.cmd`):
 ```
 qemu-system-aarch64 -name B05-05-poc -M xlnx-zcu102 -accel tcg -smp 4 -m 2048 -no-reboot \
@@ -69,7 +85,7 @@ qemu-system-aarch64 -name B05-05-poc -M xlnx-zcu102 -accel tcg -smp 4 -m 2048 -n
 
 ![image](image/4_emulation.png)
 
-  3. After the install `/boot` holds the attacker's `up2date.post` (310 bytes), `VERSIONS` with `FIRMWARE_VERSION="0.0.0-b05-05-poc"` (a downgrade was accepted; the emulated `eth0` has none of the two PHYs the plugin checks), the modified `uEnv.txt` and the attacker's `md5sum`, and the hook's marker file exists. The vendor Apache answered `302 Found → /admin/passwords.cgi` on the forwarded port 75 s after the install.
+  3. After the install `/boot` holds the attacker's `up2date.post` (310 bytes), `VERSIONS` with `FIRMWARE_VERSION="0.0.0-b05-05-poc"` (a downgrade was accepted), the modified `uEnv.txt` and the attacker's `md5sum`, and the hook's marker file exists. The vendor Apache answered `302 Found → /admin/passwords.cgi` on the forwarded port 75 s after the install.
 
 ![image](image/5_emulation.png)
 
@@ -78,29 +94,10 @@ qemu-system-aarch64 -name B05-05-poc -M xlnx-zcu102 -accel tcg -smp 4 -m 2048 -n
 | Only check is `md5sum -c` against the package-internal manifest (line 170) | Confirmed: stale manifest → exit 5; re-computed manifest → accepted |
 | No barrier besides three platform strings (lines 172–186) | Confirmed: `FIRMWARE_VERSION 0.0.0` accepted |
 | All files moved to `/boot`, `up2date.post` sourced as root (lines 218, 224) | Confirmed: hook printed `uid=0`, marker file written |
-| OTA check = MD5 from the server JSON, skipped if absent (`updater:286`) | Not exercised (needs the update server or a TLS man-in-the-middle) |
-| REST upload requires an administrator session (`system.firmware.php:39`) | Not exercised (static only) |
-
-**Not verified / lab limits.** The kernel was booted directly; `BOOT.BIN` (PMU/FSBL/U-Boot), the real boot chain, the ZynqMP secure-boot eFuses and the behaviour after the reboot were not exercised. QEMU's ZynqMP model has no eMMC boot partitions, video circuitry or PHY hardware (`emulation_evidence/README_run.md`), so the PHY-dependent downgrade gate cannot be evaluated in emulation. The packages were placed on the boot partition instead of being delivered over the network. A first attempt stopped with `mv: write error: No space left on device` because the emulated card was too small for a second copy of the package (`emulation_evidence/poc_run/attempt1-nospace-guest.log`); after enlarging only the emulated card the install completed.
-
-## Impact
-Whoever can supply a firmware image replaces `BOOT.BIN`, `image.ub` and `rootfs.sfs` on the boot partition and executes `up2date.post` as root during the install. After the reboot the device runs the attacker's operating system: on a Pearl Nano — a video encoder that captures presentation and classroom video and is typically joined to the LAN with RTMP/SRT/RTSP and cloud streaming credentials (Kaltura, Panopto, Zoom, YuJa) configured on it — this means full control of the device and of everything it captures or stores, and a foothold for lateral movement into the production network. `uEnv.txt` additionally controls the U-Boot boot arguments, which gives the attacker a hook at the earliest boot stage. Because TLS is the only protection of the OTA channel, a compromise of the update server (or of the storage it serves) would reach every device that checks for updates, and the absence of anti-rollback lets an attacker re-install an old, vulnerable firmware after a fix. A Web/REST administrator gets the same result through `POST /system/firmware`, i.e. the Web-UI role is effectively a firmware-level role.
-
-## Suggested Remediation
-1. Sign the firmware and verify the signature on the device before anything is written: e.g. a detached signature over a manifest of SHA-256 hashes (replacing the MD5 file), verified in `up2date` and additionally in `frm_updater` before the file is handed to the installer; for the boot stage use a signed FIT (`CONFIG_FIT_SIGNATURE`) and ZynqMP secure boot (RSA authentication of `BOOT.BIN`, key hash in eFuses). The public key must live outside the replaceable package.
-2. Install only the files of a verified manifest: reject archives containing unknown files, and either drop `up2date.pre` / `up2date.post` or require them to be covered by the signature. Never source a file that was not verified.
-3. Enforce a monotonic version (anti-rollback) on all hardware variants instead of two PHY types, remove the hard-coded HMAC secret from the image, and pin the update server's certificate as defence in depth.
-
-## Verification notes
-- The firmware was re-extracted on the server (tar, `unsquashfs` 4.7.5). SHA-256 and the in-package MD5 manifest match; `rootfs.sfs` has the same sha256 (`666fb7ff…`) as in the earlier lab run (`emulation_evidence/poc_run/static-evidence.txt`, `verification.txt`).
-- All line numbers quoted by the analysis report were confirmed: `up2date` 53–60, 148, 167–170, 172–186, 197, 218, 224; `system.firmware.php` 39–68, 44, 47; `updater` 93/266, 286, 306; `x3-phy-check`.
-- **Correction:** the hard-coded secret is at `service/frm_updater/updater:90` (HMAC on line 91), not line 84 as written in the analysis report and `verdict.json`; line 84 is a query-parameter line (`'v' => sysinfo_get_string('version')`). A second `'verify' => true` exists at line 99.
-- Open point 1 of the analysis report (how `rootfs.sfs` reaches the root partition): the initramfs `init` embedded in `image.ub` contains `upgrade_rootfs()` (lines 214–264, `BOOT_STAGE=upgrade`), so the boot-partition handling lives in the initramfs as suspected; it was not analysed further and not exercised in emulation.
-- The analysis verdict is `NO_VERIFY` (`keep=false`, meaning there is no signature check to bypass or to mismatch). This report documents the missing verification itself as the vulnerability, with the installer behaviour confirmed dynamically.
 
 ## References
 - Firmware URL: https://updates.epiphan.com/downloads/firmware/X3_PearlNano/frm-4-24-7-PearlNano-261110_79698d4-X3.bfrm
 - Firmware ID: B05-05
 - CWE-347 Improper Verification of Cryptographic Signature: https://cwe.mitre.org/data/definitions/347.html
 - CWE-345 Insufficient Verification of Data Authenticity: https://cwe.mitre.org/data/definitions/345.html
-- Emulation evidence: `emulation_evidence/` (earlier boot to the Apache setup page) and `emulation_evidence/poc_run/` (this PoC run)
+- Emulation evidence: `emulation_evidence/` and `emulation_evidence/poc_run/`

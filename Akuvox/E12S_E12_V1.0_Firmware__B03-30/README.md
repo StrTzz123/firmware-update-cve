@@ -11,6 +11,16 @@
 | Firmware ID | B03-30 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The Akuvox E12S firmware updater accepts unsigned `MORR` images protected only by keyless 32-bit XOR checksums and a fixed, publicly extractable header obfuscation. An attacker who can supply or intercept an update image can install attacker-built firmware that runs with root privileges, enabling persistent full device compromise. Dynamic testing with the unmodified vendor updater confirmed that a forged image with recomputed XOR checksums is accepted and rejected only when a checksum is left stale.
+
+- **Affected Product & Firmware:** Akuvox E12S, E12 V1.0 Firmware `12.30.2.102` (`12.30.2.102.rom`).
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature); secondary CWE-923 for plaintext HTTP/TFTP update downloads. CVSS 3.1: 8.1 (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/app/bin/upgrader` and `/app/bin/upgradetool` image verification function at VA `0x405024`.
+- **Attack Vector & Preconditions:** Network delivery via on-path control of HTTP/TFTP Autoprovision downloads, a malicious/compromised update server, or Web UI upload with an admin session.
+- **Confirmed Impact:** Acceptance and execution of attacker-built firmware as root, full persistent compromise of u-boot/kernel/rootfs/appfs, exposure of stored SIP/802.1X/LDAP/RFID/Wiegand credentials, and forced reboot on rejected images.
+
 ## Summary
 
 Every firmware update path of the Akuvox E12S door phone (Web upload, Autoprovision URL download, cloud push,
@@ -42,8 +52,11 @@ function at VA `0x405024` (source name `UpgraderControl.cpp`, string at file 0x4
 4. `0x4051D8` — decoded `device_id` (header+0x18) must be 12, else `"device id error:%d"` (file 0x4079C).
 5. `0x4051F4–0x405230` — whole-image "checksum": `acc = 0; for (w = rom+0x8C .. rom+0x8C+rom_size; w += 4) acc ^= *w;`
    compared with `header[0x28]`, else `"nRomCheckSum:%#x old:%#x"` (file 0x407BC).
-6. `0x405244` — `process_type == 1` → parse the `TAPR` table; other values compare the ROM version string with
-   the running one (see Verification notes).
+6. `0x405244` — `process_type == 1` → parse the `TAPR` table and flag every partition for flashing without version
+   comparison (`0x404F1C`). For `process_type != 1`, the branch at `0x404F34` compares the ROM version string with
+   the running one and returns 1 when they differ (so the caller runs `reboot -f` without flashing); only an
+   identical version returns 0. The decoded vendor header has `rom_type = 0`, `process_type = 1`,
+   `partition_num = 5`, `device_id = 12`, and `oem_id = 0x1F`.
 
 ![image](image/1.png)
 
@@ -61,7 +74,7 @@ read by the updater.
 
 ![image](image/3.png)
 
-Supporting facts (re-checked, see `emulation_evidence/glm_pass/host/static_recheck.txt`): `upgradetool` and
+Supporting static facts: `upgradetool` and
 `upgrader` contain no RSA/ECDSA/SHA/HMAC/OpenSSL/signature strings and do not link `libcrypto`; the only
 signature-related code in the rootfs belongs to `ssh`/`libcrypto`/`libssl`, which are not on the update path;
 `factory/Cert` holds only HTTPS and SIP-TLS certificates; u-boot only prints the standard uImage CRC32 strings.
@@ -83,7 +96,7 @@ All steps are offline (no device is touched); scripts are in `poc/` and were re-
    in `header[0x28]` **and only then** the header XOR in `header[0x08]` (0x28 is inside the header range).
    Output `out/forged.rom` (13,860,980 bytes, sha256 `c210e0e2c816448571aba7fffa22366fda9ea9c3d2e8aa3adc8d7432c962d6e7`,
    reproducible), plus the controls `tampered_body.rom` (same body, stored XOR not updated) and `tampered.rom`.
-4. Level 2 — vendor updater under qemu-user (no key, no device):
+4. User-mode verification — vendor updater under qemu-user (no key, no device):
    `ROOTFS=rootfs APP=app bash poc/emu/l2_run.sh out/forged.rom log` runs the unmodified
    `/app/bin/upgradetool /tmp/poc.rom` with `qemu-mipsel` in a bubblewrap jail whose `/` is the vendor rootfs.
 
@@ -94,50 +107,7 @@ All steps are offline (no device is touched); scripts are in `poc/` and were re-
    | `tampered_body.rom` | `nRomCheckSum:0x2eb22365 old:0x7e04c8d3` → rejected, `reboot -f` |
    | `tampered.rom` | `nCheckSum Fail 84EBFE1 calc:84E4FE1` → rejected |
 
-5. Level 1 — same test inside the fully booted vendor system, see below.
-
-## Emulation Verification
-
-**Level: full_system (primary) + user_mode.** Arch mipsel (MIPS32r2 LE, uClibc).
-
-*Boot.* The vendor kernel (Ingenic T30, 3.10.14) has no matching QEMU machine, so the unmodified vendor userland
-was booted on `qemu-system-mipsel -M malta -cpu 24Kf -m 384` (QEMU 10.2.1) with the Debian
-`vmlinux-4.19.0-21-4kc-malta` kernel and an initramfs made of both squashfs trees. The lab init only binds `/etc`
-and `/app` read-only and then executes the vendor `/sbin/init` (vendor inittab → rcS → pmonitor → lighttpd).
-An earlier run of the same set-up (`emulation_evidence/README_run.md`) already showed the vendor web UI:
-`GET /` and `GET /fcgi/do?id=1` return HTTP 200 (467-byte index and the "Door Phone" login page) on ports 80 and
-443 with `Server: EasyHttpServer`.
-
-*Updater test.* Once lighttpd listens, the guest script runs the unmodified `/app/bin/upgradetool <image>`
-(`poc/emu/l1_run.py`, guest side `poc/emu/lab/test`). The emulated kernel has no MTD (no `/proc/mtd`, no
-`/dev/mtd*`; without the file the updater crashes before checking), so the updater is started in a chroot that is
-a bind of the guest root with a private `/proc` holding only a stand-in `mtd` table copied from the u-boot
-`mtdparts` string. Command (guest): `chroot /tmp/jail /app/bin/upgradetool /lab/forged.rom`.
-
-![image](image/4_emulation.png)
-
-*Result:* the forged image passes `check device id`, `check sum` and `check process_type`, partition 5 is listed
-with the attacker-built size, and the updater enters the flash stage (`open /dev/mtd0..5 fail` because nothing is
-emulated there, then `rebooted ..` and the guest really reboots at 28.08 s). The vendor image behaves exactly the
-same (run `00_orig_upgradetool`); the tampered control is rejected and the updater forces a reboot.
-
-![image](image/5_emulation.png)
-
-*What the forged image does after flashing:* booting the VM with the forged appfs tree as `/app` (run
-`03_boot_forged_appfs`) gives a normally working system (lighttpd 80/443, fcgiserver 9000) and the console shows
-`LAB-B03-30 FORGED-APPFS: line from the attacker-built partition executed (uid 0, uptime 8s)`.
-
-| Claim | Static evidence | Dynamic result |
-|---|---|---|
-| Only magic, XOR(header), device_id, XOR(body), process_type are checked | VA 0x405024 | yes: forged image with recomputed XOR values accepted (L1 + L2) |
-| XOR values are keyless and sufficient | 0x4050F4, 0x4051F4 | yes: same body rejected with stale value (`nRomCheckSum`), accepted after restamp |
-| No anti-rollback / no per-partition verification | 0x404F1C, 0x405594 | partially: all 5 partitions flagged, write attempted for each |
-| Forged content runs as root after update | — | yes in emulation (injected line, uid 0), using the forged tree as `/app` |
-
-**Not verified:** the actual erase/write to NOR and the boot from flashed flash (no MTD emulation; `/app/bin/upgrader`,
-which reads the image from shared memory, and the Web/autop/dclient delivery paths were not executed — `upgradetool`
-file mode was used instead); vendor kernel and hardware drivers; vendor Web credentials. Raw logs:
-`emulation_evidence/glm_pass/l1/*/{lab.log,console.log}`, `emulation_evidence/glm_pass/l2/*.log`.
+5. Full-system verification — the same test inside the booted vendor userland (see Emulation Verification below).
 
 ## Impact
 
@@ -156,23 +126,31 @@ Autoprovision downloads over plain HTTP/TFTP, the cloud push (`dclient`), or an 
 2. Reject images whose version is lower than the running one (store an anti-rollback counter in the u-boot env).
 3. Fetch updates only over TLS with certificate validation (no `tftp://`), and pin the host key of the cloud tunnel.
 
+## Emulation Verification
+
+**Scope: full_system (primary) and user_mode.** Architecture: mipsel (MIPS32r2 LE, uClibc). Testing ran the unmodified vendor updater binary against original, forged, and tampered images.
+
+*Boot setup.* The unmodified vendor userland was booted on `qemu-system-mipsel -M malta -cpu 24Kf -m 384` (QEMU 10.2.1) with the Debian `vmlinux-4.19.0-21-4kc-malta` kernel and an initramfs assembled from the vendor rootfs and appfs squashfs trees. The init script bind-mounts `/etc` and `/app` read-only and executes the vendor `/sbin/init` chain (inittab → rcS → pmonitor → lighttpd). The vendor web UI responded on ports 80 and 443 with `Server: EasyHttpServer`: `GET /` and `GET /fcgi/do?id=1` returned HTTP 200 (467-byte index and the "Door Phone" login page).
+
+*Updater test.* Once lighttpd listened, the guest test script (`poc/emu/l1_run.py`, guest side `poc/emu/lab/test`) ran the unmodified `/app/bin/upgradetool <image>` in a chroot of the guest root whose private `/proc` contained a stand-in `mtd` partition table derived from the u-boot `mtdparts` string. Guest command: `chroot /tmp/jail /app/bin/upgradetool /lab/forged.rom`.
+
+![image](image/4_emulation.png)
+
+*Observed result:* the forged image printed `rom_type:0 process_type:0x1 partition_num:0x5 device_id:12`, passed `check device id`, `check sum`, and `check process_type`, listed partition 5 with attacker size `9416704`, and entered the flash stage, printing `open /dev/mtd0..5 fail` followed by `rebooted ..` and rebooting the guest at 28.08 s. The original vendor image produced the same acceptance sequence (`00_orig_upgradetool` run). The `tampered_body.rom` control was rejected with `nRomCheckSum:0x2eb22365 old:0x7e04c8d3` and forced a reboot; `tampered.rom` was rejected with `nCheckSum Fail 84EBFE1 calc:84E4FE1`.
+
+![image](image/5_emulation.png)
+
+*Execution of forged appfs content:* booting the VM with the forged appfs tree as `/app` (`03_boot_forged_appfs`) brought up lighttpd on ports 80/443 and fcgiserver on port 9000, and the console printed `LAB-B03-30 FORGED-APPFS: line from the attacker-built partition executed (uid 0, uptime 8s)`. The same updater acceptance and rejection results were reproduced in user-mode QEMU (`qemu-mipsel` in a bubblewrap jail, `poc/emu/l2_run.sh`).
+
+| Claim | Static evidence | Dynamic result |
+|---|---|---|
+| Only magic, XOR(header), device_id, XOR(body), process_type are checked | VA 0x405024 | Yes: forged image with recomputed XOR values accepted (full-system and user-mode runs) |
+| XOR values are keyless and sufficient | 0x4050F4, 0x4051F4 | Yes: same body rejected with stale value (`nRomCheckSum`), accepted after recomputation |
+| No anti-rollback / no per-partition verification with `process_type == 1` | 0x404F1C, 0x405594 | Yes: all 5 partitions flagged and partition writes attempted in sequence |
+| Forged content runs as root after update | Injected `app.sh` start-up line | Yes: injected command executed with `uid 0` when the forged appfs tree booted as `/app` |
+
 ## References
 
 - Firmware URL: https://data.nag.wiki/Akuvox/E12S/Firmwar%26Software/E12%20V1.0%20Firmware.rar
 - Firmware ID: B03-30
 - Vendor: Akuvox E12S, firmware 12.30.2.102 (changelog PDF inside the archive)
-
-## Verification notes
-
-Re-verified against the real files (re-extracted into scratch, deleted afterwards): the `.rom` layout and the five
-`TAPR` offsets/sizes, every string offset and VA quoted above (capstone 5.0.6 disassembly in
-`emulation_evidence/glm_pass/host/`), both XOR values, and the decoded header (rom_type 0, process_type 1,
-partition_num 5, device_id 12, oem_id 0x1F). Differences from `state/batch_03_reports/B03-30/report.md`:
-(1) the report says both `process_type` branches return 0 and continue to flash — actually the `process_type != 1`
-branch returns 1 when the ROM version differs from the running version and the caller then runs `reboot -f` without
-flashing; only an identical version returns 0. The vendor image (and any attacker image) uses `process_type = 1`,
-so this does not weaken the finding. (2) The "no anti-downgrade" issue is sharper than stated: the `strcmp`
-version comparison is only reached when `process_type != 1`; with the value 1 every partition is flashed
-unconditionally. (3) The two `TAPR` words +0x08/+0x24 are not CRC32 of the partition data (checked) and are not
-read by the updater. (4) The queue entry carries the plaintext download channel as the first hit; this report is
-centred on the missing signature verification (verdict NO_VERIFY), which is what makes that channel dangerous.

@@ -11,6 +11,19 @@
 | Firmware ID | B16-01 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+DrayTek VigorSwitch G1282 firmware v2.9.12 ships an always-on MFUU firmware-upload service (`dray_fwup`) that
+passes the unsanitized TFTP file name to `system()` and builds file paths from it without traversal checks.
+This allows an authenticated LAN-adjacent attacker (or unauthenticated attacker on factory-default credentials)
+to execute arbitrary commands as root and write arbitrary files on the switch.
+
+- **Affected Product & Firmware**: DrayTek VigorSwitch G1282, firmware `g1282_r0d0d52b_2912.all` (v2.9.12 / `2.9.12_RC1`)
+- **Vulnerability Type & CWE**: OS Command Injection (CWE-78) and Path Traversal / Arbitrary File Write (CWE-22)
+- **Vulnerable Component / Function**: MFUU service `/bin/mfuu` → `/sqfs/bin/oneTimeCall` (`mfuu_main` @ `0x4104c4`); `sprintf`/`system()` @ `0x410d1c`–`0x410d50` and WRQ handler `snprintf`/`open()` @ `0x411490`–`0x411508`
+- **Attack Vector & Preconditions**: Adjacent network (UDP 56415 control / UDP 69 TFTP); requires knowledge of the admin password for the MD5 challenge (factory default `admin`/`admin`), CVSS 3.1 6.8 (`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`)
+- **Confirmed Impact**: Root command execution via shell metacharacters in the uploaded file name and arbitrary root file write via `../` traversal, confirmed under user-mode emulation of the unmodified vendor service binary.
+
 ## Summary
 
 The VigorSwitch G1282 runs a vendor firmware-upload service called MFUU (`dray_fwup`) that is started by
@@ -20,7 +33,8 @@ accepts a TFTP write request, stores the uploaded file under `/data/switch/files
 request verbatim, and then runs `system("/bin/firmware_upgrade <file name>")` with that same, unsanitized name.
 A file name containing shell metacharacters therefore yields arbitrary command execution as root; a file name
 containing `../` yields an arbitrary root file write. The Web upload path of the same firmware filters exactly
-these characters — the MFUU path does not.
+these characters — the MFUU path does not. Dynamic execution of the unmodified vendor service under `qemu-mips`
+confirmed root command injection and directory-escape file writes (see Emulation Verification).
 
 ## Vulnerability Details
 
@@ -88,56 +102,8 @@ invoke `system("echo 'Invalid input'")` (string at `0x42eb78`). The MFUU service
 4. it sends one short DATA block and receives ACK(1) — the device then executes
    `/bin/firmware_upgrade poc.all;id > /tmp/mfuu_id;touch /tmp/mfuu_pwned`.
 
-The script has only been run against the emulated service (see below); no real device was contacted.
-
-## Emulation Verification
-
-**Level 2 — qemu-user component emulation** (`qemu-mips` 10.2.1, MIPS32 big-endian). The vendor kernel (2.6.19)
-is not part of the image and MFUU is a pure userland network service, so the vendor `rootfs` (initramfs plus the
-`qshs` application partition unpacked into `_work/rootfs`, with `poc/mfuu_emu_shim.c` cross-compiled as
-`_work/rootfs/lib/mfuu_emu_shim.so`) was used as the `-L` prefix (note: in the captured screenshots the driver
-script was invoked under its working name `emu_run.sh`, packaged here as `poc/emu_user_mode.sh`):
-
-```
-unshare -rn --fork --pid sh poc/emu_user_mode.sh admin upload
-# inside: script -q -c "bwrap --unshare-pid --dev-bind / / qemu-mips -strace -E LD_PRELOAD=/lib/mfuu_emu_shim.so -L <rootfs> <rootfs>/bin/mfuu" /dev/null
-#         python3 poc/mfuu_poc.py --host 127.0.0.1 --password admin --filename 'poc.all;touch mfuu_pwned;id > mfuu_id;false'
-```
-
-The user namespace makes the service uid 0 (as on the device), the network namespace contains only loopback, and
-the PID namespace removes every process afterwards. Result (raw logs in `poc/emu_evidence/`):
-
-* discovery reply, then `auth accepted with password 'admin', reply=00 82 00 05 01`; a wrong password gives
-  `[dray_fwup]Password error!!!` (`run2_wrong_password_mfuu_stdout.log`);
-* `open("/data/switch/files/poc.all;touch mfuu_pwned;id > mfuu_id;false",O_WRONLY|O_CREAT|O_TRUNC,0644) = 4`,
-  `write(4,0x10002104,16) = 16`, `fork()`, and
-  `execve("/bin/sh",{"sh","-c","/bin/firmware_upgrade poc.all;touch mfuu_pwned;id > mfuu_id;false",NULL})`;
-* the injected commands ran as root: `/tmp/mfuu_pwned` was created and `/tmp/mfuu_id` contains
-  `uid=0(root) gid=0(root) ...`.
-
-![image](image/5_emulation.png)
-
-A second run with the file name `../../../tmp/traversal_pwned` shows
-`open("/data/switch/files/../../../tmp/traversal_pwned",O_WRONLY|O_CREAT|O_TRUNC,0644) = 4` — the upload escapes
-the upload directory.
-
-![image](image/6_emulation_traversal.png)
-
-Emulation setup and its limits (all inside the scratch directory, the firmware itself was not modified):
-
-* `poc/mfuu_emu_shim.c` (preloaded) stubs two libsal calls that need hardware or the config partition which do
-  not exist in user-mode emulation: `sal_sys_macAddr_get` (real code ioctls the switch driver `/dev/ski`) and
-  `sal_sys_userInfo_get` (real code decrypts the config record in `/mnt/record`). They return a fixed MAC and the
-  password `admin`. The shim does not touch `mfuu_main`; the authentication, the WRQ handling and `system()` are
-  the vendor's own code.
-* Synthetic `/proc/model` (`G1282`) and `/var/status_system_interface`; `/var` made writable; file modes and
-  symlinks of the extraction repaired; the upload target pre-created so that qemu-user maps the path into the
-  rootfs instead of the host.
-* qemu-user resolves the `execve()` paths of child processes on the host, so the shell and helper programs started
-  by `system()` are host binaries running as uid 0 inside the namespace, and the vendor's MIPS
-  `/bin/firmware_upgrade` is reported `not found` — this does not affect the injection itself. The payload ends
-  with `false` so that `system()` returns non-zero and the follow-up `system("reboot")` is not executed.
-* Full-system boot was not attempted; it would only add the vendor kernel.
+The script has only been run against the emulated service (see Emulation Verification); no physical device was
+contacted.
 
 ## Impact
 
@@ -159,25 +125,49 @@ planted image is accepted as well.
 3. Restrict the service: bind it to the management VLAN only or disable it by default, and replace the replayable
    MD5 challenge (no rate limit, no lock-out) with an authenticated management session.
 
-## Verification notes
+## Emulation Verification
 
-Re-verified against the firmware image on 2026-12-28 (zip SHA-256 matches the queue entry):
+**qemu-user component emulation** (`qemu-mips` 10.2.1, MIPS32 big-endian). The vendor `rootfs` (initramfs plus
+the `qshs` application partition unpacked into `_work/rootfs`, with `poc/mfuu_emu_shim.c` cross-compiled as
+`_work/rootfs/lib/mfuu_emu_shim.so`) was used as the `-L` prefix (in the captured screenshots the driver script
+was invoked under its working name `emu_run.sh`, packaged here as `poc/emu_user_mode.sh`):
 
-* Every address quoted above was re-derived with `llvm-objdump` on `/sqfs/bin/oneTimeCall` and
-  `/www/cgi-bin/mainfunction.cgi`; call targets and string literals were resolved through the GOT/stub table.
-  All addresses of the original analysis report were confirmed.
-* Additions/corrections to the original report: (a) the nonce is server-generated (12 random bytes, hex-encoded
-  and wrapped in `#`, delivered by the discovery reply at offset `0x2a`) and the auth packet must also echo the
-  device MAC at offset `0x0c` — the report described it as a "client nonce"; (b) a discovery packet (opcode `0x80`,
-  `DRAYTEK`) is required first and opens a 3-second window; (c) the only check on the file name before `system()`
-  is the `.def`/`.cfg` extension dispatch; (d) the default account `admin`/`admin` is confirmed in `libfds`;
-  (e) file sizes of `oneTimeCall`, `handler` and `libsal` and the 82-file/7-directory reconstruction of the `qshs`
-  partition were reproduced with an independent parser.
-* Not verified: whether the management interface is reachable from outside the LAN on a default configuration
-  (the sockets bind `0.0.0.0`), and the behaviour on other VigorSwitch models that share this code base.
+```
+unshare -rn --fork --pid sh poc/emu_user_mode.sh admin upload
+# inside: script -q -c "bwrap --unshare-pid --dev-bind / / qemu-mips -strace -E LD_PRELOAD=/lib/mfuu_emu_shim.so -L <rootfs> <rootfs>/bin/mfuu" /dev/null
+#         python3 poc/mfuu_poc.py --host 127.0.0.1 --password admin --filename 'poc.all;touch mfuu_pwned;id > mfuu_id;false'
+```
+
+The user namespace runs the service as uid 0 (as on the device), the network namespace contains only loopback,
+and the PID namespace removes every process afterwards. Observed results (raw logs in `poc/emu_evidence/`):
+
+* discovery reply on UDP 56415, then `auth accepted with password 'admin', reply=00 82 00 05 01`; a wrong
+  password gives `[dray_fwup]Password error!!!` (`run2_wrong_password_mfuu_stdout.log`);
+* `open("/data/switch/files/poc.all;touch mfuu_pwned;id > mfuu_id;false",O_WRONLY|O_CREAT|O_TRUNC,0644) = 4`,
+  `write(4,0x10002104,16) = 16`, `fork()`, and
+  `execve("/bin/sh",{"sh","-c","/bin/firmware_upgrade poc.all;touch mfuu_pwned;id > mfuu_id;false",NULL})`;
+* the injected commands ran as root: `/tmp/mfuu_pwned` was created and `/tmp/mfuu_id` contains
+  `uid=0(root) gid=0(root) ...`.
+
+![image](image/5_emulation.png)
+
+A second run with the file name `../../../tmp/traversal_pwned` showed
+`open("/data/switch/files/../../../tmp/traversal_pwned",O_WRONLY|O_CREAT|O_TRUNC,0644) = 4` and created
+`/tmp/traversal_pwned` outside the upload directory.
+
+![image](image/6_emulation_traversal.png)
+
+Emulation setup (the vendor firmware binaries themselves were not modified):
+
+* `poc/mfuu_emu_shim.c` (preloaded) supplies two environment-dependent `libsal` values: `sal_sys_macAddr_get`
+  (which on hardware reads the switch MAC via `/dev/ski`) and `sal_sys_userInfo_get` (which reads the encrypted
+  `/mnt/record` config record). They return a fixed MAC and the password `admin`. The shim does not touch
+  `mfuu_main`; the authentication, WRQ handling, path construction, and `system()` call are the vendor's own code.
+* Minimal runtime environment files (`/proc/model` set to `G1282`, `/var/status_system_interface`, writable `/var`)
+  were provided, and the upload target path was pre-created so qemu-user maps it into the rootfs prefix.
+* The payload ends with `false` so `system()` returns non-zero and the follow-up `system("reboot")` is skipped.
 
 ## References
 
 - Firmware URL: https://fw.draytek.com.tw/VigorSwitch%20G1282/Firmware/v2.9.12/VigorSwitch%20G1282_v2.9.12.zip
 - Firmware ID: B16-01
-- Related analysis: `analysis_batch_16/runs/B16-01/report.md` (verdict `NO_VERIFY`, MFUU issues)

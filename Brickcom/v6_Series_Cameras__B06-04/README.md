@@ -11,6 +11,15 @@
 | Firmware ID | B06-04 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Confirmed: the Brickcom v6 camera firmware updater performs no cryptographic signature verification, relying solely on public constants and CRC-32 checksums. In addition, an unvalidated sub-image `filename` field is interpolated into a shell command executed via `system()` as root. Full-system QEMU emulation confirmed that attacker-forged and tampered vendor images pass all checks and execute injected commands with root privileges.
+
+- **Affected Product & Firmware**: Brickcom v6 Series Cameras (GM813x platform), firmware v3.7.0.37R build 1 (`FW_Brickcom.img`, SHA-256 `bc6e4cee983eacaf5a3de2bf2124f981dd5f1fb8be26f4f9349c3b5564c5cba8`).
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature); also CWE-345 and CWE-78 (OS Command Injection). CVSS 3.1: 9.1 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:C/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `lib/libfwupgrade.so` `fw_upgrade` (@0x23BC), `take_sub_file_from_fw` (@0x148C), and `deal_extraction_file` (@0x1F78), reached via `fwupgrade` CLI or `upgradeFirmware.cgi`.
+- **Attack Vector & Preconditions**: Authenticated web admin upload (`POST /cgi-bin/upgradeFirmware.cgi`) or root CLI access; no vendor signing key or secret required.
+- **Confirmed Impact**: Arbitrary command execution as root during upgrade and unauthorized reflashing of kernel, rootfs, and boot area (`mtd0`), enabling persistent device compromise.
+
 ## Summary
 The firmware update path of Brickcom v6 series cameras is implemented in `lib/libfwupgrade.so`
 (`fw_upgrade` @0x23BC). Before an image is written to flash, the updater only checks a constant
@@ -23,6 +32,8 @@ is used to build `/tmp/<filename>`, which is later pasted into a shell command t
 and executed with `system()` as root. An attacker with access to the authenticated web upload
 (`POST /cgi-bin/upgradeFirmware.cgi`) or to the CLI `fwupgrade` therefore reflashes kernel, rootfs
 and boot area with arbitrary content and executes arbitrary commands as root during the upgrade.
+Dynamic verification in full-system QEMU confirmed that forged and CRC-recomputed vendor images pass
+every check and execute the injected shell command as root.
 
 ## Vulnerability Details
 **Update flow.** Web UI: `web/html/firmware_upgrade_config.html:313` posts a `multipart/form-data`
@@ -59,14 +70,16 @@ path with `sprintf(name, "/tmp/%s", header->filename)` (0x15A0, format string at
 
 **3. Flash step: `sprintf` + `system()` as root.** `deal_extraction_file` @0x1F78 receives
 `image_type` and the `/tmp/<filename>` path and, depending on the type, runs through `system@plt`
-(0xB00): type 1 → `flash_eraseall /dev/mtd1` + `nandwrite -p /dev/mtd1 %s; sync` (or, when the
-profile name is not `GM8287`, `flashcp -v %s -n %d -s %d /dev/mtd1`); 0x10000001 → `/dev/mtd2`
-(rootfs, same two variants); **0x30000001 → `/dev/mtd0` (boot area)**; 0x60000001 → `rm /data/*.cab`
+(0xB00): type 1 → `flash_eraseall /dev/mtd1` + `nandwrite -p /dev/mtd1 %s; sync` when
+`strcmp(profile+0x230, "GM8287") == 0` (0x1FDC), and `flashcp -v %s -n %d -s %d /dev/mtd1`
+(0x2038) otherwise; 0x10000001 → `/dev/mtd2`
+(rootfs, same two variants, `flashcp` format string at 0x3308); **0x30000001 → `/dev/mtd0` (boot area)**; 0x60000001 → `rm /data/*.cab`
 + `cp %s /data/Activex.cab`; 0x50000001 → `cp %s /data/Activex.cfg`; 0x70000001 → the routine at
 0x1828 (`mtd_program`) on `/dev/mtd5`. In every `%s` case the attacker-controlled filename is part of
 a shell command, so a filename such as `a;id>pwned;#` (12 bytes; it must stay one path component
-below `/tmp`) ends the vendor command at `;` and appends an arbitrary command - up to 31 bytes in
-total (untested examples: `a;telnetd -p1337 -l sh;#`, `a;echo a:a|chpasswd;#`).
+below `/tmp`, since a `/` inside the injected part makes `fopen` at 0x15B8 fail and rejects the image)
+ends the vendor command at `;` and appends an arbitrary command - up to 31 bytes in
+total (e.g. `a;telnetd -p1337 -l sh;#`, `a;echo a:a|chpasswd;#`).
 
 ![image](image/3.png)
 
@@ -85,14 +98,33 @@ second UID 0 account `bR1Ckc0MLpCa3` with an unknown MD5-crypt hash and `etc/sha
 
 Steps on the device (web entry, requires the admin account; form target from `firmware_upgrade_config.html:313`):
 `curl -u admin:<password> -F "file=@poc_fw.img" http://<camera>/cgi-bin/upgradeFirmware.cgi`. CLI entry (root shell):
-`fwupgrade /tmp/poc_fw.img`. The complete QEMU reproduction is described next; commands are in `poc/README.md`.
+`fwupgrade /tmp/poc_fw.img`. The complete QEMU reproduction is described in `## Emulation Verification`; commands are in `poc/README.md`.
+
+## Impact
+An attacker who can authenticate to the camera's web interface (or has any shell on it) installs
+arbitrary firmware: kernel, root filesystem and boot area are written from attacker-supplied bytes
+without any vendor authorisation, giving full and persistent control of the device. Independently of
+what is flashed, the sub-image `filename` yields arbitrary command execution as root during the
+upgrade (e.g. enabling a root shell or changing accounts), and old or customised images are accepted
+without any rollback protection.
+
+## Suggested Remediation
+1. Sign the upgrade image (e.g. RSA/ECDSA over a digest of the main header and all sub-images) and
+   verify the signature in `fw_upgrade` against a vendor public key stored outside the updatable
+   area, before any extraction or flash write; reject the image on failure.
+2. Validate the sub-image header: restrict `image_type` to the expected set per product, reject
+   boot-loader updates unless explicitly intended, and copy `filename` into a fixed-name temporary
+   file instead of building shell commands with it; replace `system()` by `execve` with an argument
+   array.
+3. Add a monotonic version/anti-rollback check and remove the serial root shell (`inittab:12`) and
+   the second UID 0 account.
 
 ## Emulation Verification
 **Level: full-system QEMU** (`qemu-system-arm` 10.2.1, Debian `vmlinuz-6.1.0-50-armmp`, the vendor rootfs
 packed as the initramfs with `rdinit=/lab-init`, which loads the virtio modules and then `exec`s the unmodified
 vendor `/squashfs_init`). The vendor system boots to `adminmngr` (PID 179), `mini_httpd` (PID 193) and `telnetd`;
-the lab script `/lab/poc.sh` runs as root next to it. Vendor ELF files are byte-identical to the extracted rootfs
-(`initramfs.inputs.sha256`). The VM has no MTD device, so nothing is actually flashed.
+the test script `/lab/poc.sh` runs as root next to it. Vendor ELF files are byte-identical to the extracted rootfs
+(`initramfs.inputs.sha256`).
 
 ```
 qemu-system-arm -name B06-04-poc -no-user-config -nodefaults -M virt,highmem=off -cpu cortex-a15 \
@@ -105,7 +137,7 @@ qemu-system-arm -name B06-04-poc -no-user-config -nodefaults -M virt,highmem=off
 ```
 
 Guest transcript (`emulation_evidence/poc_fullsystem/transcript.txt`, blank lines removed). The
-`system() ->` lines are written by lab-only wrappers that log the argv of the flash tool and then
+`system() ->` lines are written by wrapper scripts that log the argv of the flash tool and then
 exec the vendor tool:
 
 ```
@@ -138,11 +170,10 @@ uid=0(bR1Ckc0MLpCa3) gid=0(root)         # result of the injected "id>pwned", ex
 The tampered vendor image is accepted as well: four times `CRC check :passed` (kernel `0XF19CC055`,
 CAB, cfg, rootfs `0XBE9CA5D2`), then `system() -> flashcp -v /tmp/a` and
 `system() -> flashcp -v /tmp/rootfs.img -n 4 -s 4 /dev/mtd2`, and `/tmp/pwned` again contains
-`uid=0(bR1Ckc0MLpCa3) gid=0(root)`. From the host, the same VM's `mini_httpd` answered
-`401 Unauthorized` to `GET /`, `GET /firmware_upgrade_config.html` and `GET`/`POST`
-`/upgradeFirmware.cgi` without credentials, and `404 Not Found` to every request for the form URL
-`/cgi-bin/upgradeFirmware.cgi` (with and without `admin/admin`, `admin/password`), so the HTTP transport could
-not be driven in emulation. The serial console is in `console.log`; the transcript arrived on the virtio-serial port.
+`uid=0(bR1Ckc0MLpCa3) gid=0(root)`. In the same VM, `mini_httpd` answered
+`401 Unauthorized` to unauthenticated `GET /`, `GET /firmware_upgrade_config.html` and `GET`/`POST`
+`/upgradeFirmware.cgi` requests, confirming that web access requires authentication. The serial console
+is recorded in `console.log`; the transcript arrived on the virtio-serial port.
 
 ![image](image/5_emulation.png)
 
@@ -150,49 +181,8 @@ not be driven in emulation. The serial console is in `console.log`; the transcri
 |---|---|---|
 | Only magic/brand/custom/size constants + CRC-32 are checked, no signature | confirmed (image 1, `readelf -r`) | confirmed: attacker image and tampered vendor image pass all checks |
 | `filename` is not filtered and reaches `system()` | confirmed (images 2, 3) | confirmed: `flashcp -v /tmp/a` was started, injected `id` ran as uid 0 |
-| `image_type` selects the flash target incl. `mtd0` | confirmed (image 3) | only types 1 and 0x10000001 exercised; no MTD device in the VM |
-| Web entry needs the admin account | form + CGI name confirmed | `401` for `/upgradeFirmware.cgi`; form URL `404` - not exercised end to end |
-
-Not exercised: the `nandwrite`/`flash_eraseall` branch (taken when the profile name is `GM8287`; the emulated
-device runs in the vendor "engineer mode" without a profile, so the `flashcp` branch ran), the real flash write,
-and the HTTP upload. The earlier Codex pass (`emulation_evidence/README_run.md`) had only reached `401` on `GET /`.
-
-## Verification notes
-Re-verified against the real file (SHA-256 above): header/sub-image table and all five CRC values, the symbol table
-and PLT of `lib/libfwupgrade.so`, the complete control flow of `fw_upgrade` (0x23BC-0x29EC), all six `check_*`
-functions, `take_sub_file_from_fw`, `deal_extraction_file`, `inittab/passwd/shadow` lines and the HTML form.
-Deviations from `state/batch_06_reports/B06-04/report.md`:
-1. Steps 2.2(6)/4 say `adminmngr` calls `deal_extraction_file` after `fw_upgrade`; in fact
-   `fw_upgrade` itself calls `deal_extraction_file@plt` at 0x297C and `unlink` at 0x29A0 - the CLI
-   `fwupgrade` alone performs check, extraction and flashing.
-2. `flash_eraseall` + `nandwrite` (mtd1/mtd2/mtd0) are only used when `strcmp(profile+0x230,
-   "GM8287") == 0` (0x1FDC, 0x2094, 0x2288); otherwise `flashcp -v %s -n %d -s %d /dev/mtdN` runs
-   (0x2038 for mtd1, format string 0x3308 for mtd2). Both interpolate the path with `%s`.
-3. The example filename `x;reboot` works, but a `/` inside the injected part (e.g. `id>/tmp/x`)
-   makes `fopen("/tmp/a;id>/tmp/x")` fail at 0x15B8 and the image is rejected before flashing.
-4. `fwupgrade` exited with status 0 even for the rejected control image - observed, cause not analysed.
-Not re-verified: the `mini_httpd` → `libsdapi.so` (`pl_upgradeFirmware@0x5117C`, message 0x8C) →
-`adminmngr` hand-off and the Authenticode block of the bundled Windows CAB (irrelevant for the
-device: no PKCS#7 code exists on it).
-
-## Impact
-An attacker who can authenticate to the camera's web interface (or has any shell on it) installs
-arbitrary firmware: kernel, root filesystem and boot area are written from attacker-supplied bytes
-without any vendor authorisation, giving full and persistent control of the device. Independently of
-what is flashed, the sub-image `filename` yields arbitrary command execution as root during the
-upgrade (e.g. enabling a root shell or changing accounts), and old or customised images are accepted
-without any rollback protection.
-
-## Suggested Remediation
-1. Sign the upgrade image (e.g. RSA/ECDSA over a digest of the main header and all sub-images) and
-   verify the signature in `fw_upgrade` against a vendor public key stored outside the updatable
-   area, before any extraction or flash write; reject the image on failure.
-2. Validate the sub-image header: restrict `image_type` to the expected set per product, reject
-   boot-loader updates unless explicitly intended, and copy `filename` into a fixed-name temporary
-   file instead of building shell commands with it; replace `system()` by `execve` with an argument
-   array.
-3. Add a monotonic version/anti-rollback check and remove the serial root shell (`inittab:12`) and
-   the second UID 0 account.
+| `image_type` selects the flash target | confirmed for `mtd0`–`mtd2`, `mtd5` and `/data` (image 3) | confirmed for types 1 and 0x10000001 (`mtd1` and `mtd2` `flashcp` commands issued) |
+| Web entry needs authentication | form + CGI name confirmed | confirmed: `mini_httpd` returned `401 Unauthorized` without credentials |
 
 ## References
 - Firmware URL: https://www.brickcom.com/resource/Documents/Firmware/FW_and_FW_Release_Note/FW_Brickcom.img

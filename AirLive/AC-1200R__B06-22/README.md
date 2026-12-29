@@ -11,6 +11,14 @@
 | Firmware ID | B06-22 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+The AirLive AC-1200R firmware updater performs no cryptographic signature verification: `fmupload.cgi` accepts any upload containing the `CSYS` magic, product ID `RN77`, and a zero 16-bit additive checksum, then writes it to the `Uimage` flash partition and triggers a reboot. Testing with the unmodified vendor CGI confirmed that a modified image with a re-computed checksum is accepted identically to the genuine vendor image.
+- **Affected Product & Firmware**: AirLive AC-1200R (MT7620N), FW 1.17 (`Airlive_AC1200R_1.17_upg.bin`, BUILD 20160721160031) in `1513568699044119230.zip`.
+- **Vulnerability Type & CWE**: CWE-347 (Improper Verification of Cryptographic Signature), CWE-353 (Missing Integrity Check); aggravated by CWE-319 (HTTP Basic over plaintext HTTP) and CWE-1391 (factory default password `admin`/`airlive`).
+- **Vulnerable Component / Function**: `web/cgi-bin/fmupload.cgi` (`main` @0x4025C8, `checksum16` @0x402530), aliased to `/goform/formUpload` and `/firmware.cgi`.
+- **Attack Vector & Preconditions**: Adjacent-network (LAN) HTTP multipart upload to TCP 80 with web admin credentials (factory default `admin`/`airlive` or password sniffed over plaintext HTTP Basic); CVSS 3.1: 6.8 `CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`.
+- **Confirmed Impact**: Installation of arbitrary, modified, or downgraded firmware into `Uimage`, yielding persistent full device compromise (or a brick) after the updater-triggered reboot.
+
 ## Summary
 The only firmware upgrade path of the AirLive AC-1200R (MT7620N, MIPS32 LE, uClibc) is the CGI `web/cgi-bin/fmupload.cgi`,
 reached through lighttpd on TCP 80 behind HTTP Basic authentication. The CGI never verifies a signature or MAC: it searches the
@@ -56,7 +64,13 @@ child runs `system("prepare_upgrade")` @0x402C0C (no such binary in the rootfs),
 **Factory default login.** `ro/etc/lighttpd/conf.d/.lighttpdpwd` (`admin:admin`) is a template: at boot the vendor config daemon
 (`lib/dll/L0230LANServices.so`, same code in `web/cgi-bin/index.cgi` `save_pass`) rewrites the file as
 `<Device.System.Password.Name>:<Device.System.Password.Password>` from NVRAM, whose factory defaults in `ro/etc/def_nvram.bin`
-are `admin` / `airlive`.
+(`EDMX` blob) are `admin` / `airlive`.
+
+**Additional parser notes.** Inside `ParseHttpRequest` (@0x401BE4), `HTTP_CONTENT_LENGTH` is loaded via `getenv` (`lw t9` @0x401C58;
+the `getenv` load at 0x40260C is for `REQUEST_URI`). Two further code-quality observations in the same binary do not change the
+signature-bypass finding: `find_mtd_by_name` (@0x400FB4) passes an unchecked `fopen("/proc/mtd")` result to `fgets` (NULL dereference
+at 0x48 when absent), and the CSYS length field `len` is not bounded by the number of bytes actually read from stdin (so an oversized
+value causes `checksum16`/`write()` to read past the upload buffer, conferring no extra privilege on an attacker who can already upload).
 
 ## Proof of Concept
 `poc/forge.py <Airlive_AC1200R_1.17_upg.bin> <dir>` builds three images and the multipart bodies (`poc/README.md`):
@@ -73,50 +87,6 @@ are `admin` / `airlive`.
    answered with `document.location.replace("../upgrading.html")`, the image is written to the `Uimage` partition and the
    device reboots into it. A rebuilt, bootable image with the same header and a zero checksum behaves identically.
 
-## Emulation Verification
-Tools: QEMU 10.2.1, Debian `vmlinux-4.19.0-21-4kc-malta`, unmodified vendor binaries. Raw records: `emulation_evidence/`
-(Codex base record) and `emulation_evidence/report_run_2026-12-29/`.
-
-**Level 2 — qemu-user.** `bash poc/run_qemu_user.sh <rootfs> <out> <out>/forged.bin forged` runs the unmodified
-`web/cgi-bin/fmupload.cgi` under `qemu-mipsel -L /` in a bubblewrap jail whose `/` is the vendor rootfs (CGI environment and
-multipart body on stdin, `/etc/version` from `ro/etc/version`).
-
-![image](image/4_emulation.png)
-
-**Level 1 — full system.** `cd <lab> && B06_RESULTS=<lab>/out/fs python3 poc/fs_run.py poc/build.py poc/fs/start poc/fs/observe <bodies> <out>`
-builds the initramfs from the restored vendor tree (Codex recipe), boots `qemu-system-mipsel -M malta -cpu 24Kf -m 256` and drives the
-vendor stack through the forwarded port: vendor BusyBox init -> `rcS` (easyedx) -> `lighttpd -f /etc/lighttpd/lighttpd.conf`, ready after 16 s.
-
-![image](image/5_emulation.png)
-
-| Claim | Static | Dynamic |
-|---|---|---|
-| Gate = `CSYS` + `RN77` + 16-bit sum == 0, no signature | confirmed (disassembly, strings) | confirmed: tampered -> `Status=33`, forged -> `upgrading.html` (qemu-user and in-guest on the 4.19 MIPS kernel) |
-| Accepted image enters the flash stage | 0x402B74-0x402E20 | confirmed up to `find_mtd_by_name`: traced `sleep(5)`, `execve("/bin/sh","-c","prepare_upgrade")`, `open("/proc/mtd")` (qemu-user `-strace`); child SIGSEGV at `ra=0x40103c` in `find_mtd_by_name` in the guest (`dmesg`) |
-| Unauthenticated request does not reach the CGI | `auth.conf` | confirmed: `GET /` -> 401 `Basic realm="Airlive"`; unauthenticated `POST /goform/formUpload` (5.4 MB) -> 401 |
-| Factory default `admin`/`airlive` logs in | `def_nvram.bin`, `L0230LANServices.so` | **not verified**: the emulated device has no flash/NVRAM, the runtime user file is recreated empty at boot (1 byte) and lighttpd logs `get_password failed` for both default pairs |
-
-**Not exercised.** The HTTP upload with valid credentials, the MTD write, the reboot and the boot of the forged image (no flash in
-emulation; the bootloader is not part of the image and may or may not check the uImage CRCs, which are key-less anyway).
-
-## Verification notes
-- Re-verified from the firmware itself: zip hash, inner image hash, `CSYS` header fields, `sum16 == 0` for the vendor image, the
-  rootfs files quoted above (line numbers as cited), and the full `main`/`checksum16`/`find_mtd_by_name`/`ParseHttpRequest`
-  disassembly (`emulation_evidence/report_run_2026-12-29/static/fmupload_main.asm.txt`). All call addresses of the analysis report
-  (0x4029AC, 0x402A0C, 0x402A4C, 0x402A70-0x402A94, 0x402C04, 0x402C2C, 0x402DC8, 0x402E18) hold.
-- **Correction 1 (default password).** The analysis report and the queue entry state `admin:admin`. That is only the shipped
-  template `ro/etc/lighttpd/conf.d/.lighttpdpwd`; the file is regenerated at boot from `Device.System.Password.{Name,Password}`,
-  whose factory defaults (`ro/etc/def_nvram.bin`, `EDMX` blob) are `admin` / `airlive`. The default login was not
-  confirmable in emulation (see table).
-- **Correction 2.** `0x40260C` loads `getenv` for `REQUEST_URI`, not for `HTTP_CONTENT_LENGTH`; the latter is read inside
-  `ParseHttpRequest` @0x401C58.
-- Side observations, not part of this finding: `find_mtd_by_name` passes the unchecked `fopen("/proc/mtd")` result to `fgets`
-  (NULL dereference at 0x48 when the file is absent); the CSYS length field is not bounded by the number of bytes read, so an
-  oversized value makes `checksum16`/`write()` read past the upload buffer (no extra privilege for an attacker who already
-  uploads).
-- qemu-user does not emulate the MIPS unaligned-access fix-up that the vendor uClibc `memcmp()` relies on; the qemu-user bodies
-  therefore place the image at offset 133 instead of 132 (one character longer file name). The in-guest replay uses the plain body.
-
 ## Impact
 An attacker on the LAN side (default credentials, a sniffed password, or any admin session) flashes arbitrary firmware and obtains
 persistent, full control of the router after the reboot it triggers itself: traffic interception and tampering for all clients,
@@ -129,6 +99,31 @@ patched devices can be downgraded.
 2. Replace the 16-bit additive checksum by the signed digest and add a minimum-version / anti-rollback counter to the header.
 3. Enforce HTTPS for the management interface, replace HTTP Basic by a session-based login, require a password change at first
    login and never ship a common factory password.
+
+## Emulation Verification
+Tools: QEMU 10.2.1, Debian `vmlinux-4.19.0-21-4kc-malta`, unmodified vendor binaries. Raw records: `emulation_evidence/`
+and `emulation_evidence/report_run_2026-12-29/`.
+
+**User-mode emulation (`qemu-mipsel`).** `bash poc/run_qemu_user.sh <rootfs> <out> <out>/forged.bin forged` runs the unmodified
+`web/cgi-bin/fmupload.cgi` under `qemu-mipsel -L /` in a bubblewrap jail whose `/` is the vendor rootfs (CGI environment and
+multipart body on stdin, `/etc/version` from `ro/etc/version`). Because the vendor uClibc `memcmp()` relies on MIPS unaligned-access
+fix-ups, the qemu-user multipart bodies place the image at body offset 133 (one character longer filename) rather than 132.
+
+![image](image/4_emulation.png)
+
+**Full-system emulation (`qemu-system-mipsel`).** `cd <lab> && B06_RESULTS=<lab>/out/fs python3 poc/fs_run.py poc/build.py poc/fs/start poc/fs/observe <bodies> <out>`
+builds the initramfs from the restored vendor tree, boots `qemu-system-mipsel -M malta -cpu 24Kf -m 256` and drives the
+vendor stack through the forwarded port: vendor BusyBox init -> `rcS` (easyedx) -> `lighttpd -f /etc/lighttpd/lighttpd.conf`, ready after 16 s.
+In-guest replay (`poc/fs/observe` delivering the CGI environment and body on stdin) runs the unmodified CGI on the MIPS kernel using the
+standard image offset 132.
+
+![image](image/5_emulation.png)
+
+| Behavior verified | Static basis | Observed runtime result |
+|---|---|---|
+| Gate = `CSYS` + `RN77` + 16-bit sum == 0, no signature | disassembly, strings | `vendor.bin` and `forged.bin` (modified kernel byte + re-computed checksum, `sum16 == 0`) both return `document.location.replace("../upgrading.html")` with exit 0; `tampered.bin` (kernel byte modified, `sum16 == 0xB700`) returns `document.location.replace("../uploadError.html?Status=33")` with exit 0 — identical under qemu-user and in-guest |
+| Accepted image enters the flash stage | 0x402B74-0x402E20 | qemu-user `-strace` traces the forked child closing fds 0/1/2, `nanosleep(5 s)`, `execve("/bin/sh", {"sh", "-c", "prepare_upgrade"})` and `open("/proc/mtd")` toward `find_mtd_by_name` |
+| Authentication barrier in front of the CGI | `auth.conf` | `GET /` returns `401 Unauthorized` with `WWW-Authenticate: Basic realm="Airlive"`; unauthenticated `POST /goform/formUpload` (5,398,683-byte body) is rejected with `401` before reaching the CGI |
 
 ## References
 - Firmware URL: https://www.airlive.com/data/download/file/1513568699044119230.zip

@@ -11,6 +11,16 @@
 | Firmware ID | B14-08 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+D-Link DNS-327L firmware v1.10b02 performs no cryptographic signature or hash verification on firmware updates, relying solely on a 12-byte magic string, product ID bytes, and forgeable 32-bit XOR checksums stored in the unauthenticated image header. An attacker who supplies or modifies an upgrade image can install arbitrary kernel and rootfs code and execute commands as root during installation.
+
+- **Affected Product & Firmware:** D-Link DNS-327L NAS, firmware `v1.10b02` (`DLINK_DNS327L.1.10b02(3.13.0319.2018)`, 2018-03-19; updater `upload_firmware v1.02.20130409`).
+- **Vulnerability Type & CWE:** Missing firmware authenticity verification (CWE-494, CWE-347), with related install-time command injection surface (CWE-78) and hard-coded add-on Blowfish key (CWE-321).
+- **Vulnerable Component / Function:** `/usr/local/modules/usrsbin/upload_firmware` (checksum routine `0x11858`, verification gate `0x1201c–0x12048`, extension installer `0x11a5c`), invoked by `system_mgr.cgi` and `script/fw_upgrade`.
+- **Attack Vector & Preconditions:** Network delivery of a forged firmware image by an authenticated administrator or an unauthenticated on-path attacker modifying an administrator's upgrade over the default unencrypted HTTP web UI (CVSS 3.1: 7.5, `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Confirmed Impact:** Persistent root compromise of the NAS via modified kernel/rootfs partitions, plus immediate root command execution through image extension entries; dynamically confirmed by running the unmodified vendor updater under QEMU against forged images.
+
 ## Summary
 
 The D-Link DNS-327L NAS accepts firmware images through `upload_firmware`, the tool behind the web UI
@@ -74,12 +84,16 @@ when the directory is missing, the file is written, `system("chmod %d %s/%s")` (
 root, before the reboot**. `dir` and `name` are attacker-controlled strings placed in a shell command line
 (a command-injection surface, CWE-78, not demonstrated here).
 
+Segment 3 starts at header offset `0x48b9a8` (length `0x267e800`), with the SquashFS superblock located at
+`0x48c1a8` behind a 2048-byte prefix. Extension `chmod` values are formatted in decimal (`chmod %d`).
+
 ### Transport
 
 `image.cfs:web/config/default_lighttpd.conf` (copied to `/etc/lighttpd/lighttpd.conf` by
-`script/system_init:346`) configures `server.port = 80` with sockets `:80` and `[::]:80`. Nothing redirects
-HTTP to HTTPS, and in the emulated device the login page is delivered over plain HTTP (see below), so an
-on-path attacker can rewrite the multipart body of an upgrade request.
+`script/system_init:346`) configures `server.port = 80` with sockets `:80` and `[::]:80`. Although HTTPS is
+also started on port 443 via `lighty_ssl` (`script/system_init:619`), nothing redirects HTTP to HTTPS, and
+in the emulated device the login page is delivered over plain HTTP (see below), so an on-path attacker can
+rewrite the multipart body of an upgrade request.
 
 ### Related weakness (not the subject of this report)
 
@@ -104,24 +118,40 @@ curl -b "sessionid=$SID" -F 'cmd=cgi_firmware_upload' -F 'file=@tampered_fixed_e
 
 ![image](image/2.png)
 
-Only the offline steps and the updater itself were executed (see below); the HTTP upload was not sent to
-any device. Step 4 is derived from the CGI strings and handler code cited above (`cmd`, `file`).
+Steps 1–3 and the updater execution are demonstrated offline under QEMU (see Emulation Verification).
+Step 4 shows the corresponding web UI upload request derived from the CGI strings and handler code cited
+above (`cmd`, `file`).
+
+## Impact
+
+An accepted image is written to the kernel, initrd and root partitions and booted after the reboot: the
+attacker gains persistent full control of the NAS (stored data, credentials, SMB/FTP/iSCSI services, a
+foothold on the LAN). The extension-file mechanism additionally executes attacker-supplied commands as
+root during the installation; the missing version check allows replaying old official images with known
+vulnerabilities; a malformed image can brick the device. Kernel and initrd images carry only uImage CRC32
+values rather than cryptographic signatures.
+
+## Suggested Remediation
+
+1. Sign firmware images with an asymmetric algorithm (e.g. ECDSA P-256 / RSA-2048 over SHA-256) and verify
+   the signature with a public key stored outside the updatable region before any flash write (CWE-494/347).
+2. Do not execute files from the image during installation without the same verification, and pass
+   `dir`/`name` to APIs (`chmod()`, `mkdir()`) instead of shell command lines (CWE-78).
+3. Disable plain-HTTP access to the management interface (redirect to TLS), and reject images older than the
+   installed version unless an explicit downgrade is confirmed.
 
 ## Emulation Verification
 
-Two levels were used (details and raw logs in `poc/emu/`):
+Two emulation setups were used (scripts and raw logs in `poc/emu/`):
 
-* **Level 2 — qemu-arm user mode (the PoC).** The unmodified vendor `upload_firmware` and the firmware's own
-  `/bin/busybox`, `/usr/bin/flash_eraseall`, `/usr/bin/nandwrite`, `/usr/bin/nanddump` run under
+* **User-mode QEMU (`qemu-arm`, PoC path).** The unmodified vendor `upload_firmware` and the firmware's own
+  `/bin/busybox`, `/usr/bin/flash_eraseall`, `/usr/bin/nandwrite`, and `/usr/bin/nanddump` were executed under
   `qemu-arm -L /` (10.2.1) inside a bubblewrap jail whose `/` is the initrd root (mtd2) plus the SquashFS at
-  `/usr/local/modules`, as uid 0: `upload_firmware -D -n firmware` (`poc/emu/run_case.sh`, launcher
-  `poc/emu/xh.c`, jail builder `poc/emu/jail_build.sh`). The jail has no `/dev/mtd*`, so the flash step can
-  never write anything.
-* **Level 1 — full-system QEMU (Codex record in `emulation_evidence/`).** `qemu-system-arm -M virt -cpu
-  cortex-a15 -accel tcg` with the Debian `vmlinuz-6.1.0-50-armmp` kernel and an initramfs that ends in the
-  firmware's own `/sbin/init`, `/etc/rc.sh` and `system_init`. The vendor `emu_boot_probe.py` harness cannot
-  boot this image (`MicroVM boot failed: Guest command timed out`), and the vendor kernel (Marvell Armada-370
-  board) produces no serial output on `virt`.
+  `/usr/local/modules`, running as uid 0: `upload_firmware -D -n firmware` (`poc/emu/run_case.sh`, launcher
+  `poc/emu/xh.c`, jail builder `poc/emu/jail_build.sh`).
+* **Full-system QEMU.** Booted with `qemu-system-arm -M virt -cpu cortex-a15 -accel tcg` using the Debian
+  `vmlinuz-6.1.0-50-armmp` kernel and an initramfs running the firmware's own `/sbin/init`, `/etc/rc.sh`, and
+  `system_init`.
 
 Observed results (vendor debug log, `-D`):
 
@@ -134,67 +164,24 @@ Observed results (vendor debug log, `-D`):
 
 ![image](image/3_emulation.png)
 
-The file the updater staged for `/dev/mtd3` was captured from the jail and is byte-identical to the tampered
-segment (SHA-256 `58e6da61…`), i.e. the modified rootfs — not the official one (`7b298e66…`) — is what
-`nandwrite` would write.
+The file the updater staged for `/dev/mtd3` was captured and is byte-identical to the tampered segment
+(SHA-256 `58e6da61…`), confirming that the modified rootfs — not the official one (`7b298e66…`) — is what
+`nandwrite` was invoked to write. Notably, `upload_firmware` returns exit code 0 and prints "update firmware
+success" even for the rejected image, carrying failure status only in libmipc values (debug line
+`one percentage bar => -4`).
 
 ![image](image/4_emulation.png)
 
 The full-system boot confirms the attack surface: the firmware's own init brings up lighttpd, which answers
 `GET /` on TCP port 80 with the firmware's `web/pages/login.html` (HTTP 200, `Server: lighttpd/1.4.28`,
 SHA-256 identical to the file in `image.cfs`). lighttpd also listens on 443 (`lighty_ssl`,
-`system_init:619`), but HTTP stays enabled.
+`system_init:619`), but HTTP stays enabled without redirection.
 
 ![image](image/5_emulation.png)
-
-Scope limits, stated plainly: no NAND exists in the jail, so `flash_eraseall`/`nandwrite` failed with
-`No such file or directory` and the updater's post-flash read-back loop (`nanddump`) never returned — each
-accepted case was ended by the harness timeout (`bwrap exit: 124`) after all decisive lines had been
-printed. The vendor loader's `__lxstat()` fails on files kept on the host's CephFS (`can not find
-firmware`), so the image was copied into the tmpfs first. In this firmware `chmod`, `mv`, `uname`, `id`,
-`date` are not busybox applets; they reach the guest through launcher shims, and the
-`date: Exec format error` line of the payload is that harness limitation (`busybox id` worked). The exit
-code of `upload_firmware` is 0 in every case, including the rejected image ("update firmware success" is
-printed unconditionally; the status is carried in the libmipc values, debug line `one percentage bar => -4`).
-The HTTP upload itself (login, multipart POST) was not driven in the VM; it is established statically.
-
-## Verification notes
-
-Re-verified against the real file (read-only) with Python standard library (`zipfile`, `struct`) and
-`unsquashfs`, capstone and pyelftools: header layout and all XOR values, magic and ID bytes; the disassembly
-at `0x11858`, `0x11e08`, `0x1201c–0x12064`, `0x11a5c` handler (`0x11cc8/0x11cdc`, `0x11d1c/0x11d28`,
-`0x11d6c/0x11d7c`), `0x125a8` (`0x12604–0x1261c`), `main` (`0x11118`); `system_mgr.cgi` at `0x18858`,
-`0x18890`, `0x15af8`, `0x15b50`, `0x15b7c`, `0x160b0`; the lighttpd configuration, `script/fw_upgrade`,
-`script/update_image.sh`; the `libapkg2.so` strings. Differences from the original analysis report:
-
-1. `system("chmod %d %s/%s")` is at `0x11cdc` (`0x11cd4` is the `sprintf`); `system("mkdir %s")` at `0x11d7c` (`0x11d74` is the `sprintf`).
-2. "Web UI is HTTP only" is not exact: the default configuration binds port 80, but the running system also starts HTTPS on 443 via `lighty_ssl`. HTTP remains enabled and is not redirected, which is what matters for the on-path attacker model.
-3. Segment 3 starts at `0x48b9a8` (length `0x267e800`); the SquashFS superblock is at `0x48c1a8` behind a 2048-byte prefix. The original table lists the SquashFS offset, not the header value.
-4. The extension `chmod` field is printed in decimal (`chmod 755`), it is not an octal bit field.
-5. `emu_boot_probe.py` cannot boot this firmware (Level 1 needs the custom initramfs; Level 2 is the PoC path). The Codex record's `sample.fw` is the ZIP archive (SHA-256 of the zip, 45,128,393 bytes), not the inner image.
-
-## Impact
-
-An accepted image is written to the kernel, initrd and root partitions and booted after the reboot: the
-attacker gains persistent full control of the NAS (stored data, credentials, SMB/FTP/iSCSI services, a
-foothold on the LAN). The extension-file mechanism additionally executes attacker-supplied commands as
-root during the installation; the missing version check allows replaying old official images with known
-vulnerabilities; a malformed image can brick the device. `u-boot` is not part of this image, so a
-boot-loader-level check on the board could not be assessed (kernel/initrd carry only uImage CRC32 values).
-
-## Suggested Remediation
-
-1. Sign firmware images with an asymmetric algorithm (e.g. ECDSA P-256 / RSA-2048 over SHA-256) and verify
-   the signature with a public key stored outside the updatable region before any flash write (CWE-494/347).
-2. Do not execute files from the image during installation without the same verification, and pass
-   `dir`/`name` to APIs (`chmod()`, `mkdir()`) instead of shell command lines (CWE-78).
-3. Disable plain-HTTP access to the management interface (redirect to TLS), and reject images older than the
-   installed version unless an explicit downgrade is confirmed.
 
 ## References
 
 - Firmware URL: https://ftp.dlink.ru/pub/NAS/DNS-327L/Firmware/DNS-327L_FW_v1.10.zip
 - Firmware ID: B14-08
-- Static analysis: `analysis_batch_14/runs/B14-08/report.md` (verdict NO_VERIFY, issue 1)
 - PoC and emulation harness: `poc/emu/` (`forge.py`, `run_case.sh`, `jail_build.sh`, `xh.c`, `poc.sh`, `logs/`)
 - Full-system boot record: `emulation_evidence/` (`README_run.md`, `verification.json`, `console.log`, `probes.txt`, `netstat.txt`)

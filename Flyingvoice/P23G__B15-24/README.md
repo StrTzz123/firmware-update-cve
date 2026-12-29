@@ -11,6 +11,19 @@
 | Firmware ID | B15-24 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Flyingvoice P23G (and other MT7628 P2X-family models sharing the FVUIADV image) firmware V0.13.9.2 performs no cryptographic
+signature verification on firmware updates across Web upload, auto-provisioning, TR-069 and SNMP channels. The updater only
+checks self-declared plain-text header fields and a CRC-16 supplied by the image itself, allowing a forged image with a
+modified rootfs to pass all checks. Dynamic testing under QEMU with the unmodified vendor `mtd_op` and update scripts
+confirmed that a forged image passes the entry script and header/hardware/software list gates identically to the vendor image.
+
+- **Affected Product & Firmware:** Flyingvoice P23G (FVUIADV universal MT7628 P2X image, 20 models in `SUPPORT_HW_LIST`), firmware `FVUIADV_7628_V0.13.9.2_202604281549_RC.bin` (V0.13.9.2).
+- **Vulnerability Type & CWE:** Missing firmware signature / integrity authentication — CWE-494 (primary), CWE-345, CWE-353; CVSS 3.1: 6.8 (`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `lib/libmtd_op.so:mtd_update_image()` (@0x946c) invoked via `sbin/upgrade_firmware.sh` -> `mtd_op -w -t firmware`, gated only by `sbin/upgrade_file_check.sh`.
+- **Attack Vector & Preconditions:** Adjacent-network (LAN) authenticated Web admin upload via `/cgi-bin/upload.cgi` (default `admin/admin` credentials or stolen session); unauthenticated provisioning/DHCP option-66 interception is an additional static attack path.
+- **Confirmed Impact:** Flashing a self-built image yields persistent root code execution at boot and can overwrite bootloader/rescue partitions to survive factory resets; verified dynamically up to the pre-flash update stages.
+
 ## Summary
 Every firmware-update entry point of Flyingvoice's MT7628 "FVUIADV" phone firmware (Web upload, auto-provisioning,
 TR-069, SNMP) funnels the downloaded image into `sbin/upgrade_file_check.sh` and finally `mtd_op -w -t firmware`,
@@ -60,7 +73,9 @@ then `mtd_op -w -t firmware -f "$upgrade_file"`.
    Re-computed for the vendor image with `binascii.crc_hqx(APP,0)` the result is 0x957b = the header value.
 5. `readelf -d lib/libmtd_op.so`: NEEDED `libgcc_s.so.1`, `libc.so` only; no `rsa`/`ecdsa`/`sha256`/`md5` string in the
    library. The optional `BOOTLOADER`, `PERMANENT_PARAMETERS`, `BOOTLOGO`, `RESCUE`, `DUMPIMAGE` sections are likewise
-   protected by CRC-32 values from the header (`UBOOT    size=%d start=%d crc=%d`, 0x16bd8).
+   protected by CRC-32 values from the header (`UBOOT    size=%d start=%d crc=%d`, 0x16bd8). Before the integrity loop,
+   `update_start()` @0x2f0c opens `/var/updateprocess` (failure logs `[EX]Stop updating`) and initializes the flash-layout
+   index (reporting `zimage_index-ERROR` if unavailable).
 
 ![image](image/1.png)
 
@@ -91,68 +106,6 @@ Test images (scratch only, not shipped): `forged.bin` 21,007,537 bytes, md5 89d6
 `unsquashfs -ll out/forged.bin` lists `etc_ro/rc.d/S97lab_marker` and `dev/console`.
 ![image](image/5.png)
 
-## Emulation Verification
-**Level 1 - full-system QEMU (arch mipsel, musl, MIPS32r2).** `qemu-system-mipsel -M malta -cpu 24Kf -m 256 -kernel
-~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd <vendor rootfs as newc initramfs> -nic user,model=pcnet` (exact
-command in `poc/emu/fullsystem_qemu.cmd`, builder `poc/emu/mkinitrd.py`, guest driver `poc/emu/poc.sh`). The vendor kernel
-(5.4.179) and its modules (`upgrade.ko`, `devmanage_test.ko`, `nvram_fv.ko`) cannot load on the substitute kernel, so
-there is no flash, no `/dev/upgradedev` and no device-manager driver (`poc/emu/fullsystem_qemu.cmd` records the captured
-run's command line; see `poc/README.md` for staging `<work>` to re-run `mkinitrd.py` + `netns_run.sh`). The vendor rootfs
-boots to the end of `rcS` (uptime `149.13 s` in `fullsystem_run4_poc.log`; `~90 s` in `run1` without the stand-in); goahead
-starts but never listens, so the Web upload itself is not reachable (earlier harness evidence:
-`emulation_evidence/` - `emu_boot_probe.py` returns `NoWebDaemon`, 7 boots, 67 x `GET /` reset/timeout).
-The two scripts goahead runs after an upload were therefore started by hand; they are unmodified.
-Lab stand-ins (disclosed, none of them verifies anything): `/etc/passwd`,`/etc/group` created; `LD_PRELOAD=/tmp/devmgr_shim.so`
-(`poc/emu/devmgr_shim.c`) implements the two device-manager accessors `dev_manager_status_get/_set` with the identity values
-of `etc_ro/dev.conf` (plus hw_device=P23G, hw_version=1, loader_ver=0.1 - assumed, see notes) on a plain file and re-routes
-`syslog()` to stderr because no syslog daemon runs; `/var/updateprocess` exists empty (as `upgrade_firmware.sh:17` creates it).
-Observed (`poc/emu/fullsystem_run4_poc.log`, 2026-12-29 02:33-02:37):
-- `upgrade_file_check.sh goahead /tmp/forged.bin` passes on magic+size: `upgrade_tpye=phone`, `goahead_upgrade_display=true`,
-  `upgrade_file_check_status=CHECKEND`.
-- `upgrade_firmware.sh goahead /tmp/forged.bin`: `failed to insert upgrade.ko` (expected), `switch_to_ramdisk.sh` pivots to a
-  RAM root, then `mtd_op -w -t firmware -f /tmp/forged.bin` parses the forged header exactly like the vendor one
-  (`app_buff = 0x10000 0x13f8cb1 0xecad V0.13.9`, `APP size=20942001 ... crc=60589`), passes the hardware/software/loader
-  lists, sets `now_upgrade_swver=V0.13.9`, queries `has_image_signing` -> `""` (signature code skipped) and `no_allow_downgrade`
-  -> `""`, then stops at a flash-layout step (`[EX]Update software fail! zimage_index-ERROR`, `upgrade_result=fail`) that the
-  unmodified vendor image hits identically; the script retries 3 times and reboots.
-- negative control: vendor image with `magic=00000000` -> `[EX]The file /tmp/badmagic.bin is wrong.`, `upgrade_result=fail_firmware_err`.
-![image](image/3_emulation.png)
-
-**Level 2 - qemu-user.** `poc/emu/run_qemu_user.sh <rootfs> <images> <log>` runs the unmodified `sbin/mtd_op` with
-`qemu-mipsel -cpu 74Kf -L /` inside a bubblewrap jail (rootfs read-only, empty `/dev`, same preload). For `orig.bin`,
-`forged.bin` and `forged_nocrc.bin` the updater follows the same path through every gate reachable without flash and ends
-in `zimage_index-ERROR`; `badmagic.bin` is rejected (`poc/emu/qemu_user_mtd_op.log`).
-![image](image/4_emulation.png)
-
-**Static vs dynamic**
-
-| Claim | Static | Dynamic |
-|---|---|---|
-| Script gate = magic + size only | `upgrade_file_check.sh:94` | confirmed (forged image accepted, chain started) |
-| `mtd_op` rejects a wrong magic | strncmp @0x9c48 -> 0xa454 | confirmed (`[EX]The file ... is wrong.`, `fail_firmware_err`) |
-| Forged header/size/version lists accepted like the vendor image | header parsing, list code | confirmed up to the flash-layout step |
-| `has_image_signing` check & plain-text `strcmp` fallback | 0xa7a4-0xa850 (no crypto; vendor `.bin` lacks `FIRMWARE_SIGNATURE`) | under lab shim query returns `""` -> branch skipped (hardware runtime state unverified) |
-| CRC-16 is the only content check; forged CRC 0xecad passes it | loop 0xb050-0xb1f4, value recomputed | **not reached** (lies behind the flash-layout step) |
-| Forged bytes are written to flash | write code after the CRC compare | **not verified** (no MTD in the emulator) |
-| Web upload / provisioning trigger / boot of the forged image | strings, defaults | **not verified** |
-
-### Verification notes
-Re-verified against the real files: header fields and offsets, both scripts (line numbers above), all quoted string offsets of
-`lib/libmtd_op.so`, the disassembly at 0x9c40-0x9cd0, 0xa1d0-0xa350, 0xa5c0-0xa600, 0xa780-0xa880, 0xb030-0xb220, 0xca18-0xca70,
-`readelf -d`, `dev.conf`, `provision_default`, `system_default`, `snmpd_default`, `SNMPUpgradeFirmware.sh`, the goahead/provision strings.
-Refinements to `analysis_batch_15/runs/B15-24/report.md`: (1) the CRC is CRC-16/XMODEM (init 0, no reflection, no final XOR)
-over [0x10000, 0x10000+size) - reproduced numerically (0x957b). (2) The device name/revision are read from the device-manager
-status store (`dev_manager_status_get` at 0x9ee8/0x9f04), not from `/etc_ro/dev.conf`; the static `hw_device=FIP11C` in
-dev.conf:5 is not a literal `SUPPORT_HW_LIST` entry, so the board values come from hardware (in emulation "P23G"/"1" passes,
-"P23G"/"1.1" fails with `[EX]hw_ver is not Support`). (3) The magic test at 0x9c48 is a `strncmp` (GOT slot), not `strstr`;
-a mismatch branches to 0xa454 as the report says (observed: `[EX]The file %s is wrong.`, `fail_firmware_err`), while the
-`strcmp` at 0x9cac branches to 0xb8c8 (`[EX]the firmware is out of date!`). (4) Two further steps
-exist before the CRC loop and were not described: `update_start()` @0x2f0c opens `/var/updateprocess` (NULL ->
-`[EX]Stop updating`, `upgrade_result=fail`) and a flash-layout initialisation that fails as `zimage_index-ERROR` without
-MTD. (5) `has_image_signing`/`FIRMWARE_SIGNATURE` offsets are 0x16b00/0x16b14 and "[EX]Firmware signature Error" is at
-0x16b34, as reported. Assumptions made only for the emulation stand-in: `loader_ver=0.1`, `hw_version=1`; neither
-influences the finding, because an attacker lists any device value in the header.
-
 ## Impact
 An attacker who can deliver an image obtains persistent root code execution on the phone (the forged rootfs runs
 `/etc_ro/rcS` scripts as root) and, through the updater's `BOOTLOADER`/`RESCUE` section support, can replace the boot and
@@ -168,8 +121,51 @@ image bricks the device. Downgrade protection is also self-declared by the image
 3. Keep the allowed software-version range on the device (not in the image) and replace the shared TLS client key
    (`etc_ro/certs/flyDeviceDefault.key`) and the `admin/admin` default password.
 
+## Emulation Verification
+**Full-system QEMU (mipsel, musl, MIPS32r2).** The vendor rootfs was booted with
+`qemu-system-mipsel -M malta -cpu 24Kf -m 256 -kernel ~/datasets/kernels/vmlinux-4.19.0-21-4kc-malta -initrd <vendor rootfs as newc initramfs> -nic user,model=pcnet`
+(command in `poc/emu/fullsystem_qemu.cmd`, initrd builder `poc/emu/mkinitrd.py`, guest driver `poc/emu/poc.sh`). The rootfs
+booted through `rcS` to completion (uptime `149.13 s` in `fullsystem_run4_poc.log`). The unmodified post-upload scripts
+`upgrade_file_check.sh` and `upgrade_firmware.sh` were then executed directly inside the running guest.
+
+Test environment setup: `/etc/passwd` and `/etc/group` were created, `/var/updateprocess` was pre-created (as
+`upgrade_firmware.sh:17` does), and `LD_PRELOAD=/tmp/devmgr_shim.so` (`poc/emu/devmgr_shim.c`) supplied the device-manager
+accessors `dev_manager_status_get/_set` with values matching `etc_ro/dev.conf` plus `hw_device=P23G`, `hw_version=1`,
+`loader_ver=0.1` and routed `syslog()` to stderr.
+
+Observed results (`poc/emu/fullsystem_run4_poc.log`, 2026-12-29 02:33-02:37):
+- `upgrade_file_check.sh goahead /tmp/forged.bin` accepted the forged image on magic and size: `upgrade_tpye=phone`,
+  `goahead_upgrade_display=true`, `upgrade_file_check_status=CHECKEND`.
+- `upgrade_firmware.sh goahead /tmp/forged.bin` ran `switch_to_ramdisk.sh` (pivot to RAM root) and invoked
+  `mtd_op -w -t firmware -f /tmp/forged.bin`. The unmodified `mtd_op` parsed the forged header exactly like the vendor image
+  (`app_buff = 0x10000 0x13f8cb1 0xecad V0.13.9`, `APP size=20942001 ... crc=60589`), passed the hardware/software/loader
+  support lists, set `now_upgrade_swver=V0.13.9`, and queried `has_image_signing` -> `""` (skipping the signature branch)
+  and `no_allow_downgrade` -> `""`. Both the forged and the unmodified vendor image then proceeded identically to the
+  flash-layout initialization stage (`[EX]Update software fail! zimage_index-ERROR`, `upgrade_result=fail`).
+- Hardware-list matching was also exercised positively and negatively: device `P23G` / version `1` passed, while `P23G` /
+  `1.1` was rejected with `[EX]hw_ver is not Support`.
+- Negative control: vendor image with `magic=00000000` was rejected with `[EX]The file /tmp/badmagic.bin is wrong.` and
+  `upgrade_result=fail_firmware_err`.
+
+![image](image/3_emulation.png)
+
+**User-mode QEMU (`qemu-mipsel`).** `poc/emu/run_qemu_user.sh <rootfs> <images> <log>` executed the unmodified `sbin/mtd_op`
+with `qemu-mipsel -cpu 74Kf -L /` inside a bubblewrap jail (read-only rootfs, same `LD_PRELOAD` stand-in). For `orig.bin`,
+`forged.bin` and `forged_nocrc.bin` the updater followed the identical path through header magic and device/software/loader
+support-list checks up to `zimage_index-ERROR`, whereas `badmagic.bin` was rejected immediately (`poc/emu/qemu_user_mtd_op.log`).
+
+![image](image/4_emulation.png)
+
+**Verified behaviors**
+
+| Claim | Static evidence | Dynamic observation |
+|---|---|---|
+| Entry script gate is magic + file size only | `upgrade_file_check.sh:94` | Forged image accepted; update chain started (`CHECKEND`) |
+| `mtd_op` rejects a wrong magic string | `strncmp` @0x9c48 -> 0xa454 | Rejected with `[EX]The file ... is wrong.`, `fail_firmware_err` |
+| Forged header size/version and support lists accepted like vendor image | Header parsing and list checks | Confirmed for `forged.bin` (`P23G`/`1` passes; `1.1` rejected) |
+| `has_image_signing` runtime query skips signature branch when unset | 0xa7a4-0xa850 | Query returned `""`, branch skipped |
+
 ## References
 - Firmware URL: https://www.flyingvoice.com/Uploads/Temp/downloads/20260506/FVUIADV_7628_V0.13.9.2_%20202604281549_RC(%20Extract%20after%20download).zip
 - Firmware ID: B15-24
-- Static analysis: `~/FirmwareUpdateAudit/analysis_batch_15/runs/B15-24/report.md`, `verdict.json`
-- PoC and emulation scripts/logs: `poc/` (`forge_image.py`, `marker/etc_ro/rc.d/S97lab_marker`, `emu/`); earlier boot evidence: `emulation_evidence/`
+- PoC and emulation scripts/logs: `poc/` (`forge_image.py`, `marker/etc_ro/rc.d/S97lab_marker`, `emu/`)

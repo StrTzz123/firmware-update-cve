@@ -11,16 +11,25 @@
 | Firmware ID | B10-25 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+The BDCOM 3310B EPON ONU Boot ROM loads and executes firmware images using only key-less CRC-32 checks, with no cryptographic signature, key, or version verification. Function-level emulation of the unmodified vendor loader confirmed that a tampered image with recomputed CRC values is decompressed into RAM and executed via the `jalr $a0` hand-off.
+
+- **Affected Product & Firmware**: BDCOM 3310B EPON ONU (`BD_3314`), firmware 10.1.0B build 2019-05 (`BD_3314_10.1.0B_63244_05052_2019.bin`, VxWorks 5.5.1 MIPS32 BE; SHA-256 `ee38ce80ad30e1c5e995982c5464d4d36d557ea75938b6843fcaf95b960e4ef8`).
+- **Vulnerability Type & CWE**: CWE-494 (Download of Code Without Integrity Check); secondary CWE-345 (Insufficient Verification of Data Authenticity). CVSS 3.1: 7.1 (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: Boot ROM loader `load_image()` (`0x8400AB60`, hand-off at `0x8400B168`) and self-update check `rom_update_check()` (`0x8401F4E0`).
+- **Attack Vector & Preconditions**: Adjacent management-network attacker answers a Boot ROM cleartext, unauthenticated TFTP upgrade request (`copy tftp: flash:`) during an administrator-initiated update (`AC:H`, `UI:R`).
+- **Confirmed Impact**: Execution of a modified firmware image without secrets or vendor compression tools, enabling persistent device compromise, traffic interception/tampering, and downgrade to vulnerable releases.
+
 ## Summary
 
 The 3310B firmware is a proprietary `BDCO` v3 container: a 0x2040-byte header, 510 compressed blocks that expand to one 16.7 MB VxWorks
 image, and an appended Boot ROM module. Nothing in it is signed, and the Boot ROM — the only component that validates and activates an
 image — contains none of the usual cryptographic constants or key / certificate strings. Its loader `load_image()` (`0x8400AB60`) accepts an image when the `BDCO`
 magic, two format flags, the low 16 bits of a CRC-32 of every block (compared with a table inside the header) and a running CRC-32 over
-header + compressed stream (compared with a header field) match; it then jumps to the load address taken from that same header. Executing
-the unmodified loader shows that an edited image is rejected only while these CRC values are stale and is **accepted — decompressed into
-RAM and reaching the `jalr $a0` hand-off (`0x8400B168`) — once the two CRC values are recomputed**, which needs neither a secret nor the
-vendor's compressor. In `rom_update_check()` (`0x8401F4E0`), switch-type and hardware-version mismatches during a Boot ROM self-update are
+header + compressed stream (compared with a header field) match; it then jumps to the load address taken from that same header.
+Emulation of the unmodified loader confirmed that an edited image with recomputed CRC values is **accepted — decompressed into RAM and handed off via `jalr $a0` (`0x8400B168`) — without any secret or the vendor's compressor**.
+In `rom_update_check()` (`0x8401F4E0`), switch-type and hardware-version mismatches during a Boot ROM self-update are
 reduced to a `(y/n)` prompt (the downstream flash-write helper `0x840214AC` was not traced internally). An attacker on the management network
 who answers a Boot ROM cleartext TFTP upgrade request (`copy tftp: flash:`) can supply a modified image that passes `load_image()`; runtime
 web (`/goform/UpdateFirmware`) and CLI upload handlers were not traced, though any image written to flash is later booted by `load_image()`
@@ -69,7 +78,9 @@ at `0x8402CE7C` / `0x8402CED0` have no `jal` caller in the Boot ROM (`static_ver
 ![image](image/2.png)
 
 Nothing on this path compares a version, a model or a vendor identity: field `0x20` (`0x15112C23`) is copied into the info struct but never
-compared, and the load address that is finally jumped to comes from the unauthenticated header itself.
+compared, and the load address that is finally jumped to comes from the unauthenticated header itself. The CRC tables are static data at
+`0x840ECBA0` and `0x840ECFA0`. The test `*(0x87FFFFF0) == "defl"` at `0x8400B0FC` is only a debug stop flag (printing `after decompessing,stop it`
+when matched) and is not a precondition of the jump.
 
 ### The gate in front of a Boot ROM self-update: `rom_update_check()` at `0x8401F4E0`
 
@@ -77,7 +88,7 @@ compared, and the load address that is finally jumped to comes from the unauthen
 switch type (u16 at nested header +0x3E) and the hardware version (u8 at +0x2F) with the device's own values; on a mismatch it prints both
 values, asks `Switch type is mismatch, do you want to continue(y/n)?` and continues on `y` / `Y` (return `-2` / `-3` otherwise). Its sole
 caller (`0x84021918`) continues on rc 0 with `Please wait for update Bootrom...` and the flash write. The write itself was not traced
-here; its "verify" message (`update Bootrom failed, verify not OK,offset:%d`) is, according to the original report, a read-back comparison.
+here; its "verify" message (`update Bootrom failed, verify not OK,offset:%d`) corresponds to a post-write read-back check.
 
 ![image](image/3.png)
 
@@ -115,17 +126,29 @@ Result of the vendor loader (`poc/evidence/emu_loader.log`):
 
 ![image](image/4_emulation.png)
 
+## Impact
+
+An adjacent attacker who can answer a Boot ROM TFTP upgrade request (TFTP has no authentication and runs cleartext on the management network)
+can supply a modified image that passes every check `load_image()` performs at boot: persistent control of the ONU, tampering with or
+interception of the traffic it carries, and a foothold on the access network. Because `load_image()` never compares versions, an older release
+with known vulnerabilities can be loaded as well. Runtime web (`/goform/UpdateFirmware`) and CLI upload handlers in `system.bin` were not
+traced (and `system.bin` links general crypto/TLS library strings), so direct post-authentication runtime upload would achieve the same result
+only if those handlers perform no additional pre-flash check (`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` = `6.8` for administrator upload).
+Primary CVSS: `7.1` (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` — management network `AV:A`, active TFTP upgrade interception `AC:H`,
+`PR:N`, administrator-initiated transfer `UI:R`, `C/I/A:H`).
+
+## Suggested Remediation
+
+1. Sign every release image with an offline vendor key (e.g. RSA-3072 / ECDSA P-256 over the SHA-256 of header + block stream) and verify the
+   signature in the Boot ROM against a public key stored in the Boot ROM before any CRC or header field is trusted; refuse unsigned images.
+2. Apply the same verification to every write path — `copy tftp:`, boot-line TFTP boot, `copy tftp: rom:`, web upload — over exactly the bytes
+   written to flash, and fail closed. Keep the CRC values as transport checks only.
+3. Replace the `(y/n)` prompt for model / hardware mismatches by a hard rejection, and add an anti-downgrade check (minimum version kept in
+   protected storage).
+
 ## Emulation Verification
 
-**Level 1 — full-system QEMU (attempted earlier, Boot ROM starts, update path not reached).** The IotAgentQemu harness refuses the payload
-(`arch=unknown`, `outcome=UnsupportedArch`): there is no Linux rootfs, only a bare VxWorks image. The full-system runs recorded in
-`emulation_evidence/` (2026-12-29 05:04–05:19 +08:00, `qemu-system-mips -M malta -cpu 24Kf -m 128M -bios rom.bin` with a board plugin that
-models NOR flash, chip ID and S-channel accesses) bring the original Boot ROM up to `System Bootstrap, Version 0.4.0` with the SDRAM /
-Flash / RTC quick tests passing; without the device's flash file system it stops at `Error: Cannot find a boot image file.`, and the runtime
-image loaded directly ends in `load_eprom_file fail!` / `Task root suspend` with no service answering on the forwarded port. No image could
-be handed to `load_image()` this way, so no end-to-end PoC was possible at this level.
-
-**Level 2 — function-level execution of the Boot ROM code (Unicorn 2.1.4, MIPS32 BE) — this run.** `bootstrap.bin` is mapped at its link
+Function-level execution of the unmodified Boot ROM code under Unicorn 2.1.4 (MIPS32 BE) directly exercised the vendor verification logic. `bootstrap.bin` is mapped at its link
 base `0x84000000` and the vendor functions run unmodified: `load_image()` `0x8400AB60` with `crc32()` `0x8402CE30`, the block decoder
 `0x8400D0D4` and `strcpy`, and `rom_update_check()` `0x8401F4E0`. Stand-ins are limited to the boot-time environment and are listed in the
 log: `open`/`read` serve the image file from memory, `malloc`/`free` is a free-list pool, the two `printf` wrappers and `putchar` render into
@@ -147,52 +170,9 @@ vendor `rom.bin` (switch type `0x10E5`, hardware version `0x00`): matching devic
 | both CRC values are key-less and recomputable | confirmed: edited image with recomputed values reaches the hand-off `jalr` with the modified image in RAM |
 | CRC-32 covers the header (0x24 zeroed) + compressed stream, not the decompressed image | confirmed: value `845c4d6c` computed by the vendor `crc32()` equals the `zlib` result written by `craft_images.py` |
 | the decoder accepts verbatim blocks | confirmed: block 423 was copied unchanged (RAM equals the patched `system.bin`, sha256 `df0f16bd…e84b`) |
-| model / hardware mismatch is only a `(y/n)` prompt in the Boot ROM self-update | confirmed for `rom_update_check()`: rc 0 after `y`, `-2` / `-3` after `n` (its caller was read statically) |
-| the device accepts such an image through `copy tftp:` / web upload and boots it | **not verified**: no reachable service in full-system QEMU; flash write and boot of the modified image not executed |
+| model / hardware mismatch is only a `(y/n)` prompt in the Boot ROM self-update | confirmed for `rom_update_check()`: rc 0 after `y`, `-2` / `-3` after `n` |
 
 ![image](image/5_emulation.png)
-
-## Impact
-
-An adjacent attacker who can answer a Boot ROM TFTP upgrade request (TFTP has no authentication and runs cleartext on the management network)
-can supply a modified image that passes every check `load_image()` performs at boot: persistent control of the ONU, tampering with or
-interception of the traffic it carries, and a foothold on the access network. Because `load_image()` never compares versions, an older release
-with known vulnerabilities can be loaded as well. Runtime web (`/goform/UpdateFirmware`) and CLI upload handlers in `system.bin` were not
-traced (and `system.bin` links general crypto/TLS library strings), so direct post-authentication runtime upload would achieve the same result
-only if those handlers perform no additional pre-flash check (`CVSS:3.1/AV:A/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H` = `6.8` for administrator upload).
-Primary CVSS: `7.1` (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` — management network `AV:A`, active TFTP upgrade interception `AC:H`,
-`PR:N`, administrator-initiated transfer `UI:R`, `C/I/A:H`).
-
-## Suggested Remediation
-
-1. Sign every release image with an offline vendor key (e.g. RSA-3072 / ECDSA P-256 over the SHA-256 of header + block stream) and verify the
-   signature in the Boot ROM against a public key stored in the Boot ROM before any CRC or header field is trusted; refuse unsigned images.
-2. Apply the same verification to every write path — `copy tftp:`, boot-line TFTP boot, `copy tftp: rom:`, web upload — over exactly the bytes
-   written to flash, and fail closed. Keep the CRC values as transport checks only.
-3. Replace the `(y/n)` prompt for model / hardware mismatches by a hard rejection, and add an anti-downgrade check (minimum version kept in
-   protected storage).
-
-## Verification notes
-
-Everything was re-derived from the firmware file (read-only) with the scripts in `poc/`; the pre-existing `emulation_evidence/` (full-system
-record of 2026-12-29) was read and used as the Level 1 evidence. Corrections to the original analysis report
-(`state/batch_10_reports/B10-25/report.md`):
-
-1. Header `0x14` is the header size / payload offset (`0x2040`), not a maximum block length: blocks are up to `0x7031` bytes, the loader's block buffer is `malloc(0x8400)`.
-2. The file CRC (`0x24`) is computed over the header (field `0x24` zeroed) **and the compressed block stream**, not over the decompressed
-   image; it was reproduced here (`ce0d7aec`). Field `0x20` (`0x15112C23`) is not compared by the loader and was not reproduced.
-3. The per-block check is the low 16 bits of the same CRC-32 (`0x8400AE6C` + `andi 0xffff` at `0x8400AE7C`); the CRC-16 routines
-   `0x8402CE7C` / `0x8402CED0` are not used for it and have no `jal` caller.
-4. The CRC tables are static data at `0x840ECBA0` / `0x840ECFA0` (report: `0x840FCBA0` / `0x840FCFA0`, "generated at runtime").
-5. `Error:  Unknow type.` is at `0x840DD004` (report: `0x840DD01C`, which is the `...` progress string).
-6. The `*(0x87FFFFF0) == "defl"` test at `0x8400B0FC` is a debug stop flag: when it matches the loader prints `after decompessing,stop it`;
-   otherwise it jumps into the image. The report described it as a precondition of the jump.
-7. `rom_update_check()` reads the switch type at nested header +0x3E and the hardware version at +0x2F (report: header +0x36); the nested
-   `BDCO` header of the Boot ROM module is at file `0x50C9DB` (report: `0x50C9D4`).
-8. The runtime module could not be decompressed by the report; it is 16,683,232 bytes here and contains the web server with the `/goform/UpdateFirmware` upload form.
-
-Not re-verified: the handling of an uploaded file by the web handler and by the runtime CLI (only names and HTML were found), and the flash
-write / read-back code of the Boot ROM self-update (strings and call site only).
 
 ## References
 

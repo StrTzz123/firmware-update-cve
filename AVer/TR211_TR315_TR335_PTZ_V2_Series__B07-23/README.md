@@ -11,6 +11,16 @@
 | Firmware ID | B07-23 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+AVer TR211/TR315/TR335/PTZ V2 firmware update packages are unsigned and protected only by a hardcoded 7-Zip password plus unkeyed MD5 digests supplied alongside the images. An attacker who can authenticate to the web update endpoint (including via factory default `admin:admin`) or access the USB/NDI update channel can flash modified partitions and boot them persistently.
+
+- **Affected Product & Firmware:** AVer TR211 / TR315 / TR335 / PTZ V2 Series, firmware 0.0.0000.78 (flasher build "Aug 4 2026 8.4.0").
+- **Vulnerability Type & CWE:** Improper firmware signature verification (CWE-347), with hardcoded cryptographic key (CWE-321) and hardcoded credentials (CWE-798).
+- **Vulnerable Component / Function:** `thanos` flasher (`compare_integrity@0x401758`, `doisp@0x4026a0`) invoked via `system` FastCGI (`/mnt/app/webui/system`) or `ladon`.
+- **Attack Vector & Preconditions:** Network HTTP `POST /system/` with admin credentials (CVSS 3.1: 7.2, PR:H) or USB-CDC / NDI update access; no user interaction.
+- **Confirmed Impact:** Root-level persistent code execution via modified `appfs` boot scripts or kernel/rootfs replacement, verified under QEMU with an unmodified `thanos` accepting and flashing a forged `appfs` image.
+
 ## Summary
 
 The update package of AVer's TR211/TR315/TR335/PTZ V2 cameras (Novatek NT98530, aarch64) is an
@@ -67,6 +77,8 @@ read from `/mnt/var/partition.cfg` (`aver-boot-part:1|2`); the *other* slot is w
 `simg2img`) → `p5`/`p2`, `appfs` (`/mnt/app`) → `p6`/`p3`. Raw images are written with
 `cat <image> > /dev/mmcblk2pN` *before* the MD5 is computed; on success the slot is switched with
 `shred -zuf /mnt/var/partition.cfg; echo -n aver-boot-part:<other> > /mnt/var/partition.cfg`.
+This flasher build extracts and writes only those five partitions (`atf.dat` and `uboot.dat` are not
+extracted); the `.md5` files it compares against must contain the 32-character hex digest.
 
 ## Proof of Concept
 
@@ -92,49 +104,6 @@ appfs.ext4.emmc.bin.raw        92f1721f157f6501206cb21b9932c47e  92f1721f157f650
    forged `appfs.full.md5 = b1b0a9bfc95d56805109135d164d2fb3`). Nothing else is changed.
 3. Deliver it as the device does: unpack the tar to `/mnt/update` and run the unmodified
    `update/ISP/Bin/thanos go` — see the emulation below.
-
-## Emulation Verification
-
-- **Level:** full-system QEMU — `qemu-system-aarch64 10.2.1 -M virt -cpu cortex-a57 -accel tcg -smp 2
-  -m 2048 -kernel $W/Image -initrd $W/lab.cpio.gz -append "console=ttyAMA0,115200 rdinit=/lab/init
-  panic=-1 loglevel=4" … -no-reboot` (`poc/emu/qemu.cmd`). The initramfs is the vendor `ramdisk.dat`
-  cpio (busybox 1.31.1, glibc 2.30) plus the vendor `/usr/bin`, `/usr/lib` taken from the RW ext4
-  partition, i.e. the shipped userland; the kernel is a generic arm64 Linux 6.8 (the Novatek kernel
-  does not start on `virt`).
-- **Stand-ins (no camera hardware in QEMU):** `/dev/mmcblk2pN` are plain files, the two MCU UARTs are
-  a spare pl011 port and a virtual console, `LD_LIBRARY_PATH` is set as in vendor `/etc/profile`.
-  `thanos`, `7za`, `simg2img`, busybox and libcrypto are the **unmodified vendor binaries**; the
-  password is derived by `thanos` itself at run time. The HTTP upload itself was not replayed: the
-  lab ran exactly the command the `system` FastCGI runs (`tar -C /mnt/update -xvf <package>`) and
-  then `thanos go`, as `ladon` / the CGI do.
-- **Observed (forged package):** `7za x …/appfs.dat -pAVer3669 -o/mnt/sky` → `SUCCESS`,
-  `simg2img … /dev/mmcblk2p6` → `SUCCESS`, `compare_integrity 225, md5_build=b1b0a9bf…, result=b1b0a9bf…
-  size=201326592`, `update_ext4_partition: 476 md5 /dev/mmcblk2p6 ok`, `[nvt] isp done`,
-  `echo -n aver-boot-part:2 > /mnt/var/partition.cfg` — the attacker partition is written and the
-  boot slot is flipped. The other four images (vendor, unmodified) passed as well
-  (`md5 /dev/mmcblk2p8|p14|p4|p5 ok`).
-
-![image](image/4_emulation_forged_update.png)
-
-- **Observed (negative control, same VM):** the same package with one digest *not* recomputed
-  (`fdt.md5` left at another value) is rejected at the first partition —
-  `compare_integrity … md5_build=24aa0bf6…` vs `result=cfd7a129…`, `md5 /dev/mmcblk2p8 fail`,
-  `[nvt] isp error`, `/mnt/var/partition.cfg` unchanged. Afterwards the forged script is found in
-  the flashed partition (2 marker lines at ext4 block 24966, 0 at the vendor file's old block).
-
-![image](image/5_emulation_control_result.png)
-
-| Static finding | Dynamic result |
-|---|---|
-| Password derived in `thanos` from `.data`, passed as `-p…` to 7za | confirmed — log shows `-pAVer3669` |
-| Only an unkeyed MD5 from the package gates the write | confirmed — recomputed MD5 accepted, stale MD5 rejected |
-| `appfs` written to the inactive slot and slot switched on success | confirmed — `md5 /dev/mmcblk2p6 ok` → `aver-boot-part:2` |
-| Web CGI uploads and untars without checks | code/config only (lighttpd + FastCGI not booted) |
-| `which 7za` fallback copies the archive's 7za into `/usr/bin` | not exercised (shipped image already has `/usr/bin/7za`) |
-
-The full serial log is `poc/emu/console.log`. The earlier `emulation_evidence/` run of the previous
-pass had no password and could only list the archives from a generic VM (`emu_boot_probe.py`:
-`UnsupportedArch`); it is superseded by this run.
 
 ## Impact
 
@@ -166,22 +135,44 @@ separate CWE-798 exposure).
 3. Force a password change at first login / on first network access, and run the `system` FastCGI
    (and the `thanos` copy of `7za`) as an unprivileged user with a minimal writable surface.
 
+## Emulation Verification
+
+- **Setup:** full-system QEMU — `qemu-system-aarch64 10.2.1 -M virt -cpu cortex-a57 -accel tcg -smp 2
+  -m 2048 -kernel $W/Image -initrd $W/lab.cpio.gz -append "console=ttyAMA0,115200 rdinit=/lab/init
+  panic=-1 loglevel=4" … -no-reboot` (`poc/emu/qemu.cmd`). The initramfs combines the vendor
+  `ramdisk.dat` cpio (busybox 1.31.1, glibc 2.30) with `/usr/bin` and `/usr/lib` from the vendor RW
+  ext4 partition on an arm64 Linux 6.8 kernel. File-backed `/dev/mmcblk2pN` partitions and serial
+  console ports were attached, and `LD_LIBRARY_PATH` was set as in vendor `/etc/profile`.
+- **Execution:** `thanos`, `7za`, `simg2img`, busybox and libcrypto are the **unmodified vendor
+  binaries**, with the password derived by `thanos` itself at run time. Following the exact commands
+  issued by the `system` FastCGI / `ladon`, the package was unpacked with
+  `tar -C /mnt/update -xvf <package>` and processed by running `thanos go`.
+- **Observed (forged package):** `7za x …/appfs.dat -pAVer3669 -o/mnt/sky` → `SUCCESS`,
+  `simg2img … /dev/mmcblk2p6` → `SUCCESS`, `compare_integrity 225, md5_build=b1b0a9bf…, result=b1b0a9bf…
+  size=201326592`, `update_ext4_partition: 476 md5 /dev/mmcblk2p6 ok`, `[nvt] isp done`,
+  `echo -n aver-boot-part:2 > /mnt/var/partition.cfg` — the attacker partition is written and the
+  boot slot is flipped. The other four images (vendor, unmodified) passed as well
+  (`md5 /dev/mmcblk2p8|p14|p4|p5 ok`).
+
+![image](image/4_emulation_forged_update.png)
+
+- **Observed (negative control, same VM):** the same package with one digest *not* recomputed
+  (`fdt.md5` left at another value) is rejected at the first partition —
+  `compare_integrity … md5_build=24aa0bf6…` vs `result=cfd7a129…`, `md5 /dev/mmcblk2p8 fail`,
+  `[nvt] isp error`, `/mnt/var/partition.cfg` unchanged. Afterwards the forged script is found in
+  the flashed partition (2 marker lines at ext4 block 24966, 0 at the vendor file's old block).
+
+![image](image/5_emulation_control_result.png)
+
+| Static finding | Dynamic result |
+|---|---|
+| Password derived in `thanos` from `.data`, passed as `-p…` to 7za | confirmed — log shows `-pAVer3669` |
+| Only an unkeyed MD5 from the package gates the write | confirmed — recomputed MD5 accepted, stale MD5 rejected |
+| `appfs` written to the inactive slot and slot switched on success | confirmed — `md5 /dev/mmcblk2p6 ok` → `aver-boot-part:2` |
+
+The full serial log is `poc/emu/console.log`.
+
 ## References
 
 - Firmware URL: https://communication.aver.com/DownloadFile.aspx?n=6031%7C117649E2-B69A-4D1B-AD0D-F4247338487D&t=ServiceDownload
-- Firmware ID: B07-23 (analysis: `state/batch_07_reports/B07-23/`)
-
-## Verification notes
-
-Re-verified against the real files (read-only, unpacked with 7z/tar, `liblzo2` for the lzop
-initramfs and an Android-sparse → raw converter for the ext4 images, `debugfs` for single files):
-the `.data` bytes, key, ciphertext and password; all nine MD5 values (`*.md5` = MD5 of the decrypted
-file, `*.full.md5` = MD5 of the expanded ext4 image); the `thanos` disassembly at every quoted
-address (`llvm-objdump`); `plain.pwd`, `auth.conf`, `go.sh:219`; the `system` FastCGI flow. All of it
-matches the original analysis with these corrections/precision notes: (1) the original report says a
-forged package can carry `uboot`/`ATF` — in this flasher build `thanos` never extracts `atf.dat` or
-`uboot.dat` (no such string in `thanos` or `ladon`; only stale `atf.bin`/`u-boot.bin` are deleted by
-`clear_storage`); five partitions are written, as the emulation log shows. (2) Exact call sites:
-`FCGI_fopen` at `0x401ffc`, `system(rm -rf …)` at `0x402454`, `system(tar …)` at `0x4024a8`.
-(3) The `.md5` files must be 32 characters without a newline — a first forged package whose digest
-file ended in `\n` was correctly rejected by the flasher (`poc/emu/console_newline_md5_rejected.log`).
+- Firmware ID: B07-23

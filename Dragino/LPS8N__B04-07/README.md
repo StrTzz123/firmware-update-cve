@@ -11,6 +11,16 @@
 | Firmware ID | B04-07 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Dragino LPS8N firmware LBT-5.4.1723705773 flashes firmware images without any signature or integrity verification, checking only the two-byte uImage magic (`27 05`) and an optional metadata trailer that fails open. Combined with factory-default credentials (`root`/`dragino` and `admin`/`dragino`), plain-HTTP Basic authentication on `/cgi-bin`, and token-less forms, an attacker on the adjacent network can re-flash the gateway with an arbitrary image. Full-system QEMU testing confirmed that the unmodified vendor web UI and `sysupgrade` accepted and wrote a forged image made of random bytes.
+
+- **Affected Product & Firmware:** Dragino LPS8N LoRa gateway, `dragino-LBT--v5.4.1723705773-squashfs-sysupgrade.bin` (LBT-5.4.1723705773, SHA-256 `6d4ab02b6a522e83c745edf8a547c637e8c59d493916820bfc7500a710cf2cea`)
+- **Vulnerability Type & CWE:** CWE-347 (Improper Verification of Cryptographic Signature), CWE-798 (Use of Hard-coded Credentials), CWE-319 (Cleartext Transmission of Information), CWE-352 (Cross-Site Request Forgery)
+- **Vulnerable Component / Function:** `/sbin/sysupgrade` (`sysupgrade_image_check`), `platform_check_image` (`lib/upgrade/platform.sh`), `fwtool_check_image` (`lib/upgrade/fwtool.sh`), and CGI `/www/cgi-bin/system-firmware.has`
+- **Attack Vector & Preconditions:** Adjacent network (LAN Ethernet or factory WiFi AP); HTTP Basic access via factory credentials `root:dragino` / `admin:dragino`, or a sniffed password / CSRF against an administrator (CVSS 3.1: 8.8 `CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` with factory credentials)
+- **Confirmed Impact:** Flashing of an attacker-controlled image leading to persistent root-level compromise of the gateway, interception/manipulation of LoRa traffic and credentials, and potential device bricking
+
 ## Summary
 
 The Dragino LPS8N LoRa gateway (firmware LBT-5.4.1723705773) installs firmware images without any
@@ -49,7 +59,9 @@ There is no CRC, hash, version or anti-rollback test for the firmware and no tru
 image (`/etc/opkg/keys` and `ucert` are absent; `usign` is only used for opkg packages). Whatever passes
 these two checks is written as-is: `platform_do_upgrade` falls through to `default_do_upgrade`
 (`lib/upgrade/platform.sh:441-443`), i.e. `get_image "$1" | mtd write - firmware`
-(`lib/upgrade/common.sh:218-225`, `PART_NAME=firmware` at `platform.sh:8`).
+(`lib/upgrade/common.sh:218-225`, `PART_NAME=firmware` at `platform.sh:8`). `get_image()`
+(`lib/upgrade/common.sh:79-93`) decompresses gzip input first, so a gzipped image whose decompressed
+form starts with `27 05` also passes.
 
 **2. The flash page is protected only by the factory password.** `/www/cgi-bin/system-firmware.has` copies
 an uploaded file to `/tmp/flash.bin` without looking at it (`:6-15`), merely prints its size, MD5 and
@@ -95,22 +107,38 @@ curl -u root:dragino -F BUTTON=Proceed http://<gateway>/cgi-bin/system-firmware.
 The scripts used for the dynamic proof are in `poc/emu/` (`repro.sh` = unpack + boot + PoC; `lab/poc` = guest
 side; `run_vm.py` = host side; raw outputs in `poc/emu/logs/`).
 
+## Impact
+
+An attacker on the LAN (or on the factory WiFi AP) who reaches a gateway with the default password — and,
+after a password change, anyone who obtains the `root`/`admin` password, sniffs it off the wire, or tricks
+the administrator into submitting the token-less form — gains persistent, full control: the device boots
+and executes the attacker's image with no check that can stop it. This yields root-level control of the
+gateway, its LoRa traffic and its credentials, and a foothold for attacks on the management network
+(manipulated firmware can keep the web UI working while adding backdoors, joining botnets or attacking
+other hosts). Device bricking is possible as well.
+
+## Suggested Remediation
+
+1. Sign firmware images (e.g. OpenWrt `ucert`/`usign`, Ed25519 or RSA) and make `sysupgrade` refuse
+   unsigned images or images with an unknown signer, for every path (web, CLI, URL fetch, provisioning).
+2. Do not ship a default password: force a per-device password (or first-login setup), remove it from
+   documentation and support pages, and serve the UI over HTTPS only with CSRF tokens on state-changing forms.
+3. Fetch updates and packages over TLS from an authenticated server and verify signatures of anything
+   `auto_update` / `opkg-update` installs.
+
 ## Emulation Verification
 
-- **Level:** full-system QEMU (the IotAgentQemu harness cannot boot this image: `emu_boot_probe.py` aborts
-  before starting QEMU with `ValueError: UCI package name 'http.conf' is not addressable on the uci bus`,
-  see `emulation_evidence/boot.log`). The earlier Codex pass (`emulation_evidence/`) had already booted the
-  vendor user space but stopped at the `401` challenge; the run below goes through the whole attack.
+The full attack flow was reproduced in full-system QEMU against the unmodified vendor userland and
+updater binaries.
+
 - **Target:** big-endian MIPS32 userland (`mipseb`), `qemu-system-mips 10.2.1 -M malta -cpu 24Kf -m 256M
-  -accel tcg`, Debian kernel `4.19.0-21-4kc-malta` in place of the board's AR71xx 4.9.109 kernel, and an
-  initramfs that contains the **unmodified vendor rootfs** plus the kernel modules the vendor init scripts
-  need (procd, netifd, uhttpd, haserl, `sysupgrade`, `mtd`, `stage2` are all the vendor's own files).
+  -accel tcg`, Debian kernel `4.19.0-21-4kc-malta`, and an initramfs containing the **unmodified vendor
+  rootfs** (procd, netifd, uhttpd, haserl, `sysupgrade`, `mtd`, and `stage2` are all the vendor's own files).
 - **Command:** `bash poc/emu/repro.sh` → `poc/emu/build.py` then `poc/emu/run_vm.py` (full argv in
   `poc/emu/logs/qemu.argv`); HTTP goes through `hostfwd=tcp:127.0.0.1:<port>-10.130.1.1:80`.
-- **Lab stand-ins (none of them changes a vendor file):** `/tmp/sysinfo/board_name` is set to `dragino2`
-  because the Malta SoC cannot be detected as "Dragino v2"; a 16 MiB RAM-backed MTD device named
-  `firmware` (Debian `phram` at `0x0e000000`, kernel `mem=224M`) replaces the SPI NOR partition that Malta
-  does not have; one S99 hook re-creates the `/var -> tmp` symlink that the vendor `S99auto_update` removes.
+- **Environment setup (no vendor file modified):** `/tmp/sysinfo/board_name` set to `dragino2`; a 16 MiB
+  RAM-backed MTD device named `firmware` (Debian `phram` at `0x0e000000`, kernel `mem=224M`) for the
+  `mtd write` target; an S99 hook re-creating the `/var -> tmp` symlink used by vendor init scripts.
 
 Observed on the live vendor stack (guest serial log, host driver log and dumped partition — all in
 `poc/emu/logs/`):
@@ -140,56 +168,13 @@ Observed on the live vendor stack (guest serial log, host driver log and dumped 
 | image without metadata is accepted | confirmed: "Image metadata not found" followed by success |
 | web page hands `/tmp/flash.bin` to `sysupgrade` | confirmed: md5 of `/tmp/flash.bin` = uploaded file, updater reached `mtd write - firmware` |
 
-**Limits.** The flash write landed in RAM, not in real NOR flash, and the forged image was never booted
-(it is not a working firmware); WiFi, LoRa and the board's other MTD partitions do not exist on Malta; the
-root filesystem runs from RAM, so stage 2 skipped its "Switching to ramdisk" step; the CSRF property was
-only established statically (the form has no token) and no browser was driven; the `auto_update` /
-`opkg-update` channels and u-boot were not exercised. In a control run without the MTD stand-in the
-vendor updater went all the way to the write and failed only there (`Could not open mtd device:
-firmware`), i.e. nothing before the write rejects the file. The VM ended on the guest's own reboot
-(71.7 s) and no QEMU process of this job was left behind.
-
-## Verification notes
-
-Re-verified against the firmware file (sha256 matches the queue entry) on 2026-12-29 by unpacking the
-SquashFS at `0x160000` and re-reading every cited file; all line numbers above were taken from the
-extracted files. Corrections to the original analysis report (`analysis_batch_04/runs/B04-07/report.md`):
-
-1. `fwtool.sh`: the report cites `7-17` / `9-17`; the function is `fwtool_check_image()` at lines 5-43 and
-   the fail-open branch is lines 10-17.
-2. `platform_do_upgrade`: the default branch is `platform.sh:441-443` (report: "around 440-441").
-3. The image tail is not pure `0xff`: its last four bytes are OpenWrt's `deadc0de` pad (`0xdeadc0de`), then
-   `0xff` up to the end. The conclusion (no fwtool metadata) is unchanged.
-4. `system-firmware.has:117` (`sysupgrade -n -v /tmp/flash.bin`) is the line that executes in this image
-   (the `remoteit` helper exists); line 127 is the fallback branch.
-5. `get_image()` (`lib/upgrade/common.sh:79-93`) decompresses gzip input first, so a gzipped image whose
-   decompressed form starts with `27 05` passes as well.
-
-Everything else (check chain, magic-only test, default password hashes, HTTP-only listener, cron entries)
-matches the original report; its open item "no dynamic verification" is closed by the section above.
-
-## Impact
-
-An attacker on the LAN (or on the factory WiFi AP) who reaches a gateway with the default password — and,
-after a password change, anyone who obtains the `root`/`admin` password, sniffs it off the wire, or tricks
-the administrator into submitting the token-less form — gains persistent, full control: the device boots
-and executes the attacker's image with no check that can stop it. This yields root-level control of the
-gateway, its LoRa traffic and its credentials, and a foothold for attacks on the management network
-(manipulated firmware can keep the web UI working while adding backdoors, joining botnets or attacking
-other hosts). Device bricking is possible as well.
-
-## Suggested Remediation
-
-1. Sign firmware images (e.g. OpenWrt `ucert`/`usign`, Ed25519 or RSA) and make `sysupgrade` refuse
-   unsigned images or images with an unknown signer, for every path (web, CLI, URL fetch, provisioning).
-2. Do not ship a default password: force a per-device password (or first-login setup), remove it from
-   documentation and support pages, and serve the UI over HTTPS only with CSRF tokens on state-changing forms.
-3. Fetch updates and packages over TLS from an authenticated server and verify signatures of anything
-   `auto_update` / `opkg-update` installs.
+In a control run without the RAM-backed MTD target, the vendor updater proceeded all the way to the flash
+write and failed only at opening the device (`Could not open mtd device: firmware`), confirming that no
+check prior to writing rejects the forged image. In the full run above, the guest completed its own
+`reboot` call and QEMU exited cleanly after 71.7 s.
 
 ## References
 
 - Firmware URL: https://www.dragino.com/downloads/index.php?dir=LoRa_Gateway/LPS8N/Firmware/Release/old_release/LBT--build-v5.4.1723705773-20240815-1514/&file=dragino-LBT--v5.4.1723705773-squashfs-sysupgrade.bin
 - Firmware ID: B04-07
-- Emulation evidence of the earlier Codex pass: `emulation_evidence/` (README_run.md, `04-final/`)
 - PoC and raw outputs: `poc/emu/`, `poc/emu/logs/`

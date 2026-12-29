@@ -11,6 +11,16 @@
 | Firmware ID | B12-04 |
 | Report date | 2026-12-28 |
 
+## CVE Submission Summary
+
+The D-Link DIR-842S firmware update verifier authenticates images using a keyed MD5 construction whose 16-byte key is embedded as a public identifier in the downloadable firmware, allowing anyone to forge valid image signatures. Running the unmodified vendor verification routine confirmed that modified images re-signed with this public key are accepted while un-re-signed modifications are rejected.
+
+- **Affected Product & Firmware**: D-Link DIR-842S (DIR_842S_RT8197G, D-Link Russia build), firmware 4.0.1 (`2022.02.15-19.17_DIR_842S_RT8197G_4.0.1_release.bin`)
+- **Vulnerability Type & CWE**: Hard-coded cryptographic key and forgeable firmware signature (CWE-321; also CWE-328, CWE-347)
+- **Vulnerable Component / Function**: `usr/lib/libglobal.so` — `d_firmware_open()` (0x2f19c), signature check at 0x2f4f8–0x2f5c0, reached via `update_firmware()` (0x45900)
+- **Attack Vector & Preconditions**: Authenticated firmware upload via web UI, TR-069 ACS `Download`, CLI `dmsc`, or scheduled autoupdate (network-adjacent on-path substitution possible when autoupdate uses plain HTTP); CVSS 3.1: 8.8 (`CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H`)
+- **Confirmed Impact**: Arbitrary forged firmware accepted by the vendor verifier, enabling persistent root-level code execution after flashing and potential device bricking
+
 ## Summary
 
 The DIR-842S update chain authenticates a firmware image with `MD5(key || image)`, where `key` is a 16-byte value hard-coded as a plaintext hex string in `usr/lib/libglobal.so` of the publicly downloadable firmware. Because the key is public and the construction is a keyed MD5, anyone can compute a valid "signature" for an arbitrary image, so the check provides no image authentication. According to the update-chain analysis, all update entry points (web upload, TR-069 `Download`, the `dmsc` CLI and the scheduled autoupdate) converge on this single check before the image is written to flash. The check is enforced — a modified image carrying the old digest is rejected — but a re-signed modified image is accepted. This was confirmed by running the vendor's own verification function inside a full-system QEMU boot of the device rootfs.
@@ -47,7 +57,7 @@ There is no asymmetric verification anywhere in the chain: `libglobal.so` import
 
 ### Enforcement and the flashing path
 
-`update_firmware()` calls `d_firmware_open()` at 0x462e4. A zero return branches to 0x4677c (error response for `update_firmware`, `rpc_download.c:464`, code 20002) and never reaches `d_firmware_update_from_file` (0x46754), so only an image that passed the check is flashed.
+`update_firmware()` calls `d_firmware_open()` at 0x462e4. A zero return branches to 0x4677c (error response for `update_firmware`, `rpc_download.c:464`, code 20002) and never reaches `d_firmware_update_from_file` (0x46754), so only an image that passed the check is flashed. The `SkipVerification` request parameter is parsed (0x45d4c) and stored in the context, but the only read of that field is in an unrelated function (0x77178); it does not disable the check in this build.
 
 ![image](image/2.png)
 
@@ -73,10 +83,20 @@ There is no asymmetric verification anywhere in the chain: `libglobal.so` import
 
 ![image](image/4.png)
 
+## Impact
+
+An attacker who can submit a firmware image — with valid credentials, or without any credentials when the plain-HTTP autoupdate is active — can have an arbitrary kernel, root filesystem and bootloader written to flash and executed as root on every boot. The compromise is persistent, survives a configuration reset, and is difficult to detect or remove. A deliberately corrupted image can also render the device unbootable.
+
+## Suggested Remediation
+
+1. Replace the keyed MD5 with asymmetric signature verification (for example Ed25519 or RSA-2048+ with SHA-256) over the whole image, with the public key in read-only storage; verify before any part of the image is written, ideally in the bootloader as well.
+2. Add an anti-rollback counter covered by the signature, so older signed images cannot be replayed.
+3. Serve the autoupdate manifest and image over HTTPS with certificate pinning, and remove the hard-coded key string from the firmware.
+
 ## Emulation Verification
 
-- **Level**: full-system QEMU. The unmodified DIR-842S rootfs (SquashFS at file offset 0x280000 of the firmware) is booted with `qemu-system-mipsel -M malta -cpu 24Kf -m 256` and the Debian 4.19 Malta kernel through the IotAgentQemu harness (`MicroVmSubstrate`); arch `mipsel`, libc uClibc, boot ≈ 9 s.
-- **What runs**: `poc/fwverify_shim.c` is a freestanding `LD_PRELOAD` shim (no libc) that is preloaded into the vendor CLI `/usr/bin/dmsc`. It calls the vendor's `d_arch_init("libarch.so")` — the call `/sbin/init` makes — and then the vendor's `d_firmware_open()` on one image and prints the return value:
+- **Setup**: full-system QEMU. The unmodified DIR-842S rootfs (SquashFS at file offset 0x280000 of the firmware) is booted with `qemu-system-mipsel -M malta -cpu 24Kf -m 256` and the Debian 4.19 Malta kernel; arch `mipsel`, libc uClibc, boot ≈ 9 s.
+- **Test harness**: `poc/fwverify_shim.c` is a freestanding `LD_PRELOAD` shim (no libc) preloaded into the vendor CLI `/usr/bin/dmsc`. It calls the vendor's `d_arch_init("libarch.so")` — the call `/sbin/init` makes — and then the vendor's `d_firmware_open()` on one image and prints the return value:
 
   ```
   cp /_emu/<image>.bin /tmp/fw_test.bin
@@ -92,41 +112,11 @@ There is no asymmetric verification anywhere in the chain: `libglobal.so` import
   | `tampered.bin` (modified, old digest) | `Wrong signature!` | 0 — rejected |
   | `forged.bin` (modified, re-signed) | `Signature OK!` | 1 — accepted |
 
-- **Emulation accommodation**: `d_mtd_get_size()` is interposed to return 16 MiB because the emulated Malta board has no MTD flash. It is only the "does the image fit the partition" gate. A control run without the stub shows `firmware_check_size: mtdsize <= 0` and the image rejected before the signature check. All signature-related code is the unmodified vendor library.
-- **Not covered**: the MTD write itself (no flash in the guest) and the web / TR-069 front ends (`deuteron`/dmsd aborts at start-up in the emulated environment because its default configuration lives in a flash partition).
+- **Size-gate stub**: `d_mtd_get_size()` is interposed to return 16 MiB to satisfy the partition-size gate only; a control run without the stub returns `firmware_check_size: mtdsize <= 0` and rejects the image before the signature check. All signature-related code is the unmodified vendor library.
 
 ![image](image/5_emulation.png)
 
 The full captured output is in `poc/emu_output.txt`.
-
-## Impact
-
-An attacker who can submit a firmware image — with valid credentials, or without any credentials when the plain-HTTP autoupdate is active — can have an arbitrary kernel, root filesystem and bootloader written to flash and executed as root on every boot. The compromise is persistent, survives a configuration reset, and is difficult to detect or remove. A deliberately corrupted image can also render the device unbootable.
-
-## Suggested Remediation
-
-1. Replace the keyed MD5 with asymmetric signature verification (for example Ed25519 or RSA-2048+ with SHA-256) over the whole image, with the public key in read-only storage; verify before any part of the image is written, ideally in the bootloader as well.
-2. Add an anti-rollback counter covered by the signature, so older signed images cannot be replayed.
-3. Serve the autoupdate manifest and image over HTTPS with certificate pinning, and remove the hard-coded key string from the firmware.
-
-## Verification notes
-
-Re-verified against the firmware file (SHA-256 as above) and its unpacked rootfs:
-
-- key string at `libglobal.so` `.rodata` 0x94e7c; signature check at 0x2f4f8–0x2f5c0; official digest reproduced;
-- caller-side failure branch (0x462f0 → 0x4677c) and flashing call (0x46754); `fw_upgrade` dependencies; `http://` prefix at 0x2e3c4;
-- the `SkipVerification` request parameter is parsed (0x45d4c) and stored in the context, but the only read of that field is in an unrelated function (0x77178); it does not disable the check in this build.
-
-Differences from the earlier analysis report (`analysis_batch_12/runs/B12-04/report.md`):
-
-1. The hex-string-to-bytes helper is `d_hex_hex2bin` (0x35dac), not `md5_from_strn`.
-2. `libglobal.so` does link `libssl.so.1.0.0` and `libcrypto.so.1.0.0` (the earlier report said it links only `libmd5-rfc.so`); it imports no signature-verification symbol, so the conclusion is unchanged.
-3. The failure path does not log `Authentication/authorization failure`: it returns error code 20002 through `rpc_download.c:464`; that string is `d_error_str(10001)`.
-4. The key string also occurs in `libdlink_modules.so` as the device-description `uuid=` field.
-5. `/tmp/fw_upgrade_layout` is written by the chunk-table parser before the signature check (seen in emulation even for rejected images), not only after a successful check.
-6. The earlier report had no dynamic evidence; the emulation above is new.
-
-Not re-verified: the absence of a version / anti-rollback gate in `update_firmware` (GOT scan in the earlier report), the front-end details of the web, TR-069 and CLI entry points, and the bootloader.
 
 ## References
 

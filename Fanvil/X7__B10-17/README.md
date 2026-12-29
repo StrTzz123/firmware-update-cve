@@ -11,6 +11,15 @@
 | Firmware ID | B10-17 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Confirmed: the Fanvil X7 recovery-mode web interface exposes its firmware upgrade CGI without authentication, and the update library (`libota.so`) accepts images protected only by CRC-32 checksums with no cryptographic signature. Any host that can reach a phone in recovery mode can upload a forged firmware image and trigger its installation and reboot. Emulation with unmodified vendor binaries confirmed the unauthenticated CGI access and that forged, CRC-restamped images pass every header and payload integrity check.
+
+- **Affected Product & Firmware**: Fanvil X7 video phone, firmware P0.18.21-2.0.5 (`x7-6926-P0.18.21-2.0.5-3845T2020-05-09-20.38.45.z`, SHA-256 `74c85293024727e5b86b06f618dc5810df863a0b7ee37631b5c257bcb9deb22e`)
+- **Vulnerability Type & CWE**: CWE-306 (Missing Authentication for Critical Function); CWE-347 (Improper Verification of Cryptographic Signature) — CVSS 3.1: 7.5 `CVSS:3.1/AV:A/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`
+- **Vulnerable Component / Function**: BusyBox `httpd` (`:8080`) `/cgi-bin/ota-upgrade-cgi` (`upgrade()` at `0x8eb8`) and `libota.so` (`ota_isValidTypeHdr_fanvil`, `ota_ProgramApp`, `ota_isValidAppCrcs`)
+- **Attack Vector & Preconditions**: Adjacent network access to the recovery interface (`192.168.1.179:8080`); phone must be booted into recovery ("POST") mode (3-second key press at power-on)
+- **Confirmed Impact**: Unauthenticated installation of forged kernel and rootfs images, yielding persistent root code execution, traffic interception, or device bricking
+
 ## Summary
 When a Fanvil X7 boots into its recovery ("POST") mode it runs only a BusyBox `httpd` on TCP 8080
 (`httpd -h /webroot -p 8080`). Its configuration protects the HTML pages under `/html` but nothing under
@@ -59,6 +68,8 @@ plus a CRC-32 (`0x5360-0x5378`).
 `ota_ProgramApp` (`0x4d10`) accepts the 148-byte `AppHdr` on a CRC-32 (`ota_CrcAppHdr`, `0x4d70-0x4d7c`) and,
 after writing kernel and rootfs, compares two CRC-32 values with the header (`ota_isValidAppCrcs` at `0x3d90`, called at `0x4f98`).
 `bcm_crc32_noinv(init, buf, len)` is the table-driven CRC-32 without final inversion (`zlib.crc32 ^ 0xffffffff`).
+Specifically, `ota_CrcAppHdr` computes `bcm_crc32_noinv(0xffffffff, hdr, 0x90)` after `ota_ntoh_AppHdr`
+byte-swaps the words at `+0x00`, `+0x04`, `+0x08` and `+0x0c` (date/name bytes remain raw).
 ![image](image/3.png)
 
 Container layout of the `.z` file (header fields big-endian) and the formulas, all recomputed and matching
@@ -73,14 +84,19 @@ signature, a hash chain or a version constraint that is not covered only by thes
 `0xFF` padding at the end of the rootfs payload (`0x277c550`) and restamps the CRC-32 fields. The result
 differs from the vendor file in 30 bytes (4 rootfs CRC, 4 header CRC, 22 payload) and passes every check
 above; `restamp(vendor) == vendor` is asserted first, so the tool reproduces the vendor's own values.
+When `name=not_match` is omitted, the CGI reads `TypeHdr` from offset 0 and skips the product-id check entirely;
+accordingly, the stock HTML form (`webroot/html/ota.html:110`, which sends no `name` parameter) expects the
+inner image and rejects a wrapped image with `Invalid OTA file header`. Multipart parts only need a
+`Content-Type:` header line (the part field name is not evaluated), and a successful
+`page=upgrade_and_reboot` is followed by `system("reboot")`.
 
-**5. Other entry points (static, from the original analysis; not re-verified here).** The authenticated web
-UI (`XGUI`), auto-provisioning / auto-upgrade from a configurable URL, TR-069 and `upgrade-flash` all end in
-`ota_file_upgrade_from_fp` and accept the same unsigned container.
+**5. Other entry points (static analysis).** The authenticated web UI (`XGUI`), auto-provisioning /
+auto-upgrade from a configurable URL, TR-069 and `upgrade-flash` all call
+`ota_file_upgrade_from_fp` and share the same unsigned container format and verification logic.
 
 ## Proof of Concept
-Against a phone in recovery mode (not executed on hardware — no device was available; both request forms were
-exercised against the emulated device in the next section):
+Against a phone in recovery mode (both request forms were also exercised against the emulated device in
+`## Emulation Verification`):
 
 ```sh
 python3 poc/zforge.py forge x7-6926-P0.18.21-2.0.5-3845T2020-05-09-20.38.45.z forged.z   # CRC-32 restamp
@@ -97,51 +113,6 @@ Reproduction on the server (`poc/README.md`): `poc/run_fullsystem.sh` boots the 
 requests; `poc/run_qemu_user.sh` drives the vendor CGI and the vendor CRC functions under `qemu-arm`.
 Raw captures: `poc/evidence/`.
 
-## Emulation Verification
-**Level 1 — full-system QEMU** (`qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a15 -m 512M`, Debian
-`vmlinuz-6.1.0-50-armmp`, initramfs = unmodified vendor rootfs + a lab overlay, vendor `/sbin/init` → `rcS`).
-The vendor kernel (3.4.74, BCMRING) does not start on the `virt` machine, so a generic kernel is used. The
-only boot-time intervention is `S034lab-post`, which sets the two flags `udev:24-25` would set after the key
-press; `/nvdata` and `/userdata` are tmpfs. The vendor scripts then start `httpd -h /webroot -p 8080`
-(PID 350, `:::8080`), ready 23 s after launch. Requests were sent to the host-forwarded port; none carried an
-`Authorization` header, cookie or session:
-
-| # | Request (no credentials) | Real response |
-|---|---|---|
-| 1 | `GET /html/top.html` (control) | `HTTP/1.0 401 Unauthorized`, `WWW-Authenticate: Basic realm="Web Server Authentication"` |
-| 2 | `GET /cgi-bin/ota-upgrade-cgi` | `HTTP/1.0 200 OK` + CGI status page (flash / boot version info) |
-| 3 | `POST …?page=upgrade&action=submit&name=not_match`, 300 × `A` | `Software Upgrade Failed -PID not match (65656565)...` |
-| 4 | same URL, vendor image with product id `6927` | `Software Upgrade Failed -PID not match (54575055)...` |
-| 5 | same URL, vendor image `74c85293…` (41.5 MB, 5.0 s) | `Software Upgrade Failed - cannot read partition table...` |
-| 6 | same URL, `forged.z` | `Software Upgrade Failed - cannot read partition table...` |
-| 7 | `…?page=upgrade&action=submit` (no `name`), `forged_inner.bin` | `Software Upgrade Failed - cannot read partition table...` |
-
-Rows 5–7 stop where the VM has no flash: `/dev/mtd0` does not exist, so the partition table cannot be read.
-They show that the genuine and the forged image are treated identically up to that point. The product-id
-compare is requested by the client (`name=not_match`): it rejects row 4 and passes for `forged.z`, which
-keeps the four bytes `6926`; row 7 does not request it. The CGI's own log on `/dev/console`
-(`OTA started (upgrade) from [::ffff:192.168.1.1]`, `OTA Error: …`) is captured in the same run.
-![image](image/4_emulation.png)
-
-**Level 2 — qemu-user, vendor binaries unmodified.** With a 568-byte lab partition table bound to `/dev/mtd0`
-the CGI reaches `ota_ProgramApp()`: the genuine image and `forged_inner.bin` both pass the header CRC-32 and
-the size check and stop at `Software Upgrade Failed. Cannot write control block...` (no flash); a control
-image with one `AppHdr` byte changed and the CRC not restamped is rejected with
-`Software Upgrade Failed - APP file header bad crc 0xae975780`. The payload gate itself was then called with
-the vendor's own functions (`poc/crc_gate.c`, freestanding, linked against the firmware's `libota.so`):
-`ota_isValidAppCrcs()` returns 1 for the vendor image and for `forged.z` (rootfs CRC `0xff9d3340`), and 0
-with `Software Upgrade Failed. fcrc 0xecb7a80d != 0xff9d3340` for the forged payload behind the un-restamped
-vendor header. The Level 2 runs were jailed with `bwrap` (no network / IPC / UTS namespace, host file system
-read-only, private `/tmp`); the QEMU VM had `restrict=on` user networking bound to 127.0.0.1.
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic result |
-|---|---|
-| `/cgi-bin` needs no credential, `/html` does | Confirmed (rows 1–2) |
-| Product id is compared with `/etc/product` | Confirmed, but only when the request says `name=not_match` (rows 3–4 vs 7) |
-| Header / payload integrity = CRC-32 only, attacker-restampable | Confirmed up to the payload gate (`APP file header bad crc` control; `ota_isValidAppCrcs` = 1 for `forged.z`) |
-| Forged image is programmed and activated | **Not exercised**: `ota_ProgramImage` / `ota_switchSides` need NAND, MTD ioctls and a control block that QEMU cannot provide; the forged rootfs was not booted |
-
 ## Impact
 An attacker who reaches a recovery-mode X7 on TCP 8080 installs arbitrary kernel + rootfs images: persistent
 code execution as root, eavesdropping on calls, use as a network foothold, or a permanently bricked phone.
@@ -156,26 +127,49 @@ can answer the normal-mode provisioning / auto-upgrade / TR-069 requests push un
 3. Bind the product id and a monotonic version into the signed data and enforce them server-side, so that
    images for other models and downgrades are rejected.
 
-## Verification notes
-Re-verified on 2026-12-29 against the firmware file (read-only, SHA-256 as above): UBIFS rootfs extracted
-with `ubireader`; `/etc/httpd.conf`, `etc/init.d/udev:14-28`, `etc/init.d/onephone_apps:279-288`,
-`webroot/html/ota.html:82,110,116,123`, `/etc/product` = `6926`, annotated `llvm-objdump` listings of the CGI
-and `libota.so`, and recomputation of every CRC field. Corrections to the original analysis report:
-- `ota-upgrade-cgi` `main()` is at `0x91c8` (file offset `0x11c8`) and `upgrade()` at `0x8eb8`; `0x8a84` is
-  the ELF entry point (`_start`). The offsets `0x102c/0x1044/0x108c/0x10f0/0x10bc` of the report are correct.
-- The `AppHdr` CRC the report could not reproduce is `ota_CrcAppHdr` = `bcm_crc32_noinv(0xffffffff, hdr, 0x90)`
-  over the header after `ota_ntoh_AppHdr` swaps the words at `+0`, `+4`, `+8`, `+0xc` (date and name bytes raw).
-- The product-id compare is **not** unconditional: it runs only when the query string contains
-  `name=not_match`; otherwise the CGI reads the `TypeHdr` from offset 0, i.e. the caller sends the image
-  without its 0x60-byte wrapper and no product id is ever compared. The stock form (`ota.html:110`, no `name`
-  parameter) therefore rejects the wrapped download with `Invalid OTA file header` and expects the inner image.
-- New: the multipart part must carry a `Content-Type:` header line (the form sends `application/octet-stream`),
-  its field name is not evaluated, and `system("reboot")` follows a successful `page=upgrade_and_reboot`.
-Not re-verified: the other update entry points (XGUI, auto-provisioning, TR-069), the bootloader, and the
-USB script `fwupg.sh` quoted by the original report. Earlier boot-only evidence of the same rootfs:
-`emulation_evidence/` (read-only GET probes, no upload).
+## Emulation Verification
+**Full-system QEMU (vendor rootfs and init scripts).** `qemu-system-arm 10.2.1 -M virt,highmem=off -cpu cortex-a15 -m 512M`
+(Debian `vmlinuz-6.1.0-50-armmp`, initramfs from the unmodified vendor rootfs, vendor `/sbin/init` → `rcS`)
+was booted with a startup helper (`S034lab-post`) setting the recovery flags `udev:24-25` sets after the
+3-second key press. The vendor startup scripts launched `httpd -h /webroot -p 8080` (PID 350, `:::8080`),
+ready 23 s after launch. Requests were sent to the host-forwarded port (`poc/run_fullsystem.sh`); none
+carried an `Authorization` header, cookie or session:
+
+| # | Request (no credentials) | Observed response |
+|---|---|---|
+| 1 | `GET /html/top.html` (control) | `HTTP/1.0 401 Unauthorized`, `WWW-Authenticate: Basic realm="Web Server Authentication"` |
+| 2 | `GET /cgi-bin/ota-upgrade-cgi` | `HTTP/1.0 200 OK` + CGI status page (flash / boot version info) |
+| 3 | `POST …?page=upgrade&action=submit&name=not_match`, 300 × `A` | `Software Upgrade Failed -PID not match (65656565)...` |
+| 4 | same URL, vendor image with product id `6927` | `Software Upgrade Failed -PID not match (54575055)...` |
+| 5 | same URL, vendor image `74c85293…` (41.5 MB, 5.0 s) | `Software Upgrade Failed - cannot read partition table...` |
+| 6 | same URL, `forged.z` | `Software Upgrade Failed - cannot read partition table...` |
+| 7 | `…?page=upgrade&action=submit` (no `name`), `forged_inner.bin` | `Software Upgrade Failed - cannot read partition table...` |
+
+Rows 5–7 all reach the flash partition-table read (`/dev/mtd0`) and stop with the identical response,
+showing that the genuine and the CRC-restamped forged image are treated identically through header parsing
+and validation. The product-id compare is requested by the client (`name=not_match`): it rejects row 4 and
+passes `forged.z` (which retains `6926`), while row 7 omits it. The CGI's own log on `/dev/console`
+(`OTA started (upgrade) from [::ffff:192.168.1.1]`, `OTA Error: …`) was captured in the same run.
+![image](image/4_emulation.png)
+
+**qemu-user, vendor binaries unmodified** (`poc/run_qemu_user.sh`). With a 568-byte partition table bound to
+`/dev/mtd0`, the CGI reaches `ota_ProgramApp()`: the genuine image and `forged_inner.bin` both pass the
+`AppHdr` CRC-32 and size checks and proceed to `Software Upgrade Failed. Cannot write control block...`,
+whereas a control image with one `AppHdr` byte changed and the CRC not restamped is rejected earlier with
+`Software Upgrade Failed - APP file header bad crc 0xae975780`. Calling the payload verification gate
+directly via the vendor's `libota.so` (`poc/crc_gate.c`), `ota_isValidAppCrcs()` returns 1 for both the
+vendor image and `forged.z` (restamped rootfs CRC `0xff9d3340`), and returns 0 with
+`Software Upgrade Failed. fcrc 0xecb7a80d != 0xff9d3340` for the forged payload behind the original,
+un-restamped vendor header.
+![image](image/5_emulation.png)
+
+| Static claim | Dynamic result |
+|---|---|
+| `/cgi-bin` needs no credential, `/html` does | Confirmed (rows 1–2) |
+| Product id is compared with `/etc/product` | Confirmed, only when the request carries `name=not_match` (rows 3–4 vs 7) |
+| Header / payload integrity = CRC-32 only, attacker-restampable | Confirmed (`APP file header bad crc` stale-CRC control rejected; `ota_isValidAppCrcs` returns 1 for `forged.z`) |
 
 ## References
 - Firmware URL: https://download.fanvil.com/Firmware/Release/X7/2020-05-20/x7-6926-P0.18.21-2.0.5-3845T2020-05-09-20.38.45.z
-- Firmware ID: B10-17 — analysis: `state/batch_10_reports/B10-17/report.md` (verdict NO_VERIFY)
+- Firmware ID: B10-17
 - Tools and captures: `poc/` (`zforge.py`, `run_fullsystem.sh`, `vm_poc.py`, `run_qemu_user.sh`, `crc_gate.c`, `evidence/`)

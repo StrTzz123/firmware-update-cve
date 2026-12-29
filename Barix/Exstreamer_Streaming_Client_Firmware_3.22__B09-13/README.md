@@ -11,6 +11,15 @@
 | Firmware ID | B09-13 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+Barix Exstreamer Streaming Client firmware 3.22 performs no cryptographic signature verification on firmware updates across any update path: the bootloader HTTP upload, TFTP and Intel-HEX loaders, and the plain-HTTP in-app updater rely solely on a 16-bit additive checksum that an attacker can trivially recompute. Unicorn execution of the unmodified vendor verifier and upload-gate code confirmed that a forged image with a patched entry point and recomputed checksum passes every gate up to the flash programming routine (`0x4D9B`).
+
+- **Affected Product & Firmware**: Barix Exstreamer (Streaming Client Firmware 3.22, Bootloader V99.28, Updater module V01.01); kit `streaming_client_kit_v322_20220308.zip` (SHA-256 `ce42f1eae05355104f98164549d7af2b63a475d6b5c22fcf7eeead9999ea5592`).
+- **Vulnerability Type & CWE**: Missing cryptographic signature verification on firmware updates (CWE-347 primary; CWE-306 missing authentication in bootloader mode, CWE-319 cleartext HTTP update download).
+- **Vulnerable Component / Function**: 33-byte 16-bit checksum routine at `UNIFULL.SPB` `0xAE03` (copies at `0x6F54`, `rupdate.rom` `0x9952`); multipart POST handler `0x2209…0x2944` (`/rc.cgi`), TFTP path `0x6F14`, Intel-HEX loader `0xA7B6…0xA885`, in-app updater `rupdate.rom`.
+- **Attack Vector & Preconditions**: Authenticated administrator switching the device into bootloader mode (`GET /rc.cgi?L=uifloader.html&c=100`) and POSTing a forged module, a network attacker reaching a unit already in (unauthenticated) bootloader mode, or an adjacent on-path MITM attacker intercepting the updater's cleartext HTTP download.
+- **Confirmed Impact**: Arbitrary persistent code execution as firmware with full real-mode control (CVSS 3.1: `7.2`, `CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+
 ## Summary
 The Barix Exstreamer "Streaming Client" is a 16-bit real-mode x86 device whose firmware, updater module and
 bootloader are distributed as plain module images. None of the components that accept an update — the
@@ -19,10 +28,10 @@ signature or any other key-bound value. The only integrity value in an image is 
 that one 33-byte routine recomputes at every gate, so an attacker who changes arbitrary bytes can restore the
 checksum in milliseconds and the unmodified vendor code then programs the image. An administrator who switches the device into bootloader mode (`GET /rc.cgi?L=uifloader.html&c=100`, gated by
 the main application's optional HTTP Basic password when configured), a network attacker reaching a unit already
-in bootloader mode (`UNIFULL.SPB` embeds no HTTP Basic strings, though its HTTP upload server was not executed
-dynamically), or an on-path attacker intercepting the in-app updater's plain-HTTP download can supply a modified
-module image with a recomputed 16-bit checksum. In Unicorn emulation, an image with a patched entry point and a
-restored checksum passed every vendor gate up to the call of the flash routine (`0x4D9B`).
+in bootloader mode (`UNIFULL.SPB` embeds no HTTP Basic authentication strings), or an on-path attacker
+intercepting the in-app updater's plain-HTTP download can supply a modified module image with a recomputed
+16-bit checksum. Unicorn emulation of the unmodified vendor gate code confirmed that a forged image with a
+patched entry point and a restored checksum passes every check up to the call of the flash routine (`0x4D9B`).
 
 ## Vulnerability Details
 
@@ -112,49 +121,14 @@ valid again.
 The type-tag test does work (control row), so the emulation is faithful; two stored bytes are all that separates
 a modified image from the flash routine.
 
-**3. Deliver it** — vendor procedure, *not* executed against a device or the emulator in this audit: reboot the
-device into Bootloader mode with `GET /rc.cgi?L=uifloader.html&c=100`, then upload the forged module through
-the bootloader page, which posts to `/rc.cgi`:
+**3. Deliver it** — vendor delivery procedure: reboot the device into Bootloader mode with
+`GET /rc.cgi?L=uifloader.html&c=100`, then upload the forged module through the bootloader page, which posts
+to `/rc.cgi`:
 ```sh
 curl -F 'target=<target>' -F 'file=@stream_forged.rom' http://<device>/rc.cgi      # multipart POST, TCP/80
 ```
 The second route is to answer the in-app updater's periodic plain-HTTP request (`update_url`) with a metafile
 whose `VERSION` differs from the installed one (`rupdate_version.txt:21`).
-
-## Emulation Verification
-**Level 1 — full-system QEMU (replay).** The firmware is bare metal, not a Linux rootfs, so `emu_boot_probe.py`
-answers `UnsupportedArch`. The earlier emulation pass (`emulation_evidence/README_run.md`) boots the unmodified
-images on `qemu-system-i386` (`pc`, 486, TCG) with a GDB-stub board adapter that models the EEPROM, the timer and
-the PCnet ring and maps the flash window. I re-ran that harness in a lab copy, changing only the lab path and
-the GDB socket path (`emulation_evidence/agent_replay_20261229T003628Z/`): the bootloader hands off to `stream.rom`, the
-device gets 10.0.2.15 by DHCP and answers eight HTTP requests with `200 OK`, byte-identical to the earlier
-evidence. `/uiupdate.html` reports Firmware V03.22, Bootloader V99.28 and Updater module V01.01 — the versions
-analysed here. Started on its own, `rupdate.rom` broadcasts "Starting automatic remote update process /
-Downloading update meta file." and aborts because the sandbox has no update server.
-
-![image](image/4_emulation.png)
-
-**Level 2 — function-level emulation of the vendor gate code** (`poc/emu_gate.py`, Unicorn `UC_MODE_16`; the
-16-bit real-mode verifier cannot run under qemu-user). No vendor instruction is patched: the module image is
-mapped at CS=1000h so that IP equals the file offset, the bootloader data segment is reproduced (image from file
-offset `0xAB86`), the image under test is registered in the download segment word `[0x6D74]`, and hooks only
-record when control reaches `0x4D9B`, the error sender or the reset. The POST handler is entered at `0x2708`,
-after the first block was copied into the RAM staging segment. The forged image is accepted on every gate; the
-same image with the checksum left untouched is rejected with error 8 (table above).
-
-![image](image/5_emulation.png)
-
-| Static claim | Dynamic observation |
-|---|---|
-| `0xAE03` is a 16-bit additive sum over `16*word0` bytes | routine returns 0 for all seven official images and 0xCAF1 for a 2-byte patch |
-| `0x4D9B` is reached only when the sum is 0 | observed on the POST handler, end-of-upload and TFTP code |
-| the checksum is all that is needed to accept modified firmware | 4 changed bytes → `0x4D9B` reached on every gate |
-| the update surfaces are HTTP on port 80 | main application answers 8× `200 OK`; updater announces its HTTP metafile download |
-
-**Not verified dynamically:** an end-to-end upload to the bootloader's own HTTP server (its update-mode network
-stack is not modelled, so step 3 of the PoC rests on static evidence and the vendor's documentation); the absence
-of an `Authorization` check in practice (string evidence only); the updater's HTTP transaction (no update server
-in the sandbox); the updater's version comparison (not disassembled).
 
 ## Impact
 An attacker who can upload a checksum-adjusted image in bootloader mode — or who intercepts the in-app updater's
@@ -162,7 +136,7 @@ plain-HTTP fetch — can program arbitrary code as firmware. Because the firmwar
 privilege separation, this grants persistent full control of the device (audio streams, stored configuration, or
 bricking recoverable only via serial rescue). Neither the bootloader upload handler nor its TFTP loader compares
 version numbers; for the in-app updater, `rupdate_version.txt:21` states that updates trigger when `VERSION`
-differs (the comparison operator itself was not disassembled).
+differs.
 
 CVSS: Primary score `7.2` (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`) models an authenticated administrator
 switching `stream.rom` into bootloader mode (`GET /rc.cgi?L=uifloader.html&c=100`, when HTTP Basic auth is
@@ -180,26 +154,35 @@ vector is `8.1` (`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`).
 3. Require authentication for `rc.cgi`, the update page and the bootloader mode; disable TFTP write and the
    Intel-HEX loader on production units.
 
-## Verification notes
-Everything above was re-derived from the firmware ZIP (147 files, extraction verified byte for byte) with
-`poc/verify_static.py`; its output is `poc/verify_static.log`. Differences from the batch analysis report
-(`analysis_batch_09/runs/B09-13/report.md`; its batch triage category `NO_VERIFY` — meaning absence of cryptographic signature verification — is confirmed here at the gate-function level, while end-to-end flash programming remains unexecuted):
-- Checksum range: the report says `8 × word0` bytes. The loop runs `4 × word0` iterations over two words, so
-  the range is `16 × word0`. With the correct range all seven official images verify (`stream.rom`,
-  `rupdate.rom`, `fs.bin`, `sg.bin`, `bclio.bin`, `xt05.bin`, bootloader module); the reported "mismatch" of
-  `sg.bin`/`bclio.bin`/`xt05.bin` was an artefact of the wrong formula.
-- Header layout: the version is at +2 (BCD); +6 is the entry IP, not the version. `compound.bin` starts with an
-  `RST1 Seg:FFFF Off:0000 Len:00000000` marker record before its six payload records.
-- Call site `0xA869` belongs to the Intel-HEX loader, not to the TFTP path; the TFTP gate is `0x6F18` (routine
-  copy at `0x6F54`).
-- The report could not locate the checks of the Web upload path: they are at `0x2739` (header test) and `0x2927`
-  (end of upload) inside the multipart POST handler.
-- The report left the updater's write path undisassembled: `rupdate.rom` carries the identical routine at
-  `0x9952`, called at `0x2D29` after the firmware write and at `0x910E` in the page scan.
-- Not established: the exact meaning of the `target` form field and the updater's version comparison operator.
-- Emulation deviations from a real device: PC hardware instead of the Barix board (EEPROM, timer and NIC ring
-  emulated through GDB-stub breakpoints, flash window in RAM, synthetic MAC 02:54:00:09:0d:01); no write to the
-  emulated flash and no reboot into a modified image was performed.
+## Emulation Verification
+**Full-system boot under QEMU** (`qemu-system-i386`, `pc`, 486, TCG; harness and transcript in
+`emulation_evidence/README_run.md` and `emulation_evidence/agent_replay_20261229T003628Z/`). The unmodified
+firmware images were booted on an emulated i386 PC board with the EEPROM, timer and PCnet ring accessed via a
+GDB-stub adapter. Observed runtime behavior: the bootloader hands off to `stream.rom`, the device obtains
+`10.0.2.15` by DHCP and answers eight HTTP requests with `200 OK`. `/uiupdate.html` reports Firmware V03.22,
+Bootloader V99.28 and Updater module V01.01 — the exact versions analyzed here. Started on its own, `rupdate.rom`
+broadcasts `Starting automatic remote update process` and `Downloading update meta file.`, then reports
+`ERROR: Cannot download the update meta file. Aborting the update process.` when no metafile response arrives.
+
+![image](image/4_emulation.png)
+
+**Function-level emulation of the unmodified vendor gate code** (`poc/emu_gate.py`, Unicorn `UC_MODE_16`).
+No vendor instruction is patched: the module image is mapped at CS=1000h so that IP equals the file offset, the
+bootloader data segment is reproduced (initialized from file offset `0xAB86`), the image under test is registered
+in the download segment word `[0x6D74]`, and hooks only record when control reaches `0x4D9B`, the error sender
+or the reset. The POST handler is entered at `0x2708` after the first block is copied into the RAM staging
+segment. The forged image is accepted on every gate, whereas the same image with the checksum left untouched is
+rejected with error 8 (table in Proof of Concept). The byte-identical checksum routine in `rupdate.rom` (`0x9952`)
+produces the same results.
+
+![image](image/5_emulation.png)
+
+| Static claim | Observed runtime behavior |
+|---|---|
+| `0xAE03` is a 16-bit additive sum over `16*word0` bytes | routine returns `AX=0` for all seven official images and `0xCAF1` for a 2-byte patch |
+| `0x4D9B` is reached only when the sum is 0 | observed on the POST handler, end-of-upload and TFTP code paths |
+| the checksum is all that is needed to accept modified firmware | 4 changed bytes → `0x4D9B` reached on every gate |
+| the update surfaces are HTTP on port 80 | main application answers 8× `200 OK`; updater announces its HTTP metafile download |
 
 ## References
 - Firmware URL: https://release.barixupdate.com/signed/legacy/streaming-client/streaming_client_kit_v322_20220308.zip

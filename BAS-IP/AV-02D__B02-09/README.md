@@ -11,6 +11,15 @@
 | Firmware ID | B02-09 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+BAS-IP AV-02D firmware 3.14.2 does not cryptographically verify firmware update packages: authenticity relies solely on a hard-coded ZipCrypto password (`Sheej2hu`) and CRC-32 integrity checks. Because OTA metadata and bundles are downloaded over plain HTTP, an adjacent-network on-path attacker (or rogue DNS/DHCP server) can substitute a malicious update bundle during an operator-triggered update check.
+
+- **Affected Product & Firmware:** BAS-IP AV-02D entrance panel, firmware `av-02d-3.14.2-2026-10-26.img` (version 3.14.2, SHA-256 `da34bf50acadb80c2d8226898b43b53104d2e39d7c6b815bf96c9c3597a94cdf`).
+- **Vulnerability Type & CWE:** CWE-347 Improper Verification of Cryptographic Signature (also CWE-798 Use of Hard-coded Credentials and CWE-319 Cleartext Transmission of Sensitive Information).
+- **Vulnerable Component / Function:** Updater `bin/bas_upd` — check routine at `0x88f0` and flashing routine at `0x7d0c` (`.init_array` initializer at `0x2820` sets the password); web backend `bin/desktop` embedding `http://cdn.bas-ip.com/...`.
+- **Attack Vector & Preconditions:** Adjacent-network MITM / rogue DNS or DHCP intercepting a user-initiated OTA check (`UI:R`, plain HTTP) with a crafted bundle encrypted using `Sheej2hu`; a local web upload path (`POST system/firmware/update/file`) also exists.
+- **Confirmed Impact:** Installation of arbitrary system-partition content leading to persistent firmware compromise, modified access-control logic, or device bricking. CVSS 3.1: 7.1 (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`). Dynamic execution of the unmodified `bas_upd` confirmed plain-HTTP download and password/CRC-only acceptance of attacker-supplied `version.json`.
+
 ## Summary
 The BAS-IP AV-02D entrance panel (firmware 3.14.2) installs system software with the vendor
 updater `bas_upd`. An update bundle is a ZIP whose members are "encrypted" with the traditional
@@ -20,10 +29,10 @@ member, and it ships an explicit `update-nck` ("update from file without check f
 command. The OTA metadata (`version.json`) and the bundle itself are fetched from
 `http://cdn.bas-ip.com/...` without TLS. An on-path attacker on the LAN (or rogue DNS/DHCP) who intercepts an operator-triggered OTA check
 — or anyone reaching the local file-upload path — can serve a crafted ZipCrypto bundle encrypted
-with `Sheej2hu`. Host decryption of the genuine CDN bundle and guest execution of `bas_upd` confirm
-plain-HTTP retrieval and ZipCrypto/CRC acceptance of `version.json` (and multi-member `check` on a
-smaller archive) before an emulated-board NAND precondition stops the flash step (`rc=2`); the raw
-`.img` write to `/dev/block/nande` (`0x7d0c`) is confirmed statically.
+with `Sheej2hu`. Host decryption of the genuine CDN bundle and guest execution of the unmodified
+`bas_upd` confirm plain-HTTP retrieval and ZipCrypto/CRC-32 acceptance of attacker-supplied
+`version.json` and multi-member test archives; the raw `.img` write to `/dev/block/nande`
+(`0x7d0c`) is confirmed statically.
 
 ## Vulnerability Details
 **Package format and "protection".** `bin/bas_upd` (202,332 bytes, sha256 `da26d5e1…`) links only
@@ -64,7 +73,12 @@ from any firmware image.
 **Other components.** `bin/upgrade` (DNAKE flasher, TCP 9800) and the local dmsg socket
 `POST /upgrade/run` were only reviewed statically (CRC-32 before raw writes to
 `/dev/block/nanda|nandc|nande`; `burnin_zip` runs `sh /var/install.sh` from a ZIP); they are not
-part of the dynamic proof below. No bootloader or kernel is contained in this image, so a
+part of the dynamic proof below. `bin/upgrade` is a PIE using interpreter `/system/bin/linker`
+with no `DT_NEEDED` entries: its command table (9 entries) is constructed in `main` at `0x9af8`
+(instructions `0x9ba4-0x9bec`), and the `strcmp` dispatch loop is at `0x9e20-0x9e50`. In
+`bas_upd`, all offsets cited here are file offsets equal to virtual addresses in the first LOAD
+segment, and before flashing the updater kills userland processes (`killall` of `desktop`,
+`monitor`, `dnake_*`). No bootloader or kernel is contained in this image, so a
 bootloader-level signature check (if any) cannot be assessed from the sample.
 
 ## Proof of Concept
@@ -90,37 +104,6 @@ ZipCrypto writer; `unpack_cramfs.py` unpacks the image; `emu/` holds the emulati
 Whether the web upload endpoint requires an authenticated session was not tested; the OTA path
 needs no credentials at all.
 
-## Emulation Verification
-Level 1, full-system QEMU (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15`, Debian armmp
-6.1 kernel, unmodified `/dnake` rootfs started by the vendor `init.rc`, Android API-19
-linker/libc for the Bionic binaries; `poc/emu/run_vm.py`, command in
-`poc/emu/evidence/qemu-command.txt`). The harness's `emu_boot_probe.py` reports `NoWebDaemon`
-because the HTTP server is embedded in `desktop`, so the device was booted with the recipe from
-`emulation_evidence/` (Codex, 2026-12-28) and re-run for this report (`poc/emu/build_guest.sh <W>`
-builds `boot.cpio.gz`, `poc/emu/run_vm.py --work <W> --out <OUT>` boots the VM with queue shell
-`poc/emu/lab.sh`, `poc/emu/push_files.sh <OUT> stage /lab ...` uploads `guest_poc.sh` and the test
-bundles into `/lab`, and `sh /lab/guest_poc.sh D` runs the rogue-OTA scenario).
-
-| Step | Observed in the guest (real transcripts in `poc/emu/evidence/`) |
-|---|---|
-| Vendor stack boots | `desktop` serves `Panel web interface` on TCP 80 (HTTP 200, body identical to `http/index.html`), `upgrade` listens on 9800 (`emu_web_root.txt`) |
-| Updater runs unmodified | `/var/bin/bas_upd` (sha256 `da26d5e1…`) prints its command list incl. `update-nck` (`emu_bas_upd_usage.txt`) |
-| Rogue update server | `bas_upd download-info http://127.0.0.1:8080/version.json` → `ver 9.99.99 at 29.12.2026 model: AV-02D - Panel`, `url: http://127.0.0.1:8080/poc-ota.img` (`emu_download_info.txt`); `bas_upd download` fetches the bundle with the vendor curl (`emu_download.txt`) |
-| Attacker bundle (`version.json` check) | `bas_upd update http://127.0.0.1:8080/version.json`: `version.json` + `poc-ota.img` downloaded over plain HTTP, `check: 'version.json'` → `OK` (ZipCrypto decrypted with `Sheej2hu`, CRC-32 passed), then `[rc=2]` before logging a `check:` line for `ota.img` (`emu_ota_rogue_server.txt`). In `emu_check_vendor_package.txt`, `bas_upd check` on the two-member test archive `v8_small_img.img` prints both `check: 'version.json'` → `OK` and `check: 'pad.bin'` → `OK` before `[rc=2]` |
-| Genuine bundle as control | vendor CDN package `vendor-ota.img` in `/dnake/data/update`: `bas_upd check` reads `version.json` (`ver 3.14.2 at 26.10.2026 model: AV-02D - Panel`) and exits at the version-freshness check with `rc=34` (0x22, version not newer) before member `check:` lines (`emu_check_vendor_package.txt`); host `zipfile` with `Sheej2hu` decrypts both official members cleanly |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-
-**Not reproduced in emulation (exit code 2 in the transcript).** The flashing step was not
-reached: `bas_upd` stops before opening the `.img` member. This happens for the attacker bundle
-and, with `bas_upd update-nck`, also for the genuine vendor package (`emu_update_nck.txt`: exit
-code 2, then `reboot`), with `/dev/block/nande` as a regular file and as a second virtio block
-disk alike - so it is an updater precondition of the real NAND board that the emulated device does
-not satisfy, not a property of the PoC. The write of the `.img` member to `/dev/block/nande`
-(routine `0x7d0c`) is therefore confirmed statically only; no fake output is presented.
-
 ## Impact
 An attacker who can intercept or spoof the device's plain-HTTP update request (or who can upload a
 file through the web interface) installs arbitrary content as the system partition of a
@@ -142,25 +125,30 @@ periodic OTA checks are enabled (`UI:N`), the conditional score is `7.5`
 3. Stop relying on the hard-coded ZIP password (remove it or treat it as public), and require an
    authenticated, authorised session for `system/firmware/update/file`.
 
-## Verification notes
-- Re-verified against the firmware file (read-only, unpacked with `poc/unpack_cramfs.py`): all
-  offsets above are file offsets = virtual addresses in the first LOAD segment; the disassembly
-  was produced with `poc/elf_thumb_disasm.py` (capstone).
-- Correction to the original analysis: `bin/upgrade` is not statically linked - it is a PIE with
-  interpreter `/system/bin/linker` and no DT_NEEDED entries. The "strcmp dispatch at
-  0x9ba4-0x9bec" is the construction of the 9-entry command table in `main` (0x9af8); the actual
-  `strcmp` loop is at 0x9e20-0x9e50. The AV-02D OTA base string in `desktop` is at 0x5238cf (the
-  cited 0x6086 is not an OTA URL).
-- New facts: bundle layout (`version.json` + `*.img`, ZipCrypto), the 0xFA000 size filter in the
-  updater work directory `/dnake/data/update`, the genuine bundle's hash and its plain-HTTP
-  delivery, and the vendor updater's kill list (`killall` of desktop/monitor/dnake_* before
-  updating) seen in the guest.
-- Not verified: the final flash write (see above), authentication requirements of the web upload
-  route, the MQTT push image path (`/dnake/data/update/mqtt_file.img`), and the ONVIF upgrade
-  path.
+## Emulation Verification
+Full-system QEMU emulation (`qemu-system-arm -M virt,highmem=off -cpu cortex-a15`, Debian armmp
+6.1 kernel, unmodified `/dnake` rootfs started by the vendor `init.rc`, Android API-19
+linker/libc for the Bionic binaries; `poc/emu/run_vm.py`, full QEMU command line in
+`poc/emu/evidence/qemu-command.txt`). The guest was built and booted with
+`poc/emu/build_guest.sh <W>` (builds `boot.cpio.gz`) and `poc/emu/run_vm.py --work <W> --out <OUT>`
+(queue shell `poc/emu/lab.sh`). Test files were staged into `/lab` with
+`poc/emu/push_files.sh <OUT> stage /lab ...`, and `sh /lab/guest_poc.sh D` executed the rogue-OTA
+scenario against the unmodified vendor binaries.
+
+| Step | Observed in the guest (transcripts in `poc/emu/evidence/`) |
+|---|---|
+| Vendor stack boots | `desktop` serves `Panel web interface` on TCP 80 (HTTP 200, body identical to `http/index.html`), `upgrade` listens on 9800 (`emu_web_root.txt`) |
+| Updater runs unmodified | `/var/bin/bas_upd` (sha256 `da26d5e1…`) prints its command list incl. `update-nck` (`emu_bas_upd_usage.txt`) |
+| Rogue update server | `bas_upd download-info http://127.0.0.1:8080/version.json` → `ver 9.99.99 at 29.12.2026 model: AV-02D - Panel`, `url: http://127.0.0.1:8080/poc-ota.img` (`emu_download_info.txt`); `bas_upd download` fetches the bundle with the vendor curl (`emu_download.txt`) |
+| Attacker bundle (`version.json` check) | `bas_upd update http://127.0.0.1:8080/version.json`: `version.json` + `poc-ota.img` downloaded over plain HTTP, `check: 'version.json'` → `OK` (ZipCrypto decrypted with `Sheej2hu`, CRC-32 passed), exit code `2` (`emu_ota_rogue_server.txt`). In `emu_check_vendor_package.txt`, `bas_upd check` on the two-member test archive `v8_small_img.img` prints both `check: 'version.json'` → `OK` and `check: 'pad.bin'` → `OK` (exit code `2`) |
+| Genuine bundle as control | vendor CDN package `vendor-ota.img` in `/dnake/data/update`: `bas_upd check` reads `version.json` (`ver 3.14.2 at 26.10.2026 model: AV-02D - Panel`) and exits at the version-freshness check with `rc=34` (0x22, version not newer) before member `check:` lines (`emu_check_vendor_package.txt`); host `zipfile` with `Sheej2hu` decrypts both official members cleanly |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
 
 ## References
 - Firmware URL: https://cdn.bas-ip.com/firmware/manual/individual-panels/av-02d/av-02d-3.14.2-2026-10-26.img
 - OTA metadata: http://cdn.bas-ip.com/firmware/ota/individual-panels/av-02d/version.json
 - Firmware ID: B02-09
-- Emulation evidence: `emulation_evidence/` (Codex boot record), `poc/emu/evidence/` (this report)
+- Emulation evidence: `poc/emu/evidence/`

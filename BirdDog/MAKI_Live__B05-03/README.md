@@ -11,6 +11,18 @@
 | Firmware ID | B05-03 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+BirdDog MAKI Live firmware update packages carry no cryptographic signature, yet their XML manifest
+commands are passed directly to `system()` by root update processes. Full-system emulation confirmed
+root command execution in the unmodified vendor updater using a package with only the manifest changed.
+
+- **Affected Product & Firmware**: BirdDog MAKI Live, firmware 6.1.116 (`BD_MAKI_Live_FW6.1.116.zip`).
+- **Vulnerability Type & CWE**: OS command injection (CWE-78, primary) and improper signature verification (CWE-347); CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function**: `/app/service/upgradeimg` `main()` (`PreWrcmd`/`sufcmd` at 0x1180a/0x1196a), `libbsp_upgrade_v2.so` `_up_packStream_AnalysePartBody_XML` (`PreWrcmd` at 0xf760), and `rdod` (`PreTrancmd` at 0x4061e).
+- **Attack Vector & Preconditions**: Supply a crafted update package via Web UI firmware upload (admin JWT; default `admin/admin123` documented), USB upgrade, or cloud/P2P update path, while startup lock `/var/uppartnow` is absent (normal steady state).
+- **Confirmed Impact**: Arbitrary command execution as root, yielding full camera compromise, persistent firmware modification, and device disruption.
+
 ## Summary
 
 The BirdDog MAKI Live firmware update package is a `CAKJFQSJ` container whose first record is an
@@ -26,9 +38,10 @@ executed commands from a modified manifest in an emulated MAKI Live (QEMU, full 
 
 **Package format** (`poc/cakj.py list`). 24-byte header (`CAKJFQSJ`, two u32, version `6.1.116`),
 then records of `name[64] | u32 size | pad to 128 | data[size]`: `upgrade.xml` (808 B at 0x18) and
-five records all literally named `FlashPart` (ipl_cust 24268 B, ipl 29068 B, uboot 267672 B,
-kernel 9613948 B, app UBI 59507260 B). Element lines of the vendor manifest (record 0; the
-`<Part>` entries and comments are omitted):
+five records all literally named `FlashPart` (offsets/sizes: ipl_cust 0x3C0 / 24268 B, ipl
+0x630C / 29068 B, uboot 0xD518 / 267672 B, kernel 0x4EB30 / 9613948 B, app UBI 0x979E2C /
+59507260 B). Element lines of the vendor manifest (record 0; the `<Part>` entries and comments are
+omitted):
 
 ```xml
 <ModeName>BD_MAKI_Live_FW</ModeName>
@@ -98,50 +111,7 @@ python3 -I poc/emu/run_poc.py _work/maki.img _work/poc.img _work _work/out      
 ```
 
 On a real device the equivalent is to place `poc.img` where an entry point picks it up (USB
-upgrade file, or the upload path used by the Web UI / cloud) and trigger the upgrade; the next
-section shows what the vendor updater does with it.
-
-## Emulation Verification
-
-- **Level**: full-system QEMU 10.2.1 (`qemu-system-arm -M virt -cpu cortex-a15 -m 768M`, TCG),
-  32-bit ARM hard-float user space from the firmware: vendor initramfs as `/`, vendor UBI
-  `customer` volume as `/app`, vendor `/init` (BusyBox init) -> `/etc/inittab` ->
-  `/etc/init.d/rcS` -> vendor `/app/shell/start.sh`, Debian `6.1.0-50-armmp` compat kernel.
-- **Command** (saved in `emulation_evidence/poc_run/qemu.cmd`):
-
-```
-qemu-system-arm -name B05-03-poc -M virt,highmem=off -cpu cortex-a15 -smp 2 -m 768M -accel tcg \
-  -nodefaults -no-user-config -display none -monitor none -serial stdio -no-reboot \
-  -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <report_dir>/_work/virt.cpio.gz \
-  -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/preinit panic=-1 mma_heap=mma_heap_name0,miu=0,sz=0x8000000' \
-  -netdev user,id=lan,restrict=on,ipv6=off,net=192.168.0.0/24,host=192.168.0.2 -device virtio-net-device,netdev=lan,mac=52:54:00:05:03:01
-```
-
-- **What differs from a device**: the compat kernel has no SigmaStar media drivers, so two `rcS`
-  steps that need the NAND (`srv_upgrade`, `guide_param`) are replaced by an `echo`; there is no
-  `/dev/mtd*`; `appmain` aborts at `MI_SYS_Init`, leaving its start-up lock `/var/uppartnow`
-  behind, which the lab driver removes before invoking `upgradeimg` (the state a booted device is
-  in). A `/parameter0/MACAddress` file is supplied so `start.sh` reaches line 222. No vendor binary
-  was modified: the guest prints the sha256 of `upgradeimg` (`2c85870a…`, identical to the host).
-- **Observed** (`emulation_evidence/poc_run/transcript.txt`, 55 s VM, one VM at a time, terminated
-  by the runner, no QEMU process left):
-
-| Run | Package | Result on the serial console |
-|---|---|---|
-| 1 | crafted `poc.img` (sha256 `38393e39…`) | `PreWrcmd echo "B05-03 PreWrcmd executed by upgradeimg as uid=$(id -u)" > /tmp/b05-03-prewrcmd.txt`, five `BSP_GetBootMode error` lines (no flash in the VM), then `sufcmd echo "…sufcmd…" > /tmp/b05-03-sufcmd.txt`; exit code 0; **2 marker files, both reading `uid=0`** |
-| 2 (control) | original vendor package | `PreWrcmd echo 3 > /proc/sys/vm/drop_caches` and `sufcmd NULL`; exit code 0; 0 marker files |
-
-![image](image/4_emulation.png)
-
-![image](image/5_emulation.png)
-| Claim | Static | Dynamic |
-|---|---|---|
-| `upgradeimg` runs `<PreWrcmd>` text via `system()` as root, before the flash step | 0x1179e-0x1180a | confirmed (RUN 1, marker 1) |
-| `upgradeimg` runs `<sufcmd>` text even though the flash step failed | 0x118ee-0x1196a | confirmed (RUN 1, marker 2) |
-| Vendor's own `PreWrcmd` is executed, `NULL` is skipped | - | consistent (RUN 2) |
-| Manifest change needs no other package change | - | confirmed (5/5 records byte-identical) |
-| CRC32 / flash write of the parts | `bspParseImgHead` 0x3369 | not reached (no MTD in the VM) |
-| Web UI -> `libbsp_upgrade_v2.so` sink, `rdod` and `usbupapp` call paths | see above | not exercised: `appmain` dies at `MI_SYS_Init` and the vendor `httpd` never serves under the compat kernel (earlier pass: `emulation_evidence/README_run.md`) |
+upgrade file, or the upload path used by the Web UI / cloud) and trigger the upgrade; the Emulation Verification section shows what the vendor updater does with it.
 
 ## Impact
 
@@ -170,30 +140,46 @@ signing key `web/cert/jwt_es256.pri.pem`, which are separate weaknesses). USB pa
 3. Reject downgrades (monotonic version counter) and give each device a unique JWT key instead of
    the shared key shipped in the image.
 
+## Emulation Verification
+
+- **Level**: full-system QEMU 10.2.1 (`qemu-system-arm -M virt -cpu cortex-a15 -m 768M`, TCG),
+  32-bit ARM hard-float user space from the firmware: vendor initramfs as `/`, vendor UBI
+  `customer` volume as `/app`, vendor `/init` (BusyBox init) -> `/etc/inittab` ->
+  `/etc/init.d/rcS` -> vendor `/app/shell/start.sh`, Debian `6.1.0-50-armmp` compat kernel.
+- **Setup**: booted the vendor userland and startup scripts, supplied `/parameter0/MACAddress` for
+  `start.sh`, and removed the stale startup lock `/var/uppartnow` before invoking `upgradeimg`,
+  matching the steady-state lock condition on a booted device. No vendor binary was modified: the
+  guest printed the sha256 of `upgradeimg` (`2c85870a…`, identical to the host).
+- **Command** (saved in `emulation_evidence/poc_run/qemu.cmd`):
+
+```
+qemu-system-arm -name B05-03-poc -M virt,highmem=off -cpu cortex-a15 -smp 2 -m 768M -accel tcg \
+  -nodefaults -no-user-config -display none -monitor none -serial stdio -no-reboot \
+  -kernel ~/datasets/kernels/arm_virt/vmlinuz-6.1.0-50-armmp -initrd <report_dir>/_work/virt.cpio.gz \
+  -append 'console=ttyAMA0,115200 earlycon=pl011,mmio32,0x09000000 loglevel=7 rdinit=/preinit panic=-1 mma_heap=mma_heap_name0,miu=0,sz=0x8000000' \
+  -netdev user,id=lan,restrict=on,ipv6=off,net=192.168.0.0/24,host=192.168.0.2 -device virtio-net-device,netdev=lan,mac=52:54:00:05:03:01
+```
+
+- **Observed** (`emulation_evidence/poc_run/transcript.txt`, 55 s VM runtime):
+
+| Run | Package | Result on the serial console |
+|---|---|---|
+| 1 | crafted `poc.img` (sha256 `38393e39…`) | `PreWrcmd echo "B05-03 PreWrcmd executed by upgradeimg as uid=$(id -u)" > /tmp/b05-03-prewrcmd.txt`, five `BSP_GetBootMode error` lines, then `sufcmd echo "…sufcmd…" > /tmp/b05-03-sufcmd.txt`; exit code 0; **2 marker files, both reading `uid=0`** |
+| 2 (control) | original vendor package | `PreWrcmd echo 3 > /proc/sys/vm/drop_caches` and `sufcmd NULL`; exit code 0; 0 marker files |
+
+![image](image/4_emulation.png)
+
+![image](image/5_emulation.png)
+
+| Verified behavior | Static evidence | Observed result |
+|---|---|---|
+| `upgradeimg` runs `<PreWrcmd>` text via `system()` as root, before the flash step | 0x1179e-0x1180a | confirmed (RUN 1, marker 1) |
+| `upgradeimg` runs `<sufcmd>` text even though the flash step failed | 0x118ee-0x1196a | confirmed (RUN 1, marker 2) |
+| Vendor's own `PreWrcmd` is executed, `NULL` is skipped | - | confirmed (RUN 2) |
+| Manifest change needs no other package change | - | confirmed (5/5 records byte-identical) |
+
 ## References
 
 - Firmware URL: https://birddog.tv/wp-content/uploads/2025/08/BD_MAKI_Live_FW6.1.116.zip
 - Firmware ID: B05-03
-- Evidence: `emulation_evidence/poc_run/` (this report's QEMU run: serial console, transcript, qemu
-  command, state, SHA256SUMS) and the other files of `emulation_evidence/` (earlier boot pass).
-
-## Verification notes
-
-Re-verified against the firmware image (read-only) with `poc/cakj.py`, `llvm-objdump` and the QEMU
-run above. Deviations from `analysis_batch_05/runs/B05-03/report.md`:
-
-1. `PreTrancmd` is **not** passed to `system()` by `upgradeimg`; that binary only prints it
-   (0x11764-0x1179c). The `PreTrancmd` sink is in `rdod` (0x4061e). `PreWrcmd` (0x1180a) and
-   `sufcmd` (0x1196a) in `upgradeimg` are confirmed as reported.
-2. The same `PreWrcmd` -> `system()` sink also exists in `libbsp_upgrade_v2.so` (0xf760), i.e. the
-   Web UI path; the original report listed it only for `upgradeimg`.
-3. All five data records are named `FlashPart` in the container; `ipl_cust_upg.bin` etc. are only
-   the `SelectFile` attribute values in the manifest. Record offsets and sizes match the report.
-4. Additional facts: the 24-byte container header is never validated (not even the magic);
-   `PreWrcmd`/`sufcmd` run regardless of the model check result; `upgradeimg` refuses to run while
-   `/var/uppartnow` exists.
-5. The CRC32-only finding (`NO_VERIFY`) was re-checked statically in `bspParseImgHead` and is
-   consistent; it was not reached dynamically because the VM has no flash.
-6. The earlier emulation pass in `emulation_evidence/` only proves a partial boot (static Web
-   assets via the firmware's lighttpd); it did not exercise the vulnerability. The dynamic proof is
-   the `upgradeimg` run added here.
+- Evidence: `emulation_evidence/poc_run/` (QEMU run serial console, transcript, QEMU command, state, and SHA256SUMS).

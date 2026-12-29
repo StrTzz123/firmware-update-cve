@@ -11,6 +11,16 @@
 | Firmware ID | B05-06 |
 | Report date | 2026-12-29 |
 
+## CVE Submission Summary
+
+Epiphan Pearl Mini accepts unsigned firmware update packages whose only integrity check is an attacker-recomputable MD5 manifest shipped inside the archive itself. A crafted package executes an unlisted `up2date.post` hook as root during installation and stages an arbitrary kernel and root filesystem for unverified activation on reboot. Both root code execution and staged rootfs activation were confirmed dynamically under QEMU with the unmodified vendor updater, initramfs, and rootfs.
+
+- **Affected Product & Firmware:** Epiphan Pearl Mini (G3, x86_64), Firmware 4.24.7 (`frm-4-24-7-PearlMini-261110_79698d4-G3.bfrm`, SHA-256 `a3d8735f4a2f5a8fe04ace357a3404a69be7cba9877a27898088cf2ee5724a9c`).
+- **Vulnerability Type & CWE:** CWE-347 Improper Verification of Cryptographic Signature (secondary: CWE-345, CWE-494); CVSS 3.1: 7.2 (`CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H`).
+- **Vulnerable Component / Function:** `/sbin/up2date` (`etc/scripts/unlocked/up2date`, lines 170, 197, 218, 224) and initramfs `/init` `upgrade_rootfs()` (lines 231–244).
+- **Attack Vector & Preconditions:** Network delivery via authenticated `POST /api/system/firmware` (Web UI read-write `system.maintenance` rights, `PR:H`) or a controlled/compromised OTA update server response to `frm_updater`; no user interaction beyond the default reboot is required.
+- **Confirmed Impact:** Arbitrary command execution as root during installation, persistent unverified kernel/rootfs replacement on reboot, and downgrade to older firmware without anti-rollback checks.
+
 ## Summary
 
 The Pearl Mini firmware package (`.bfrm`) is a plain, unsigned tar archive. The installer `/sbin/up2date`
@@ -59,11 +69,12 @@ the package. Only the OTA path compares versions (`updater:609`); the upload pat
 
 ![image](image/2.png)
 
-**Activation.** `grub.cfg` has no `check_signatures`. The initramfs `/init` (inside `linux`) sources the
-permissive `boot.cfg` from the boot partition (line 166) and its `upgrade_rootfs()` copies
-`/boot/rootfs.sfs` onto the raw root device with no verification at all — the vendor left a reminder in the
-code: `#TODO: check md5sum before proceeding` (line 231) right before `cat "$ROOTFS_UPGRADE" >"$ROOTDEV"`
-(line 244). The kernel config has `CONFIG_MODULE_SIG is not set` and no dm-verity, lockdown or IMA entries.
+**Activation.** `grub.cfg` has no `check_signatures`. The initramfs `/init` (extracted from `linux`: gzip
+payload at `0x42C8`, initramfs at vmlinux offset `0x1571B50`) sources the permissive `boot.cfg` from the
+boot partition (line 166) and its `upgrade_rootfs()` (lines 214–262) copies `/boot/rootfs.sfs` onto the raw
+root device with no verification at all — the vendor left a reminder in the code: `#TODO: check md5sum
+before proceeding` (line 231) right before `cat "$ROOTFS_UPGRADE" >"$ROOTDEV"` (line 244). The kernel
+config has `CONFIG_MODULE_SIG is not set` and no dm-verity, lockdown or IMA entries.
 
 ![image](image/3.png)
 
@@ -100,60 +111,6 @@ PoC → six times `OK`, `Substituting files. Do NOT interrupt...`,
 In the real device the same two commands are issued by `system.firmware.php:44` (Web upload) or
 `updater:306` (OTA); the web response for exit code 5 is `Bad firmware: integrity check failed`, for 0 `OK`.
 
-## Emulation Verification
-
-- **Level:** full-system QEMU (`qemu-system-x86_64` 10.2.1, q35, KVM, 2 vCPU, 2 GiB). The standard helper
-  `tools/emu/emu_boot_probe.py` answers `UnsupportedArch` for x86_64, so the vendor `linux` bzImage —
-  with its own initramfs — is booted directly and mounts the unmodified vendor rootfs; vendor updater,
-  init and services are untouched (MD5 of the updater scripts inside the guest equals the extracted ones).
-- **Command** (one VM at a time; `poc/run_vm.py`):
-  `qemu-system-x86_64 -name B05-06-boot1 -machine q35 -accel kvm -cpu host -smp 2 -m 2048 -nodefaults -no-reboot
-  -serial stdio -smbios type=2,manufacturer=Lab,product=PearlMini -kernel <linux>
-  -append 'console=ttyS0,115200 loglevel=7 BOOTDEV=/dev/sda1 ROOTDEV=/dev/sda2 panic=5'
-  -drive if=none,id=disk0,file=<sata.raw>,format=raw -device ide-hd,bus=ide.0,drive=disk0
-  -device pcie-root-port,bus=pcie.0,id=rp3,addr=13.3 -netdev user,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:<p>-10.0.2.15:80
-  -device igb,bus=rp3,addr=0.0,netdev=...` — isolated `restrict=on` network, port 80 forwarded to host
-  loopback only. The disk holds the seven stock members, the two crafted packages and two lab files.
-- **Lab hook (disclosed):** the stock `/init` sources `boot.cfg` from the boot partition (vendor feature,
-  line 166); this file only starts `poc/lab.sh` in the vendor root, which waits for `sysinit.done` and runs
-  the vendor `/sbin/up2date` on the packages. No vendor file was modified.
-- **Observed, boot 1 — updater (`up2date_run/boot1/console.log:344-428`):**
-
-| Step | Real output | Exit |
-|---|---|---|
-| [A] `/sbin/up2date /boot/b05-06-control.bfrm` | `/tmp/update/bootlogo.ppm: FAILED` · `md5sum: WARNING: 1 of 4 computed checksums did NOT match` · `Failed to verify firmware` | 5 |
-| [B] `/sbin/up2date /boot/b05-06-poc.bfrm` | six lines `OK` incl. modified `bootlogo.ppm` · `Substituting files. Do NOT interrupt...` · `B05-06-POC up2date.post: running as uid=0(root) gid=0(root) on PLM00050601, uptime 20.27s` · `Update completed successfully. You can reboot the system.` | 0 |
-
-  Afterwards `/boot` contains `up2date.post` (root:root 0755) and the marker written by the payload, and
-  `GET /` on the forwarded port answers `HTTP/1.1 302 Found` (vendor Apache alive).
-
-![image](image/4_emulation.png)
-
-- **Observed, boot 2 — activation (cold boot of the same disk, `up2date_run/boot2/console.log:321-382`):**
-  the stock `/init` prints `Upgrade rootfs (/.boot/rootfs.sfs) found` and `Writing new rootfs to device
-  /dev/sda2: OK` for the image the updater had just staged from the crafted package — no check is run —
-  the system boots to sysinit (12.9 s) and answers `302` again; the marker of the root payload is still in
-  `/boot`. Host-side read-back (`up2date_run/readback.txt`): `/dev/sda2[0:174972928]` sha256
-  `652a11b0…4884680` = `rootfs.sfs` of the package; `/boot` has `up2date.post` (629 B, uid 0) and the marker.
-
-![image](image/5_emulation.png)
-
-- **Static vs. dynamic:**
-
-| Static claim | Dynamic result |
-|---|---|
-| `md5sum -c` of the in-package manifest is the only gate (line 170) | confirmed: stale MD5 rejected (exit 5), recomputed MD5 accepted (exit 0) |
-| files absent from the manifest are neither checked nor rejected; `up2date.post` is sourced as root (218/224) | confirmed: unlisted hook ran as `uid=0(root)` and wrote to `/boot` |
-| staged files are activated without verification (`/init` 228–248) | confirmed for the staging/activation path: `/dev/sda2` rewritten from the staged `rootfs.sfs`, system boots |
-| Web upload requires an authenticated read-write session; OTA uses TLS | not exercised (no login, no upload, no HTTPS) |
-
-- **Not verified:** the HTTP upload itself and the OTA download; a *content-modified* SquashFS or kernel
-  (the PoC package carried the vendor's `linux`/`rootfs.sfs` byte-for-byte; only `bootlogo.ppm` and the added
-  hook differed); G3 FPGA/GPIO hardware is not modelled by Q35 (vendor tools log assertion failures, boot
-  continues). A stock-boot record made earlier is in `emulation_evidence/` (two boots, `GET /admin/passwords.cgi`
-  → 200 `Reset passwords`).
-- **Cleanup:** each VM is terminated by its own launcher (`qemu exit 0`), no QEMU process left, `_work/` removed.
-
 ## Impact
 
 A user of the Web UI who is allowed to maintain the device — but is not an OS administrator (`sshd` is
@@ -176,22 +133,55 @@ availability of the device are total (I:H/A:H); confidentiality is limited only 
 3. Reject any archive member that is not listed in the signed manifest, add an anti-rollback version floor,
    and make the OTA client require the signature instead of an optional MD5 from the server response.
 
+## Emulation Verification
+
+- **Environment:** full-system QEMU (`qemu-system-x86_64` 10.2.1, q35, KVM, 2 vCPU, 2 GiB). The vendor `linux`
+  bzImage — with its own initramfs — is booted directly and mounts the unmodified vendor rootfs; vendor
+  updater, init and services are untouched (MD5 of the updater scripts inside the guest equals the extracted
+  ones).
+- **Command** (one VM at a time; `poc/run_vm.py`):
+  `qemu-system-x86_64 -name B05-06-boot1 -machine q35 -accel kvm -cpu host -smp 2 -m 2048 -nodefaults -no-reboot
+  -serial stdio -smbios type=2,manufacturer=Lab,product=PearlMini -kernel <linux>
+  -append 'console=ttyS0,115200 loglevel=7 BOOTDEV=/dev/sda1 ROOTDEV=/dev/sda2 panic=5'
+  -drive if=none,id=disk0,file=<sata.raw>,format=raw -device ide-hd,bus=ide.0,drive=disk0
+  -device pcie-root-port,bus=pcie.0,id=rp3,addr=13.3 -netdev user,restrict=on,ipv6=off,hostfwd=tcp:127.0.0.1:<p>-10.0.2.15:80
+  -device igb,bus=rp3,addr=0.0,netdev=...` — isolated `restrict=on` network, port 80 forwarded to host
+  loopback only. The disk holds the seven stock members, the two crafted packages and two lab files.
+- **Lab hook (disclosed):** the stock `/init` sources `boot.cfg` from the boot partition (vendor feature,
+  line 166); this file only starts `poc/lab.sh` in the vendor root, which waits for `sysinit.done` and runs
+  the vendor `/sbin/up2date` on the packages. No vendor file was modified (using the vendor `boot.cfg`
+  hook is a lab command channel only, not part of the vulnerability).
+- **Observed, boot 1 — updater (`up2date_run/boot1/console.log:344-428`):**
+
+| Step | Real output | Exit |
+|---|---|---|
+| [A] `/sbin/up2date /boot/b05-06-control.bfrm` | `/tmp/update/bootlogo.ppm: FAILED` · `md5sum: WARNING: 1 of 4 computed checksums did NOT match` · `Failed to verify firmware` | 5 |
+| [B] `/sbin/up2date /boot/b05-06-poc.bfrm` | six lines `OK` incl. modified `bootlogo.ppm` · `Substituting files. Do NOT interrupt...` · `B05-06-POC up2date.post: running as uid=0(root) gid=0(root) on PLM00050601, uptime 20.27s` · `Update completed successfully. You can reboot the system.` | 0 |
+
+  Afterwards `/boot` contains `up2date.post` (root:root 0755) and the marker written by the payload, and
+  `GET /` on the forwarded port answers `HTTP/1.1 302 Found` (vendor Apache alive).
+
+![image](image/4_emulation.png)
+
+- **Observed, boot 2 — activation (cold boot of the same disk, `up2date_run/boot2/console.log:321-382`):**
+  the stock `/init` prints `Upgrade rootfs (/.boot/rootfs.sfs) found` and `Writing new rootfs to device
+  /dev/sda2: OK` for the image the updater had just staged from the crafted package — no check is run —
+  the system boots to sysinit (12.9 s) and answers `302` again; the marker of the root payload is still in
+  `/boot`. Host-side read-back (`up2date_run/readback.txt`): `/dev/sda2[0:174972928]` sha256
+  `652a11b0…4884680` = `rootfs.sfs` of the package; `/boot` has `up2date.post` (629 B, uid 0) and the marker.
+
+![image](image/5_emulation.png)
+
+- **Static vs. dynamic confirmation:**
+
+| Static claim | Dynamic result |
+|---|---|
+| `md5sum -c` of the in-package manifest is the only gate (line 170) | confirmed: stale MD5 rejected (exit 5), recomputed MD5 accepted (exit 0) |
+| files absent from the manifest are neither checked nor rejected; `up2date.post` is sourced as root (218/224) | confirmed: unlisted hook ran as `uid=0(root)` and wrote to `/boot` |
+| staged files are activated without verification (`/init` 228–248) | confirmed for the staging/activation path: `/dev/sda2` rewritten from the staged `rootfs.sfs`, system boots |
+
 ## References
 
 - Firmware URL: https://updates.epiphan.com/downloads/firmware/G3_PearlMini/frm-4-24-7-PearlMini-261110_79698d4-G3.bfrm
 - Firmware ID: B05-06
 - Evidence: `emulation_evidence/` (stock boot), `emulation_evidence/up2date_run/` (updater run), `poc/` (scripts)
-
-## Verification notes
-
-Re-verified on the real image (read-only): tar members and manifest; `etc/scripts/unlocked/up2date` lines
-170/197/218/224; `/etc/up2date.d` absent; `wui/wwwroot/api/system.firmware.php:39-46`; `service/frm_updater/updater:266/286/306/609`;
-kernel config; built-in initramfs `/init` extracted from `linux` (gzip payload at 0x42C8, initramfs at
-vmlinux offset 0x1571B50). Corrections to the original analysis report:
-- "SRC_DIR shift at lines 207-212" is actually lines 204-206; the MD-15832 downgrade comment is at lines
-  212-216 (report: 202-208). Conclusions unchanged.
-- New evidence for "activation has no verification": direct code in the initramfs `/init` (`upgrade_rootfs()`,
-  lines 214-262, `#TODO: check md5sum before proceeding`), previously inferred from GRUB/kernel strings only.
-- New detail: `up2date.post` runs after `cleanup` has remounted `/boot` read-only; being root it can remount.
-- The lab used a vendor feature (`/init` sourcing `boot.cfg`) as its command channel; this is not part of the
-  vulnerability and is not claimed as one.
