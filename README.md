@@ -1,12 +1,12 @@
 # Firmware Update Verification Security Advisories (`firmware-update-cve`)
 
-This repository archives **171 audited firmware update verification security reports** across **99 embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
+This repository archives **170 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
 
-- **Total Audited Reports**: **171**
-- **Verification Status**: `confirmed`: **148** | `partially_confirmed`: **11** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
-- **Peer-Review Quality Grades (`kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
+- **Total Audited Reports**: **170**
+- **Verification Status**: `confirmed`: **147** | `partially_confirmed`: **11** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
+- **Peer-Review Quality Grades (original audit, `kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
 
-## `confirmed` (148)
+## `confirmed` (147)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -115,7 +115,6 @@ This repository archives **171 audited firmware update verification security rep
 | `B07-24` | Ricoh | SP C261SF/C260SFL (firmware V1.25, boot loader V1.01; Ricoh ZOLO6 / Sigma Quatro5300 SoC, ARM1176, ThreadX) | `CWE-345, CWE-306` | `9.8` | `full_system/confirmed` | [Ricoh/SP_C261SF_C260SFL__B07-24](Ricoh/SP_C261SF_C260SFL__B07-24/README.md) |
 | `B11-01` | Ruijie | RG-EG2100-P (RGOS 11.9(4)B12P3, Release 08181723) | `CWE-347` | `7.2` | `user_mode/partially_confirmed` | [Ruijie/RG-EG2100-P__B11-01](Ruijie/RG-EG2100-P__B11-01/README.md) |
 | `B12-22` | Sangoma | A-Series (A25) 2.10.0.6746 | `CWE-321` | `7.5` | `full_system/partially_confirmed` | [Sangoma/A-Series_A25_2.10.0.6746__B12-22](Sangoma/A-Series_A25_2.10.0.6746__B12-22/README.md) |
-| `B08-10` | Schneider Electric | SpaceLYnk (HW 2.x/3.x, FW 2.6.0) | `CWE-347` | `7.2` | `full_system/confirmed` | [Schneider_Electric/SpaceLYnk_HW_2.x_3.x_FW_2.6.0__B08-10](Schneider_Electric/SpaceLYnk_HW_2.x_3.x_FW_2.6.0__B08-10/README.md) |
 | `B06-27` | Seeed Studio | SenseCAP WM7628N (EU868-4G) LoRa gateway, OpenWrt 21.02.0 v1.0.0 | `CWE-347, CWE-287` | `9.8` | `full_system/confirmed` | [Seeed_Studio/SenseCAP_WM7628N_EU868-4G__B06-27](Seeed_Studio/SenseCAP_WM7628N_EU868-4G__B06-27/README.md) |
 | `B11-12` | Siklu | EtherHaul 1200/1200L/1200TL | `CWE-798, CWE-912` | `8.8` | `user_mode/partially_confirmed` | [Siklu/EtherHaul_1200_1200L_1200TL__B11-12](Siklu/EtherHaul_1200_1200L_1200TL__B11-12/README.md) |
 | `B09-19` | Silex | AP-703W6 E model (SX-ND-7350W6) firmware 2.2.0 | `CWE-345, CWE-1391` | `9.8` | `full_system/confirmed` | [Silex/AP-703W6_E_model__B09-19](Silex/AP-703W6_E_model__B09-19/README.md) |
