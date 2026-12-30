@@ -1,12 +1,12 @@
 # Firmware Update Verification Security Advisories (`firmware-update-cve`)
 
-This repository archives **165 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
+This repository archives **164 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
 
-- **Total Audited Reports**: **165**
-- **Verification Status**: `confirmed`: **143** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
+- **Total Audited Reports**: **164**
+- **Verification Status**: `confirmed`: **142** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
 - **Peer-Review Quality Grades (original audit, `kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
 
-## `confirmed` (143)
+## `confirmed` (142)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -125,7 +125,6 @@ This repository archives **165 audited firmware update verification security rep
 | `B07-05` | Speco | SPIP IP Audio Series | `CWE-347, CWE-345` | `7.2` | `user_mode/partially_confirmed` | [Speco/SPIP_IP_Audio_Series__B07-05](Speco/SPIP_IP_Audio_Series__B07-05/README.md) |
 | `B04-19` | Sumavision | EMR3.0 | `CWE-306` | `8.8` | `user_mode/partially_confirmed` | [Sumavision/EMR3.0__B04-19](Sumavision/EMR3.0__B04-19/README.md) |
 | `B04-20` | Sumavision | IPQAM3 QT242 | `CWE-347, CWE-306` | `9.8` | `full_system/confirmed` | [Sumavision/IPQAM3_QT242__B04-20](Sumavision/IPQAM3_QT242__B04-20/README.md) |
-| `B08-23` | Supermicro | X11SPM-F (ASPEED AST2500 BMC, firmware SMT_X11AST2500_171_20.bin 1.71.20) | `CWE-347, CWE-345` | `6.4` | `full_system/confirmed` | [Supermicro/X11SPM-F_AST2500_BMC__B08-23](Supermicro/X11SPM-F_AST2500_BMC__B08-23/README.md) |
 | `B07-10` | Swann | NHD-876 (v01.00.230109.1501, OEM board ANLIAN-FH8856, Fullhan FH8856, RT-Thread 2.1.0) | `CWE-347, CWE-345` | `6.8` | `user_mode/confirmed` | [Swann/NHD-876__B07-10](Swann/NHD-876__B07-10/README.md) |
 | `B13-30` | Tenda | AC15 | `CWE-306, CWE-798` | `8.8` | `full_system/confirmed` | [Tenda/AC15__B13-30](Tenda/AC15__B13-30/README.md) |
 | `B10-05` | Tenvis | IPRobot3 | `CWE-347, CWE-798` | `7.2` | `user_mode/confirmed` | [Tenvis/IPRobot3__B10-05](Tenvis/IPRobot3__B10-05/README.md) |
