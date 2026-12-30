@@ -1,10 +1,10 @@
 # Firmware Update Verification Audit — CVE Reports Index
 
-- **Total Audited Reports**: **166**
-- **Verification Status**: `confirmed`: **144** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
+- **Total Audited Reports**: **165**
+- **Verification Status**: `confirmed`: **143** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
 - **Peer-Review Quality Grades (original audit, `kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
 
-## `confirmed` (144)
+## `confirmed` (143)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -101,7 +101,6 @@
 | `B11-22` | Planet | IGS-4215-16T2S (firmware 1.305b241008, image name 3.0.5.48161; Realtek RTL8380 SDK 3.2.0 switch build, Linux 2.6.19, MIPS32 big-endian, uClibc 0.9.28) | `CWE-494, CWE-345` | `7.1` | `full_system/confirmed` | [Planet/IGS-4215-16T2S__B11-22](Planet/IGS-4215-16T2S__B11-22/README.md) |
 | `B14-15` | Planet | SGS-6310-24P4X 2.2.0F build 118865 (BDCOM 'matrix' platform: MIPS32 big-endian, VxWorks 6.5) | `CWE-494, CWE-798` | `8.8` | `user_mode/partially_confirmed` | [Planet/SGS-6310-24P4X__B14-15](Planet/SGS-6310-24P4X__B14-15/README.md) |
 | `B15-06` | Planex | SZXG-0008IM-HC (firmware 1.1.0.25; Realtek SDK 3.2.0 switch build, Linux 3.18.24, MIPS32R2 big-endian, uClibc 0.9.33) | `CWE-494, CWE-798` | `7.1` | `full_system/confirmed` | [Planex/SZXG-0008IM-HC__B15-06](Planex/SZXG-0008IM-HC__B15-06/README.md) |
-| `B08-08` | Polycom | VVX 250 OBi Edition | `CWE-347` | `5.9` | `full_system/partially_confirmed` | [Polycom/VVX_250_OBi_Edition__B08-08](Polycom/VVX_250_OBi_Edition__B08-08/README.md) |
 | `B11-30` | POWERTONE | PWS-TS16G-250R | `CWE-78` | `8.8` | `full_system/confirmed` | [POWERTONE/PWS-TS16G-250R__B11-30](POWERTONE/PWS-TS16G-250R__B11-30/README.md) |
 | `B05-08` | PTZOptics | PTZOptics Move SE 20X (V60SS_F63.HI, SOC 9.1.44, SigmaStar SoC, eMMC, armhf) | `CWE-347, CWE-345` | `7.2` | `user_mode/partially_confirmed` | [PTZOptics/PTZOptics_Move_SE_20X__B05-08](PTZOptics/PTZOptics_Move_SE_20X__B05-08/README.md) |
 | `B05-07` | PTZOptics | PTZOptics NDI SDI G2 20X (firmware V600S_F2.HI_V6.3.29_24M_20250507, HiSilicon Hi3516A, kernel 3.4.35, ARM/uClibc) | `CWE-306, CWE-22` | `9.8` | `full_system/confirmed` | [PTZOptics/PTZOptics_NDI_SDI_G2_20X__B05-07](PTZOptics/PTZOptics_NDI_SDI_G2_20X__B05-07/README.md) |
