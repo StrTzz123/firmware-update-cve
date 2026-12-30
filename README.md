@@ -1,9 +1,9 @@
 # Firmware Update Verification Security Advisories (`firmware-update-cve`)
 
-This repository archives **164 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
+This repository archives **163 audited firmware update verification security reports** across **embedded Linux / IoT / networking vendors**, including static reverse-engineering evidence, PoC verification scripts (`poc/`), rendered code/console screenshots (`image/`), and QEMU full-system / user-mode dynamic emulation records (`emulation_evidence/`).
 
-- **Total Audited Reports**: **164**
-- **Verification Status**: `confirmed`: **142** | `partially_confirmed`: **10** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
+- **Total Audited Reports**: **163**
+- **Verification Status**: `confirmed`: **142** | `partially_confirmed`: **9** | `needs_review`: **8** | `not_cve` (negative controls / refuted): **4**
 - **Peer-Review Quality Grades (original audit, `kimi-k3.2-flash`)**: `GOOD`: **17** | `MINOR_ISSUES`: **149** | `MAJOR_ISSUES`: **5** | `INVALID_OR_BROKEN`: **0**
 
 ## `confirmed` (142)
@@ -153,7 +153,7 @@ This repository archives **164 audited firmware update verification security rep
 | `B03-20` | Yeastar | TA410/TA810 (FXO VoIP gateway, firmware 41.19.12.23) | `CWE-321, CWE-347` | `7.5` | `user_mode/partially_confirmed` | [Yeastar/TA410_TA810__B03-20](Yeastar/TA410_TA810__B03-20/README.md) |
 | `B03-08` | Zyxel | GS1900-10HP (firmware V2.90(AAZI.4)C0, model code AAZI; Realtek switch SDK, Linux 2.6.19, MIPS32 big-endian, uClibc 0.9.28) | `CWE-347, CWE-354` | `7.2` | `user_mode/confirmed` | [Zyxel/GS1900-10HP__B03-08](Zyxel/GS1900-10HP__B03-08/README.md) |
 
-## `partially_confirmed` (10)
+## `partially_confirmed` (9)
 
 | ID | Vendor | Product | CWE | CVSS 3.1 | Emulation | Report |
 |---|---|---|---|---|---|---|
@@ -163,7 +163,6 @@ This repository archives **164 audited firmware update verification security rep
 | `B15-17` | Fanvil | X4U Pro | `CWE-494` | `7.2` | `full_system/partially_confirmed` | [Fanvil/X4U_Pro__B15-17](Fanvil/X4U_Pro__B15-17/README.md) |
 | `B15-01` | Fermax | Marine SIP Panel 3919 (firmware 2.12.44.5.8; Fanvil OEM platform, SigmaStar SSD20x, ARMv7 hard-float uClibc) | `CWE-494, CWE-306` | `8.1` | `full_system/partially_confirmed` | [Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01](Fermax/Marine_SIP_Panel_FW_2.12.44.5.8_Fanvil_OEM_platform_SigmaSta__B15-01/README.md) |
 | `B14-22` | LevelOne | WAB-5010 | `CWE-798, CWE-306` | `5.4` | `full_system/partially_confirmed` | [LevelOne/WAB-5010__B14-22](LevelOne/WAB-5010__B14-22/README.md) |
-| `B10-12` | Samsung | BD-H5900 Blu-ray Disc Player (B-HM60BSPWWB-1016.3, MTK MT8560) | `CWE-347, CWE-345` | `6.6` | `user_mode/partially_confirmed` | [Samsung/BD-H5900_Blu-ray_Disc_Player__B10-12](Samsung/BD-H5900_Blu-ray_Disc_Player__B10-12/README.md) |
 | `B16-29` | SNR | SNR-VG-2000-16S | `CWE-494` | `7.2` | `full_system/partially_confirmed` | [SNR/SNR-VG-2000-16S__B16-29](SNR/SNR-VG-2000-16S__B16-29/README.md) |
 | `B15-02` | TerraMaster | F2-210 (TOS 4.2.44 Update Package, ARM realtek1296) | `CWE-494, CWE-347` | `7.2` | `full_system/partially_confirmed` | [TerraMaster/F2-210_TOS_4.2.44_Update_Package_ARM_realtek1296__B15-02](TerraMaster/F2-210_TOS_4.2.44_Update_Package_ARM_realtek1296__B15-02/README.md) |
 | `B05-26` | Yamaha | RTX830 (Rev.15.02.33, build Tue Jul 15 12:21:51 2025; Enea OSE on ARMv7-A Cortex-A9 x2, Marvell Armada 385) | `CWE-347, CWE-494` | `7.5` | `full_system/partially_confirmed` | [Yamaha/RTX830__B05-26](Yamaha/RTX830__B05-26/README.md) |
